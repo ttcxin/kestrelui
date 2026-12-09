@@ -165,7 +165,10 @@ class QFontDatabase:
             faces = [skia.Typeface.MakeFromFile(str(path), index) for index in range(count)]
         except (OSError, ValueError, RuntimeError):
             return -1
-        return FontResolver()._register_application_faces(faces)
+        registered = FontResolver()._register_application_faces(faces)
+        if registered >= 0:
+            _emit_font_database_changed()
+        return registered
 
     @staticmethod
     def addApplicationFontFromData(data):
@@ -177,7 +180,10 @@ class QFontDatabase:
             faces = [skia.Typeface.MakeFromData(payload, index) for index in range(count)]
         except (TypeError, ValueError, RuntimeError):
             return -1
-        return FontResolver()._register_application_faces(faces)
+        registered = FontResolver()._register_application_faces(faces)
+        if registered >= 0:
+            _emit_font_database_changed()
+        return registered
 
     @staticmethod
     def applicationFontFamilies(font_id):
@@ -189,7 +195,22 @@ class QFontDatabase:
     @staticmethod
     def removeApplicationFont(font_id):
         """Remove a registered font and return whether its id existed."""
-        return FontResolver()._unregister_application_face(font_id)
+        removed = FontResolver()._unregister_application_face(font_id)
+        if removed:
+            _emit_font_database_changed()
+        return removed
+
+    @staticmethod
+    def removeAllApplicationFonts():
+        """Remove all fonts registered through the application font database."""
+        resolver = FontResolver()
+        with resolver._lock:
+            ids = {index for index, _ in resolver._registered_faces()}
+            for index in ids:
+                resolver._unregister_application_face(index)
+        if ids:
+            _emit_font_database_changed()
+        return True
 
     @staticmethod
     def systemFont(role):
@@ -205,6 +226,14 @@ class QFontDatabase:
         elif role == _SystemFont.TitleFont:
             font.setWeight(QFont.DemiBold)
         return font
+
+
+def _emit_font_database_changed():
+    from .guiapplication import QGuiApplication
+
+    app = QGuiApplication.instance()
+    if isinstance(app, QGuiApplication):
+        app.fontDatabaseChanged.emit()
 
 
 for _name, _system in _WritingSystem.__members__.items():

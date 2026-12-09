@@ -32,6 +32,11 @@ for _name in (
     "darkBlue", "darkCyan", "darkMagenta", "darkYellow", "transparent",
 ):
     setattr(QColorConstants, _name, _Constant(getattr(Qt, _name)))
+    if _name not in ("color0", "color1"):
+        setattr(QColorConstants, _name[0].upper() + _name[1:], _Constant(getattr(Qt, _name)))
+
+QColorConstants.Color0 = _Constant(Qt.black)
+QColorConstants.Color1 = _Constant(Qt.white)
 
 
 @dataclass(frozen=True, slots=True)

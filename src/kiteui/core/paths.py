@@ -82,6 +82,7 @@ class QDir:
     SortFlags = SortFlag
     locals().update(Filter.__members__)
     locals().update(SortFlag.__members__)
+    _search_paths = {}
 
     def __init__(self, path=".", nameFilter=None, sort=Name | IgnoreCase, filters=AllEntries):
         if isinstance(path, QDir):
@@ -146,6 +147,205 @@ class QDir:
         """Return the absolute directory path."""
         return self.cleanPath(_path.abspath(self._path))
 
+    def canonicalPath(self):
+        """Return the resolved absolute directory path, or empty if it is missing."""
+        return self.cleanPath(_path.realpath(self._path)) if self.exists() else ""
+
+    def dirName(self):
+        """Return the final component of the directory path."""
+        return _path.basename(self.absolutePath())
+
+    def isAbsolute(self):
+        """Return whether this directory path begins at a root."""
+        return self.isAbsolutePath(self._path)
+
+    def isRelative(self):
+        """Return whether this directory path is relative."""
+        return not self.isAbsolute()
+
+    @staticmethod
+    def isAbsolutePath(path):
+        """Return whether a filesystem or resource path is absolute."""
+        path = os.fspath(path)
+        return path.startswith(":") or _path.isabs(path)
+
+    @staticmethod
+    def isRelativePath(path):
+        """Return whether a path is relative to its containing directory."""
+        return not QDir.isAbsolutePath(path)
+
+    def isRoot(self):
+        """Return whether the absolute directory is a filesystem root."""
+        absolute = self.absolutePath()
+        return absolute == _path.dirname(absolute)
+
+    def isReadable(self):
+        """Test the directory's read access for the current process."""
+        return self.exists() and os.access(self._path, os.R_OK)
+
+    def isEmpty(self, filters=AllEntries | NoDotAndDotDot):
+        """Return whether any entry matches the requested filter."""
+        return not self.entryList(filters)
+
+    def makeAbsolute(self):
+        """Convert the directory path to absolute form."""
+        self._path = self.absolutePath()
+        return self.isAbsolute()
+
+    def cd(self, dirName):
+        """Change this object to an existing subdirectory or absolute directory."""
+        path = self.filePath(dirName)
+        if not os.path.isdir(path):
+            return False
+        self._path = path
+        return True
+
+    def cdUp(self):
+        """Change this object to its parent directory."""
+        return self.cd("..") if not self.isRoot() else False
+
+    def relativeFilePath(self, fileName):
+        """Return the path to a file relative to this directory."""
+        if not self.isAbsolutePath(fileName):
+            return self.cleanPath(fileName)
+        try:
+            return self.cleanPath(_path.relpath(fileName, self.absolutePath()))
+        except ValueError:
+            return self.cleanPath(fileName)
+
+    def rename(self, oldName, newName):
+        """Rename an entry without overwriting an existing destination."""
+        old, new = self.filePath(oldName), self.filePath(newName)
+        if _path.lexists(new):
+            return False
+        try:
+            os.rename(old, new)
+        except OSError:
+            return False
+        return True
+
+    def rmdir(self, dirName):
+        """Remove an empty directory."""
+        try:
+            os.rmdir(self.filePath(dirName))
+        except OSError:
+            return False
+        return True
+
+    def rmpath(self, dirPath):
+        """Remove an empty directory and now-empty parent directories."""
+        try:
+            os.removedirs(self.filePath(dirPath))
+        except OSError:
+            return False
+        return True
+
+    def removeRecursively(self):
+        """Remove the directory tree while leaving symlink targets untouched."""
+        if not _path.lexists(self._path):
+            return True
+        try:
+            if _path.islink(self._path):
+                os.unlink(self._path)
+            else:
+                shutil.rmtree(self._path)
+        except OSError:
+            return False
+        return True
+
+    def swap(self, other):
+        """Exchange paths, filters and sorting settings."""
+        for name in ("_path", "_patterns", "_filters", "_sort"):
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
+    @staticmethod
+    def currentPath():
+        """Return the process's current working directory."""
+        return QDir.cleanPath(os.getcwd())
+
+    @staticmethod
+    def setCurrent(path):
+        """Set the process working directory if the target can be entered."""
+        try:
+            os.chdir(path)
+        except OSError:
+            return False
+        return True
+
+    @classmethod
+    def current(cls):
+        """Return the process's current working directory as a QDir."""
+        return cls(cls.currentPath())
+
+    @staticmethod
+    def rootPath():
+        """Return the active filesystem root path."""
+        return QDir.cleanPath(_path.abspath(_path.sep))
+
+    @classmethod
+    def root(cls):
+        """Return the active filesystem's root directory."""
+        return cls(cls.rootPath())
+
+    @staticmethod
+    def tempPath():
+        """Return the default directory for temporary files."""
+        return QDir.cleanPath(tempfile.gettempdir())
+
+    @classmethod
+    def temp(cls):
+        """Return the default directory for temporary files as a QDir."""
+        return cls(cls.tempPath())
+
+    @staticmethod
+    def listSeparator():
+        """Return the platform's path-list separator."""
+        return os.pathsep
+
+    @staticmethod
+    def fromNativeSeparators(path):
+        """Replace native directory separators with forward slashes."""
+        return path.replace(_path.sep, "/")
+
+    @staticmethod
+    def toNativeSeparators(path):
+        """Replace forward slashes with the operating system's separator."""
+        return path.replace("/", _path.sep)
+
+    @staticmethod
+    def nameFiltersFromString(filters):
+        """Split a set of whitespace- or semicolon-separated glob filters."""
+        return list(_name_filters(filters))
+
+    @classmethod
+    def setSearchPaths(cls, prefix, paths):
+        """Set ordered lookup directories for a named path prefix."""
+        if not isinstance(prefix, str) or len(prefix) < 2 or not prefix.isalnum():
+            return
+        cls._search_paths[prefix] = list(map(os.fspath, paths))
+
+    @classmethod
+    def addSearchPath(cls, prefix, path):
+        """Append one search directory to the lookup prefix."""
+        cls.setSearchPaths(prefix, [*cls.searchPaths(prefix), path])
+
+    @classmethod
+    def searchPaths(cls, prefix):
+        """Return the registered directories for a lookup prefix."""
+        return cls._search_paths.get(prefix, []).copy()
+
+    @classmethod
+    def _resolve_search_path(cls, name):
+        prefix, separator, tail = name.partition(":")
+        if separator and prefix in cls._search_paths:
+            for directory in cls._search_paths[prefix]:
+                candidate = cls.cleanPath(_path.join(directory, tail.lstrip("/")))
+                if _path.exists(candidate):
+                    return candidate
+        return name
+
     def filePath(self, fileName):
         """Resolve a name relative to this directory, preserving relative paths."""
         return self.cleanPath(_path.join(self._path, fileName))
@@ -197,6 +397,13 @@ class QDir:
 
     def entryList(self, nameFilters=None, filters=NoFilter, sort=NoSort):
         """List entries matching glob patterns and filters, in the requested order."""
+        return [name for name, _ in self._listed_entries(nameFilters, filters, sort)]
+
+    def entryInfoList(self, nameFilters=None, filters=NoFilter, sort=NoSort):
+        """Return file information for the sorted matching directory entries."""
+        return [info for _, info in self._listed_entries(nameFilters, filters, sort)]
+
+    def _listed_entries(self, nameFilters, filters, sort):
         if isinstance(nameFilters, int):
             nameFilters, filters, sort = None, nameFilters, filters if filters != self.NoFilter else sort
         patterns = self._patterns if nameFilters is None else nameFilters
@@ -220,19 +427,49 @@ class QDir:
             entries.sort(key=key, reverse=bool(sort & self.Reversed))
         if sort & (self.DirsFirst | self.DirsLast):
             entries.sort(key=lambda entry: entry[1].isDir() == bool(sort & self.DirsLast))
-        return [name for name, _ in entries]
+        return entries
 
 
 class QFileInfo:
     """Subset of QFileInfo for names, suffixes and local stat information."""
 
     def __init__(self, path="", file=None):
+        self._cache = None
+        self._caching = True
+        self.setFile(path, file)
+
+    def setFile(self, path, file=None):
+        """Replace the path, using a file object or a directory and relative name."""
         if isinstance(path, QFileInfo):
             self._path = path._path
         elif isinstance(path, QDir):
             self._path = path.filePath(file)
         else:
-            self._path = os.fspath(path).replace(_path.sep, "/")
+            if hasattr(path, "fileName"):
+                path = path.fileName()
+            name = os.fspath(path).replace(_path.sep, "/")
+            self._path = QDir._resolve_search_path(name)
+        self.refresh()
+
+    def refresh(self):
+        """Discard cached stat information for this file."""
+        self._cache = None
+
+    def caching(self):
+        """Return whether metadata queries reuse a cached filesystem snapshot."""
+        return self._caching
+
+    def setCaching(self, enabled):
+        """Select whether metadata queries use a cached filesystem snapshot."""
+        self._caching = bool(enabled)
+        self.refresh()
+
+    def swap(self, other):
+        """Exchange the paths and cached information of two file objects."""
+        for name in ("_path", "_cache", "_caching"):
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
 
     def fileName(self):
         """Return the final component of the file path."""
@@ -241,6 +478,12 @@ class QFileInfo:
     def baseName(self):
         """Return the name up to the first dot."""
         return self.fileName().partition(".")[0]
+
+    def completeBaseName(self):
+        """Return the file name with its final suffix removed."""
+        name = self.fileName()
+        before, dot, _ = name.rpartition(".")
+        return before if dot else name
 
     def suffix(self):
         """Return the portion of the name after the last dot."""
@@ -258,6 +501,118 @@ class QFileInfo:
     def absoluteFilePath(self):
         """Return an absolute file path without following symlinks."""
         return QDir.cleanPath(_path.abspath(self._path)) if self._path else ""
+
+    def absolutePath(self):
+        """Return the absolute path to the parent directory."""
+        return QDir.cleanPath(_path.dirname(self.absoluteFilePath()))
+
+    def absoluteDir(self):
+        """Return the absolute directory containing the file."""
+        return QDir(self.absolutePath())
+
+    def canonicalFilePath(self):
+        """Return the absolute path with symlinks resolved, or an empty path."""
+        return QDir.cleanPath(_path.realpath(self._path)) if self.exists() else ""
+
+    def canonicalPath(self):
+        """Return the directory containing the canonical file path."""
+        return QDir.cleanPath(_path.dirname(self.canonicalFilePath()))
+
+    def isAbsolute(self):
+        """Return whether the original path is absolute."""
+        return QDir.isAbsolutePath(self._path)
+
+    def isRelative(self):
+        """Return whether the original path is relative."""
+        return not self.isAbsolute()
+
+    def makeAbsolute(self):
+        """Change a relative file path to absolute form."""
+        if not self._path:
+            return False
+        self.setFile(self.absoluteFilePath())
+        return True
+
+    def isRoot(self):
+        """Return whether the file path refers to a root directory."""
+        absolute = self.absoluteFilePath()
+        return bool(absolute) and absolute == _path.dirname(absolute)
+
+    def isNativePath(self):
+        """Return whether the path names a host file rather than a Qt resource."""
+        return not self._path.startswith(":")
+
+    def isReadable(self):
+        """Return whether the process can read the file."""
+        return os.access(self._path, os.R_OK)
+
+    def isWritable(self):
+        """Return whether the process can write the file."""
+        return os.access(self._path, os.W_OK)
+
+    def isExecutable(self):
+        """Return whether the process can execute or traverse the path."""
+        return os.access(self._path, os.X_OK)
+
+    def isHidden(self):
+        """Return whether the file has a hidden name or a Windows hidden bit."""
+        if sys.platform == "win32":
+            data = self._stat()
+            return bool(data and getattr(data, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_HIDDEN)
+        name = self.fileName()
+        return name.startswith(".") and name not in (".", "..")
+
+    def isSymLink(self):
+        """Return whether the path is itself a symbolic link."""
+        return _path.islink(self._path)
+
+    isSymbolicLink = isSymLink
+
+    def symLinkTarget(self):
+        """Return the absolute immediate target of a symbolic link."""
+        try:
+            target = os.readlink(self._path)
+        except OSError:
+            return ""
+        return QDir.cleanPath(_path.abspath(_path.join(_path.dirname(self._path), target)))
+
+    def permissions(self):
+        """Return owner, user, group and other permission flags for the file."""
+        from .file import QFileDevice
+
+        return QFileDevice.permissions(self._path)
+
+    def permission(self, permissions):
+        """Test whether the file grants all of the requested permissions."""
+        return self.permissions() & permissions == permissions
+
+    def ownerId(self):
+        """Return the numeric file owner id, or the unavailable id."""
+        data = self._stat()
+        return data.st_uid if data is not None and sys.platform != "win32" else 0xfffffffe
+
+    def groupId(self):
+        """Return the numeric file group id, or the unavailable id."""
+        data = self._stat()
+        return data.st_gid if data is not None and sys.platform != "win32" else 0xfffffffe
+
+    def owner(self):
+        """Resolve the file owner id to an account name when available."""
+        try:
+            import pwd
+
+            return pwd.getpwuid(self.ownerId()).pw_name if self._stat() is not None else ""
+        except (ImportError, KeyError):
+            return ""
+
+    def group(self):
+        """Resolve the file group id to a group name when available."""
+        try:
+            import grp
+
+            return grp.getgrgid(self.groupId()).gr_name if self._stat() is not None else ""
+        except (ImportError, KeyError):
+            return ""
 
     def path(self):
         """Return the containing directory path."""
@@ -280,10 +635,15 @@ class QFileInfo:
         return os.path.exists(self._path)
 
     def _stat(self):
+        if self._caching and self._cache is not None:
+            return self._cache
         try:
-            return os.stat(self._path)
+            data = os.stat(self._path)
         except OSError:
             return None
+        if self._caching:
+            self._cache = data
+        return data
 
     def size(self):
         """Return the size in bytes, or zero when unavailable."""
@@ -298,6 +658,31 @@ class QFileInfo:
         """Return the local modification QDateTime, invalid when unavailable."""
         data = self._stat()
         return QDateTime.fromMSecsSinceEpoch(data.st_mtime_ns // 1_000_000) if data else QDateTime()
+
+    def lastRead(self):
+        """Return the last-access timestamp of the file."""
+        return self.fileTime(0)
+
+    def birthTime(self):
+        """Return the file creation timestamp where the platform provides one."""
+        return self.fileTime(1)
+
+    created = birthTime
+
+    def metadataChangeTime(self):
+        """Return the file metadata change timestamp."""
+        return self.fileTime(2)
+
+    def fileTime(self, time):
+        """Return the selected access, birth, metadata or modification time."""
+        data = self._stat()
+        if data is None:
+            return QDateTime()
+        if time == 1:
+            value = getattr(data, "st_birthtime", data.st_ctime if sys.platform == "win32" else None)
+            return QDateTime() if value is None else QDateTime.fromMSecsSinceEpoch(round(value * 1000))
+        methods = {0: data.st_atime_ns, 2: data.st_ctime_ns, 3: data.st_mtime_ns}
+        return QDateTime.fromMSecsSinceEpoch(methods[time] // 1_000_000) if time in methods else QDateTime()
 
 
 def _name_filters(filters):

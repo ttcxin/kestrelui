@@ -53,6 +53,62 @@ class QTransform:
         """Return whether the matrix has no perspective component."""
         return self.type() != self.TxProject
 
+    def isTranslating(self):
+        """Return whether this transform is a translation or a more general transform."""
+        return self.type() >= self.TxTranslate
+
+    def isScaling(self):
+        """Return whether this transform is a scale or a more general transform."""
+        return self.type() >= self.TxScale
+
+    def isRotating(self):
+        """Return whether this transform includes rotation, shear or perspective."""
+        return self.type() >= self.TxRotate
+
+    def transposed(self):
+        """Return a matrix with rows and columns exchanged."""
+        return QTransform(*(self._matrix[row + col] for col in range(3) for row in (0, 3, 6)))
+
+    @staticmethod
+    def squareToQuad(square, result):
+        """Write the transform from the unit square to four ordered corners."""
+        if len(square) != 4:
+            return False
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = (
+            (point.x(), point.y()) for point in square
+        )
+        dx1, dx2, dx3 = x1 - x2, x3 - x2, x0 - x1 + x2 - x3
+        dy1, dy2, dy3 = y1 - y2, y3 - y2, y0 - y1 + y2 - y3
+        g = h = 0.
+        if dx3 or dy3:
+            determinant = dx1 * dy2 - dx2 * dy1
+            if not determinant:
+                return False
+            g = (dx3 * dy2 - dx2 * dy3) / determinant
+            h = (dx1 * dy3 - dx3 * dy1) / determinant
+        result.setMatrix(x1 - x0 + g * x1, y1 - y0 + g * y1, g,
+                         x3 - x0 + h * x3, y3 - y0 + h * y3, h, x0, y0, 1.)
+        return True
+
+    @staticmethod
+    def quadToSquare(quad, result):
+        """Write the transform from four ordered corners to the unit square."""
+        forward = QTransform()
+        if not QTransform.squareToQuad(quad, forward):
+            return False
+        inverse, valid = forward.inverted()
+        result._matrix = inverse._matrix
+        return valid
+
+    @staticmethod
+    def quadToQuad(one, two, result):
+        """Write the projective mapping between two sets of four corners."""
+        source, target = QTransform(), QTransform()
+        if not QTransform.quadToSquare(one, source) or not QTransform.squareToQuad(two, target):
+            return False
+        result._matrix = (source * target)._matrix
+        return True
+
     def type(self):
         """Classify the matrix by its most general transformation."""
         if self._matrix is _IDENTITY:

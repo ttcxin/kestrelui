@@ -3,11 +3,12 @@
 import calendar
 from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from enum import IntEnum
 from functools import total_ordering
 import os
 from pathlib import Path
 import re
-from time import time_ns
+from time import monotonic_ns, time_ns
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from ._datetime_format import format_pattern, parse_pattern
@@ -200,6 +201,13 @@ class _TemporalValue:
 class QDate(_TemporalValue):
     """Proleptic Gregorian calendar date with no year zero."""
 
+    class MonthNameType(IntEnum):
+        """Select the form of a localized calendar name."""
+
+        DateFormat, StandaloneFormat = range(2)
+
+    DateFormat, StandaloneFormat = MonthNameType
+
     def __init__(self, year=None, month=None, day=None, cal=None):
         if cal is not None:
             self._value = cal.dateFromParts(year, month, day)._value
@@ -244,6 +252,67 @@ class QDate(_TemporalValue):
     def getDate(self):
         """Return the year, month and day as a tuple."""
         return self.year(), self.month(), self.day()
+
+    @staticmethod
+    def longMonthName(month, type=DateFormat):
+        """Return the system locale's full month name."""
+        from .locale import QLocale
+
+        locale = QLocale.system()
+        method = locale.standaloneMonthName if type == QDate.StandaloneFormat else locale.monthName
+        return method(month, QLocale.LongFormat)
+
+    @staticmethod
+    def shortMonthName(month, type=DateFormat):
+        """Return the system locale's abbreviated month name."""
+        from .locale import QLocale
+
+        locale = QLocale.system()
+        method = locale.standaloneMonthName if type == QDate.StandaloneFormat else locale.monthName
+        return method(month, QLocale.ShortFormat)
+
+    @staticmethod
+    def longDayName(weekday, type=DateFormat):
+        """Return the system locale's full weekday name, counting from Monday."""
+        from .locale import QLocale
+
+        return QLocale.system().dayName(weekday, QLocale.LongFormat)
+
+    @staticmethod
+    def shortDayName(weekday, type=DateFormat):
+        """Return the system locale's abbreviated weekday name."""
+        from .locale import QLocale
+
+        return QLocale.system().dayName(weekday, QLocale.ShortFormat)
+
+    def startOfDay(self, spec=Qt.LocalTime, offsetSeconds=0):
+        """Return the first valid instant on this date in the requested zone."""
+        return self._day_boundary(QTime(0, 0), spec, offsetSeconds, 1)
+
+    def endOfDay(self, spec=Qt.LocalTime, offsetSeconds=0):
+        """Return the last valid millisecond on this date in the requested zone."""
+        return self._day_boundary(QTime(23, 59, 59, 999), spec, offsetSeconds, -1)
+
+    def _day_boundary(self, time, spec, offset, direction):
+        value = QDateTime(self, time, spec, offset)
+        if value.isValid() or not self.toPyDate() or value._tz() is None:
+            return value
+        zone = value._zone if value._spec == Qt.TimeZone else value._spec
+        initial = time.msecsSinceStartOfDay()
+        for minutes in range(1, 1440):
+            candidate = initial + direction * minutes * 60_000
+            value = QDateTime(self, QTime.fromMSecsSinceStartOfDay(candidate), zone, offset)
+            if value.isValid():
+                lo, hi = (minutes - 1) * 60_000, minutes * 60_000
+                while hi - lo > 1:
+                    mid = (lo + hi) // 2
+                    clock = QTime.fromMSecsSinceStartOfDay(initial + direction * mid)
+                    if QDateTime(self, clock, zone, offset).isValid():
+                        hi = mid
+                    else:
+                        lo = mid
+                return QDateTime(self, QTime.fromMSecsSinceStartOfDay(initial + direction * hi), zone, offset)
+        return QDateTime()
 
     def dayOfWeek(self):
         """Return the weekday number, Monday being 1."""
@@ -334,9 +403,11 @@ class QTime(_TemporalValue):
 
     def __init__(self, h=None, m=None, s=0, ms=0):
         self._value = None
+        self._started_at = None
         self._null = h is None and m is None
         if isinstance(h, QTime):
             self._value, self._null = h._value, h._null
+            self._started_at = h._started_at
         elif isinstance(h, time):
             self._value = h.replace(microsecond=h.microsecond // 1000 * 1000, tzinfo=None)
         elif not self._null:
@@ -419,6 +490,24 @@ class QTime(_TemporalValue):
     def toPyTime(self):
         """Return a Python time, or None for an invalid value."""
         return self._value
+
+    def start(self):
+        """Store the current time and start measuring elapsed milliseconds."""
+        self._value = self.currentTime()._value
+        self._null = False
+        self._started_at = monotonic_ns()
+
+    def elapsed(self):
+        """Return the elapsed milliseconds since start or the stored time of day."""
+        if self._started_at is not None:
+            return (monotonic_ns() - self._started_at) // 1_000_000
+        return self.msecsTo(self.currentTime()) % _DAY_MS
+
+    def restart(self):
+        """Return elapsed milliseconds and start the stopwatch again."""
+        elapsed = self.elapsed()
+        self.start()
+        return elapsed
 
     def toString(self, format=Qt.TextDate):
         """Render the time using a Qt pattern or a standard format."""
@@ -701,6 +790,45 @@ class QDateTime(_TemporalValue):
     def toSecsSinceEpoch(self):
         """Return the Unix timestamp in whole seconds."""
         return self.toMSecsSinceEpoch() // 1000
+
+    @staticmethod
+    def fromTime_t(seconds, spec=Qt.LocalTime, offsetSeconds=0):
+        """Create a date-time from an unsigned 32-bit Unix timestamp."""
+        if not 0 <= seconds <= 0xffffffff:
+            raise OverflowError("timestamp must fit an unsigned 32-bit integer")
+        return QDateTime.fromSecsSinceEpoch(seconds, spec, offsetSeconds)
+
+    def toTime_t(self):
+        """Return unsigned Unix seconds or the maximum value if out of range."""
+        seconds = self.toSecsSinceEpoch()
+        return seconds if self.isValid() and 0 <= seconds < 0xffffffff else 0xffffffff
+
+    def setTime_t(self, seconds):
+        """Set unsigned Unix seconds while retaining the current time specification."""
+        if not 0 <= seconds <= 0xffffffff:
+            raise OverflowError("timestamp must fit an unsigned 32-bit integer")
+        self.setSecsSinceEpoch(seconds)
+
+    def setSecsSinceEpoch(self, seconds):
+        """Set the instant from whole Unix seconds."""
+        self.setMSecsSinceEpoch(seconds * 1000)
+
+    def setMSecsSinceEpoch(self, msecs):
+        """Set the instant from Unix milliseconds in the current time specification."""
+        zone = self._zone if self._spec == Qt.TimeZone else self._spec
+        value = self.fromMSecsSinceEpoch(msecs, zone, self._offset)
+        self._date, self._time, self._value = value._date, value._time, value._value
+
+    def isDaylightTime(self):
+        """Return whether the timestamp falls within daylight saving time."""
+        return self._value is not None and bool(self._value.dst())
+
+    def swap(self, other):
+        """Exchange the full timestamp and zone of both date-time values."""
+        for name in ("_date", "_time", "_spec", "_zone", "_offset", "_value"):
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
 
     def toPyDateTime(self):
         """Return a Python datetime, with tzinfo for explicit time specifications."""

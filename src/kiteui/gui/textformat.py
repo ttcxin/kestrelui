@@ -8,6 +8,7 @@ from kiteui.core import Qt
 from .brush import QBrush
 from .color import QColor
 from .font import QFont
+from .pen import QPen
 
 
 class QTextFormat:
@@ -195,6 +196,60 @@ class QTextFormat:
         """Return the number of explicitly assigned properties."""
         return len(self._props)
 
+    def isEmpty(self):
+        """Return whether this format has any explicitly set properties."""
+        return not self._props
+
+    def _typed_property(self, key, kind):
+        value = self._props.get(key)
+        return kind(value) if type(value) is kind else kind()
+
+    def boolProperty(self, key):
+        """Read a boolean property, using false if its type differs."""
+        return self._typed_property(key, bool)
+
+    def intProperty(self, key):
+        """Read an integer property, using zero if its type differs."""
+        value = self._props.get(key)
+        return int(value) if isinstance(value, int) and not isinstance(value, bool) else 0
+
+    def doubleProperty(self, key):
+        """Read a floating-point property, using zero if its type differs."""
+        return self._typed_property(key, float)
+
+    def stringProperty(self, key):
+        """Read a string property, using an empty string if its type differs."""
+        return self._typed_property(key, str)
+
+    def colorProperty(self, key):
+        """Copy a color property, using an invalid color if its type differs."""
+        return self._typed_property(key, QColor)
+
+    def brushProperty(self, key):
+        """Copy a brush property, using an empty brush if its type differs."""
+        return self._typed_property(key, QBrush)
+
+    def penProperty(self, key):
+        """Copy a pen property, using the default pen if its type differs."""
+        return self._typed_property(key, QPen)
+
+    def lengthProperty(self, key):
+        """Return a length property or a variable length for another type."""
+        value = self._props.get(key)
+        return value if isinstance(value, QTextLength) else QTextLength()
+
+    def lengthVectorProperty(self, key):
+        """Return a copy of a length list, or an empty list for another type."""
+        value = self._props.get(key)
+        if isinstance(value, (list, tuple)) and all(isinstance(item, QTextLength) for item in value):
+            return list(value)
+        return []
+
+    def swap(self, other):
+        """Exchange the format type and explicit properties of two values."""
+        self._type, other._type = other._type, self._type
+        self._props, other._props = other._props, self._props
+
     def hasProperty(self, key):
         """Return whether key is explicitly assigned."""
         return key in self._props
@@ -338,6 +393,19 @@ class QTextCharFormat(QTextFormat):
 
     locals().update(UnderlineStyle.__members__)
 
+    class VerticalAlignment(IntEnum):
+        """Place a run relative to the surrounding line."""
+
+        AlignNormal, AlignSuperScript, AlignSubScript, AlignMiddle, AlignTop, AlignBottom, AlignBaseline = range(7)
+
+    class FontPropertiesInheritanceBehavior(IntEnum):
+        """Select which font fields to copy into the format."""
+
+        FontPropertiesSpecifiedOnly, FontPropertiesAll = range(2)
+
+    locals().update(VerticalAlignment.__members__)
+    locals().update(FontPropertiesInheritanceBehavior.__members__)
+
     _type = QTextFormat.CharFormat
     fontFamily, setFontFamily = _accessors(QTextFormat.FontFamily, "", str, "font family")
     fontPointSize, _set_point_size = _accessors(QTextFormat.FontPointSize, 0., float, "point size")
@@ -352,6 +420,54 @@ class QTextCharFormat(QTextFormat):
                                                QFont.StyleHint, "font style hint")
     fontStyleStrategy, setFontStyleStrategy = _accessors(
         QTextFormat.FontStyleStrategy, QFont.PreferDefault, QFont.StyleStrategy, "font style strategy")
+
+    fontCapitalization, setFontCapitalization = _accessors(
+        QTextFormat.FontCapitalization, QFont.MixedCase, QFont.Capitalization, "capitalization mode")
+    fontFixedPitch, setFontFixedPitch = _accessors(QTextFormat.FontFixedPitch, False, bool, "fixed-pitch flag")
+    fontHintingPreference, setFontHintingPreference = _accessors(
+        QTextFormat.FontHintingPreference, QFont.PreferDefaultHinting, QFont.HintingPreference, "hinting preference")
+    fontKerning, setFontKerning = _accessors(QTextFormat.FontKerning, False, bool, "kerning flag")
+    fontLetterSpacing, setFontLetterSpacing = _accessors(
+        QTextFormat.FontLetterSpacing, 0., float, "letter spacing")
+    fontLetterSpacingType, setFontLetterSpacingType = _accessors(
+        QTextFormat.FontLetterSpacingType, QFont.PercentageSpacing, QFont.SpacingType, "letter spacing unit")
+    fontOverline, setFontOverline = _accessors(QTextFormat.FontOverline, False, bool, "overline flag")
+    fontStretch, setFontStretch = _accessors(QTextFormat.FontStretch, 0, int, "font stretch")
+    fontStyleName, setFontStyleName = _accessors(QTextFormat.FontStyleName, None, str, "font style name")
+    fontWordSpacing, setFontWordSpacing = _accessors(QTextFormat.FontWordSpacing, 0., float, "word spacing")
+    verticalAlignment, setVerticalAlignment = _accessors(
+        QTextFormat.TextVerticalAlignment, AlignNormal, VerticalAlignment, "vertical alignment")
+
+    def textOutline(self):
+        """Return a copy of the pen used to draw the text outline."""
+        return QPen(self._props.get(self.TextOutline, QPen(Qt.NoPen)))
+
+    def setTextOutline(self, pen):
+        """Copy the pen that describes the text outline."""
+        self.setProperty(self.TextOutline, QPen(pen))
+
+    def tableCellColumnSpan(self):
+        """Return the number of columns covered by the table cell."""
+        return self._props.get(self.TableCellColumnSpan, 1)
+
+    def setTableCellColumnSpan(self, span):
+        """Set the horizontal span of the table cell."""
+        self._set_cell_span(self.TableCellColumnSpan, span)
+
+    def tableCellRowSpan(self):
+        """Return the number of rows covered by the table cell."""
+        return self._props.get(self.TableCellRowSpan, 1)
+
+    def setTableCellRowSpan(self, span):
+        """Set the vertical span of the table cell."""
+        self._set_cell_span(self.TableCellRowSpan, span)
+
+    def _set_cell_span(self, prop, span):
+        if span <= 1:
+            self.clearProperty(prop)
+        else:
+            self.setProperty(prop, int(span))
+
     def underlineColor(self):
         """Return a copy of the decoration color, invalid when inherited."""
         return QColor(self.property(self.TextUnderlineColor) or QColor())
@@ -440,6 +556,9 @@ class QTextCharFormat(QTextFormat):
                     getattr(font, setter)(value)
         if self.hasProperty(self.FontFamilies):
             font.setFamilies(self.property(self.FontFamilies))
+        if self.hasProperty(self.FontLetterSpacing) or self.hasProperty(self.FontLetterSpacingType):
+            font.setLetterSpacing(self._props.get(self.FontLetterSpacingType, font.letterSpacingType()),
+                                  self._props.get(self.FontLetterSpacing, font.letterSpacing()))
         if self.hasProperty(self.TextUnderlineStyle):
             font.setUnderline(QTextCharFormat.fontUnderline(self))
         if not self.hasProperty(self.FontPointSize) and self.hasProperty(self.FontPixelSize):
@@ -458,6 +577,14 @@ _FONT_PROPERTIES = (
     (QTextFormat.FontItalic, "italic", "setItalic"),
     (QTextFormat.FontUnderline, "underline", "setUnderline"),
     (QTextFormat.FontStrikeOut, "strikeOut", "setStrikeOut"),
+    (QTextFormat.FontCapitalization, "capitalization", "setCapitalization"),
+    (QTextFormat.FontFixedPitch, "fixedPitch", "setFixedPitch"),
+    (QTextFormat.FontHintingPreference, "hintingPreference", "setHintingPreference"),
+    (QTextFormat.FontKerning, "kerning", "setKerning"),
+    (QTextFormat.FontOverline, "overline", "setOverline"),
+    (QTextFormat.FontStretch, "stretch", "setStretch"),
+    (QTextFormat.FontStyleName, "styleName", "setStyleName"),
+    (QTextFormat.FontWordSpacing, "wordSpacing", "setWordSpacing"),
 )
 
 
@@ -471,12 +598,33 @@ class QTextBlockFormat(QTextFormat):
 
     _type = QTextFormat.BlockFormat
     marker, setMarker = _accessors(QTextFormat.BlockMarker, MarkerType.NoMarker, MarkerType, "task marker")
-    SingleHeight, ProportionalHeight, FixedHeight, MinimumHeight, LineDistanceHeight = range(5)
+    class LineHeightTypes(IntEnum):
+        """Select how the stored height determines paragraph line spacing."""
+
+        SingleHeight, ProportionalHeight, FixedHeight, MinimumHeight, LineDistanceHeight = range(5)
+
+    locals().update(LineHeightTypes.__members__)
+
     alignment, setAlignment = _accessors(QTextFormat.BlockAlignment, Qt.AlignLeft, Qt.AlignmentFlag, "alignment")
     indent, setIndent = _accessors(QTextFormat.BlockIndent, 0, int, "indent level")
     topMargin, setTopMargin = _accessors(QTextFormat.BlockTopMargin, 0., float, "top margin")
     bottomMargin, setBottomMargin = _accessors(QTextFormat.BlockBottomMargin, 0., float, "bottom margin")
+    leftMargin, setLeftMargin = _accessors(QTextFormat.BlockLeftMargin, 0., float, "left margin")
+    rightMargin, setRightMargin = _accessors(QTextFormat.BlockRightMargin, 0., float, "right margin")
+    textIndent, setTextIndent = _accessors(QTextFormat.TextIndent, 0., float, "first-line indent")
+    nonBreakableLines, setNonBreakableLines = _accessors(
+        QTextFormat.BlockNonBreakableLines, False, bool, "line wrapping constraint")
+    pageBreakPolicy, setPageBreakPolicy = _accessors(
+        QTextFormat.PageBreakPolicy, QTextFormat.PageBreak_Auto, QTextFormat.PageBreakFlags, "page break flags")
     headingLevel, setHeadingLevel = _accessors(QTextFormat.HeadingLevel, 0, int, "heading level")
+
+    def tabPositions(self):
+        """Return copies of the explicit tab stops for this paragraph."""
+        return self.property(self.TabPositions) or []
+
+    def setTabPositions(self, tabs):
+        """Store a copy of the paragraph's tab stops."""
+        self.setProperty(self.TabPositions, list(tabs))
 
     def setLineHeight(self, height, heightType):
         """Store a line height and its unit policy."""

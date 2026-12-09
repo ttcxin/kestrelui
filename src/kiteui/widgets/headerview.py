@@ -98,6 +98,8 @@ class QHeaderView(QAbstractItemView):
         self._hidden_sections = set()
         self._stretch_last = False
         self._movable = False
+        self._first_movable = True
+        self._default_alignment = None
         self._clickable = False
         self._highlight = False
         self._indicator_shown = False
@@ -368,6 +370,8 @@ class QHeaderView(QAbstractItemView):
 
     stretchLastSection, setStretchLastSection = view_property("stretchLastSection", "_stretch_last", bool, "_sections_changed")
     sectionsMovable, setSectionsMovable = view_property("sectionsMovable", "_movable", bool)
+    isFirstSectionMovable, setFirstSectionMovable = view_property(
+        "isFirstSectionMovable", "_first_movable", bool)
     sectionsClickable, setSectionsClickable = view_property("sectionsClickable", "_clickable", bool)
     highlightSections, setHighlightSections = view_property("highlightSections", "_highlight", bool, "_sections_changed")
     isSortIndicatorShown, setSortIndicatorShown = view_property(
@@ -399,6 +403,49 @@ class QHeaderView(QAbstractItemView):
         self._number()
         self._sections_changed()
         self.sectionMoved.emit(logical, from_, to)
+
+    def swapSections(self, first, second):
+        """Exchange the sections at two visual positions."""
+        if first == second or not (0 <= first < self.count() and 0 <= second < self.count()):
+            return
+        if self._order is None:
+            self._order = list(range(self.count()))
+        a, b = self._order[first], self._order[second]
+        self._order[first], self._order[second] = b, a
+        self._number()
+        self._sections_changed()
+        self.sectionMoved.emit(a, first, second)
+        self.sectionMoved.emit(b, second, first)
+
+    def defaultAlignment(self):
+        """Return the alignment used for header labels without a model role."""
+        return self._default_alignment if self._default_alignment is not None else Qt.AlignCenter
+
+    def setDefaultAlignment(self, alignment):
+        """Set the default header label alignment and repaint the viewport."""
+        self._default_alignment = Qt.AlignmentFlag(alignment)
+        self.viewport().update()
+
+    def stretchSectionCount(self):
+        """Return the number of sections configured for stretch resizing."""
+        return sum(self.sectionResizeMode(section) == self.Stretch for section in range(self.count()))
+
+    def sectionSizeHint(self, section):
+        """Return the preferred extent of a visible section."""
+        if not 0 <= section < self.count() or self.isSectionHidden(section):
+            return 0 if 0 <= section < self.count() else -1
+        size = type(self).sectionSizeFromContents(self, section)
+        extent = size.width() if self._orientation == Qt.Horizontal else size.height()
+        return max(self._minimum_size, extent)
+
+    def updateSection(self, logicalIndex):
+        """Schedule a repaint of an individual header section."""
+        pos, extent = self.sectionViewportPosition(logicalIndex), self.sectionSize(logicalIndex)
+        if extent:
+            viewport = self.viewport()
+            rect = (QRect(pos, 0, extent, viewport.height()) if self._orientation == Qt.Horizontal
+                    else QRect(0, pos, viewport.width(), extent))
+            viewport.update(rect)
 
     def sectionsMoved(self):
         """Return whether any section is in a different visual position."""
@@ -580,7 +627,8 @@ class QHeaderView(QAbstractItemView):
                 if self._drag_section >= 0:
                     self.resizeSection(self._drag_section, self._drag_size + delta)
                     self._dragged |= delta != 0
-                elif self._movable and self._down >= 0 and index >= 0 and abs(delta) >= 8:
+                elif (self._movable and self._down >= 0 and index >= 0 and abs(delta) >= 8
+                      and (self._first_movable or self._down and index)):
                     self.moveSection(self.visualIndex(self._down), self.visualIndex(index))
                     self._dragged = True
             self.viewport().update()
@@ -638,7 +686,8 @@ class QHeaderView(QAbstractItemView):
         icon = self._model.headerData(logical, self._orientation, Qt.DecorationRole)
         option.icon = icon if isinstance(icon, QIcon) else QIcon()
         align = self._model.headerData(logical, self._orientation, Qt.TextAlignmentRole)
-        option.textAlignment = Qt.AlignLeft if align is None else Qt.AlignmentFlag(align)
+        option.textAlignment = (Qt.AlignLeft if self._default_alignment is None else self._default_alignment
+                                ) if align is None else Qt.AlignmentFlag(align)
         option.sortIndicator = option.SortIndicator.None_
         if self._indicator_shown and logical == self._sort_section:
             option.sortIndicator = (option.SortIndicator.SortUp if self._sort_order == Qt.AscendingOrder

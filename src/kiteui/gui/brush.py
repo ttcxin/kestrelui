@@ -26,7 +26,180 @@ def _point(args):
 class QGradient:
     """Shared gradient stops, spread and coordinate settings."""
 
-    __slots__ = ("_stops", "_spread", "_coordinates")
+    __slots__ = ("_stops", "_spread", "_coordinates", "_preset_line")
+
+    class Preset(IntEnum):
+        """Names of the built-in linear gradient palettes."""
+
+        WarmFlame = 1
+        NightFade = 2
+        SpringWarmth = 3
+        JuicyPeach = 4
+        YoungPassion = 5
+        LadyLips = 6
+        SunnyMorning = 7
+        RainyAshville = 8
+        FrozenDreams = 9
+        WinterNeva = 10
+        DustyGrass = 11
+        TemptingAzure = 12
+        HeavyRain = 13
+        AmyCrisp = 14
+        MeanFruit = 15
+        DeepBlue = 16
+        RipeMalinka = 17
+        CloudyKnoxville = 18
+        MalibuBeach = 19
+        NewLife = 20
+        TrueSunset = 21
+        MorpheusDen = 22
+        RareWind = 23
+        NearMoon = 24
+        WildApple = 25
+        SaintPetersburg = 26
+        PlumPlate = 28
+        EverlastingSky = 29
+        HappyFisher = 30
+        Blessing = 31
+        SharpeyeEagle = 32
+        LadogaBottom = 33
+        LemonGate = 34
+        ItmeoBranding = 35
+        ZeusMiracle = 36
+        OldHat = 37
+        StarWine = 38
+        HappyAcid = 41
+        AwesomePine = 42
+        NewYork = 43
+        ShyRainbow = 44
+        MixedHopes = 46
+        FlyHigh = 47
+        StrongBliss = 48
+        FreshMilk = 49
+        SnowAgain = 50
+        FebruaryInk = 51
+        KindSteel = 52
+        SoftGrass = 53
+        GrownEarly = 54
+        SharpBlues = 55
+        ShadyWater = 56
+        DirtyBeauty = 57
+        GreatWhale = 58
+        TeenNotebook = 59
+        PoliteRumors = 60
+        SweetPeriod = 61
+        WideMatrix = 62
+        SoftCherish = 63
+        RedSalvation = 64
+        BurningSpring = 65
+        NightParty = 66
+        SkyGlider = 67
+        HeavenPeach = 68
+        PurpleDivision = 69
+        AquaSplash = 70
+        SpikyNaga = 72
+        LoveKiss = 73
+        CleanMirror = 75
+        PremiumDark = 76
+        ColdEvening = 77
+        CochitiLake = 78
+        SummerGames = 79
+        PassionateBed = 80
+        MountainRock = 81
+        DesertHump = 82
+        JungleDay = 83
+        PhoenixStart = 84
+        OctoberSilence = 85
+        FarawayRiver = 86
+        AlchemistLab = 87
+        OverSun = 88
+        PremiumWhite = 89
+        MarsParty = 90
+        EternalConstance = 91
+        JapanBlush = 92
+        SmilingRain = 93
+        CloudyApple = 94
+        BigMango = 95
+        HealthyWater = 96
+        AmourAmour = 97
+        RiskyConcrete = 98
+        StrongStick = 99
+        ViciousStance = 100
+        PaloAlto = 101
+        HappyMemories = 102
+        MidnightBloom = 103
+        Crystalline = 104
+        PartyBliss = 106
+        ConfidentCloud = 107
+        LeCocktail = 108
+        RiverCity = 109
+        FrozenBerry = 110
+        ChildCare = 112
+        FlyingLemon = 113
+        NewRetrowave = 114
+        HiddenJaguar = 115
+        AboveTheSky = 116
+        Nega = 117
+        DenseWater = 118
+        Seashore = 120
+        MarbleWall = 121
+        CheerfulCaramel = 122
+        NightSky = 123
+        MagicLake = 124
+        YoungGrass = 125
+        ColorfulPeach = 126
+        GentleCare = 127
+        PlumBath = 128
+        HappyUnicorn = 129
+        AfricanField = 131
+        SolidStone = 132
+        OrangeJuice = 133
+        GlassWater = 134
+        NorthMiracle = 136
+        FruitBlend = 137
+        MillenniumPine = 138
+        HighFlight = 139
+        MoleHall = 140
+        SpaceShift = 142
+        ForestInei = 143
+        RoyalGarden = 144
+        RichMetal = 145
+        JuicyCake = 146
+        SmartIndigo = 147
+        SandStrike = 148
+        NorseBeauty = 149
+        AquaGuidance = 150
+        SunVeggie = 151
+        SeaLord = 152
+        BlackSea = 153
+        GrassShampoo = 154
+        LandingAircraft = 155
+        WitchDance = 156
+        SleeplessNight = 157
+        AngelCare = 158
+        CrystalRiver = 159
+        SoftLipstick = 160
+        SaltMountain = 161
+        PerfectWhite = 162
+        FreshOasis = 163
+        StrictNovember = 164
+        MorningSalad = 165
+        DeepRelief = 166
+        SeaStrike = 167
+        NightCall = 168
+        SupremeSky = 169
+        LightBlue = 170
+        MindCrawl = 171
+        LilyMeadow = 172
+        SugarLollipop = 173
+        SweetDessert = 174
+        MagicRay = 175
+        TeenParty = 176
+        FrozenHeat = 177
+        GagarinView = 178
+        FabledSunset = 179
+        PerfectBlue = 180
+        NumPresets = 181
 
     class Type(IntEnum):
         """Identify the shape of a gradient."""
@@ -46,16 +219,32 @@ class QGradient:
     LinearGradient, RadialGradient, ConicalGradient, NoGradient = Type
     PadSpread, ReflectSpread, RepeatSpread = Spread
     LogicalMode, StretchToDeviceMode, ObjectBoundingMode, ObjectMode = CoordinateMode
+    locals().update(Preset.__members__)
     _type = NoGradient
 
-    def __init__(self):
+    def __init__(self, preset=None):
+        if isinstance(preset, QGradient):
+            self._stops = tuple((position, QColor(color)) for position, color in preset._stops)
+            self._spread, self._coordinates = preset._spread, preset._coordinates
+            self._preset_line = preset._geometry() if preset.type() == self.LinearGradient else None
+            return
         self._stops = ()
         self._spread = self.PadSpread
         self._coordinates = self.LogicalMode
+        self._preset_line = None
+        if preset is not None:
+            from ._gradient_presets import PRESETS
+
+            definition = PRESETS.get(int(preset))
+            if definition is not None:
+                geometry, stops = definition
+                self._preset_line = (QPointF(*geometry[:2]), QPointF(*geometry[2:]))
+                self._coordinates = self.ObjectMode
+                self.setStops((position, QColor.fromRgba(argb)) for position, argb in stops)
 
     def type(self):
         """Return the gradient's geometry type."""
-        return self._type
+        return self.LinearGradient if self._preset_line is not None else self._type
 
     def spread(self):
         """Return the current spread mode."""
@@ -89,7 +278,7 @@ class QGradient:
             self.setStops((*self._stops, (position, color)))
 
     def _geometry(self):
-        return ()
+        return self._preset_line or ()
 
     def __eq__(self, other):
         if not isinstance(other, QGradient):
@@ -305,6 +494,13 @@ class QBrush:
 
     __slots__ = ("_color", "_style", "_gradient", "_texture", "_transform", "__dict__")
 
+    def swap(self, other):
+        """Exchange the fill settings and transform with another brush."""
+        for name in QBrush.__slots__[:-1]:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
     def __init__(self, value=None, style=None):
         if isinstance(value, QBrush):
             self._color, self._style = QColor(value._color), value._style
@@ -318,7 +514,14 @@ class QBrush:
         self._transform = QTransform()
         if isinstance(value, QGradient):
             if value.type() != QGradient.NoGradient:
-                self._gradient = copy.deepcopy(value)
+                if type(value) is QGradient and value._preset_line is not None:
+                    gradient = QLinearGradient(*value._preset_line)
+                    gradient.setStops(value.stops())
+                    gradient.setSpread(value.spread())
+                    gradient.setCoordinateMode(value.coordinateMode())
+                    self._gradient = gradient
+                else:
+                    self._gradient = copy.deepcopy(value)
                 self._style = _GRADIENT_STYLES[value.type()]
         elif isinstance(value, (QPixmap, QImage)):
             self.setTexture(value)

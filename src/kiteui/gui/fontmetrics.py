@@ -157,8 +157,12 @@ class QFontMetricsF:
         if isinstance(font, QFontMetricsF):
             self._font, self._spec, self._caps = font._font, font._spec, font._caps
             self._face, self._metrics, self._sk_font = font._face, font._metrics, font._sk_font
+            self._dpi = font._dpi
         else:
             self._font = QFont(font)
+            self._dpi = paintDevice.logicalDpiY() if paintDevice is not None else 96.
+            if self._dpi > 0 and self._dpi != 96 and self._font.pointSizeF() > 0:
+                self._font.setPointSizeF(self._font.pointSizeF() * self._dpi / 96)
             self._spec, self._caps = self._font._spec(), self._font.capitalization()
             self._face = _RESOLVER.primary(self._spec)
             self._metrics = _RESOLVER.metrics(self._spec, self._face)
@@ -171,6 +175,30 @@ class QFontMetricsF:
 
     def _number(self, value):
         return _round(value) if self._integer else value
+
+    def fontDpi(self):
+        """Return the device resolution used to scale point-sized fonts."""
+        return float(self._dpi)
+
+    def swap(self, other):
+        """Exchange two font metric snapshots."""
+        fields = ("_font", "_spec", "_caps", "_face", "_metrics", "_sk_font", "_dpi")
+        for name in fields:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
+    def boundingRectChar(self, character):
+        """Return the single character's bounds relative to the baseline."""
+        if len(character) != 1:
+            raise TypeError("expected one character")
+        return self.boundingRect(character)
+
+    def widthChar(self, character):
+        """Return the advance width for a single character."""
+        if len(character) != 1:
+            raise TypeError("expected one character")
+        return self.horizontalAdvance(character)
 
     def ascent(self):
         """Return the distance above the baseline."""

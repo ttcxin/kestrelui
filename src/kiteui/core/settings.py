@@ -150,6 +150,10 @@ class QSettings:
         self._registry = None
         self._legacy = None
         self._backend = "ini"
+        self._scope = self.UserScope
+        self._fallbacks_enabled = self._atomic_sync = True
+        self._ini_codec = None
+        self._fallback_locations = ()
         if len(args) == 2 and isinstance(args[1], int):
             filename, fmt = args
             self._format = self.Format(fmt)
@@ -182,6 +186,7 @@ class QSettings:
             else:
                 raise TypeError("invalid QSettings arguments")
             self._format, scope = self.Format(fmt), self.Scope(scope)
+            self._scope = scope
             override = self._paths.get((self._format, scope))
             system = scope == self.SystemScope
             folder = override if override is not None else _config_dir(system)
@@ -205,6 +210,14 @@ class QSettings:
                     hive = "HKEY_LOCAL_MACHINE" if system else "HKEY_CURRENT_USER"
                     key = "\\".join(part.replace("\\", "%5C").replace("/", "%2F") for part in (org, app) if part)
                     self._use_registry(hive, "Software\\" + key)
+            if self._has_location:
+                locations = []
+                for fallback_scope in (self.UserScope, self.SystemScope):
+                    if scope == self.SystemScope and fallback_scope == self.UserScope:
+                        continue
+                    names = (app, "") if app else ("",)
+                    locations.extend((fallback_scope, name) for name in names if (fallback_scope, name) != (scope, app))
+                self._fallback_locations = tuple(locations)
         self._values = (self._read() or {}) if self._has_location else {}
 
     @classmethod
@@ -250,7 +263,8 @@ class QSettings:
                 else:
                     if self._backend == "plist" and not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
                         return {key: decode(value) for key, value in plistlib.loads(raw).items()}
-                    data = raw.decode("utf-8-sig")
+                    data = (self._ini_codec.toUnicode(raw) if self._backend == "ini" and self._ini_codec
+                            else raw.decode("utf-8-sig"))
                     if self._backend == "json" or (self._format == self.NativeFormat
                                                    and data.lstrip().startswith("{")):
                         return self._read_json(data)
@@ -275,6 +289,64 @@ class QSettings:
     def status(self):
         """Return the first access or format error, if any."""
         return self._status
+
+    def format(self):
+        """Return the format selected at construction."""
+        return self._format
+
+    def scope(self):
+        """Return the scope selected at construction."""
+        return self._scope
+
+    def fallbacksEnabled(self):
+        """Return whether lookup consults broader configuration locations."""
+        return self._fallbacks_enabled
+
+    def setFallbacksEnabled(self, enabled):
+        """Enable or disable lookup outside the primary settings location."""
+        self._fallbacks_enabled = bool(enabled)
+
+    def _lookup_stores(self):
+        yield self._values
+        if self._fallbacks_enabled:
+            for scope, application in self._fallback_locations:
+                fallback = QSettings(self._format, scope, self._organization, application)
+                if self._ini_codec is not None:
+                    fallback._ini_codec = self._ini_codec
+                    values = fallback._read() or {}
+                else:
+                    values = fallback._values
+                if fallback._registry and self._application and not application:
+                    # An app-specific registry store is nested inside the
+                    # organization store. Keep its keys in the app scope.
+                    app_key = self._application.replace("\\", "%5C").replace("/", "%2F").casefold()
+                    prefix = app_key + "/"
+                    values = {key: value for key, value in values.items() if not key.startswith(prefix)}
+                yield values
+
+    def isAtomicSyncRequired(self):
+        """Return whether sync requires an atomic file replacement."""
+        return self._atomic_sync
+
+    def setAtomicSyncRequired(self, enabled):
+        """Allow direct writes if atomic replacement fails and enabled is false."""
+        self._atomic_sync = bool(enabled)
+
+    def iniCodec(self):
+        """Return the explicitly selected INI text codec, if any."""
+        return self._ini_codec
+
+    def setIniCodec(self, codec):
+        """Select a text codec by name or QTextCodec instance for INI storage."""
+        from .textcodec import QTextCodec
+
+        if codec is not None and not isinstance(codec, QTextCodec):
+            codec = QTextCodec.codecForName(codec)
+            if codec is None:
+                return
+        self._ini_codec = codec
+        if self._backend == "ini" and self._has_location and not self._pending:
+            self._values = self._read() or {}
 
     def fileName(self):
         """Return the absolute settings file path or the registry key path."""
@@ -314,7 +386,8 @@ class QSettings:
 
     def value(self, key, defaultValue=None, type=None):
         """Look up a value and optionally convert it to the requested type."""
-        value = _unwrap_variant(self._values.get(self._full_key(key), defaultValue))
+        full = self._full_key(key)
+        value = _unwrap_variant(next((values[full] for values in self._lookup_stores() if full in values), defaultValue))
         if value is None or type is None:
             return deepcopy(value)
         if type is bool and isinstance(value, str):
@@ -335,7 +408,8 @@ class QSettings:
 
     def contains(self, key):
         """Return whether the key exists in the current group."""
-        return self._full_key(key) in self._values
+        full = self._full_key(key)
+        return any(full in values for values in self._lookup_stores())
 
     @staticmethod
     def _remove(values, key):
@@ -360,7 +434,8 @@ class QSettings:
         if self._registry:
             group = _key((group.replace("\\", "/").casefold(),))
         prefix = group + "/" if group else ""
-        return sorted(key[len(prefix):] for key in self._values if key.startswith(prefix))
+        return sorted({key[len(prefix):] for values in self._lookup_stores()
+                       for key in values if key.startswith(prefix)})
 
     def childKeys(self):
         """Return immediate setting keys in the current group."""
@@ -439,15 +514,21 @@ class QSettings:
                     data = (json.dumps({key: encode(value) for key, value in values.items()},
                                        ensure_ascii=False, indent=2) + "\n").encode("utf-8")
                 else:
-                    data = _write_ini(values).encode("utf-8")
+                    text = _write_ini(values)
+                    data = self._ini_codec.fromUnicode(text) if self._ini_codec else text.encode("utf-8")
                 self._path.parent.mkdir(parents=True, exist_ok=True)
-                with NamedTemporaryFile(dir=self._path.parent, prefix=f".{self._path.name}.",
-                                        delete=False) as stream:
-                    temporary = Path(stream.name)
-                    stream.write(data)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary, self._path)
+                try:
+                    with NamedTemporaryFile(dir=self._path.parent, prefix=f".{self._path.name}.",
+                                            delete=False) as stream:
+                        temporary = Path(stream.name)
+                        stream.write(bytes(data))
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, self._path)
+                except OSError:
+                    if self._atomic_sync:
+                        raise
+                    self._path.write_bytes(bytes(data))
         except (ValueError, TypeError, OverflowError):
             self._error(self.FormatError)
         except OSError:

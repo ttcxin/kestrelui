@@ -593,6 +593,25 @@ class QPainterPath:
         """Return a copy of the indexed element."""
         return self._elements()[index]
 
+    def setElementPositionAt(self, index, x, y):
+        """Move a path element while retaining its element type and fill rule."""
+        elements = self._elements()
+        if not 0 <= index < len(elements):
+            return
+        elements[index] = self.Element(x, y, elements[index].type)
+        replacement = QPainterPath()
+        replacement.setFillRule(self.fillRule())
+        replacement._read_elements((element.type, element.x, element.y) for element in elements)
+        self._path = replacement._path
+        self._measure = None
+
+    def swap(self, other):
+        """Exchange the geometry, fill rule and reserved storage of both paths."""
+        for name in QPainterPath.__slots__[:-1]:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
     def isEmpty(self):
         """Return whether the path has no drawing segments."""
         return not self._path.getSegmentMasks()
@@ -619,6 +638,36 @@ class QPainterPath:
         """Return the total length of the path's drawing segments."""
         return self._segments()[0]
 
+    def percentAtLength(self, length):
+        """Return the path parameter at the given distance from its start."""
+        total, segments = self._segments()
+        if length <= 0 or not total:
+            return 0.
+        if length >= total:
+            return 1.
+        before = 0.
+        for extent, points in segments:
+            if length <= before + extent:
+                if len(points) == 2:
+                    return length / total
+                lo, hi = 0., 1.
+                for _ in range(21):
+                    mid = (lo + hi) / 2
+                    level, prefix = points, [points[0]]
+                    while len(level) > 1:
+                        level = [_mix(a, b, mid) for a, b in zip(level, level[1:])]
+                        prefix.append(level[0])
+                    flat = [prefix[0], *_flatten(prefix, .01)]
+                    distance = sum(math.hypot(b.x() - a.x(), b.y() - a.y())
+                                   for a, b in zip(flat, flat[1:]))
+                    if before + distance < length:
+                        lo = mid
+                    else:
+                        hi = mid
+                return (before + extent * (lo + hi) / 2) / total
+            before += extent
+        return 1.
+
     def _at_percent(self, percent):
         total, segments = self._segments()
         if not segments:
@@ -643,6 +692,17 @@ class QPainterPath:
             return 0.
         tangent = _bezier(tangents, t)
         return math.degrees(math.atan2(-tangent.y(), tangent.x())) % 360
+
+    def slopeAtPercent(self, percent):
+        """Return the tangent's change in y per unit change in x."""
+        if not 0 <= percent <= 1:
+            return 0.
+        points, t = self._at_percent(percent)
+        tangents = [b - a for a, b in zip(points, points[1:])]
+        if not tangents:
+            return 0.
+        tangent = _bezier(tangents, t)
+        return tangent.y() / tangent.x() if tangent.x() else math.copysign(math.inf, tangent.y())
 
     def __eq__(self, other):
         if not isinstance(other, QPainterPath):

@@ -533,6 +533,35 @@ for _class, _enums in ((QUuid, (QUuid.StringFormat, QUuid.Variant, QUuid.Version
 del _class, _enums, _enum, _name, _member
 
 
+for _name, _family, *_version in (
+    ('AndroidJellyBean', 'Android', 4, 1),
+    ('AndroidJellyBean_MR1', 'Android', 4, 2),
+    ('AndroidJellyBean_MR2', 'Android', 4, 3),
+    ('AndroidKitKat', 'Android', 4, 4),
+    ('AndroidLollipop', 'Android', 5, 0),
+    ('AndroidLollipop_MR1', 'Android', 5, 1),
+    ('AndroidMarshmallow', 'Android', 6, 0),
+    ('AndroidNougat', 'Android', 7, 0),
+    ('AndroidNougat_MR1', 'Android', 7, 1),
+    ('AndroidOreo', 'Android', 8, 0),
+    ('MacOSBigSur', 'MacOS', 10, 16),
+    ('MacOSCatalina', 'MacOS', 10, 15),
+    ('MacOSHighSierra', 'MacOS', 10, 13),
+    ('MacOSMojave', 'MacOS', 10, 14),
+    ('MacOSSierra', 'MacOS', 10, 12),
+    ('OSXElCapitan', 'MacOS', 10, 11),
+    ('OSXMavericks', 'MacOS', 10, 9),
+    ('OSXYosemite', 'MacOS', 10, 10),
+    ('Windows10', 'Windows', 10),
+    ('Windows7', 'Windows', 6, 1),
+    ('Windows8', 'Windows', 6, 2),
+    ('Windows8_1', 'Windows', 6, 3),
+):
+    setattr(QOperatingSystemVersion, _name,
+            QOperatingSystemVersion(QOperatingSystemVersion.OSType[_family], *_version))
+del _name, _family, _version
+
+
 class QLibraryInfo:
     """Metadata about the installed KiteUI library."""
 

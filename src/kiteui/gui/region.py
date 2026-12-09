@@ -15,6 +15,10 @@ class QRegion:
 
     __slots__ = ("_region",)
 
+    def swap(self, other):
+        """Exchange the covered pixels with another region."""
+        self._region, other._region = other._region, self._region
+
     class RegionType(IntEnum):
         """Select a rectangular or elliptical source shape."""
 

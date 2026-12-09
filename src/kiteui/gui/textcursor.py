@@ -90,11 +90,13 @@ class QTextCursor:
     def __init__(self, source=None):
         self._position = self._anchor = 0
         self._format = self._vertical_x = self._line_hint = self._view = None
+        self._keep_on_insert = False
         if isinstance(source, QTextCursor):
             self._document = source._document
             self._position, self._anchor = source._position, source._anchor
             self._format = None if source._format is None else QTextCharFormat(source._format)
             self._vertical_x, self._line_hint, self._view = source._vertical_x, source._line_hint, source._view
+            self._keep_on_insert = source._keep_on_insert
         elif isinstance(source, QTextBlock):
             self._document = source.document()
             if self._document is not None:
@@ -107,6 +109,38 @@ class QTextCursor:
     def isNull(self):
         """Return whether the cursor has no document."""
         return self._document is None
+
+    def keepPositionOnInsert(self):
+        """Return whether external insertions at the cursor leave it in place."""
+        return self._keep_on_insert
+
+    def setKeepPositionOnInsert(self, enabled):
+        """Control whether the cursor moves when text is inserted at its position."""
+        self._keep_on_insert = bool(enabled)
+
+    def verticalMovementX(self):
+        """Return the stored horizontal coordinate for consecutive vertical movements."""
+        return int(self._vertical_x) if self._vertical_x is not None else 0
+
+    def setVerticalMovementX(self, x):
+        """Set or clear the horizontal coordinate used for vertical movement."""
+        self._vertical_x = None if x < 0 else int(x)
+
+    def swap(self, other):
+        """Exchange the document, selection and movement state of two cursors."""
+        fields = ("_document", "_position", "_anchor", "_format", "_vertical_x",
+                  "_line_hint", "_view", "_keep_on_insert")
+        cursors = (self, other)
+        for cursor in cursors:
+            if cursor._document is not None:
+                cursor._document._cursors.discard(cursor)
+        for name in fields:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+        for cursor in cursors:
+            if cursor._document is not None:
+                cursor._document._cursors.add(cursor)
 
     def document(self):
         """Return the document associated with the cursor."""
@@ -617,6 +651,20 @@ class QTextCursor:
     def blockFormat(self):
         """Return the current paragraph format."""
         return self.block().blockFormat()
+
+    def blockCharFormat(self):
+        """Return the character formatting of the current paragraph marker."""
+        return self.block().charFormat()
+
+    def setBlockCharFormat(self, format):
+        """Replace the character format of the selected paragraph markers."""
+        if not self.isNull():
+            self._document._format_block_markers(self, format)
+
+    def mergeBlockCharFormat(self, format):
+        """Overlay character formatting on the selected paragraph markers."""
+        if not self.isNull():
+            self._document._format_block_markers(self, format, merge=True)
 
     def setBlockFormat(self, format):
         """Replace formatting on each selected paragraph."""

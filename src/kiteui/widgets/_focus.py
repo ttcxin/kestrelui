@@ -34,6 +34,7 @@ class _FocusManager:
         previous = self._active_window
         if window is previous:
             return
+        old_focus_window = self.focusWindow()
         self._active_window = window
         self._cancel_shortcut_sequence()
         if previous is not None:
@@ -51,6 +52,9 @@ class _FocusManager:
         else:
             self._set_alt_down(False)
         self._restore_window_focus(self._keyboard_window(), Qt.ActiveWindowFocusReason)
+        focus_window = self.focusWindow()
+        if old_focus_window is not focus_window:
+            self.focusWindowChanged.emit(focus_window)
         self._set_application_state(Qt.ApplicationActive if self._active_window or self._native_focus else Qt.ApplicationInactive)
 
     @staticmethod
@@ -89,6 +93,8 @@ class _FocusManager:
         if serial == self._focus_serial:
             self._sync_input_method()
             self.focusChanged.emit(old, widget)
+            if serial == self._focus_serial and self._native_focus is None:
+                self.focusObjectChanged.emit(widget)
 
     def _sync_input_method(self):
         method = self.inputMethod()

@@ -99,6 +99,14 @@ class QAbstractSpinBox(QWidget):
         """Return the owned text editor."""
         return self._editor
 
+    def alignment(self):
+        """Return the alignment of the embedded text editor."""
+        return type(self._editor).alignment(self._editor)
+
+    def setAlignment(self, alignment):
+        """Set the alignment of the embedded text editor."""
+        type(self._editor).setAlignment(self._editor, alignment)
+
     def setLineEdit(self, edit):
         """Install a replacement editor and let it receive focus."""
         if self._install_editor(edit):

@@ -16,6 +16,13 @@ class QPen:
                      "_dashes", "_offset")
     __slots__ = (*_value_fields, "__dict__")
 
+    def swap(self, other):
+        """Exchange stroke settings with another pen."""
+        for name in self._value_fields:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
     def __init__(self, value=None, width=1., style=Qt.SolidLine, cap=Qt.SquareCap, join=Qt.BevelJoin):
         if isinstance(value, QPen):
             for attr in QPen._value_fields:

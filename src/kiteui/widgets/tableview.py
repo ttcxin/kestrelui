@@ -226,6 +226,27 @@ class QTableView(QAbstractItemView):
         """Return the viewport x coordinate of a logical column."""
         return self.horizontalHeader().sectionViewportPosition(column)
 
+    def selectRow(self, row):
+        """Select a logical row through the current selection model."""
+        from kiteui.core import QItemSelectionModel
+
+        self._select_axis(row, 0, QItemSelectionModel.Rows, self.SelectColumns)
+
+    def selectColumn(self, column):
+        """Select a logical column through the current selection model."""
+        from kiteui.core import QItemSelectionModel
+
+        self._select_axis(0, column, QItemSelectionModel.Columns, self.SelectRows)
+
+    def _select_axis(self, row, column, axis, opposite_behavior):
+        from kiteui.core import QItemSelectionModel
+
+        if self._model is None or self._selection_mode == self.NoSelection or self._selection_behavior == opposite_behavior:
+            return
+        index = self._model.index(row, column, self.rootIndex())
+        if index.isValid():
+            self._selection.setCurrentIndex(index, QItemSelectionModel.ClearAndSelect | axis)
+
     def rowHeight(self, row):
         """Return a row's effective height."""
         return self.verticalHeader().sectionSize(row)

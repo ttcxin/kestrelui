@@ -5,27 +5,12 @@
     14
   ],
   [
-    "QtWidgets.QLineEdit.initStyleOption",
-    1,
-    7
-  ],
-  [
     "QtCore.QThread.loopLevel",
     1,
     1
   ],
   [
-    "QtGui.QFontDatabase.removeAllApplicationFonts",
-    1,
-    1
-  ],
-  [
     "QtGui.QOpenGLContext.openGLModuleType",
-    1,
-    1
-  ],
-  [
-    "QtWidgets.QLineEdit.setTextMargins",
     1,
     1
   ],
@@ -45,24 +30,9 @@
     1
   ],
   [
-    "QtGui.QPolygon.value",
-    0,
-    217
-  ],
-  [
-    "QtGui.QPolygonF.value",
-    0,
-    217
-  ],
-  [
     "QtCore.QMetaType.name",
     0,
     204
-  ],
-  [
-    "QtGui.QImage.setText",
-    0,
-    199
   ],
   [
     "QtPrintSupport.QPrinterInfo.state",
@@ -100,11 +70,6 @@
     145
   ],
   [
-    "QtGui.QImage.text",
-    0,
-    144
-  ],
-  [
     "QtCore.QXmlStreamAttributes.size",
     0,
     125
@@ -125,19 +90,9 @@
     105
   ],
   [
-    "QtCore.QTime.start",
-    0,
-    94
-  ],
-  [
     "QtCore.QFileDevice.map",
     0,
     80
-  ],
-  [
-    "QtCore.QSettings.format",
-    0,
-    77
   ],
   [
     "QtGui.QAbstractTextDocumentLayout.format",
@@ -175,27 +130,12 @@
     67
   ],
   [
-    "QtCore.QItemSelection.replace",
-    0,
-    62
-  ],
-  [
     "QtCore.QRandomGenerator.max",
     0,
     62
   ],
   [
     "QtCore.QXmlStreamAttributes.replace",
-    0,
-    62
-  ],
-  [
-    "QtGui.QPolygon.replace",
-    0,
-    62
-  ],
-  [
-    "QtGui.QPolygonF.replace",
     0,
     62
   ],
@@ -226,11 +166,6 @@
   ],
   [
     "QtGui.QPictureIO.write",
-    0,
-    51
-  ],
-  [
-    "QtGui.QStandardItem.write",
     0,
     51
   ],
@@ -350,11 +285,6 @@
     27
   ],
   [
-    "QtWidgets.QAbstractSpinBox.setAlignment",
-    0,
-    27
-  ],
-  [
     "QtCore.QVariant.save",
     0,
     25
@@ -400,11 +330,6 @@
     18
   ],
   [
-    "QtCore.QFileInfo.group",
-    0,
-    18
-  ],
-  [
     "QtCore.QTextStream.read",
     0,
     18
@@ -431,11 +356,6 @@
   ],
   [
     "QtGui.QPictureIO.read",
-    0,
-    18
-  ],
-  [
-    "QtGui.QStandardItem.read",
     0,
     18
   ],
@@ -481,16 +401,6 @@
   ],
   [
     "QtGui.QPictureIO.setFormat",
-    0,
-    17
-  ],
-  [
-    "QtGui.QPolygon.contains",
-    0,
-    17
-  ],
-  [
-    "QtGui.QPolygonF.contains",
     0,
     17
   ],
@@ -560,22 +470,7 @@
     14
   ],
   [
-    "QtWidgets.QAbstractItemView.moveCursor",
-    0,
-    13
-  ],
-  [
-    "QtWidgets.QColumnView.moveCursor",
-    0,
-    13
-  ],
-  [
     "QtWidgets.QFileSystemModel.options",
-    0,
-    13
-  ],
-  [
-    "QtWidgets.QHeaderView.moveCursor",
     0,
     13
   ],
@@ -585,32 +480,7 @@
     13
   ],
   [
-    "QtWidgets.QListView.moveCursor",
-    0,
-    13
-  ],
-  [
-    "QtWidgets.QTableView.moveCursor",
-    0,
-    13
-  ],
-  [
-    "QtWidgets.QTreeView.moveCursor",
-    0,
-    13
-  ],
-  [
     "QtCore.QAbstractEventDispatcher.flush",
-    0,
-    12
-  ],
-  [
-    "QtCore.QCoreApplication.flush",
-    0,
-    12
-  ],
-  [
-    "QtGui.QImage.offset",
     0,
     12
   ],
@@ -660,11 +530,6 @@
     10
   ],
   [
-    "QtCore.QItemSelection.move",
-    0,
-    10
-  ],
-  [
     "QtCore.QTextStream.Ok",
     0,
     10
@@ -705,19 +570,9 @@
     9
   ],
   [
-    "QtGui.QTextCharFormat.AlignTop",
-    0,
-    9
-  ],
-  [
     "QtWidgets.QLayout.menuBar",
     0,
     9
-  ],
-  [
-    "QtGui.QColorConstants.Blue",
-    0,
-    8
   ],
   [
     "QtGui.QFont.cleanup",
@@ -775,16 +630,6 @@
     7
   ],
   [
-    "QtGui.QTextCharFormat.AlignBottom",
-    0,
-    7
-  ],
-  [
-    "QtWidgets.QAbstractSpinBox.alignment",
-    0,
-    7
-  ],
-  [
     "QtWidgets.QComboBox.setModel",
     0,
     7
@@ -825,21 +670,6 @@
     7
   ],
   [
-    "QtWidgets.QWidget.setHidden",
-    0,
-    7
-  ],
-  [
-    "QtCore.QDir.rename",
-    0,
-    6
-  ],
-  [
-    "QtCore.QItemSelection.indexOf",
-    0,
-    6
-  ],
-  [
     "QtCore.QXmlStreamAttributes.indexOf",
     0,
     6
@@ -850,32 +680,12 @@
     6
   ],
   [
-    "QtGui.QPaintDevice.depth",
-    0,
-    6
-  ],
-  [
-    "QtGui.QPolygon.indexOf",
-    0,
-    6
-  ],
-  [
-    "QtGui.QPolygonF.indexOf",
-    0,
-    6
-  ],
-  [
     "QtGui.QScreen.depth",
     0,
     6
   ],
   [
     "QtGui.QScreen.geometryChanged",
-    0,
-    6
-  ],
-  [
-    "QtGui.QStandardItemModel.findItems",
     0,
     6
   ],
@@ -920,11 +730,6 @@
     6
   ],
   [
-    "QtWidgets.QWidget.find",
-    0,
-    6
-  ],
-  [
     "QtCore.QByteArray.reserve",
     0,
     5
@@ -940,17 +745,7 @@
     5
   ],
   [
-    "QtGui.QColorConstants.Red",
-    0,
-    5
-  ],
-  [
     "QtGui.QFont.initialize",
-    0,
-    5
-  ],
-  [
-    "QtGui.QFontInfo.styleHint",
     0,
     5
   ],
@@ -1020,22 +815,12 @@
     4
   ],
   [
-    "QtCore.QDir.root",
-    0,
-    4
-  ],
-  [
     "QtCore.QEventLoop.destroyed",
     0,
     4
   ],
   [
     "QtCore.QEventLoop.moveToThread",
-    0,
-    4
-  ],
-  [
-    "QtGui.QColorConstants.Green",
     0,
     4
   ],
@@ -1085,11 +870,6 @@
     3
   ],
   [
-    "QtCore.QFileInfo.isHidden",
-    0,
-    3
-  ],
-  [
     "QtCore.QResource.locale",
     0,
     3
@@ -1110,16 +890,6 @@
     3
   ],
   [
-    "QtGui.QColor.black",
-    0,
-    3
-  ],
-  [
-    "QtGui.QGuiApplication.devicePixelRatio",
-    0,
-    3
-  ],
-  [
     "QtGui.QInputMethod.locale",
     0,
     3
@@ -1135,22 +905,12 @@
     3
   ],
   [
-    "QtGui.QPolygon.setPoints",
-    0,
-    3
-  ],
-  [
     "QtWidgets.QGraphicsScene.keyReleaseEvent",
     0,
     3
   ],
   [
     "QtWidgets.QInputDialog.NoButtons",
-    0,
-    3
-  ],
-  [
-    "QtWidgets.QLineEdit.cursorRect",
     0,
     3
   ],
@@ -1175,11 +935,6 @@
     3
   ],
   [
-    "QtCore.QDate.DateFormat",
-    0,
-    2
-  ],
-  [
     "QtCore.QEventLoop.childEvent",
     0,
     2
@@ -1191,16 +946,6 @@
   ],
   [
     "QtCore.QEventLoop.tr",
-    0,
-    2
-  ],
-  [
-    "QtCore.QItemSelection.removeAt",
-    0,
-    2
-  ],
-  [
-    "QtCore.QItemSelection.takeAt",
     0,
     2
   ],
@@ -1235,11 +980,6 @@
     2
   ],
   [
-    "QtGui.QPagedPaintDevice.B10",
-    0,
-    2
-  ],
-  [
     "QtGui.QPaintEngine.drawRects",
     0,
     2
@@ -1261,16 +1001,6 @@
   ],
   [
     "QtGui.QSessionManager.cancel",
-    0,
-    2
-  ],
-  [
-    "QtGui.QStandardItem.setDragEnabled",
-    0,
-    2
-  ],
-  [
-    "QtGui.QTextDocument.adjustSize",
     0,
     2
   ],
@@ -1420,11 +1150,6 @@
     1
   ],
   [
-    "QtCore.QDir.current",
-    0,
-    1
-  ],
-  [
     "QtCore.QEventLoop.signalsBlocked",
     0,
     1
@@ -1445,17 +1170,7 @@
     1
   ],
   [
-    "QtCore.QTime.restart",
-    0,
-    1
-  ],
-  [
     "QtCore.QTranslator.loadFromData",
-    0,
-    1
-  ],
-  [
-    "QtGui.QColor.yellow",
     0,
     1
   ],
@@ -1470,27 +1185,12 @@
     1
   ],
   [
-    "QtGui.QGuiApplication.topLevelAt",
-    0,
-    1
-  ],
-  [
     "QtGui.QIcon.cacheKey",
     0,
     1
   ],
   [
     "QtGui.QImage.cacheKey",
-    0,
-    1
-  ],
-  [
-    "QtGui.QImage.createMaskFromColor",
-    0,
-    1
-  ],
-  [
-    "QtGui.QImage.setOffset",
     0,
     1
   ],
@@ -1510,32 +1210,12 @@
     1
   ],
   [
-    "QtGui.QPixmap.mask",
-    0,
-    1
-  ],
-  [
     "QtGui.QRgba64.setBlue",
     0,
     1
   ],
   [
     "QtGui.QRgba64.setGreen",
-    0,
-    1
-  ],
-  [
-    "QtGui.QStandardItem.hasChildren",
-    0,
-    1
-  ],
-  [
-    "QtGui.QStandardItem.removeColumn",
-    0,
-    1
-  ],
-  [
-    "QtGui.QTextFormat.stringProperty",
     0,
     1
   ],
@@ -1555,32 +1235,7 @@
     1
   ],
   [
-    "QtWidgets.QAbstractItemView.rowsInserted",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QAbstractItemView.setSelection",
-    0,
-    1
-  ],
-  [
     "QtWidgets.QAction.parentWidget",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QApplication.topLevelAt",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QColumnView.rowsInserted",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QColumnView.setSelection",
     0,
     1
   ],
@@ -1625,27 +1280,7 @@
     1
   ],
   [
-    "QtWidgets.QHeaderView.rowsInserted",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QHeaderView.setSelection",
-    0,
-    1
-  ],
-  [
     "QtWidgets.QItemDelegate.drawBackground",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QListView.rowsInserted",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QListView.setSelection",
     0,
     1
   ],
@@ -1670,32 +1305,12 @@
     1
   ],
   [
-    "QtWidgets.QTableView.setSelection",
-    0,
-    1
-  ],
-  [
     "QtWidgets.QTableWidget.editItem",
     0,
     1
   ],
   [
-    "QtWidgets.QTreeView.rowHeight",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QTreeView.rowsInserted",
-    0,
-    1
-  ],
-  [
     "QtWidgets.QTreeView.rowsRemoved",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QTreeView.setSelection",
     0,
     1
   ],
@@ -1756,21 +1371,6 @@
   ],
   [
     "QtCore.QAbstractEventDispatcher.unregisterTimers",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.CheckIndexOption",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.CheckIndexOptions",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.checkIndex",
     0,
     0
   ],
@@ -1980,57 +1580,7 @@
     0
   ],
   [
-    "QtCore.QCoreApplication.addLibraryPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.applicationDirPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.applicationFilePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.applicationPid",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.eventDispatcher",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.hasPendingEvents",
-    0,
-    0
-  ],
-  [
     "QtCore.QCoreApplication.isSetuidAllowed",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.libraryPaths",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.removeLibraryPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.setEventDispatcher",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.setLibraryPaths",
     0,
     0
   ],
@@ -2105,82 +1655,7 @@
     0
   ],
   [
-    "QtCore.QDate.MonthNameType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.StandaloneFormat",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.endOfDay",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.longDayName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.longMonthName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.shortDayName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.shortMonthName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDate.startOfDay",
-    0,
-    0
-  ],
-  [
     "QtCore.QDateTime.YearRange",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.fromTime_t",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.isDaylightTime",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.setMSecsSinceEpoch",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.setSecsSinceEpoch",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.setTime_t",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDateTime.toTime_t",
     0,
     0
   ],
@@ -2205,162 +1680,12 @@
     0
   ],
   [
-    "QtCore.QDir.addSearchPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.canonicalPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.cd",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.cdUp",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.currentPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.dirName",
-    0,
-    0
-  ],
-  [
     "QtCore.QDir.drives",
     0,
     0
   ],
   [
-    "QtCore.QDir.entryInfoList",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.fromNativeSeparators",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isAbsolute",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isAbsolutePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isEmpty",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isReadable",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isRelative",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isRelativePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.isRoot",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.listSeparator",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.makeAbsolute",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.nameFiltersFromString",
-    0,
-    0
-  ],
-  [
     "QtCore.QDir.refresh",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.relativeFilePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.removeRecursively",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.rmdir",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.rmpath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.rootPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.searchPaths",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.setCurrent",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.setSearchPaths",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.temp",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.tempPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QDir.toNativeSeparators",
     0,
     0
   ],
@@ -2495,62 +1820,7 @@
     0
   ],
   [
-    "QtCore.QFileInfo.absoluteDir",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.absolutePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.birthTime",
-    0,
-    0
-  ],
-  [
     "QtCore.QFileInfo.bundleName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.caching",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.canonicalFilePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.canonicalPath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.completeBaseName",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.created",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.fileTime",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.groupId",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isAbsolute",
     0,
     0
   ],
@@ -2560,112 +1830,12 @@
     0
   ],
   [
-    "QtCore.QFileInfo.isExecutable",
-    0,
-    0
-  ],
-  [
     "QtCore.QFileInfo.isJunction",
     0,
     0
   ],
   [
-    "QtCore.QFileInfo.isNativePath",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isReadable",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isRelative",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isRoot",
-    0,
-    0
-  ],
-  [
     "QtCore.QFileInfo.isShortcut",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isSymLink",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isSymbolicLink",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.isWritable",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.lastRead",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.makeAbsolute",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.metadataChangeTime",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.owner",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.ownerId",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.permission",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.permissions",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.refresh",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.setCaching",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.setFile",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QFileInfo.symLinkTarget",
     0,
     0
   ],
@@ -2751,51 +1921,6 @@
   ],
   [
     "QtCore.QIODevice.writeChannelCount",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.first",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.isEmpty",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.last",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.lastIndexOf",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.prepend",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.removeAll",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.takeFirst",
-    0,
-    0
-  ],
-  [
-    "QtCore.QItemSelection.takeLast",
     0,
     0
   ],
@@ -3360,116 +2485,6 @@
     0
   ],
   [
-    "QtCore.QOperatingSystemVersion.AndroidJellyBean",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidJellyBean_MR1",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidJellyBean_MR2",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidKitKat",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidLollipop",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidLollipop_MR1",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidMarshmallow",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidNougat",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidNougat_MR1",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.AndroidOreo",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.MacOSBigSur",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.MacOSCatalina",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.MacOSHighSierra",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.MacOSMojave",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.MacOSSierra",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.OSXElCapitan",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.OSXMavericks",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.OSXYosemite",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.Windows10",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.Windows7",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.Windows8",
-    0,
-    0
-  ],
-  [
-    "QtCore.QOperatingSystemVersion.Windows8_1",
-    0,
-    0
-  ],
-  [
     "QtCore.QPersistentModelIndex.swap",
     0,
     0
@@ -3616,41 +2631,6 @@
   ],
   [
     "QtCore.QSemaphoreReleaser.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.fallbacksEnabled",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.iniCodec",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.isAtomicSyncRequired",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.scope",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.setAtomicSyncRequired",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.setFallbacksEnabled",
-    0,
-    0
-  ],
-  [
-    "QtCore.QSettings.setIniCodec",
     0,
     0
   ],
@@ -4010,11 +2990,6 @@
     0
   ],
   [
-    "QtCore.QTime.elapsed",
-    0,
-    0
-  ],
-  [
     "QtCore.QTimeZone.DaylightTime",
     0,
     0
@@ -4150,16 +3125,6 @@
     0
   ],
   [
-    "QtCore.QUrl.fromAce",
-    0,
-    0
-  ],
-  [
-    "QtCore.QUrl.fromStringList",
-    0,
-    0
-  ],
-  [
     "QtCore.QUrl.idnWhitelist",
     0,
     0
@@ -4170,27 +3135,7 @@
     0
   ],
   [
-    "QtCore.QUrl.isParentOf",
-    0,
-    0
-  ],
-  [
     "QtCore.QUrl.setIdnWhitelist",
-    0,
-    0
-  ],
-  [
-    "QtCore.QUrl.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QUrl.toAce",
-    0,
-    0
-  ],
-  [
-    "QtCore.QUrl.toStringList",
     0,
     0
   ],
@@ -4295,236 +3240,6 @@
     0
   ],
   [
-    "QtCore.Qt.BottomLeftSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.BottomRightSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.BottomSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.ChecksumIso3309",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.ChecksumItuV41",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.ChecksumType",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyDefault",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyDone",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyGo",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyNext",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyPrevious",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyReturn",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeySearch",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeySend",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.EnterKeyType",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.InputMethodHints",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.InvertedLandscapeOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.InvertedPortraitOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.LandscapeOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.LeftSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationMode",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationModeCursorAuto",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationModeCursorForceVisible",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationModeKeypadDirectional",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationModeKeypadTabOrder",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NavigationModeNone",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.NoSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.PortraitOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.PrimaryOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.RepeatTile",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.RightSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.RoundTile",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.ScreenOrientation",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.ScreenOrientations",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.StretchTile",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.TileRule",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.TitleBarArea",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.TopLeftSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.TopRightSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.TopSection",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WhiteSpaceMode",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WhiteSpaceModeUndefined",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WhiteSpaceNoWrap",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WhiteSpaceNormal",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WhiteSpacePre",
-    0,
-    0
-  ],
-  [
-    "QtCore.Qt.WindowFrameSection",
-    0,
-    0
-  ],
-  [
     "QtCore.pyqtSignal.signatures",
     0,
     0
@@ -4560,21 +3275,6 @@
     0
   ],
   [
-    "QtGui.QBitmap.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QBitmap.transformed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QBrush.swap",
-    0,
-    0
-  ],
-  [
     "QtGui.QClipboard.ownsClipboard",
     0,
     0
@@ -4586,181 +3286,6 @@
   ],
   [
     "QtGui.QClipboard.ownsSelection",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.blackF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.convertTo",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.cyan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.cyanF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.fromCmyk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.fromCmykF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.fromRgba64",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.getCmyk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.getCmykF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.magenta",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.magentaF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.rgba64",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.setCmyk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.setCmykF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.setRgba64",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.toCmyk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.toExtendedRgb",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColor.yellowF",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Black",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Color0",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Color1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Cyan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkBlue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkCyan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkGray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkGreen",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkMagenta",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkRed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.DarkYellow",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Gray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.LightGray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Magenta",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Transparent",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.White",
-    0,
-    0
-  ],
-  [
-    "QtGui.QColorConstants.Yellow",
     0,
     0
   ],
@@ -4795,22 +3320,7 @@
     0
   ],
   [
-    "QtGui.QFileOpenEvent.openFile",
-    0,
-    0
-  ],
-  [
     "QtGui.QFont.cacheStatistics",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.insertSubstitution",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.insertSubstitutions",
     0,
     0
   ],
@@ -4840,37 +3350,12 @@
     0
   ],
   [
-    "QtGui.QFont.removeSubstitutions",
-    0,
-    0
-  ],
-  [
     "QtGui.QFont.setRawMode",
     0,
     0
   ],
   [
     "QtGui.QFont.setRawName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.substitute",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.substitutes",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.substitutions",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.swap",
     0,
     0
   ],
@@ -4930,961 +3415,6 @@
     0
   ],
   [
-    "QtGui.QFontInfo.styleName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontInfo.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetrics.boundingRectChar",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetrics.fontDpi",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetrics.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetrics.widthChar",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetricsF.boundingRectChar",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetricsF.fontDpi",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetricsF.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFontMetricsF.widthChar",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AboveTheSky",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AfricanField",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AlchemistLab",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AmourAmour",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AmyCrisp",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AngelCare",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AquaGuidance",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AquaSplash",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.AwesomePine",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.BigMango",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.BlackSea",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.Blessing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.BurningSpring",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CheerfulCaramel",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ChildCare",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CleanMirror",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CloudyApple",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CloudyKnoxville",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CochitiLake",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ColdEvening",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ColorfulPeach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ConfidentCloud",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.CrystalRiver",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.Crystalline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DeepBlue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DeepRelief",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DenseWater",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DesertHump",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DirtyBeauty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.DustyGrass",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.EternalConstance",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.EverlastingSky",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FabledSunset",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FarawayRiver",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FebruaryInk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FlyHigh",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FlyingLemon",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ForestInei",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FreshMilk",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FreshOasis",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FrozenBerry",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FrozenDreams",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FrozenHeat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.FruitBlend",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GagarinView",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GentleCare",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GlassWater",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GrassShampoo",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GreatWhale",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.GrownEarly",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HappyAcid",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HappyFisher",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HappyMemories",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HappyUnicorn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HealthyWater",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HeavenPeach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HeavyRain",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HiddenJaguar",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.HighFlight",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ItmeoBranding",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.JapanBlush",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.JuicyCake",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.JuicyPeach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.JungleDay",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.KindSteel",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LadogaBottom",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LadyLips",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LandingAircraft",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LeCocktail",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LemonGate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LightBlue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LilyMeadow",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.LoveKiss",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MagicLake",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MagicRay",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MalibuBeach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MarbleWall",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MarsParty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MeanFruit",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MidnightBloom",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MillenniumPine",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MindCrawl",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MixedHopes",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MoleHall",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MorningSalad",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MorpheusDen",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.MountainRock",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NearMoon",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.Nega",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NewLife",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NewRetrowave",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NewYork",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NightCall",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NightFade",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NightParty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NightSky",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NorseBeauty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NorthMiracle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.NumPresets",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.OctoberSilence",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.OldHat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.OrangeJuice",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.OverSun",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PaloAlto",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PartyBliss",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PassionateBed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PerfectBlue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PerfectWhite",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PhoenixStart",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PlumBath",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PlumPlate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PoliteRumors",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PremiumDark",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PremiumWhite",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.Preset",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.PurpleDivision",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RainyAshville",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RareWind",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RedSalvation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RichMetal",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RipeMalinka",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RiskyConcrete",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RiverCity",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.RoyalGarden",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SaintPetersburg",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SaltMountain",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SandStrike",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SeaLord",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SeaStrike",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.Seashore",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ShadyWater",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SharpBlues",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SharpeyeEagle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ShyRainbow",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SkyGlider",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SleeplessNight",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SmartIndigo",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SmilingRain",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SnowAgain",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SoftCherish",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SoftGrass",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SoftLipstick",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SolidStone",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SpaceShift",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SpikyNaga",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SpringWarmth",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.StarWine",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.StrictNovember",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.StrongBliss",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.StrongStick",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SugarLollipop",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SummerGames",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SunVeggie",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SunnyMorning",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SupremeSky",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SweetDessert",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.SweetPeriod",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.TeenNotebook",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.TeenParty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.TemptingAzure",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.TrueSunset",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ViciousStance",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.WarmFlame",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.WideMatrix",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.WildApple",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.WinterNeva",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.WitchDance",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.YoungGrass",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.YoungPassion",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGradient.ZeusMiracle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.allWindows",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.applicationDisplayNameChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.desktopFileName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.focusObject",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.focusObjectChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.focusWindowChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.fontChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.fontDatabaseChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.isFallbackSessionManagementEnabled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.isLeftToRight",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.isRightToLeft",
-    0,
-    0
-  ],
-  [
     "QtGui.QGuiApplication.isSavingSession",
     0,
     0
@@ -5895,52 +3425,12 @@
     0
   ],
   [
-    "QtGui.QGuiApplication.layoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.layoutDirectionChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.modalWindow",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.primaryScreenChanged",
-    0,
-    0
-  ],
-  [
     "QtGui.QGuiApplication.sessionId",
     0,
     0
   ],
   [
     "QtGui.QGuiApplication.sessionKey",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.setDesktopFileName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.setFallbackSessionManagementEnabled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.setLayoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.sync",
     0,
     0
   ],
@@ -6040,137 +3530,12 @@
     0
   ],
   [
-    "QtGui.QImage.InvertMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.InvertRgb",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.InvertRgba",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.allGray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.bitPlaneCount",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.convertTo",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.createAlphaMask",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.createHeuristicMask",
-    0,
-    0
-  ],
-  [
     "QtGui.QImage.detach",
     0,
     0
   ],
   [
-    "QtGui.QImage.devType",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.dotsPerMeterX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.dotsPerMeterY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.invertPixels",
-    0,
-    0
-  ],
-  [
     "QtGui.QImage.isDetached",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.isGrayscale",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.metric",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.reinterpretAsFormat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.rgbSwapped",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.setAlphaChannel",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.setColorCount",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.setDotsPerMeterX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.setDotsPerMeterY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.smoothScaled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.textKeys",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.transformed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.trueMatrix",
     0,
     0
   ],
@@ -6805,326 +4170,6 @@
     0
   ],
   [
-    "QtGui.QOpenGLTexture.AlphaValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.AnisotropicFiltering",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget1D",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget1DArray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget2D",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget2DArray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget2DMultisample",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget2DMultisampleArray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTarget3D",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTargetBuffer",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTargetCubeMap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTargetCubeMapArray",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BindingTargetRectangle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.BlueValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CommpareNotEqual",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareAlways",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareEqual",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareGreater",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareGreaterEqual",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareLess",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareLessEqual",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareNever",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareNone",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CompareRefToTexture",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.ComparisonFunction",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.ComparisonMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapFace",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapNegativeX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapNegativeY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapNegativeZ",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapPositiveX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapPositiveY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.CubeMapPositiveZ",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.DepthMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.DepthStencilMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.Feature",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.Features",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.GreenValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.ImmutableMultisampleStorage",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.ImmutableStorage",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.NPOTTextureRepeat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.NPOTTextures",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.OneValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.RedValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.StencilMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.StencilTexturing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.Swizzle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleAlpha",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleBlue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleComponent",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleGreen",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleRed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.SwizzleValue",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.Texture1D",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.Texture3D",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureArrays",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureBuffer",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureComparisonOperators",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureCubeMapArrays",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureMipMapLevel",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureMultisample",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.TextureRectangle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QOpenGLTexture.ZeroValue",
-    0,
-    0
-  ],
-  [
     "QtGui.QOpenGLTexture.borderColor",
     0,
     0
@@ -7315,812 +4360,12 @@
     0
   ],
   [
-    "QtGui.QOpenGLWindow.metric",
-    0,
-    0
-  ],
-  [
     "QtGui.QOpenGLWindow.shareContext",
     0,
     0
   ],
   [
     "QtGui.QPageSize.windowsId",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A0",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A10",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A3Extra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A4Extra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A4Plus",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A4Small",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A5Extra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A7",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A8",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.A9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.AnsiA",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.AnsiB",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.AnsiC",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.AnsiD",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.AnsiE",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ArchA",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ArchB",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ArchC",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ArchD",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ArchE",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B0",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B5Extra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B7",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B8",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.B9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.C5E",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Comm10E",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Custom",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.DLE",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.DoublePostcard",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Envelope10",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Envelope11",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Envelope12",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Envelope14",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Envelope9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeB4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeB5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeB6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC0",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC65",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeC7",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeChou3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeChou4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeDL",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeInvite",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeItalian",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeKaku2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeKaku3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeMonarch",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePersonal",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc10",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc7",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc8",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopePrc9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.EnvelopeYou4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Executive",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.ExecutiveStandard",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.FanFoldGerman",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.FanFoldGermanLegal",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.FanFoldUS",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Folio",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial10x11",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial10x13",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial10x14",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial12x11",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial15x11",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial7x9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial8x10",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial9x11",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Imperial9x12",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB0",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB1",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB10",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB2",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB3",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB5",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB7",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB8",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.JisB9",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.LastPageSize",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Ledger",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Legal",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.LegalExtra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Letter",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.LetterExtra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.LetterPlus",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.LetterSmall",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Margins",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.NPaperSize",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Note",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.PageSize",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.PdfVersion",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.PdfVersion_1_4",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.PdfVersion_1_6",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.PdfVersion_A1b",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Postcard",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Prc16K",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Prc32K",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Prc32KBig",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Quarto",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Statement",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.SuperA",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.SuperB",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.Tabloid",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.TabloidExtra",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.margins",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.pageSize",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.pageSizeMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.setMargins",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPagedPaintDevice.setPageSizeMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PaintDeviceMetric",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmDepth",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmDevicePixelRatio",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmDevicePixelRatioScaled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmDpiX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmDpiY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmHeight",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmHeightMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmNumColors",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmPhysicalDpiX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmPhysicalDpiY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmWidth",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.PdmWidthMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.colorCount",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.devicePixelRatioFScale",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.heightMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.logicalDpiX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.logicalDpiY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.metric",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.physicalDpiX",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.physicalDpiY",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDevice.widthMM",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPaintDeviceWindow.metric",
     0,
     0
   ],
@@ -8170,26 +4415,6 @@
     0
   ],
   [
-    "QtGui.QPainterPath.percentAtLength",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPainterPath.setElementPositionAt",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPainterPath.slopeAtPercent",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPainterPath.swap",
-    0,
-    0
-  ],
-  [
     "QtGui.QPalette.swap",
     0,
     0
@@ -8205,11 +4430,6 @@
     0
   ],
   [
-    "QtGui.QPdfWriter.metric",
-    0,
-    0
-  ],
-  [
     "QtGui.QPdfWriter.pdfVersion",
     0,
     0
@@ -8220,22 +4440,7 @@
     0
   ],
   [
-    "QtGui.QPdfWriter.setMargins",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPdfWriter.setPageSizeMM",
-    0,
-    0
-  ],
-  [
     "QtGui.QPdfWriter.setPdfVersion",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPen.swap",
     0,
     0
   ],
@@ -8251,11 +4456,6 @@
   ],
   [
     "QtGui.QPicture.isDetached",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPicture.metric",
     0,
     0
   ],
@@ -8335,32 +4535,7 @@
     0
   ],
   [
-    "QtGui.QPixmap.convertFromImage",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.createHeuristicMask",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.defaultDepth",
-    0,
-    0
-  ],
-  [
     "QtGui.QPixmap.detach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.devType",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.fromImageReader",
     0,
     0
   ],
@@ -8370,102 +4545,7 @@
     0
   ],
   [
-    "QtGui.QPixmap.isQBitmap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.metric",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.scroll",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.transformed",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.trueMatrix",
-    0,
-    0
-  ],
-  [
     "QtGui.QPixmapCache.Key.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.first",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.last",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.lastIndexOf",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.mid",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.prepend",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.putPoints",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygon.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.first",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.last",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.lastIndexOf",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.mid",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.prepend",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPolygonF.swap",
     0,
     0
   ],
@@ -8480,17 +4560,7 @@
     0
   ],
   [
-    "QtGui.QRasterWindow.metric",
-    0,
-    0
-  ],
-  [
     "QtGui.QRawFont.supportedWritingSystems",
-    0,
-    0
-  ],
-  [
-    "QtGui.QRegion.swap",
     0,
     0
   ],
@@ -8735,141 +4805,6 @@
     0
   ],
   [
-    "QtGui.QStandardItem.ItemType",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.accessibleDescription",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.accessibleText",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.appendColumn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.clearData",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.emitDataChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.insertColumn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.insertColumns",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.isAutoTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.isDragEnabled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.isDropEnabled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.isTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.isUserTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.removeColumns",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setAccessibleDescription",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setAccessibleText",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setAutoTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setDropEnabled",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.setUserTristate",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItem.takeColumn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.appendColumn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.clearItemData",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.setItemRoleNames",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.takeColumn",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.takeHorizontalHeaderItem",
-    0,
-    0
-  ],
-  [
-    "QtGui.QStandardItemModel.takeVerticalHeaderItem",
-    0,
-    0
-  ],
-  [
     "QtGui.QStaticText.swap",
     0,
     0
@@ -8980,71 +4915,6 @@
     0
   ],
   [
-    "QtGui.QTextBlockFormat.LineHeightTypes",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.leftMargin",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.nonBreakableLines",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.pageBreakPolicy",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.rightMargin",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setLeftMargin",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setNonBreakableLines",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setPageBreakPolicy",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setRightMargin",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setTabPositions",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.setTextIndent",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.tabPositions",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockFormat.textIndent",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextBlockGroup.blockFormatChanged",
     0,
     0
@@ -9060,222 +4930,7 @@
     0
   ],
   [
-    "QtGui.QTextCharFormat.AlignBaseline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.AlignMiddle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.AlignNormal",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.AlignSubScript",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.AlignSuperScript",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.FontPropertiesAll",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.FontPropertiesInheritanceBehavior",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.FontPropertiesSpecifiedOnly",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.VerticalAlignment",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontCapitalization",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontFixedPitch",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontHintingPreference",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontKerning",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontLetterSpacing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontLetterSpacingType",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontOverline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontStretch",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontStyleName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.fontWordSpacing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontCapitalization",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontFixedPitch",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontHintingPreference",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontKerning",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontLetterSpacing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontLetterSpacingType",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontOverline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontStretch",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontStyleName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setFontWordSpacing",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setTableCellColumnSpan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setTableCellRowSpan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setTextOutline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.setVerticalAlignment",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.tableCellColumnSpan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.tableCellRowSpan",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.textOutline",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCharFormat.verticalAlignment",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.blockCharFormat",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextCursor.isCopyOf",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.keepPositionOnInsert",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.mergeBlockCharFormat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.setBlockCharFormat",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.setKeepPositionOnInsert",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.setVerticalMovementX",
     0,
     0
   ],
@@ -9285,52 +4940,7 @@
     0
   ],
   [
-    "QtGui.QTextCursor.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.verticalMovementX",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextCursor.visualNavigation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.DocumentTitle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.DocumentUrl",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.MetaInformation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.RedoStack",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.Stacks",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.UndoAndRedoStacks",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.UndoStack",
     0,
     0
   ],
@@ -9345,67 +4955,12 @@
     0
   ],
   [
-    "QtGui.QTextDocument.baseUrlChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.clone",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextDocument.createObject",
     0,
     0
   ],
   [
-    "QtGui.QTextDocument.defaultCursorMoveStyle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.markContentsDirty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.metaInformation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.objectForFormat",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextDocument.revision",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.setDefaultCursorMoveStyle",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.setMetaInformation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.setUseDesignMetrics",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.toRawText",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.useDesignMetrics",
     0,
     0
   ],
@@ -9416,56 +4971,6 @@
   ],
   [
     "QtGui.QTextDocumentWriter.setCodec",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.boolProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.brushProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.colorProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.doubleProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.intProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.isEmpty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.lengthProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.lengthVectorProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.penProperty",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextFormat.swap",
     0,
     0
   ],
@@ -9526,46 +5031,6 @@
   ],
   [
     "QtGui.QTouchEvent.TouchPoint.velocity",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTouchEvent.setDevice",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.isRotating",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.isScaling",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.isTranslating",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.quadToQuad",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.quadToSquare",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.squareToQuad",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTransform.transposed",
     0,
     0
   ],
@@ -9810,11 +5275,6 @@
     0
   ],
   [
-    "QtPrintSupport.QPrinter.metric",
-    0,
-    0
-  ],
-  [
     "QtPrintSupport.QPrinter.pageOrder",
     0,
     0
@@ -9865,17 +5325,7 @@
     0
   ],
   [
-    "QtPrintSupport.QPrinter.setMargins",
-    0,
-    0
-  ],
-  [
     "QtPrintSupport.QPrinter.setPageOrder",
-    0,
-    0
-  ],
-  [
-    "QtPrintSupport.QPrinter.setPageSizeMM",
     0,
     0
   ],
@@ -9980,11 +5430,6 @@
     0
   ],
   [
-    "QtSvg.QSvgGenerator.metric",
-    0,
-    0
-  ],
-  [
     "QtSvg.QSvgRenderer.animationDuration",
     0,
     0
@@ -10025,11 +5470,6 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.CursorAction",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractItemView.DragSelectingState",
     0,
     0
@@ -10050,62 +5490,7 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.MoveDown",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveEnd",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveHome",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveLeft",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveNext",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MovePageDown",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MovePageUp",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MovePrevious",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveRight",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.MoveUp",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractItemView.NoState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.dataChanged",
     0,
     0
   ],
@@ -10125,22 +5510,12 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.horizontalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractItemView.horizontalScrollbarAction",
     0,
     0
   ],
   [
     "QtWidgets.QAbstractItemView.horizontalScrollbarValueChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.isIndexHidden",
     0,
     0
   ],
@@ -10170,32 +5545,12 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.scrollToBottom",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.scrollToTop",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractItemView.selectionCommand",
     0,
     0
   ],
   [
     "QtWidgets.QAbstractItemView.setDirtyRegion",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.sizeHintForIndex",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.sizeHintForRow",
     0,
     0
   ],
@@ -10215,27 +5570,12 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.verticalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractItemView.verticalScrollbarAction",
     0,
     0
   ],
   [
     "QtWidgets.QAbstractItemView.verticalScrollbarValueChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.viewOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.visualRegionForSelection",
     0,
     0
   ],
@@ -10366,26 +5706,6 @@
   ],
   [
     "QtWidgets.QColorDialog.standardColor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QColumnView.horizontalOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QColumnView.isIndexHidden",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QColumnView.verticalOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QColumnView.visualRegionForSelection",
     0,
     0
   ],
@@ -11130,37 +6450,12 @@
     0
   ],
   [
-    "QtWidgets.QHeaderView.dataChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.defaultAlignment",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QHeaderView.headerDataChanged",
     0,
     0
   ],
   [
-    "QtWidgets.QHeaderView.horizontalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QHeaderView.initializeSections",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.isFirstSectionMovable",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.isIndexHidden",
     0,
     0
   ],
@@ -11180,11 +6475,6 @@
     0
   ],
   [
-    "QtWidgets.QHeaderView.sectionSizeHint",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QHeaderView.sectionsAboutToBeRemoved",
     0,
     0
@@ -11200,16 +6490,6 @@
     0
   ],
   [
-    "QtWidgets.QHeaderView.setDefaultAlignment",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.setFirstSectionMovable",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QHeaderView.setMaximumSectionSize",
     0,
     0
@@ -11220,32 +6500,7 @@
     0
   ],
   [
-    "QtWidgets.QHeaderView.stretchSectionCount",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.swapSections",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QHeaderView.updateGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.updateSection",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.verticalOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.visualRegionForSelection",
     0,
     0
   ],
@@ -11415,46 +6670,6 @@
     0
   ],
   [
-    "QtWidgets.QLineEdit.ActionPosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.LeadingPosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.TrailingPosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.cursorPositionAt",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.getTextMargins",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.isModified",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.setModified",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLineEdit.textMargins",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QListView.Adjust",
     0,
     0
@@ -11500,22 +6715,7 @@
     0
   ],
   [
-    "QtWidgets.QListView.dataChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.horizontalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QListView.indexesMoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.isIndexHidden",
     0,
     0
   ],
@@ -11586,21 +6786,6 @@
   ],
   [
     "QtWidgets.QListView.updateGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.verticalOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.viewOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.visualRegionForSelection",
     0,
     0
   ],
@@ -11746,11 +6931,6 @@
   ],
   [
     "QtWidgets.QMenuBar.setDefaultUp",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QOpenGLWidget.metric",
     0,
     0
   ],
@@ -12240,17 +7420,7 @@
     0
   ],
   [
-    "QtWidgets.QTableView.horizontalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTableView.horizontalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.isIndexHidden",
     0,
     0
   ],
@@ -12270,37 +7440,12 @@
     0
   ],
   [
-    "QtWidgets.QTableView.selectColumn",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.selectRow",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTableView.updateGeometries",
     0,
     0
   ],
   [
-    "QtWidgets.QTableView.verticalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTableView.verticalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.viewOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.visualRegionForSelection",
     0,
     0
   ],
@@ -12395,11 +7540,6 @@
     0
   ],
   [
-    "QtWidgets.QTreeView.columnAt",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTreeView.columnCountChanged",
     0,
     0
@@ -12411,16 +7551,6 @@
   ],
   [
     "QtWidgets.QTreeView.columnResized",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.columnViewportPosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.dataChanged",
     0,
     0
   ],
@@ -12440,47 +7570,7 @@
     0
   ],
   [
-    "QtWidgets.QTreeView.expandRecursively",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.hideColumn",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.horizontalOffset",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTreeView.horizontalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.indexAbove",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.indexBelow",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.indexRowSizeHint",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.isColumnHidden",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.isIndexHidden",
     0,
     0
   ],
@@ -12500,17 +7590,7 @@
     0
   ],
   [
-    "QtWidgets.QTreeView.setColumnHidden",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTreeView.setTreePosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.showColumn",
     0,
     0
   ],
@@ -12521,16 +7601,6 @@
   ],
   [
     "QtWidgets.QTreeView.updateGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.verticalOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.visualRegionForSelection",
     0,
     0
   ],
@@ -12595,37 +7665,12 @@
     0
   ],
   [
-    "QtWidgets.QWidget.childrenRegion",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QWidget.clearMask",
     0,
     0
   ],
   [
-    "QtWidgets.QWidget.devType",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.effectiveWinId",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.frameSize",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QWidget.grabShortcut",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.hasTabletTracking",
     0,
     0
   ],
@@ -12640,32 +7685,7 @@
     0
   ],
   [
-    "QtWidgets.QWidget.isLeftToRight",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.isRightToLeft",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.isWindowModified",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.metric",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QWidget.nativeEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.nativeParentWidget",
     0,
     0
   ],
@@ -12715,67 +7735,12 @@
     0
   ],
   [
-    "QtWidgets.QWidget.setTabletTracking",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.setWindowFilePath",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.setWindowIconText",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.setWindowModified",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.setWindowRole",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QWidget.sharedPainter",
     0,
     0
   ],
   [
-    "QtWidgets.QWidget.tabletEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.updateMicroFocus",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QWidget.visibleRegion",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.windowFilePath",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.windowIconText",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.windowIconTextChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QWidget.windowRole",
     0,
     0
   ],

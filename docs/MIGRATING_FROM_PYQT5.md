@@ -21,6 +21,8 @@ Without the [runtime alias](#runtime-alias),
 
 ## Core behavior
 
+- `QCoreApplication.libraryPaths()` manages compatibility search directories. KiteUI's Python and platform integrations use their own loaders. Qt binary plugins require the Qt runtime.
+- `QDate.startOfDay()` and `endOfDay()` use the host time-zone database and Python's supported date-time range. `QUrl.toAce()` and `fromAce()` use Python's IDNA codec.
 - On Python 3.12 and later, the runtime alias reports the packed binding feature level 5.15.7 so consumers can select SIP primitive arrays. `sip.array` exposes writable packed doubles for `QPointF`, `QLineF`, `QRectF` and `QPainter.PixmapFragment`. Indexing and slicing return Python value snapshots. Native Qt object pointers remain unavailable.
 - `voidptr.setsize()` validates the size of its bounded backing view. Size changes require constructing another view.
 
@@ -148,6 +150,8 @@ Without the [runtime alias](#runtime-alias),
 
 ## Windows, focus, and widgets
 
+- `QWidget.find()` looks up Kite-managed widget window IDs. `effectiveWinId()` returns zero before a native surface exists. Window roles and icon captions are stored on the widget, and native shell integration varies by platform.
+- `QGuiApplication.setDesktopFileName()` records the launcher identifier. The current backends expose no desktop-session negotiation. The Qt session policy can be queried and stored.
 - `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KiteUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
 - `QWidget.setFocusProxy()` accepts a proxy in a separate window and
   retains it across reparenting. A popup keeps its own keyboard routing
@@ -395,6 +399,10 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 ## Text, painting, and model/view
 
+- Gradient presets provide named stops and endpoints through `QGradient.Preset` and paint through the existing Skia brush.
+- `QImage` supports LSB-first monochrome storage for binary masks. Raster transforms use Skia sampling. Text keys, resolution and offsets are available on the image. Image encoders keep their existing metadata support.
+- `QStandardItem.read()` and `write()` transfer item roles and flags through the supported `QDataStream` variant types. Descendants and model-specific application values require application-level serialization.
+- `QTextCharFormat` stores vertical alignment and outline preferences, and `QTextBlockFormat` stores page-break and tab-stop preferences. The renderer continues to apply the existing subset of text formatting. Font metrics constructed with an explicit paint device use its logical resolution. Kite painter text uses the toolkit's logical layout coordinates.
 - `QTextDocument.setDefaultStyleSheet()` supports simple tag and class
   selectors for subsequently imported HTML. Document positions, including
   `characterAt()`, use Python code points.
@@ -576,13 +584,15 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
 
 - `QSettings.NativeFormat` selects the Windows registry, macOS plist files, or Linux INI files. On first sync with changes it migrates existing organization-scoped Kite JSON if a native store does not exist. Explicit NativeFormat `.json` files retain their encoding. On Windows, `setPath()` enables a file-backed override.
-- Settings updates merge in one process. File backends use atomic replacement. The supported QVariant subset uses Kite's encodings, and the Qt fallback chain and macOS global preference synchronization are unavailable. Independent file writers can race.
+- Settings updates merge in one process. File backends require atomic replacement by default and can allow a direct write if requested. Organization-based settings consult application and organization locations across user and system scopes. Explicit files have one location. The supported QVariant subset uses Kite's encodings, and macOS global preference synchronization is unavailable. Independent file writers can race.
 - `QStandardPaths` uses Windows profile environment variables and conventional profile subdirectories. It uses home-relative Library folders and standard bundle resources on macOS. See the [platform guide](PLATFORMS.md).
 - Windows `QProcess.terminate()` sends a close request to the child's top-level windows and its earliest running thread. Console processes without a message handler can be stopped with `kill()`.
 
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
-operations. File timestamps are Python datetimes.
+operations. `QFileInfo` returns `QDateTime` values, with an invalid value when
+the filesystem does not expose the timestamp. Prefixed local file lookup
+supports paths registered with `QDir.setSearchPaths()`.
 
 - `QFileSystemWatcher` polls file metadata and directory listings on a worker
   thread. The default interval is 500 ms and can be set with
@@ -631,6 +641,7 @@ filesystem watcher.
 
 ## Printing
 
+- `QPagedPaintDevice` accepts legacy page-size IDs and millimeter margins. Actual output capabilities depend on the printer backend and the available spool service.
 - `kiteui.QtPrintSupport` uses Kite dialogs on every platform. Save as PDF
   asks for a path, and the printer settings are committed on acceptance.
   The option flags control which settings appear and start enabled.
@@ -721,6 +732,16 @@ python -m kiteui.rcc resources.qrc --binary -o resources.rcc
 The [Field Notes example](../examples/designer_app/app.py) uses a Designer main
 window, a compiled dialog, and packed resources in the same application.
 
+## Member compatibility limits
+
+| Member | Compatibility limits |
+| --- | --- |
+| `QCoreApplication.libraryPaths()` | Reports compatibility search directories. Loading Qt binary plugins requires a Qt runtime. |
+| `QFileInfo.birthTime()` | Returns an invalid `QDateTime` when the host does not expose the creation time. |
+| `QGuiApplication.setDesktopFileName()`, `setFallbackSessionManagementEnabled()` | Store the application preferences. KiteUI's SDL and in-process offscreen backends have no desktop session protocol. |
+| `QWidget.effectiveWinId()`, `find()` | A widget without an existing native surface yields ID zero. Lookups return `None` for IDs outside the live KiteUI widget registry. |
+| `QOpenGLTexture.Feature` and associated texture enums | Constants are available for native GL calls. Texture storage and upload through KiteUI's wrapper remain limited to 2D textures. |
+
 ## Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
@@ -743,6 +764,7 @@ QPicture recording and native Qt ABI integrations need separate work.
   use the drawable owned by their current context. QOpenGLPaintDevice
   and QPainter's native GL painting are unavailable. See the
   [OpenGL guide](OPENGL.md) for provider selection and helper limits.
+- `QOpenGLTexture` exposes the Qt texture constants for use with GL calls. Its high-level allocation and upload methods support the existing 2D subset.
 
 ## Porting scanner
 
