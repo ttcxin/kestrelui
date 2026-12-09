@@ -267,6 +267,10 @@ class OffscreenWindow(PlatformWindow):
         elif self._platform._active_window is self:
             self._platform._set_active_window(None)
 
+    def isExposed(self) -> bool:
+        """Return whether the simulated window is shown and not minimized."""
+        return self._visible and not self._destroyed and not (self._state & qt.WINDOW_MINIMIZED)
+
     def raise_(self) -> None:
         """Place the window above its simulated siblings."""
         self._require_alive()

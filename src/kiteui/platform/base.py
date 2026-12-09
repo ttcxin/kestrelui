@@ -247,6 +247,10 @@ class PlatformWindow(ABC):
         """Show or hide the window."""
 
     @abstractmethod
+    def isExposed(self) -> bool:
+        """Return whether the window is shown and available for presentation."""
+
+    @abstractmethod
     def raise_(self) -> None:
         """Raise the window in the stacking order."""
 

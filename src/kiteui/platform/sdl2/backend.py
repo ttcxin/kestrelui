@@ -513,6 +513,15 @@ class SdlWindow(PlatformWindow):
         action = self._lib.SDL_ShowWindow if visible else self._lib.SDL_HideWindow
         action(self._handle())
 
+    def isExposed(self) -> bool:
+        """Return whether SDL reports a shown, non-minimized window."""
+        if not self._window:
+            return False
+        flags = self._lib.SDL_GetWindowFlags(self._window)
+        return bool(flags & sdl.SDL_WINDOW_SHOWN) and not (
+            flags & (sdl.SDL_WINDOW_HIDDEN | sdl.SDL_WINDOW_MINIMIZED)
+        )
+
     def raise_(self) -> None:
         """Ask SDL to raise the window."""
         self._lib.SDL_RaiseWindow(self._handle())

@@ -16,7 +16,11 @@ from kiteui.widgets import QApplication
 def _inject(widget, make_events, delay=-1):
     app = widget._app
     if not isinstance(app._platform, OffscreenPlatform):
-        raise RuntimeError("QTest input requires the offscreen platform")
+        raise RuntimeError(
+            "QTest input requires the offscreen platform. "
+            "Set KITEUI_PLATFORM=offscreen before creating QApplication "
+            "or use kiteui.test.offscreen_fixture in pytest."
+        )
     if delay > 0:
         QTest.qWait(delay)
     for event in make_events(widget.winId()):
@@ -94,8 +98,11 @@ class QTest:
     @staticmethod
     def qWaitForWindowExposed(widget, timeout=5000):
         """Wait until the widget's window is visible and exposed."""
-        return _wait_for(lambda: widget.isVisible() and widget.windowHandle() is not None
-                         and widget.windowHandle().grab() is not None, timeout)
+        def is_exposed():
+            window = widget.windowHandle()
+            return widget.isVisible() and window is not None and window.isExposed()
+
+        return _wait_for(is_exposed, timeout)
 
     @staticmethod
     def qWaitForWindowActive(widget, timeout=5000):
