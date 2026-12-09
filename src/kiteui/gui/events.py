@@ -2,7 +2,7 @@
 
 from copy import copy, deepcopy
 from dataclasses import dataclass
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 
 from kiteui import gui
 from kiteui.core import QEvent, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt
