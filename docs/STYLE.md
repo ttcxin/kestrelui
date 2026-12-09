@@ -87,6 +87,8 @@ The Disabled group uses `text-disabled` for every text role. A user-set palette 
 | Focus ring | 2 px, offset 1 px outside the control outline, following the control's radius + 1 |
 | Minimum hit target | 24 × 24 |
 
+**Where the focus ring is drawn.** Controls never reserve space for the ring: the control's outline fills its widget rect, so a 32-px control is 32 px tall on screen. The ring is drawn by the kernel as an overlay after the window's widgets are painted, outside the focus widget's rect (offset 1 px, 2 px wide), clipped only by the nearest ancestor that clips its children's visible area (a scroll-area viewport, a tab page, the window). The style supplies the ring's shape through `KiteStyle.focusRingPath(option, widget)` (default: the control's outline rounded rect grown by 1 px with radius + 1; checkboxes/radios: around the indicator only), and returns an empty path for widgets that draw no ring.
+
 **When the focus ring shows (focus-visible).** The ring is drawn only when focus arrived from the keyboard (`TabFocusReason`, `BacktabFocusReason`, `ShortcutFocusReason`, or a programmatic `setFocus()` while the window is in keyboard mode). A mouse press switches the window to pointer mode: the clicked control takes focus without a ring. Any navigation key (Tab, arrows in a group, Alt+mnemonic) switches back to keyboard mode. Text inputs are the exception: their focused state (accent border plus ring) shows for any focus reason, because it tells the user where typing goes.
 
 **Mnemonic underlines.** On Linux and Windows the `&` mnemonic underline is hidden until Alt is held (and stays visible while a menu bar is in keyboard navigation); on macOS it is never shown. The mnemonic still works either way. (`SH_UnderlineShortcut` reflects this.)
