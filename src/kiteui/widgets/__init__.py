@@ -102,3 +102,21 @@ from .colordialog import QColorDialog
 from .filedialog import QFileDialog
 from .filesystemmodel import QFileSystemModel
 from .fontdialog import QFontDialog
+
+
+# --- p7_widgets_a exports ---
+from .commandlinkbutton import QCommandLinkButton
+from .desktopwidget import QDesktopWidget
+from .errormessage import QErrorMessage
+from .focusframe import QFocusFrame
+from .fontcombobox import QFontComboBox
+from .keysequenceedit import QKeySequenceEdit
+from .lcdnumber import QLCDNumber
+from .progressdialog import QProgressDialog
+from .rubberband import QRubberBand
+from .splashscreen import QSplashScreen
+from .systemtrayicon import QSystemTrayIcon
+from .toolbox import QToolBox
+from .whatsthis import QWhatsThis
+from .wizard import QWizard, QWizardPage
+# --- end p7_widgets_a exports ---

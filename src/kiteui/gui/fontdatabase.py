@@ -16,6 +16,34 @@ class _SystemFont(IntEnum):
     SmallestReadableFont = 3
 
 
+
+_SYSTEM_NAMES = (
+    "Any Latin Greek Cyrillic Armenian Hebrew Arabic Syriac Thaana Devanagari Bengali "
+    "Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala Thai Lao Tibetan "
+    "Myanmar Georgian Khmer SimplifiedChinese TraditionalChinese Japanese Korean "
+    "Vietnamese Symbol Ogham Runic Nko WritingSystemsCount"
+).split()
+_WritingSystem = IntEnum("WritingSystem", {
+    **{name: i for i, name in enumerate(_SYSTEM_NAMES)},
+    "Other": _SYSTEM_NAMES.index("Symbol"),
+})
+_WritingSystem.__doc__ = "Writing systems used when selecting installed fonts."
+
+# Probe characters distinctive to each script. This is independent of the
+# font's naming conventions and works for both system and registered faces.
+_SCRIPT_SAMPLES = tuple(zip(list(_WritingSystem)[1:-1], (
+    "Az", "Αω", "Дя", "Աա", "אב", "ضش", "ܐܒ", "ހށ", "अक", "অক", "ਅਕ", "અક",
+    "ଅକ", "அக", "అక", "ಅಕ", "അക", "අක", "กข", "ກຂ", "ཀཁ", "ကခ", "აბ", "កខ",
+    "汉语", "漢語", "かな", "한글", "ơệ", "★♠", "ᚁᚂ", "ᚠᚢ", "ߊߋ",
+)))
+
+
+def _family_face(family):
+    resolver = FontResolver()
+    with resolver._lock:
+        return resolver._named(family, 400, False, 100)
+
+
 def _face_count(header, size):
     if header[:4] != b"ttcf":
         return 1
@@ -41,6 +69,7 @@ def _face_style(face):
 class QFontDatabase:
     """Enumerate typefaces visible to KiteUI and register fonts for this process."""
 
+    WritingSystem = _WritingSystem
     SystemFont = _SystemFont
     GeneralFont = _SystemFont.GeneralFont
     FixedFont = _SystemFont.FixedFont
@@ -48,14 +77,46 @@ class QFontDatabase:
     SmallestReadableFont = _SystemFont.SmallestReadableFont
 
     @staticmethod
-    def families():
+    def families(writingSystem=_WritingSystem.Any):
         """Return installed and registered family names in alphabetical order."""
         resolver = FontResolver()
         names = {name.casefold(): name for name in resolver._manager}
         for _, face in resolver._registered_faces():
             name = face.getFamilyName()
             names[name.casefold()] = name
-        return [names[name] for name in sorted(names)]
+        families = [names[name] for name in sorted(names)]
+        writingSystem = _WritingSystem(writingSystem)
+        if writingSystem == _WritingSystem.Any:
+            return families
+        return [name for name in families if writingSystem in QFontDatabase.writingSystems(name)]
+
+    @staticmethod
+    def writingSystems(family=None):
+        """Return the writing systems supported by a family or the installed fonts."""
+        if family is None:
+            systems = {system for name in QFontDatabase.families()
+                       for system in QFontDatabase.writingSystems(name)}
+            return sorted(systems)
+        face = _family_face(family)
+        if face is None:
+            return []
+        return [system for system, sample in _SCRIPT_SAMPLES
+                if all(face.unicharsToGlyphs(list(map(ord, sample))))]
+
+    @staticmethod
+    def isScalable(family, style=""):
+        """Return whether the family or style supplies vector outlines."""
+        if style:
+            resolver = FontResolver()
+            faces = resolver._manager.matchFamily(family)
+            for index in range(faces.count()):
+                face = faces.createTypeface(index)
+                if style.casefold() in (faces.getStyle(index)[1].casefold(), _face_style(face).casefold()):
+                    return any(face.getTableSize(int.from_bytes(tag, "big"))
+                               for tag in (b"glyf", b"CFF ", b"CFF2"))
+        face = _family_face(family)
+        return face is not None and any(face.getTableSize(int.from_bytes(tag, "big"))
+                                        for tag in (b"glyf", b"CFF ", b"CFF2"))
 
     @staticmethod
     def styles(family):
@@ -139,3 +200,7 @@ class QFontDatabase:
         elif role == _SystemFont.TitleFont:
             font.setWeight(QFont.DemiBold)
         return font
+
+
+for _name, _system in _WritingSystem.__members__.items():
+    setattr(QFontDatabase, _name, _system)

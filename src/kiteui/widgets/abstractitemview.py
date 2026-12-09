@@ -14,6 +14,7 @@ from kiteui.core.abstractitemmodel import _ROOT
 from kiteui.gui import QPainter
 
 from ._view_dragdrop import _ViewDragDrop
+from ._view_rubberband import _ViewRubberBand
 from ._views_properties import view_property
 from .abstractscrollarea import QAbstractScrollArea
 from .style import QStyle, QStyleOptionViewItem
@@ -114,6 +115,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._hover_motion.valueChanged.connect(self._animate_hover)
         self._hover_blank = False
         self._drag_visited = set()
+        self._rubber_selection = None
         self._was_selected = False
         self._extend_active = False
         self._selection_mode = self.SingleSelection
@@ -157,6 +159,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         """Install a model and an independent selection model."""
         if model is self._model:
             return
+        self._finish_rubber_selection()
         for signal, connection in self._model_links:
             signal.disconnect(connection)
         self._model_links.clear()
@@ -204,6 +207,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         """Discard editors, item widgets, and scroll offsets after a model reset."""
         if self._destroying:
             return
+        self._finish_rubber_selection()
         self._clear_cell_widgets()
         self._anchor = QPersistentModelIndex()
         self._hovered = _ROOT
@@ -222,6 +226,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._set_selection(selectionModel, False)
 
     def _set_selection(self, selection, owned):
+        self._finish_rubber_selection()
         if selection is self._selection:
             return
         for signal, connection in self._selection_links:
@@ -729,6 +734,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         index = self.indexAt(event.pos())
         self._set_hover(index)
         if not index.isValid():
+            if not double and self._selection is not None and self.selectionMode() in (self.ExtendedSelection, self.MultiSelection):
+                self._finish_rubber_selection()
+                self._rubber_selection = _ViewRubberBand(self, event)
+                return True
             if not event.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier):
                 self.clearSelection()
             return False
@@ -754,6 +763,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self.pressed.emit(index)
             self._send_delegate_event(event, index)
         return True
+
+    def _finish_rubber_selection(self):
+        gesture, self._rubber_selection = self._rubber_selection, None
+        if gesture is not None:
+            gesture.finish()
 
     def _pointer_release(self, event):
         if event.button() != Qt.LeftButton:
@@ -823,8 +837,16 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         if kind == QEvent.MouseButtonDblClick:
             return self._pointer_press(event, True)
         if kind == QEvent.MouseButtonRelease:
+            if self._rubber_selection is not None and event.button() == Qt.LeftButton:
+                self._finish_rubber_selection()
+                return True
             return self._pointer_release(event)
+        if kind in (QEvent.Hide, QEvent.UngrabMouse):
+            self._finish_rubber_selection()
         if kind == QEvent.MouseMove:
+            if self._rubber_selection is not None and event.buttons() & Qt.LeftButton:
+                self._rubber_selection.move(event.pos())
+                return True
             index = self.indexAt(event.pos())
             self._set_hover(index)
             if self._pressed.isValid() and event.buttons() & Qt.LeftButton:

@@ -72,6 +72,25 @@ as KiteUI version information.
   edits with Kite sliders and swatches. The
   font chooser maps installed style names to weight and slant.
 
+- `QWizard` uses Kite chrome for all style preferences. Toolkit-specific
+  banner and watermark pixmaps are outside the supported subset. Call
+  `setStepPanelVisible(True)` to list page titles in the built-in sidebar.
+- `QProgressDialog` uses elapsed time for its automatic visibility delay.
+  A fast task completed before that delay stays hidden.
+- `QFontComboBox` determines writing-system support from representative
+  glyph coverage in the system or registered typeface.
+- `QErrorMessage.qtHandler()` opens the shared error-message facility. Automatic
+  logging starts when `kiteui.core.qInstallMessageHandler` is available.
+- `QSystemTrayIcon` on SDL stores the requested icon, visibility, menu, tooltip,
+  and most recent notification. Platform support queries return false, geometry
+  is empty, and native activation and message-click signals never fire.
+- `QWhatsThis` renders rich help in a transient bubble with non-interactive
+  links. Shift+F1 displays help for the focused widget.
+- `QSplashScreen.finish(widget)` observes the widget's show event and returns
+  immediately when the target is still hidden.
+- `QLCDNumber` uses flat palette-aware vector segments. The Filled and Outline
+  styles use a single outline stroke for each segment.
+
 ## Text, painting, and model/view
 
 - Text offsets use Python Unicode code points. Caret movement and selection

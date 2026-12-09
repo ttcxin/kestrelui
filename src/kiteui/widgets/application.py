@@ -36,6 +36,25 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
         self._init_window_routing()
         self._init_shortcuts()
         self.setStyle("Kite")
+        from .whatsthis import _help
+        _help()
+
+    @staticmethod
+    def desktop():
+        """Return the application-owned legacy desktop screen accessor."""
+        from .desktopwidget import QDesktopWidget
+
+        app = QApplication.instance()
+        desktop = getattr(app, "_desktop_widget", None)
+        if desktop is None or desktop._deleted:
+            desktop = app._desktop_widget = QDesktopWidget()
+        return desktop
+
+    def _sync_screens(self):
+        super()._sync_screens()
+        desktop = getattr(self, "_desktop_widget", None)
+        if desktop is not None and not desktop._deleted:
+            desktop._screens_changed()
 
     @staticmethod
     def allWidgets():

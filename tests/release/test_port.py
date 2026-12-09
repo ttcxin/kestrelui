@@ -12,7 +12,7 @@ from kiteui.port import main
 @pytest.mark.parametrize("source,expected", [
     ("from PyQt5.QtCore import QTimer, QUrl as URL", {"PyQt5.QtCore.QUrl"}),
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", {"PyQt5.QtGui.QMovie"}),
-    ("import PyQt5.QtWidgets as W; W.QWizard(); W.QWidget()", {"PyQt5.QtWidgets.QWizard"}),
+    ("import PyQt5.QtWidgets as W; W.QCalendarWidget(); W.QWidget()", {"PyQt5.QtWidgets.QCalendarWidget"}),
     ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", {"PyQt5.QtCore.QTime"}),
     ("import PyQt5 as qt; qt.QtWidgets.QGraphicsView()", {"PyQt5.QtWidgets.QGraphicsView"}),
     ("from PyQt5.QtNetwork import QTcpSocket", {"PyQt5.QtNetwork.QTcpSocket"}),
