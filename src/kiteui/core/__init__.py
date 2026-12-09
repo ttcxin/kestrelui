@@ -117,3 +117,50 @@ __all__ += [
     "QtDebugMsg", "QtFatalMsg", "QtInfoMsg", "QtMsgType", "QtSystemMsg", "QtWarningMsg", "qCritical",
     "qDebug", "qFatal", "qInfo", "qInstallMessageHandler", "qSetMessagePattern", "qWarning",
 ]
+
+# --- p8_core_d exports ---
+from .calendar import QCalendar
+from .eventdispatcher import (
+    QAbstractEventDispatcher,
+    QAbstractNativeEventFilter,
+)
+from .library import (
+    QLibrary,
+    QPluginLoader,
+)
+from .socketnotifier import (
+    QSocketNotifier,
+)
+from .statemachine import (
+    QAbstractState,
+    QAbstractTransition,
+    QEventTransition,
+    QFinalState,
+    QHistoryState,
+    QSignalTransition,
+    QState,
+    QStateMachine,
+)
+from .tableproxymodels import (
+    QConcatenateTablesProxyModel,
+    QTransposeProxyModel,
+)
+
+__all__ += [
+    "QAbstractEventDispatcher",
+    "QAbstractNativeEventFilter",
+    "QAbstractState",
+    "QAbstractTransition",
+    "QCalendar",
+    "QConcatenateTablesProxyModel",
+    "QEventTransition",
+    "QFinalState",
+    "QHistoryState",
+    "QLibrary",
+    "QPluginLoader",
+    "QSignalTransition",
+    "QSocketNotifier",
+    "QState",
+    "QStateMachine",
+    "QTransposeProxyModel",
+]

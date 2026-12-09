@@ -361,3 +361,14 @@ __all__ += [
     "QGraphicsView",
     "QGraphicsWidget",
 ]
+
+# --- p8_core_d exports ---
+from .widgets import (
+    QKeyEventTransition,
+    QMouseEventTransition,
+)
+
+__all__ += [
+    "QKeyEventTransition",
+    "QMouseEventTransition",
+]

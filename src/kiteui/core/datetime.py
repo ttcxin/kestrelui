@@ -200,8 +200,10 @@ class _TemporalValue:
 class QDate(_TemporalValue):
     """Proleptic Gregorian calendar date with no year zero."""
 
-    def __init__(self, year=None, month=None, day=None):
-        if isinstance(year, QDate) and month is None:
+    def __init__(self, year=None, month=None, day=None, cal=None):
+        if cal is not None:
+            self._value = cal.dateFromParts(year, month, day)._value
+        elif isinstance(year, QDate) and month is None:
             self._value = year._value
         elif isinstance(year, (date, _ExtendedDate)) and month is None:
             self._value = date_value(year.year, year.month, year.day)

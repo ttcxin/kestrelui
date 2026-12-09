@@ -174,3 +174,9 @@ from .undo import QUndoCommand, QUndoGroup, QUndoStack, QUndoView
 # --- p8_print exports ---
 from .printdialog import QAbstractPrintDialog, QPageSetupDialog, QPrintDialog
 from .printpreview import QPrintPreviewDialog, QPrintPreviewWidget
+
+# --- p8_core_d exports ---
+from .eventtransitions import (
+    QKeyEventTransition,
+    QMouseEventTransition,
+)

@@ -90,6 +90,7 @@ class ThreadData:
 
     def __init__(self):
         self.dispatcher = SimpleEventDispatcher()
+        self._public_dispatcher = None
         self.depth = 0
         self.thread = None
         self.python_thread = None
@@ -317,7 +318,9 @@ class ThreadData:
         fired = self._fire_timers(cutoff) if timers else False
         can_wait = wait and (not (delivered or fired) if loop is None else loop._running)
         timeout = self._timeout(excluded, timers) if can_wait else 0
-        native = self.dispatcher.processNative(timeout)
+        public = self._public_dispatcher
+        native = (self.dispatcher.processNative(timeout) if public is None or public._deleted
+                  else public._process_native(self.dispatcher, timeout))
         if paint_after_native:
             # Merge expose and input damage with the queued frame.
             delivered |= self._send_posted(event_type=QEvent.UpdateRequest)

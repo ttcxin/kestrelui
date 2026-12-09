@@ -128,6 +128,8 @@ class QEvent:
         UngrabMouse = 187
         GrabKeyboard = 188
         UngrabKeyboard = 189
+        StateMachineSignal = 192
+        StateMachineWrapped = 193
         TouchBegin = 194
         TouchUpdate = 195
         TouchEnd = 196

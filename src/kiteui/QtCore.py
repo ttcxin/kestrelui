@@ -334,3 +334,42 @@ __all__ += [
     "qSetMessagePattern",
     "qWarning",
 ]
+
+# --- p8_core_d exports ---
+from .core import (
+    QAbstractEventDispatcher,
+    QAbstractNativeEventFilter,
+    QAbstractState,
+    QAbstractTransition,
+    QCalendar,
+    QConcatenateTablesProxyModel,
+    QEventTransition,
+    QFinalState,
+    QHistoryState,
+    QLibrary,
+    QPluginLoader,
+    QSignalTransition,
+    QSocketNotifier,
+    QState,
+    QStateMachine,
+    QTransposeProxyModel,
+)
+
+__all__ += [
+    "QAbstractEventDispatcher",
+    "QAbstractNativeEventFilter",
+    "QAbstractState",
+    "QAbstractTransition",
+    "QCalendar",
+    "QConcatenateTablesProxyModel",
+    "QEventTransition",
+    "QFinalState",
+    "QHistoryState",
+    "QLibrary",
+    "QPluginLoader",
+    "QSignalTransition",
+    "QSocketNotifier",
+    "QState",
+    "QStateMachine",
+    "QTransposeProxyModel",
+]

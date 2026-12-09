@@ -164,6 +164,18 @@ class QCoreApplication(QObject):
         with _routing_lock:
             data.dispatcher = dispatcher
 
+    def installNativeEventFilter(self, filterObj):
+        """Install a filter on the application's native event dispatcher."""
+        from .eventdispatcher import QAbstractEventDispatcher
+
+        QAbstractEventDispatcher.instance(self.thread()).installNativeEventFilter(filterObj)
+
+    def removeNativeEventFilter(self, filterObj):
+        """Remove a filter from the application's native event dispatcher."""
+        from .eventdispatcher import QAbstractEventDispatcher
+
+        QAbstractEventDispatcher.instance(self.thread()).removeNativeEventFilter(filterObj)
+
     @staticmethod
     def exec():
         """Run the main loop and emit aboutToQuit before returning its exit code.

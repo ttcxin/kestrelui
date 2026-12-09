@@ -1,5 +1,6 @@
 """The object tree, ownership, event handling, and thread affinity."""
 
+from inspect import signature
 import re
 import weakref
 
@@ -7,6 +8,55 @@ from .eventloop import ThreadData, _current_data, _report_exception, _routing_lo
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, _DeferredDeleteEvent
 from .qt import Qt
 from .signals import Property, Signal, _connection_lock, _sender_for
+
+
+def _accepts_arguments(method, *args):
+    if not callable(method):
+        return False
+    try:
+        signature(method).bind(*args)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def _method_property(obj, name):
+    # Indexed methods such as data(index) cannot read a scalar property.
+    suffix = name[:1].upper() + name[1:]
+    aliases = obj._property_setter_aliases
+    setter_name = aliases.get(name, "set" + suffix)
+    setter = getattr(obj, setter_name, None) if setter_name is not None else None
+    if setter_name is None or _accepts_arguments(setter, None):
+        for getter_name in (name, "is" + suffix, "has" + suffix, "to" + suffix):
+            getter = getattr(obj, getter_name, None)
+            if _accepts_arguments(getter):
+                return getter, setter
+    return None, None
+
+
+def _read_named_property(obj, name):
+    descriptor = getattr(type(obj), name, None)
+    if isinstance(descriptor, Property):
+        return obj.property(name) if descriptor.fget is not None else None
+    if isinstance(descriptor, property):
+        return getattr(obj, name) if descriptor.fget is not None else None
+    getter, _ = _method_property(obj, name)
+    return getter() if getter is not None else obj.property(name)
+
+
+def _write_named_property(obj, name, value):
+    descriptor = getattr(type(obj), name, None)
+    if isinstance(descriptor, Property):
+        obj.setProperty(name, value)
+    elif isinstance(descriptor, property):
+        if descriptor.fset is not None:
+            setattr(obj, name, value)
+    else:
+        getter, setter = _method_property(obj, name)
+        if setter is not None:
+            setter(value)
+        elif getter is None:
+            obj.setProperty(name, value)
 
 
 class QObject:
@@ -18,6 +68,7 @@ class QObject:
 
     destroyed = Signal(object)
     objectNameChanged = Signal(str)
+    _property_setter_aliases = {}
 
     def __init__(self, parent=None):
         self._deleted = False

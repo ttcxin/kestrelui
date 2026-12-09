@@ -11,7 +11,7 @@ from .easing import QEasingCurve
 from .eventloop import _current_data, _report_exception
 from .events import QEvent
 from .geometry import QLine, QLineF, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, _round
-from .object import QObject, delete
+from .object import QObject, _read_named_property, _write_named_property, delete
 from .qt import Qt
 from .signals import Signal
 from .timer import QTimer
@@ -608,12 +608,7 @@ class QPropertyAnimation(QVariantAnimation):
             if target is None or target._destroying or not name:
                 self.stop()
                 return
-            value = target.property(name)
-            if value is None:
-                value = getattr(target, name, None)
-                if callable(value):
-                    value = value()
-            self._default = value
+            self._default = _read_named_property(target, name)
 
     def updateCurrentValue(self, value):
         """Write the value to the target while the animation is active."""
@@ -623,16 +618,7 @@ class QPropertyAnimation(QVariantAnimation):
         if target is None or target._destroying:
             self.stop()
             return
-        name = self._name.decode()
-        descriptor = getattr(type(target), name, None)
-        setter = getattr(target, "set" + name[:1].upper() + name[1:], None)
-        if isinstance(descriptor, property):
-            if descriptor.fset is not None:
-                setattr(target, name, value)
-        elif callable(setter):
-            setter(value)
-        else:
-            target.setProperty(name, value)
+        _write_named_property(target, self._name.decode(), value)
 
 
 class QAnimationGroup(QAbstractAnimation):

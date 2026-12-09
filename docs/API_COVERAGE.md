@@ -16,21 +16,21 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | --- | --- | --- |
 | `PYQT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QAbstractAnimation` | implemented |  |
-| `QAbstractEventDispatcher` | missing |  |
+| `QAbstractEventDispatcher` | partial | Thread-local dispatcher, blocking notifications, wakeup, interrupt, and native filters. |
 | `QAbstractItemModel` | partial | Model/view API subset, including item MIME methods and role handling. |
 | `QAbstractListModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
-| `QAbstractNativeEventFilter` | missing |  |
+| `QAbstractNativeEventFilter` | partial | SDL2 callback with a borrowed SDL event address and optional consumption. |
 | `QAbstractProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
-| `QAbstractState` | missing |  |
+| `QAbstractState` | implemented | Active configuration, parent and machine access, and entry and exit hooks. |
 | `QAbstractTableModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
-| `QAbstractTransition` | missing |  |
+| `QAbstractTransition` | implemented | Custom guards and actions, target sets, internal transitions, and animations. |
 | `QAnimationGroup` | implemented |  |
 | `QBasicTimer` | implemented |  |
 | `QBitArray` | missing |  |
 | `QBuffer` | partial | Random-access byte-array I/O. |
 | `QByteArray` | partial | Mutable byte operations, numeric conversions and common encodings. |
 | `QByteArrayMatcher` | missing |  |
-| `QCalendar` | missing |  |
+| `QCalendar` | partial | Five calendar systems, date conversion, calendar-specific lengths, and built-in locale labels. |
 | `QCborError` | missing |  |
 | `QCborStreamReader` | missing |  |
 | `QCborStreamWriter` | missing |  |
@@ -39,7 +39,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QCollatorSortKey` | missing |  |
 | `QCommandLineOption` | partial | Aliases, value labels, defaults and help flags. |
 | `QCommandLineParser` | partial | Qt-style options, positional arguments and built-in help and version handling. |
-| `QConcatenateTablesProxyModel` | missing |  |
+| `QConcatenateTablesProxyModel` | partial | Flat sources, minimum column count, source mapping, and remapped model notifications. |
 | `QCoreApplication` | partial | Kite event dispatcher, platform integration and runtime translators. |
 | `QCryptographicHash` | missing |  |
 | `QDataStream` | missing |  |
@@ -54,16 +54,16 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QEvent` | partial | Common values and enumerations. |
 | `QEventLoop` | partial | Kite event dispatcher and platform integration. |
 | `QEventLoopLocker` | partial | Quit locks for application, worker and local event loops. |
-| `QEventTransition` | missing |  |
+| `QEventTransition` | implemented | Observe QObject events by type and source through an event filter. |
 | `QFile` | partial | Local byte files and read-only mounted resources. |
 | `QFileDevice` | partial | File descriptors, error reporting, resizing and permissions. |
 | `QFileInfo` | partial | Common local filesystem operations and locations. |
 | `QFileSelector` | missing |  |
 | `QFileSystemWatcher` | partial | Polling file metadata and directory listings. |
-| `QFinalState` | missing |  |
+| `QFinalState` | implemented | Signals completion of an exclusive or parallel state configuration. |
 | `QGenericArgument` | implemented | Typed Python value for meta-object calls. |
 | `QGenericReturnArgument` | implemented | Return-value marker for direct and blocking calls. |
-| `QHistoryState` | missing |  |
+| `QHistoryState` | implemented | Shallow and deep history with a customizable first-entry transition. |
 | `QIODevice` | partial | Byte I/O, access modes and sequential or random-access devices. |
 | `QIdentityProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
 | `QItemSelection` | implemented |  |
@@ -72,7 +72,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QJsonDocument` | partial | UTF-8 object and array documents with Python container interop. |
 | `QJsonParseError` | partial | Syntax classification with a UTF-8 byte offset. |
 | `QJsonValue` | partial | Typed JSON values with plain Python conversion. |
-| `QLibrary` | missing |  |
+| `QLibrary` | partial | Host library probing and loading, plus ctypes symbol resolution and Python-call signatures. |
 | `QLibraryInfo` | partial | Version reports KiteUI's package version. |
 | `QLine` | implemented |  |
 | `QLineF` | implemented |  |
@@ -102,7 +102,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QParallelAnimationGroup` | implemented |  |
 | `QPauseAnimation` | implemented |  |
 | `QPersistentModelIndex` | implemented |  |
-| `QPluginLoader` | missing |  |
+| `QPluginLoader` | partial | Python module plugins with a kite_plugin_instance() factory. |
 | `QPoint` | implemented |  |
 | `QPointF` | implemented |  |
 | `QProcess` | partial | Subprocess pipe threads, waits, and channel redirection. |
@@ -128,14 +128,14 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSharedMemory` | missing |  |
 | `QSignalBlocker` | implemented | Scope-based signal blocking with unblock and reblock. |
 | `QSignalMapper` | partial | Integer, string and QObject sender mappings. |
-| `QSignalTransition` | missing |  |
+| `QSignalTransition` | implemented | Bound signal overload or signature matching, with captured arguments. |
 | `QSize` | implemented |  |
 | `QSizeF` | implemented |  |
-| `QSocketNotifier` | missing |  |
+| `QSocketNotifier` | partial | Owner-thread activation for sockets and POSIX descriptors through a readiness thread. |
 | `QSortFilterProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
 | `QStandardPaths` | partial | Common local filesystem operations and locations. |
-| `QState` | missing |  |
-| `QStateMachine` | missing |  |
+| `QState` | implemented | Hierarchical and parallel states, transitions, property assignment, and completion. |
+| `QStateMachine` | partial | State chart microsteps, history, priorities, delayed events, and animated assignments. |
 | `QStorageInfo` | partial | Volume enumeration and capacities from OS APIs. |
 | `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
 | `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
@@ -157,7 +157,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTimer` | partial | Timer types share the monotonic timer scheduler. |
 | `QTimerEvent` | implemented |  |
 | `QTranslator` | partial | Qt Linguist TS and Kite JSON catalogs with plural lookup. |
-| `QTransposeProxyModel` | missing |  |
+| `QTransposeProxyModel` | implemented | Transposed indices, headers, layout hints, and row and column operations. |
 | `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
 | `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
 | `QUuid` | partial | UUID text and binary formats, random and name-based generation. |
@@ -489,7 +489,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QItemDelegate` | implemented |  |
 | `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
 | `QItemEditorFactory` | partial | Per-type editor registration and shared defaults for common value types. |
-| `QKeyEventTransition` | missing |  |
+| `QKeyEventTransition` | implemented | Key matching with a keyboard modifier mask. |
 | `QKeySequenceEdit` | implemented | Four-chord recording with native display and an idle completion signal. |
 | `QLCDNumber` | implemented | Seven-segment number bases, string display, segment styles and overflow checks. |
 | `QLabel` | partial | Rich-text subset, mouse selection, and keyboard link navigation. |
@@ -506,7 +506,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMenu` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMenuBar` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
-| `QMouseEventTransition` | missing |  |
+| `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
 | `QOpenGLWidget` | missing |  |
 | `QPanGesture` | missing |  |
 | `QPinchGesture` | missing |  |
