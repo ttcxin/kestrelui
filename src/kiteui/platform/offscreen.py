@@ -367,24 +367,28 @@ class OffscreenWindow(PlatformWindow):
         """Present the whole backing store or copy only its dirty regions."""
         surface = self.backingStore()
         w, h = surface.width(), surface.height()
-        rects = [(0, 0, w, h)] if dirty is None else list(_clipped_rects(dirty, w, h))
-        if self._front is None and rects == [(0, 0, w, h)]:
-            # Newly created backing stores can present a copy-on-write
-            # snapshot. Keep subsequent partial presentation independent of
-            # both the mutable backing store and any previously captured frame.
+        rects = [] if dirty is None else list(_clipped_rects(dirty, w, h))
+        full = dirty is None or rects == [(0, 0, w, h)]
+        if full and self._front is None and self._last_frame is not None and not self._full_snapshot:
+            # A replacement backing store can present a snapshot without a
+            # second large allocation on each resize. The initial frame and
+            # subsequent paints at the same size use a separate front buffer.
             self._last_frame = surface.makeImageSnapshot()
             self._full_snapshot = True
             self.flushCount += 1
             return
+        pixels = skia.Pixmap()
         if self._front is None:
             self._front = _make_surface(w, h)
             if self._full_snapshot:
-                self._front.getCanvas().drawImage(self._last_frame, 0, 0)
+                if not full:
+                    if not self._last_frame.peekPixels(pixels):
+                        raise RuntimeError("Could not access the offscreen snapshot pixels")
+                    self._front.writePixels(pixels, 0, 0)
                 self._full_snapshot = False
-        pixels = skia.Pixmap()
         if not surface.peekPixels(pixels):
             raise RuntimeError("Could not access the offscreen backing store pixels")
-        if dirty is None:
+        if full:
             self._front.writePixels(pixels, 0, 0)
         else:
             subset = skia.Pixmap()
