@@ -6,6 +6,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | Example | What it demonstrates | Screenshot |
 | --- | --- | --- |
 | [Accessible form](accessible_form.py) | A keyboard-friendly form that also exposes labels and values to AT-SPI. | [View](../docs/screenshots/examples/accessible_form.png) |
+| [Case intake](resize_forms.py) | Resize a nested form and see its fields reflow. | |
 | [Code editor](code_editor.py) | Edit Python with incremental highlighting and a line-number gutter. | [View](../docs/screenshots/examples/code_editor.png) |
 | [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KiteUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |
 | [Compatibility values](compatibility_values.py) | Show CBOR, resolved text, image profiles, custom icons and directory browsing. | [View](../docs/screenshots/examples/compatibility_values.png) |
@@ -43,7 +44,6 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
 | [Widgets tour](widgets_tour.py) | Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |
 | [Workshop map](workshop_map.py) | Locate a workstation from a virtual table in a large graphics scene. | |
-| [Case intake](resize_forms.py) | Resize a nested form and see its fields reflow. | |
 
 The [ecosystem showcase](../docs/ECOSYSTEM.md) uses its own test environment
 for Matplotlib, pyqtgraph, QDarkStyle and QtAwesome.

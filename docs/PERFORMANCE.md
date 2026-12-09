@@ -9,7 +9,7 @@ session.
 
 ```sh
 python -m tools.bench --json tmp/bench/current.json \
-  --compare tools/bench/baselines/p16-b255957.json
+  --compare tools/bench/baselines/p16-perf3-270d914.json
 ```
 
 The comparison reports the percentage change in elapsed time for each scenario
@@ -27,8 +27,8 @@ through the following paint where applicable. The plain text and rich text
 load, scroll, and edit operations have distinct timings. The queued signal
 case includes worker startup, delivery verification, and shutdown.
 
-The current committed baseline records `b255957`. The earlier main
-baseline at `e502393` supports the historical comparison below. Use the same
+The current committed baseline records `270d914`. Baselines at
+`b255957` and `e502393` support the historical comparisons below. Use the same
 benchmark revision, installed dependencies, fonts, Python interpreter, and
 otherwise idle host for both sets of measurements when comparing locally.
 
@@ -118,7 +118,7 @@ These runs used Python 3.12.16 on Linux with 16 local xdist workers and the
 Unicode 16 conformance files. Median parallel wall time was 35.73 s, a
 3.49× speedup over the single-process run.
 
-## Full benchmark run
+## Historical full benchmark run at b255957
 
 The committed main run took 123.10 s and the branch run took 92.60 s on
 Linux with an AMD Ryzen 7 9700X and Python 3.12.16. The runs used Skia 144.1
@@ -261,8 +261,10 @@ positions and select the last row. Tree timing covers expand-all on a prepared
 10,000-node model. Each editor loads its document and scrolls 20 positions.
 Plain text also types 200 characters via QTest. Graphics timing includes
 building, panning and zooming a scene of 10,000 rectangles. Painter timing
-includes 10,000 each of lines, rectangles and short text runs. The nested form
-is resized 50 times with updates disabled to isolate geometry from painting.
+includes 10,000 each of lines, rectangles and short text runs. The nested form is resized
+50 times with updates disabled in `layout.resize` to isolate geometry.
+`layout.resize_paint` enables updates on the same form and verifies paint
+delivery for the size-changing steps.
 
 The measurements used Ubuntu 26.04.1 LTS, Linux 7.0.0-44-generic x86-64,
 an AMD Ryzen 7 9700X (8 cores, 16 threads), CPython 3.12.16, Skia 144.1,
@@ -296,6 +298,74 @@ Default sizing, clipping and painting differ between toolkits. The list
 result includes each toolkit's default sizing work for the virtual model.
 Queued signal times include the Python receiver and thread shutdown.
 Frame times and p95 can vary with host scheduling and font caches.
+
+### Interactive resize and construction at 270d914
+
+Main at `4b79b60` and the optimized code at `270d914` ran in adjacent
+workload batches on the same Ryzen 7 9700X host with Python 3.12.16.
+Main and branch alternated measurement order across scenarios. Each
+batch ran on logical CPU 4 with `OPENBLAS_NUM_THREADS=1`, DPR 1, one
+untimed warm-up, and five timed runs through the shared harness. Each
+startup sample launched a fresh interpreter. PyQt5 used the separate
+benchmark-only environment and was measured through the same public
+workload API. Times below are in milliseconds.
+
+| Scenario | Main median | KiteUI median | KiteUI p95 | Change from main | PyQt5 median | PyQt5 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `startup.form` | 213.173 | 189.791 | 192.294 | -11.0% | 39.888 | 40.258 |
+| `widgets.create` | 42.913 | 23.793 | 25.172 | -44.6% | 3.556 | 3.992 |
+| `view.list` | 116.513 | 86.259 | 93.029 | -26.0% | 529.114 | 532.474 |
+| `view.table` | 636.636 | 494.387 | 499.273 | -22.3% | 69.369 | 70.983 |
+| `view.tree_expand` | 8.989 | 9.056 | 9.357 | +0.8% | 1.774 | 2.075 |
+| `text.plain` | 361.131 | 342.726 | 382.118 | -5.1% | 130.673 | 133.924 |
+| `text.rich` | 170.512 | 176.727 | 195.258 | +3.6% | 27.717 | 28.512 |
+| `graphics.scene` | 146.459 | 90.446 | 96.366 | -38.2% | 13.278 | 13.914 |
+| `painter.image` | 122.425 | 91.648 | 92.639 | -25.1% | 34.655 | 35.664 |
+| `style.tree` | 85.200 | 54.568 | 55.606 | -36.0% | 11.374 | 11.856 |
+| `signals.direct` | 209.532 | 211.657 | 212.314 | +1.0% | 227.262 | 231.778 |
+| `signals.queued` | 328.882 | 290.503 | 293.154 | -11.7% | 212.593 | 214.742 |
+| `layout.resize` | 2,641.668 | 178.799 | 188.029 | -93.2% | 2.820 | 2.857 |
+| `layout.resize_paint` | 4,556.923 | 761.784 | 772.740 | -83.3% | 162.614 | 165.438 |
+
+The two resize medians are 3.58 ms per step with updates disabled and
+15.24 ms per step with painting enabled. Window size constraints and
+placement share width-independent measurements across resize steps.
+Width-dependent measurements stay within their synchronous pass, and
+layout invalidation clears measurements following child sizing changes.
+Kite's standard input and label rendering reuse native paths and paint
+parameters. Event dispatch remains in the widget kernel.
+
+The graphics scene reuses local rectangle bounds during indexing, and
+stylesheets apply each set of palette overrides in one batch. Table
+painting uses the shared shaped text path with fewer intermediate flags,
+fonts, and bounds. Startup defers individual QtCore exports and several
+optional core subsystems. The measured startup and table reductions are
+below their respective 25% and 30% targets.
+
+The standard benchmark run recorded five samples at each DPR for all 23
+scenarios. The largest median increase was 2.0% at DPR 2 for
+`startup.import` (0.139 to 0.142 ms). The other head-to-head scenarios
+showed a maximum median increase of 3.6% for `text.rich`. Both revisions
+clamped the `layout.nested_boxes` workload to the same size, so its
+measurement represents a bounds calculation for a resize request that
+keeps the current geometry.
+
+Two five-sample p95 increases exceeded 10%, at sub-millisecond
+`startup.import` at DPR 2 and head-to-head `text.rich`. In adjacent
+30-sample reruns the p95 moved from 0.177 to 0.158 ms for the import and
+from 181.277 to 173.893 ms for rich text.
+
+The geometry corpus checks every widget, including hidden pages, after
+show and three resizes of 36 forms and dialogs. To reproduce it with the
+same Python environment and offscreen settings:
+
+```sh
+mkdir -p tmp/bench/perf3-main
+git archive 4b79b60 src | tar -x -C tmp/bench/perf3-main
+PYTHONPATH=tmp/bench/perf3-main/src python3 -m tools.bench.form_geometry tmp/bench/main-geometry.json
+PYTHONPATH=src python3 -m tools.bench.form_geometry tmp/bench/current-geometry.json
+cmp tmp/bench/main-geometry.json tmp/bench/current-geometry.json
+```
 
 ### Changes in the three largest initial gaps
 
