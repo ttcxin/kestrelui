@@ -160,7 +160,30 @@ An in-process platform with no OS involvement. Tests use it for everything above
 - `flushCount` for checking how often a window was repainted
 - deterministic behaviour, with no wall-clock dependence beyond timers
 
-## 7. Rendering pipeline (planned for the widgets phase)
+## 7. Text engine (`kiteui.gui.text`) — our own
+skia-python's `textlayout.Paragraph` binding has no hit-testing / range-rect / line-metrics API, and skia-python has no SkShaper,
+so it cannot back text editing. KiteUI therefore owns the text engine (verified by spike 2026-12-09):
+1. **Itemize**: split text into runs by (a) bidi level — our own UAX #9 implementation using `unicodedata.bidirectional`
+   (paragraph level from first strong char or explicit direction), (b) font: primary family list from `QFont`, then per-character
+   fallback via `skia.FontMgr.matchFamilyStyleCharacter(family, style, [locale, "und-Zsye"], codepoint)` (locale from
+   `QLocale`/app setting so CJK picks SC/TC/JP/KR correctly; emoji resolve to the colour emoji font). Keep combining marks,
+   variation selectors and ZWJ sequences in the run of their base character.
+2. **Shape** each run with HarfBuzz: `hb.Face.create_for_tables(cb)` whose callback returns `bytes(typeface.copyTableData(tag))`.
+   **The returned table bytes MUST be cached and kept alive as long as the hb.Face** (otherwise HarfBuzz reads freed memory → segfault).
+   One `hb.Font` per (typeface, size) with `hb.Font.scale` set; cache faces per `typeface.uniqueID()`.
+3. **Line break**: break opportunities = simplified UAX #14 (spaces/hyphens, between ideographs/kana, around emoji, never before
+   closing punctuation like `，。」）`); hard breaks on `\n`/`\u2029`; wrap modes NoWrap / WordWrap / WrapAnywhere / WrapAtWordBoundaryOrAnywhere.
+4. **Reorder** runs per line by resolved levels (UAX #9 L2).
+5. **Draw** with `skia.TextBlobBuilder.allocRunPos(font, glyph_ids, positions)` and `canvas.drawTextBlob`.
+6. **Queries** (all indices are Python `str` code-point indices, NOT UTF-16): `cursorToX`, `xToCursor` (hit test), `lineForCursor`,
+   `selectionRects(start, end)`, `nextCursorPosition`/`previousCursorPosition` (stop only at grapheme boundaries = HarfBuzz cluster
+   starts merged with a stdlib-based extended-grapheme approximation), `nextWordBoundary`/`previousWordBoundary`, visual left/right
+   movement in bidi text, `lineMetrics()` (ascent, descent, leading, baseline y, width, start/end index).
+7. **Caches**: shaped-run LRU keyed by (text, font key, direction); `QFontMetrics.horizontalAdvance` for short single-line
+   strings must hit the cache (budget: 10 000 cached `horizontalAdvance("Hello, 世界")` ≤ 50 ms; uncached first shape of a 20-char
+   string ≤ 1 ms after warm-up).
+
+## 8. Rendering pipeline (planned for the widgets phase)
 Each top-level `QWidget` owns a `PlatformWindow` and draws into its backing store.
 
 1. `update(rect)` merges the rect into the window's dirty region and posts a single `UpdateRequest`.
@@ -169,21 +192,22 @@ Each top-level `QWidget` owns a `PlatformWindow` and draws into its backing stor
 
 Widgets do not get native child windows. All coordinates are logical, and DPR scaling lives in exactly one place: the painter setup.
 
-## 8. Look and feel
+## 9. Look and feel
+Full visual spec: [STYLE.md](STYLE.md) (tokens, metrics, per-control anatomy). It overrides anything below if they differ.
 KiteUI ships one built-in style of its own design, called **Kite**, with a light and a dark palette. It has clear focus rings, an 8-px spacing grid, 6-px corner radii, a subtle elevation for popups, and a system UI font with CJK fallback. Drawing goes through `QStyle`-like primitives, so a QSS subset can be added later. The style must **not** imitate the visuals of Qt's Fusion style or of any OS.
 
-## 9. Testing
+## 10. Testing
 - `pytest`, run headless. **Tests must never open a window on the developer's desktop.** `tests/conftest.py` forces `SDL_VIDEODRIVER=offscreen` and unsets `DISPLAY`/`WAYLAND_DISPLAY` for SDL tests. Higher layers use the offscreen platform.
 - Pixel tests compare against reference PNGs with a per-channel tolerance and save a diff image to `tests/_output/` on failure. Update a reference image only deliberately.
 - Every public behaviour gets a test. Timing tests use generous bounds so they are not flaky.
 - `examples/` holds interactive demos that only a human runs.
 
-## 10. Roadmap
+## 11. Roadmap
 | Phase | Content |
 |---|---|
 | P1-core | §5 complete with tests |
 | P1-platform | §6 complete: SDL2 ctypes binding and backend, offscreen backend, platform demo |
-| P2-gui | colours, fonts, `QPainter` over Skia, paths, transforms, images, text layout and metrics, palette, input event classes, key sequences |
+| P2-gui | colours, fonts, `QPainter` over Skia, paths, transforms, regions, images, palette (P2-paint); text engine §7 + `QFont`/`QFontMetrics(F)`/`QTextLayout`-lite + `drawText` (P2-text); input event classes, key sequences (P2-events) |
 | P3-widgets-base | `QApplication` (platform dispatcher, raw→Q event translation, focus, mouse grab, enter/leave, popups, double-click, shortcuts), `QWidget` (geometry, visibility, painting pipeline §7, size policies, cursors, IME), layouts (box, grid, form, stacked) |
 | P4-controls | Kite style; `QLabel`, `QPushButton`, `QToolButton`, `QCheckBox`, `QRadioButton`/`QButtonGroup`, `QLineEdit` (selection, undo, clipboard, IME, validators), `QSlider`, `QProgressBar`, `QSpinBox`/`QDoubleSpinBox`, `QComboBox`, `QScrollBar`/`QScrollArea`, `QFrame`, `QGroupBox`, `QTabWidget`, `QStackedWidget`, `QToolTip` |
 | P5-app | `QMainWindow` (menu bar, tool bar, status bar, central widget), `QMenu`/`QAction`, `QDialog`/`QMessageBox`/`QInputDialog`, `QTextEdit`/`QPlainTextEdit`, `QListWidget`/`QTreeWidget`/`QTableWidget` (item-based first; model/view after), file dialog (our own) |

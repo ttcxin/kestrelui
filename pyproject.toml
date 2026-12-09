@@ -9,9 +9,10 @@ description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-styl
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "skia-python>=144",   # BSD-3-Clause; 2D drawing + text shaping/layout
+    "skia-python>=144",   # BSD-3-Clause; 2D drawing, fonts, images
+    "uharfbuzz>=0.50",    # Apache-2.0 (HarfBuzz MIT); text shaping
 ]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
