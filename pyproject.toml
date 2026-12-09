@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kiteui"
-version = "0.0.1.dev0"
+version = "0.1.0"
 description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-style API"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/kiteui/gui/text/_data/LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "skia-python>=144",   # BSD-3-Clause; 2D drawing, fonts, images
@@ -17,15 +17,42 @@ dependencies = [
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Software Development :: User Interfaces",
 ]
+
+[project.urls]
+Homepage = "https://example.org/kiteui"
+Documentation = "https://example.org/kiteui/docs"
+Repository = "https://example.org/kiteui/source"
+Issues = "https://example.org/kiteui/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kiteui"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/docs",
+    "/examples",
+    "/tests",
+    "/tools",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/README.md",
+    "/THIRD_PARTY_NOTICES.md",
+    "/pyproject.toml",
+]
+exclude = ["**/__pycache__", "/tests/_output"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
