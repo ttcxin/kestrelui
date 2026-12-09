@@ -8,8 +8,7 @@ from threading import RLock
 
 import skia
 
-from ._data import segmentation as _data
-from ._properties import _lookup
+from ._properties import _deferred_lookup
 
 _WINDOWS = ("Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic")
 _MAC = (".AppleSystemUIFont", ".SF NS Text", "SF Pro Text", "Helvetica Neue",
@@ -32,9 +31,9 @@ _HINTING = {
     "full": skia.FontHinting.kFull,
 }
 _WIDTHS = (50, 62.5, 75, 87.5, 100, 112.5, 125, 150, 200)
-_IGNORABLE = _lookup(_data.IGNORABLE_STARTS, _data.IGNORABLE_VALUES)
-_EMOJI_PRESENTATION = _lookup(_data.EMOJI_PRESENTATION_STARTS, _data.EMOJI_PRESENTATION_VALUES)
-_SCRIPT = _lookup(_data.SCRIPT_STARTS, _data.SCRIPT_VALUES)
+_IGNORABLE = _deferred_lookup("segmentation", "IGNORABLE")
+_EMOJI_PRESENTATION = _deferred_lookup("segmentation", "EMOJI_PRESENTATION")
+_SCRIPT = _deferred_lookup("segmentation", "SCRIPT")
 _CJK_SCRIPTS = {"Hani", "Hira", "Kana", "Hang", "Bopo"}
 _default_locale = "und"
 
@@ -151,18 +150,22 @@ class FontResolver:
         with cls._lock:
             if cls._instance is None:
                 instance = super().__new__(cls)
-                instance._manager = skia.FontMgr.RefDefault()
+                instance._font_manager = None
                 instance._application_faces = {}
                 instance._next_id = instance._revision = 0
                 cls._instance = instance
             return cls._instance
 
+    @property
+    def _manager(self):
+        with self._lock:
+            if self._font_manager is None:
+                self._font_manager = skia.FontMgr.RefDefault()
+            return self._font_manager
+
     def _named(self, family, weight, italic, stretch, oblique=False, style_name=""):
-        if style_name:
-            style_set = self._manager.matchFamily(family)
-            for index in range(style_set.count()):
-                if style_set.getStyle(index)[1].casefold() == style_name.casefold():
-                    return style_set.createTypeface(index)
+        if style_name and (face := self._system_style_named(family, style_name.casefold())) is not None:
+            return face
         system_face = self._system_named(family, weight, italic, stretch, oblique)
         matches = self._application_faces.get(family.casefold(), ())
         if matches:
@@ -178,6 +181,15 @@ class FontResolver:
                 matches = (*matches, (-1, system_face))
             return min(matches, key=rank)[1]
         return system_face
+
+    @lru_cache(maxsize=128)
+    def _system_style_named(self, family, style_name):
+        with self._lock:
+            style_set = self._manager.matchFamily(family)
+            for index in range(style_set.count()):
+                if style_set.getStyle(index)[1].casefold() == style_name:
+                    return style_set.createTypeface(index)
+        return None
 
     @lru_cache(maxsize=512)
     def _system_named(self, family, weight, italic, stretch, oblique):
@@ -213,6 +225,8 @@ class FontResolver:
             )
 
     def _fonts_changed(self):
+        # Application faces are overlaid on the manager's system snapshot.
+        # Recompute both hits and misses in caches that include this overlay.
         self._revision += 1
         self._primary.cache_clear()
         self._cluster.cache_clear()

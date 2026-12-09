@@ -1,12 +1,11 @@
 """Default Unicode 16 UAX #14 line-break opportunities."""
 
-from ._data import linebreak as _data
-from ._properties import _lookup
+from ._properties import _deferred_lookup
 
-_line = _lookup(_data.LINE_STARTS, _data.LINE_VALUES)
-_wide = _lookup(_data.EAST_ASIAN_STARTS, _data.EAST_ASIAN_VALUES)
-_quotes = _lookup(_data.QUOTES_STARTS, _data.QUOTES_VALUES)
-_unassigned_emoji = _lookup(_data.UNASSIGNED_EMOJI_STARTS, _data.UNASSIGNED_EMOJI_VALUES)
+_line = _deferred_lookup("linebreak", "LINE")
+_wide = _deferred_lookup("linebreak", "EAST_ASIAN")
+_quotes = _deferred_lookup("linebreak", "QUOTES")
+_unassigned_emoji = _deferred_lookup("linebreak", "UNASSIGNED_EMOJI")
 _HARD = {"BK", "CR", "LF", "NL"}
 _NO_BASE = _HARD | {"SP", "ZW"}
 _INITIAL_QUOTE = _NO_BASE | {"", "OP", "QU", "GL"}

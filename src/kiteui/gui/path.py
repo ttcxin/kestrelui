@@ -7,7 +7,7 @@ from struct import Struct
 
 import skia
 
-from kiteui.core import QDataStream, QPointF, QRectF, Qt
+from kiteui.core import QPointF, QRectF, Qt
 
 from ._geometry import _POINTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
 from .polygon import QPolygonF
@@ -196,6 +196,8 @@ class QPainterPath:
 
     def __rrshift__(self, stream):
         """Replace this path with a Qt 5 path read from a QDataStream."""
+        from kiteui.core import QDataStream
+
         if not isinstance(stream, QDataStream):
             return NotImplemented
         count = stream.readInt32()

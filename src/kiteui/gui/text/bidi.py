@@ -2,10 +2,9 @@
 
 from dataclasses import dataclass
 
-from ._data.bidi import BIDI_STARTS, BIDI_VALUES, BRACKETS, MIRRORING
-from ._properties import _lookup
+from ._properties import _deferred_lookup
 
-_class = _lookup(BIDI_STARTS, BIDI_VALUES)
+_class = _deferred_lookup("bidi", "BIDI")
 _ISOLATES = {"LRI", "RLI", "FSI"}
 _ISOLATE_FORMAT = _ISOLATES | {"PDI"}
 _EMBEDDINGS = {"LRE", "RLE", "LRO", "RLO"}
@@ -49,6 +48,8 @@ class BidiResult:
 
 def mirrored_char(char: str) -> str:
     """Return the Unicode mirrored counterpart of one character if available."""
+    from ._data.bidi import MIRRORING
+
     return chr(MIRRORING.get(ord(char), ord(char)))
 
 
@@ -191,6 +192,8 @@ def _weak(kinds, sos):
 
 
 def _pairs(points, seq, kinds):
+    from ._data.bidi import BRACKETS
+
     stack, pairs = [], []
     for i, (index, kind) in enumerate(zip(seq, kinds)):
         if kind != "ON" or (bracket := BRACKETS.get(points[index])) is None:

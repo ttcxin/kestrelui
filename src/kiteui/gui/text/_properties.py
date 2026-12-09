@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from functools import lru_cache
+from importlib import import_module
 
 
 def _lookup(starts, values):
@@ -16,3 +17,18 @@ def _lookup(starts, values):
         return ascii_values[cp] if cp < 128 else non_ascii(cp)
 
     return lookup
+
+
+def _deferred_lookup(table, property_name):
+    """Load the generated table on the first Unicode lookup."""
+    lookup = None
+
+    def resolve(cp):
+        nonlocal lookup
+        if lookup is None:
+            data = import_module("._data." + table, __package__)
+            lookup = _lookup(getattr(data, property_name + "_STARTS"),
+                             getattr(data, property_name + "_VALUES"))
+        return lookup(cp)
+
+    return resolve

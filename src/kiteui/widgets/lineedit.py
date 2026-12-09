@@ -13,7 +13,6 @@ from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSel
 from . import _accessible_notify as _a11y
 
 from ._lineedit_keys import command, printable
-from ._lineedit_mask import InputMask
 from .application import QApplication
 from .layout import QSizePolicy
 from .style import KiteStyle, QStyle, QStyleOption
@@ -387,7 +386,11 @@ class QLineEdit(QWidget):
         """Parse a fixed-position mask and reapply it to the existing text."""
         text = self.text()
         self._mask_source = str(mask)
-        self._mask = InputMask(self._mask_source) if self._mask_source else None
+        self._mask = None
+        if self._mask_source:
+            from ._lineedit_mask import InputMask
+
+            self._mask = InputMask(self._mask_source)
         self._set_text(text, text)
 
     def isClearButtonEnabled(self):

@@ -1,5 +1,7 @@
 """Pure Python primitives for KiteUI's object model and event processing."""
 
+from kiteui._version import QT_VERSION
+
 from .application import QCoreApplication
 from .eventloop import AbstractEventDispatcher, QEventLoop, SimpleEventDispatcher
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, QTimerEvent
@@ -20,12 +22,6 @@ __all__ = [
 ]
 
 # --- animation exports ---
-from .animation import (
-    QAbstractAnimation, QAnimationGroup, QParallelAnimationGroup, QPauseAnimation,
-    QPropertyAnimation, QSequentialAnimationGroup, QVariantAnimation,
-    registerInterpolator, setAnimationsEnabled,
-)
-from .easing import QEasingCurve
 
 __all__ += [
     "QEasingCurve", "QAbstractAnimation", "QVariantAnimation", "QPropertyAnimation",
@@ -34,44 +30,25 @@ __all__ += [
 ]
 
 # --- p5_views exports ---
-from .abstractitemmodel import (
-    QAbstractItemModel, QAbstractListModel, QAbstractTableModel, QModelIndex, QPersistentModelIndex,
-)
-from .stringlistmodel import QStringListModel
 
 __all__ += [
     "QAbstractItemModel", "QAbstractListModel", "QAbstractTableModel", "QModelIndex",
     "QPersistentModelIndex", "QStringListModel",
 ]
-from .identityproxymodel import QIdentityProxyModel
-from .sortfilterproxymodel import QSortFilterProxyModel
 
 __all__ += ["QIdentityProxyModel", "QSortFilterProxyModel"]
-from .itemselectionmodel import QItemSelection, QItemSelectionModel, QItemSelectionRange
 
 __all__ += ["QItemSelection", "QItemSelectionModel", "QItemSelectionRange"]
 
 # --- p5_extras exports ---
-from .paths import QDir, QFileInfo, QStandardPaths
-from .settings import QSettings
 
 __all__ += ["QDir", "QFileInfo", "QSettings", "QStandardPaths"]
 
 # --- p7_dnd exports ---
-from .mimedata import QMimeData
 
 __all__ += ["QMimeData"]
 
 # --- p7_core_b exports ---
-from .buffer import QBuffer
-from .file import QFile, QFileDevice, QSaveFile, QTemporaryDir, QTemporaryFile
-from .iodevice import QIODevice
-from .metaobject import (
-    Q_ARG, Q_ENUM, Q_RETURN_ARG, QGenericArgument, QGenericReturnArgument,
-    QMetaClassInfo, QMetaEnum, QMetaMethod, QMetaObject, QMetaProperty, pyqtClassInfo,
-)
-from .resource import QResource
-from .translator import QTranslator
 
 __all__ += [
     "QBuffer", "QDeadlineTimer", "QDirIterator", "QEventLoopLocker", "QFile",
@@ -86,18 +63,6 @@ __all__ += [
 ]
 
 # --- p7_core_a exports ---
-from .bytearray import QByteArray
-from .commandline import QCommandLineOption, QCommandLineParser
-from .datetime import QDate, QDateTime, QTime, QTimeZone
-from .json import QJsonDocument, QJsonParseError, QJsonValue
-from .locale import QLocale
-from .logging import (
-    QLoggingCategory, QMessageLogContext, QtCriticalMsg, QtDebugMsg, QtFatalMsg,
-    QtInfoMsg, QtMsgType, QtSystemMsg, QtWarningMsg, qCritical, qDebug, qFatal,
-    qInfo, qInstallMessageHandler, qSetMessagePattern, qWarning,
-)
-from .systemvalues import QLibraryInfo, QOperatingSystemVersion, QRandomGenerator, QSysInfo, QT_VERSION, QUuid, QVersionNumber
-from .url import QUrl, QUrlQuery
 
 __all__ += [
     "QByteArray", "QCommandLineOption", "QCommandLineParser", "QDate", "QDateTime",
@@ -109,10 +74,6 @@ __all__ += [
 ]
 
 # --- p8_core_d exports ---
-from .calendar import QCalendar
-from .socketnotifier import (
-    QSocketNotifier,
-)
 
 __all__ += [
     "QAbstractEventDispatcher",
@@ -134,7 +95,6 @@ __all__ += [
 ]
 
 # --- p8_core_c exports ---
-from .regexp import QRegExp
 
 __all__ += [
     "QBitArray",
@@ -164,10 +124,6 @@ __all__ += [
 ]
 
 # --- p9_misc exports ---
-from .logging import QMessageLogger
-from .regularexpression import QRegularExpression, QRegularExpressionMatch, QRegularExpressionMatchIterator
-from .socketnotifier import QWinEventNotifier
-from .variant import QMetaType, QVariant
 
 __all__ += [
     "QCborArray", "QCborError", "QCborKnownTags", "QCborMap", "QCborNegativeInteger",
@@ -196,16 +152,66 @@ def _cbor_export(name):
 
 def __dir__():
     """List core exports, including deferred CBOR names."""
-    return sorted(set(globals()) | set(__all__))
+    return sorted(set(_dir_export()) | set(__all__))
 
 
 # --- p13_eco exports ---
-from .resource import qRegisterResourceData, qUnregisterResourceData
 
 __all__ += ["qRegisterResourceData", "qUnregisterResourceData"]
 
 
+_GROUPS = {
+    '.animation': (
+        'QAbstractAnimation', 'QAnimationGroup', 'QParallelAnimationGroup', 'QPauseAnimation',
+        'QPropertyAnimation', 'QSequentialAnimationGroup', 'QVariantAnimation', 'registerInterpolator',
+        'setAnimationsEnabled',
+    ),
+    '.easing': ('QEasingCurve',),
+    '.abstractitemmodel': (
+        'QAbstractItemModel', 'QAbstractListModel', 'QAbstractTableModel', 'QModelIndex',
+        'QPersistentModelIndex',
+    ),
+    '.stringlistmodel': ('QStringListModel',),
+    '.identityproxymodel': ('QIdentityProxyModel',),
+    '.sortfilterproxymodel': ('QSortFilterProxyModel',),
+    '.itemselectionmodel': ('QItemSelection', 'QItemSelectionModel', 'QItemSelectionRange'),
+    '.paths': ('QDir', 'QFileInfo', 'QStandardPaths'),
+    '.settings': ('QSettings',),
+    '.mimedata': ('QMimeData',),
+    '.buffer': ('QBuffer',),
+    '.file': ('QFile', 'QFileDevice', 'QSaveFile', 'QTemporaryDir', 'QTemporaryFile'),
+    '.iodevice': ('QIODevice',),
+    '.metaobject': (
+        'Q_ARG', 'Q_ENUM', 'Q_RETURN_ARG', 'QGenericArgument', 'QGenericReturnArgument',
+        'QMetaClassInfo', 'QMetaEnum', 'QMetaMethod', 'QMetaObject', 'QMetaProperty', 'pyqtClassInfo',
+    ),
+    '.translator': ('QTranslator',),
+    '.bytearray': ('QByteArray',),
+    '.commandline': ('QCommandLineOption', 'QCommandLineParser'),
+    '.datetime': ('QDate', 'QDateTime', 'QTime', 'QTimeZone'),
+    '.json': ('QJsonDocument', 'QJsonParseError', 'QJsonValue'),
+    '.locale': ('QLocale',),
+    '.systemvalues': (
+        'QLibraryInfo', 'QOperatingSystemVersion', 'QRandomGenerator', 'QSysInfo', 'QUuid',
+        'QVersionNumber',
+    ),
+    '.url': ('QUrl', 'QUrlQuery'),
+    '.calendar': ('QCalendar',),
+    '.regexp': ('QRegExp',),
+    '.logging': (
+        'QLoggingCategory', 'QMessageLogContext', 'QtCriticalMsg', 'QtDebugMsg', 'QtFatalMsg',
+        'QtInfoMsg', 'QtMsgType', 'QtSystemMsg', 'QtWarningMsg', 'qCritical', 'qDebug', 'qFatal',
+        'qInfo', 'qInstallMessageHandler', 'qSetMessagePattern', 'qWarning', 'QMessageLogger',
+    ),
+    '.regularexpression': (
+        'QRegularExpression', 'QRegularExpressionMatch', 'QRegularExpressionMatchIterator',
+    ),
+    '.socketnotifier': ('QSocketNotifier', 'QWinEventNotifier'),
+    '.variant': ('QMetaType', 'QVariant'),
+    '.resource': ('QResource', 'qRegisterResourceData', 'qUnregisterResourceData'),
+}
 _DEFERRED_EXPORTS = {
+    'QAbstractEventDispatcher': ('.eventdispatcher', 'QAbstractEventDispatcher'),
     'QDeadlineTimer': ('.concurrency', 'QDeadlineTimer'),
     'QEventLoopLocker': ('.concurrency', 'QEventLoopLocker'),
     'QReadLocker': ('.concurrency', 'QReadLocker'),
@@ -233,7 +239,6 @@ _DEFERRED_EXPORTS = {
     'hex': ('.textstream', 'hex'),
     'scientific': ('.textstream', 'scientific'),
     'QTimeLine': ('.timeline', 'QTimeLine'),
-    'QAbstractEventDispatcher': ('.eventdispatcher', 'QAbstractEventDispatcher'),
     'QAbstractNativeEventFilter': ('.eventdispatcher', 'QAbstractNativeEventFilter'),
     'QLibrary': ('.library', 'QLibrary'),
     'QPluginLoader': ('.library', 'QPluginLoader'),
@@ -274,15 +279,15 @@ _DEFERRED_EXPORTS = {
 }
 
 
+from kiteui._lazy import exports as _exports
+
+_lookup_export, _dir_export = _exports(
+    globals(), _GROUPS, tuple(source[1:] for source in _GROUPS), aliases=_DEFERRED_EXPORTS,
+)
+
+
 def __getattr__(name):
     """Load an exported class or function on first access."""
-    target = _DEFERRED_EXPORTS.get(name)
-    if target is None:
+    if name in _CBOR:
         return _cbor_export(name)
-
-    from importlib import import_module
-
-    module, member = target
-    value = getattr(import_module(module, __package__), member)
-    globals()[name] = value
-    return value
+    return _lookup_export(name)

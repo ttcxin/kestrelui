@@ -1,9 +1,5 @@
 """Platform-independent text shaping, layout, editing geometry, and drawing."""
 
-from .fonts import FontMetricsData, FontResolver, FontSpec, defaultFontFamilies, defaultLocale, setDefaultLocale
-from .layout import HAlign, LayoutOptions, LineInfo, Selection, TextDirection, TextLayout, WrapMode, elideText
-from .shaping import TextSpan
-
 __all__ = [
     "FontSpec",
     "FontResolver",
@@ -21,3 +17,21 @@ __all__ = [
     "setDefaultLocale",
     "defaultLocale",
 ]
+
+from kiteui._lazy import exports as _exports
+
+_GROUPS = {
+    '.fonts': (
+        'FontMetricsData', 'FontResolver', 'FontSpec', 'defaultFontFamilies', 'defaultLocale',
+        'setDefaultLocale',
+    ),
+    '.layout': (
+        'HAlign', 'LayoutOptions', 'LineInfo', 'Selection', 'TextDirection', 'TextLayout', 'WrapMode',
+        'elideText',
+    ),
+    '.shaping': ('TextSpan',),
+}
+
+_SUBMODULES = ('bidi', 'fonts', 'graphemes', 'layout', 'linebreak', 'shaping', 'words')
+
+__getattr__, __dir__ = _exports(globals(), _GROUPS, _SUBMODULES)

@@ -13,8 +13,11 @@ from time import perf_counter_ns
 from ..__main__ import _offscreen_env, measure, summarize
 
 # Keep the controller free of GUI imports, including when requesting --help.
+STARTUP = ("startup.form", "startup.native")
+KITEUI_ONLY = {"startup.native"}
+
 NAMES = (
-    "startup.form", "widgets.create", "view.list", "view.table", "view.tree_expand",
+    *STARTUP, "widgets.create", "view.list", "view.table", "view.tree_expand",
     "text.plain", "text.rich", "graphics.scene", "painter.image", "style.tree",
     "signals.direct", "signals.queued", "layout.resize", "layout.resize_paint",
 )
@@ -51,12 +54,19 @@ def _worker(backend, name, warmup, runs, profile, started_ns):
     if backend == "pyqt5" and Path(sys.prefix).resolve() != SCRATCH.resolve():
         raise RuntimeError(f"reference must run in {SCRATCH}")
 
-    if name == "startup.form":
+    if name in STARTUP:
         def first_frame():
-            app, _, qt = start()
-            from ._startup import first_frame
+            from ._startup import first_frame as show_form
 
-            return app, qt, first_frame(app)
+            if name == "startup.native":
+                from kiteui import QtWidgets
+
+                app = QtWidgets.QApplication([])
+                return app, None, show_form(app, QtWidgets)
+            app, _, qt = start()
+            from PyQt5 import QtWidgets
+
+            return app, qt, show_form(app, QtWidgets)
 
         if profile is None:
             app, qt, _form = first_frame()
@@ -88,7 +98,8 @@ def _worker(backend, name, warmup, runs, profile, started_ns):
     return {
         "samples_ms": samples,
         "python": platform.python_version(),
-        "binding": qt.PYQT_VERSION_STR if backend == "pyqt5" else "KiteUI runtime alias",
+        "binding": (qt.PYQT_VERSION_STR if backend == "pyqt5" else
+                    "KiteUI native" if name in KITEUI_ONLY else "KiteUI runtime alias"),
         "qt": qt.qVersion() if backend == "pyqt5" else None,
     }
 
@@ -99,7 +110,7 @@ def _invoke(backend, name, warmup, runs, profile=None):
                str(warmup), "--runs", str(runs)]
     if profile is not None:
         command += ["--profile", str(profile)]
-    if name == "startup.form":
+    if name in STARTUP:
         command += ["--started-ns", str(perf_counter_ns())]
     output = subprocess.check_output(command, cwd=ROOT, env=child_env(backend), text=True,
                                      timeout=120 + (warmup + runs) * 30)
@@ -108,7 +119,7 @@ def _invoke(backend, name, warmup, runs, profile=None):
 
 def run_backend(backend, name, warmup, runs, profile=None):
     """Collect unprofiled samples plus an optional separate KiteUI profile."""
-    if name != "startup.form":
+    if name not in STARTUP:
         return _invoke(backend, name, warmup, runs, profile)
     results = [_invoke(backend, name, 0, 1) for _ in range(warmup + runs)]
     if profile:
@@ -142,7 +153,7 @@ def main(argv=None):
         backend, name = args.worker
         if backend not in BACKENDS or name not in NAMES:
             parser.error("invalid worker backend or workload")
-        if name == "startup.form" and args.started_ns is None:
+        if name in STARTUP and args.started_ns is None:
             parser.error("startup worker requires a parent timestamp")
         print(json.dumps(_worker(backend, name, args.warmup, args.runs, args.profile, args.started_ns)))
         return 0
@@ -157,16 +168,19 @@ def main(argv=None):
         row = {"name": name}
         fields = [f"{name:19}"]
         for backend in backends:
+            if backend == "pyqt5" and name in KITEUI_ONLY:
+                continue
             profile = args.profile.resolve() / f"{name}.prof" if args.profile and backend == "kiteui" else None
             result = run_backend(backend, name, args.warmup, args.runs, profile)
             row[backend] = summary = _checked_summary(result.pop("samples_ms"), args.runs)
             report["toolkits"][backend] = result
             fields.append(f"{backend} {summary['median_ms']:9.3f} / {summary['p95_ms']:9.3f} ms")
-        if len(backends) == 2:
+        if {"kiteui", "pyqt5"} <= row.keys():
             row["median_ratio"] = row["kiteui"]["median_ms"] / row["pyqt5"]["median_ms"]
             fields.append(f"{row['median_ratio']:6.2f}x")
-        report["scenarios"].append(row)
-        print("  ".join(fields), flush=True)
+        if len(fields) > 1:
+            report["scenarios"].append(row)
+            print("  ".join(fields), flush=True)
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

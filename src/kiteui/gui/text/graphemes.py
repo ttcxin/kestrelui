@@ -1,11 +1,10 @@
 """Default extended grapheme clusters from Unicode 16 UAX #29."""
 
-from ._data import segmentation as _data
-from ._properties import _lookup
+from ._properties import _deferred_lookup
 
-_grapheme = _lookup(_data.GRAPHEME_STARTS, _data.GRAPHEME_VALUES)
-_indic = _lookup(_data.INDIC_STARTS, _data.INDIC_VALUES)
-_pictographic = _lookup(_data.PICTOGRAPHIC_STARTS, _data.PICTOGRAPHIC_VALUES)
+_grapheme = _deferred_lookup("segmentation", "GRAPHEME")
+_indic = _deferred_lookup("segmentation", "INDIC")
+_pictographic = _deferred_lookup("segmentation", "PICTOGRAPHIC")
 _CONTROL = {"CR", "LF", "Control"}
 
 
