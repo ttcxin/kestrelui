@@ -89,8 +89,9 @@ class QClipboard(QObject):
         self.setMimeData(QMimeData(), mode)
 
     def supportsSelection(self):
-        """Return whether a primary-selection buffer is available."""
-        return True
+        """Return whether native or simulated primary selection is available."""
+        platform = self.parent()._platform
+        return platform.name == "offscreen" or self._reader(self.Selection) is not None
 
     def supportsFindBuffer(self):
         """Return whether the platform has a native search buffer."""

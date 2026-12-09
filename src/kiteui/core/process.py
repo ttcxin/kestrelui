@@ -2,7 +2,9 @@
 
 from collections import deque
 from enum import IntEnum
+import ntpath
 import os
+from os import name as _os_name
 import selectors
 import subprocess
 import threading
@@ -16,6 +18,95 @@ from .eventloop import _current_data
 from .iodevice import QIODevice, _WINDOWS_NEWLINES
 from .object import QObject
 from .signals import Signal
+
+
+def _windows_command(command):
+    # CreateProcess searches for bare names in the native order and appends
+    # .exe, but a qualified name needs the extension supplied explicitly.
+    program, *arguments = command
+    program = os.fsdecode(program)
+    if ntpath.dirname(program) and not ntpath.splitext(program)[1]:
+        program += ".exe"
+    return subprocess.list2cmdline([program, *arguments])
+
+
+def _close_windows(pid):
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = (callback_type, wintypes.LPARAM)
+    user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+    user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+    @callback_type
+    def close(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid:
+            user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
+        return True
+
+    user32.EnumWindows(close, 0)
+    if thread := _oldest_windows_thread(pid):
+        post = user32.PostThreadMessageW
+        post.argtypes = (wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+        post(thread, 0x0010, 0, 0)
+
+
+def _oldest_windows_thread(pid):
+    import ctypes
+    from ctypes import wintypes
+
+    class ThreadEntry(ctypes.Structure):
+        _fields_ = [
+            ("size", wintypes.DWORD), ("usage", wintypes.DWORD),
+            ("thread", wintypes.DWORD), ("owner", wintypes.DWORD),
+            ("priority", wintypes.LONG), ("priority_delta", wintypes.LONG), ("flags", wintypes.DWORD),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    snapshot = kernel.CreateToolhelp32Snapshot
+    snapshot.argtypes = (wintypes.DWORD, wintypes.DWORD)
+    snapshot.restype = wintypes.HANDLE
+    handle = snapshot(0x00000004, 0)  # TH32CS_SNAPTHREAD
+    if handle in (None, ctypes.c_void_p(-1).value):
+        return None
+    first, advance = kernel.Thread32First, kernel.Thread32Next
+    first.argtypes = advance.argtypes = (wintypes.HANDLE, ctypes.POINTER(ThreadEntry))
+    open_thread = kernel.OpenThread
+    open_thread.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    open_thread.restype = wintypes.HANDLE
+    get_times = kernel.GetThreadTimes
+    get_times.argtypes = (wintypes.HANDLE, *([ctypes.POINTER(wintypes.FILETIME)] * 4))
+    close = kernel.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    earliest = None
+    try:
+        entry = ThreadEntry()
+        entry.size = ctypes.sizeof(entry)
+        has_entry = first(handle, ctypes.byref(entry))
+        while has_entry:
+            if entry.owner == pid:
+                thread = open_thread(0x0800, False, entry.thread)  # THREAD_QUERY_LIMITED_INFORMATION
+                if thread:
+                    try:
+                        times = [wintypes.FILETIME() for _ in range(4)]
+                        if get_times(thread, *(ctypes.byref(stamp) for stamp in times)):
+                            created = times[0]
+                            start = (created.dwHighDateTime << 32) | created.dwLowDateTime
+                            candidate = start, entry.thread
+                            if earliest is None or candidate < earliest:
+                                earliest = candidate
+                    finally:
+                        close(thread)
+            entry.size = ctypes.sizeof(entry)
+            has_entry = advance(handle, ctypes.byref(entry))
+    finally:
+        close(handle)
+    return earliest[1] if earliest else None
+
 
 
 class QProcessEnvironment:
@@ -34,7 +125,7 @@ class QProcessEnvironment:
 
     @staticmethod
     def _key(name):
-        return name.upper() if os.name == "nt" else name
+        return name.upper() if _os_name == "nt" else name
 
     def insert(self, name, value=None):
         """Insert one variable or merge another process environment."""
@@ -107,7 +198,7 @@ class _ProcessRun:
             callback(self)
 
     def _read_chunks(self, stream):
-        if os.name == "nt":
+        if _os_name == "nt":
             import ctypes
             from msvcrt import get_osfhandle
 
@@ -159,7 +250,7 @@ class _ProcessRun:
         stream = self.child.stdin
         with stream, ExitStack() as stack:
             selector = None
-            if os.name != "nt":
+            if _os_name != "nt":
                 selector = stack.enter_context(selectors.DefaultSelector())
                 selector.register(stream, selectors.EVENT_WRITE)
             while True:
@@ -226,9 +317,10 @@ class _ProcessRun:
                     if kill:
                         self.child.kill()
                         self.killed = True
+                    elif _os_name == "nt":
+                        _close_windows(self.child.pid)
                     else:
                         self.child.terminate()
-                        self.killed |= os.name == "nt"
                 except OSError:
                     pass
         if wait:
@@ -378,10 +470,12 @@ class QProcess(QIODevice):
                     streams.append(None)
                 else:
                     streams.append(subprocess.PIPE)
+            if _os_name == "nt":
+                command = _windows_command(command)
             return subprocess.Popen(command, stdin=streams[0], stdout=streams[1], stderr=streams[2],
                                     cwd=self._directory or None, env=self._environment, bufsize=0,
-                                    start_new_session=detached and os.name != "nt",
-                                    creationflags=(0x00000008 | 0x00000200) if detached and os.name == "nt" else 0)
+                                    start_new_session=detached and _os_name != "nt",
+                                    creationflags=(0x00000008 | 0x00000200) if detached and _os_name == "nt" else 0)
 
     def start(self, program=None, arguments=None, mode=QIODevice.ReadWrite):
         """Start the configured program or a supplied program and arguments."""
@@ -438,10 +532,10 @@ class QProcess(QIODevice):
         """Run with inherited standard streams and return the exit code."""
         command = QProcess.splitCommand(os.fsdecode(program)) if arguments is None else [program, *arguments]
         try:
-            code = subprocess.call(command)
+            code = subprocess.call(_windows_command(command) if _os_name == "nt" else command)
         except (OSError, ValueError, IndexError):
             return -2
-        return code if code >= 0 else -1
+        return -1 if code < 0 or (_os_name == "nt" and code >= 0x80000000) else code
 
     def _deliver(self, run):
         while self._run is run and not self._deleted:
@@ -647,7 +741,7 @@ class QProcess(QIODevice):
         """Return whether the child exited normally or crashed."""
         run = self._run
         return self.CrashExit if run is not None and (run.returncode < 0 or run.killed
-                     or os.name == "nt" and run.returncode >= 0x80000000) else self.NormalExit
+                     or _os_name == "nt" and run.returncode >= 0x80000000) else self.NormalExit
 
     def setReadChannel(self, channel):
         """Select which captured stream QIODevice methods read."""

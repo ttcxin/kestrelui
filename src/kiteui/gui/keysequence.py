@@ -5,7 +5,7 @@ import sys
 from enum import IntEnum
 from operator import index
 
-from kiteui.core import Qt
+from kiteui.core import QCoreApplication, Qt
 
 
 # Override sys.platform in tests. "x11" and "kde" select KDE, "gnome" selects GNOME.
@@ -26,6 +26,21 @@ _MODIFIERS = {
     "Meta": Qt.MetaModifier, "Num": Qt.KeypadModifier, "GroupSwitch": Qt.GroupSwitchModifier,
 }
 _MAC_MODIFIERS = {"⌃": "Meta", "⌥": "Alt", "⇧": "Shift", "⌘": "Ctrl"}
+
+_MAC_KEYS = {
+    Qt.Key_Backspace: "⌫", Qt.Key_Delete: "⌦", Qt.Key_Return: "↩", Qt.Key_Enter: "⌤",
+    Qt.Key_Escape: "⎋", Qt.Key_Tab: "⇥", Qt.Key_Backtab: "⇤",
+    Qt.Key_Left: "←", Qt.Key_Right: "→", Qt.Key_Up: "↑", Qt.Key_Down: "↓",
+    Qt.Key_Home: "↖", Qt.Key_End: "↘", Qt.Key_PageUp: "⇞", Qt.Key_PageDown: "⇟",
+}
+_MAC_KEYS_BY_GLYPH = {glyph: key for key, glyph in _MAC_KEYS.items()}
+
+
+def _mac_modifier(name):
+    if QCoreApplication.testAttribute(Qt.AA_MacDontSwapCtrlAndMeta):
+        return {"Ctrl": "Meta", "Meta": "Ctrl"}.get(name, name)
+    return name
+
 _MODIFIER_NAMES = {name.casefold(): name for name in _MODIFIERS}
 _MODIFIER_NAMES.update(control="Ctrl", keypad="Num", cmd="Ctrl", command="Ctrl",
                        option="Alt", opt="Alt")
@@ -51,7 +66,7 @@ def _parse_sequence(text, native):
         modifiers = Qt.NoModifier
         if native:
             while text and text[0] in _MAC_MODIFIERS:
-                modifiers |= _MODIFIERS[_MAC_MODIFIERS[text[0]]]
+                modifiers |= _MODIFIERS[_mac_modifier(_MAC_MODIFIERS[text[0]])]
                 text = text[1:].lstrip()
         while prefix := _MODIFIER_PREFIX.match(text):
             name = _MODIFIER_NAMES.get(prefix[1].strip().casefold())
@@ -62,7 +77,9 @@ def _parse_sequence(text, native):
         # A comma in the key position is a key. Only a subsequent comma separates chords.
         end = text.find(",", 1)
         key_text = text[:end].strip() if end != -1 else text.strip()
-        if len(key_text) == 1:
+        if native and _platform() == "mac" and key_text in _MAC_KEYS_BY_GLYPH:
+            key = _MAC_KEYS_BY_GLYPH[key_text]
+        elif len(key_text) == 1:
             uppercase = key_text.upper()
             key = ord(uppercase if len(uppercase) == 1 else key_text)
         else:
@@ -87,10 +104,10 @@ def _format_chord(chord, mac_native):
         name = chr(key) if 0 < key <= 0x10FFFF else ""
     if mac_native:
         glyphs = "".join(glyph for glyph, modifier in _MAC_MODIFIERS.items()
-                         if chord & _MODIFIERS[modifier])
+                         if chord & _MODIFIERS[_mac_modifier(modifier)])
         extra = "".join(f"{modifier}+" for modifier in ("Num", "GroupSwitch")
                         if chord & _MODIFIERS[modifier])
-        return glyphs + extra + name
+        return glyphs + extra + _MAC_KEYS.get(key, name)
     return "+".join([modifier for modifier, value in _MODIFIERS.items() if chord & value] + [name])
 
 
@@ -195,8 +212,15 @@ class QKeySequence:
     def keyBindings(key):
         """Return the platform's shortcuts for a standard action in priority order."""
         name = QKeySequence.StandardKey(key).name
-        bindings = _PLATFORM_BINDINGS[_platform()].get(name, _COMMON_BINDINGS.get(name, ()))
-        return [QKeySequence(binding, QKeySequence.PortableText) for binding in bindings]
+        platform = _platform()
+        bindings = _PLATFORM_BINDINGS[platform].get(name, _COMMON_BINDINGS.get(name, ()))
+        sequences = [QKeySequence(binding, QKeySequence.PortableText) for binding in bindings]
+        if platform == "mac" and _mac_modifier("Ctrl") == "Meta":
+            mask = int(Qt.ControlModifier | Qt.MetaModifier)
+            sequences = [QKeySequence(*(chord ^ mask if chord & mask in
+                                       (Qt.ControlModifier, Qt.MetaModifier) else chord
+                                       for chord in sequence)) for sequence in sequences]
+        return sequences
 
     @staticmethod
     def mnemonic(text):
@@ -257,8 +281,8 @@ _PLATFORM_BINDINGS = {
         "Cut": ("Ctrl+X", "Shift+Del"), "Paste": ("Ctrl+V", "Shift+Ins"),
         "Undo": ("Ctrl+Z", "Alt+Backspace"),
         "Redo": ("Ctrl+Y", "Ctrl+Shift+Z", "Alt+Shift+Backspace"),
-        "Back": ("Alt+Left", "Backspace", "Back"),
-        "Forward": ("Alt+Right", "Shift+Backspace", "Forward"),
+        "Back": ("Alt+Left", "Backspace"),
+        "Forward": ("Alt+Right", "Shift+Backspace"),
         "FullScreen": ("F11", "Alt+Enter"), "Quit": (),
         "NextChild": ("Ctrl+Tab", "Forward", "Ctrl+F6"),
         "PreviousChild": ("Ctrl+Shift+Tab", "Back", "Ctrl+Shift+F6"),
@@ -268,7 +292,7 @@ _PLATFORM_BINDINGS = {
         "HelpContents": ("Ctrl+?",), "Close": ("Ctrl+W", "Ctrl+F4"),
         "Delete": ("Del", "Meta+D"), "Cut": ("Ctrl+X", "Meta+K"),
         "Paste": ("Ctrl+V", "Meta+Y"), "Preferences": ("Ctrl+,",),
-        "Back": ("Ctrl+[", "Back"), "Forward": ("Ctrl+]", "Forward"),
+        "Back": ("Ctrl+[",), "Forward": ("Ctrl+]",),
         "FullScreen": ("Ctrl+Meta+F",),
         "NextChild": ("Ctrl+}", "Forward", "Ctrl+Tab"),
         "PreviousChild": ("Ctrl+{", "Back", "Ctrl+Shift+Tab"),

@@ -89,14 +89,19 @@ class Values:
 
     def asset(self, value):
         value = value.strip()
-        if value.startswith("qrc:/"):
-            return value[3:]
-        if value and not value.startswith(":/"):
-            path = self.directory / value
-            if self.directory != self.source_directory and not path.exists():
-                path = self.source_directory / value
-            return str(path)
-        return value
+        normalized = value.replace("\\", "/")
+        if normalized.startswith("qrc:/"):
+            return normalized[3:]
+        if not value or normalized.startswith(":/"):
+            return normalized
+        for directory in dict.fromkeys((self.directory, self.source_directory)):
+            original = directory / value
+            portable = directory / normalized
+            if original.exists():
+                return str(original)
+            if portable.exists():
+                return str(portable)
+        return str(self.source_directory / normalized)
 
     def read(self, node, owner=Qt):
         tag = node.tag.lower()

@@ -35,7 +35,7 @@ def test_directory_model_synchronous_and_sorted(sorting, expected, tmp_path):
         parent = QModelIndex(saved_parent)
         assert model.sorting() == sorting
         assert [model.fileName(model.index(index, 0, parent)) for index in range(model.rowCount(parent))] == expected
-        assert model.filePath(model.index(tmp_path / "a.txt")) == str(tmp_path / "a.txt")
+        assert model.filePath(model.index(tmp_path / "a.txt")) == (tmp_path / "a.txt").as_posix()
         assert model.parent(model.index(tmp_path / "a.txt")) == parent
         assert not model.index(tmp_path / "no-such-file").isValid()
 

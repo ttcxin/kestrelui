@@ -2,9 +2,11 @@
 
 from dataclasses import dataclass, field
 import os
+from os import path as _path
+import sys
 
 from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QFileSystemWatcher, QModelIndex, Qt, Signal
-from kiteui.core.paths import _entries, _matches
+from kiteui.core.paths import _entries, _matches, _same_path
 
 from .fileiconprovider import QFileIconProvider
 
@@ -62,7 +64,7 @@ class QFileSystemModel(QAbstractItemModel):
         path = QDir.cleanPath(os.path.abspath(os.path.expanduser(os.fspath(newPath) or ".")))
         if not os.path.isdir(path):
             return QModelIndex()
-        if path != self._path:
+        if not _same_path(path, self._path, _path, sys.platform):
             self._path = path
             self._reset_tree()
             self.rootPathChanged.emit(path)
@@ -76,7 +78,7 @@ class QFileSystemModel(QAbstractItemModel):
             self._root.children = None
         else:
             self._root = _Entry(QFileInfo(self._path)) if self._path else None
-        self._entries_by_path = {self._path: self._root} if self._root is not None else {}
+        self._entries_by_path = {_path.normcase(self._path): self._root} if self._root is not None else {}
         self.endResetModel()
 
     def _refilter(self):
@@ -105,25 +107,39 @@ class QFileSystemModel(QAbstractItemModel):
     def _path_index(self, path, column):
         if not self._root or not 0 <= column < len(self._headers):
             return QModelIndex()
-        path = QDir.cleanPath(os.path.abspath(os.path.expanduser(os.fspath(path))))
-        known = self._entries_by_path.get(path)
+        path = QDir.cleanPath(_path.abspath(_path.expanduser(os.fspath(path))))
+        known = self._entries_by_path.get(_path.normcase(path))
         if known is not None:
             return self._index(known, column)
+        if _same_path(path, self._path, _path, sys.platform):
+            return self._index(self._root, column)
         try:
-            relative = os.path.relpath(path, self._path)
+            relative = _path.relpath(path, self._path)
         except ValueError:
             return QModelIndex()
-        parts = relative.split(os.sep)
-        if parts[0] == "..":
+        # relpath is lexical on macOS, including on case-insensitive volumes.
+        if sys.platform == "darwin" and relative.startswith("../"):
+            depth = len(self._path.rstrip("/").split("/"))
+            parts = path.split("/")
+            if _same_path("/".join(parts[:depth]), self._path, _path, sys.platform):
+                relative = "/".join(parts[depth:])
+        parts = relative.split(_path.sep)
+        if any(part in ("", ".", "..") for part in parts):
             return QModelIndex()
-        current = self._path
+        current = self._root
         for part in parts:
-            entry = self._entries_by_path.get(current)
-            if entry is None or part in (".", ".."):
+            self.fetchMore(self._index(current))
+            siblings = current.children or ()
+            child = QDir.cleanPath(_path.join(current.info.absoluteFilePath(), part))
+            current = self._entries_by_path.get(_path.normcase(child))
+            if current is None and sys.platform == "darwin":
+                # Resolve the component's spelling only if the underlying
+                # volume agrees. On case-sensitive volumes this stays missing.
+                current = next((entry for entry in siblings
+                                if _same_path(entry.info.absoluteFilePath(), child, _path, sys.platform)), None)
+            if current is None:
                 return QModelIndex()
-            self.fetchMore(self._index(entry))
-            current = QDir.cleanPath(os.path.join(current, part))
-        return self._index(self._entries_by_path.get(path), column)
+        return self._index(current, column)
 
     def parent(self, index=None):
         """Return the parent directory index for a model cell."""
@@ -187,19 +203,19 @@ class QFileSystemModel(QAbstractItemModel):
         return children
 
     def _register_entries(self, children):
-        self._entries_by_path.update((child.info.absoluteFilePath(), child) for child in children
+        self._entries_by_path.update((_path.normcase(child.info.absoluteFilePath()), child) for child in children
                                      if child.info.fileName() not in (".", ".."))
 
     def _forget_entry(self, child):
         if child.info.fileName() not in (".", ".."):
             path = child.info.absoluteFilePath()
-            self._entries_by_path.pop(path, None)
+            self._entries_by_path.pop(_path.normcase(path), None)
             self._watcher.removePath(path)
             for descendant in child.children or ():
                 self._forget_entry(descendant)
 
     def _refresh_directory(self, path):
-        entry = self._entries_by_path.get(path)
+        entry = self._entries_by_path.get(_path.normcase(path))
         if entry is None or entry.children is None:
             return
         parent = self._index(entry)

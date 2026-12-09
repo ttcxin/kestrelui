@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sys
 
+from kiteui.core import QCoreApplication, Qt
+
 from .. import qtvalues as qt
 from ._bindings import KMOD_ALT, KMOD_CTRL, KMOD_GUI, KMOD_MODE, KMOD_SHIFT, SDLK_SCANCODE_MASK
 
@@ -91,6 +93,7 @@ def map_modifiers(mods: int, *, macos: bool | None = None) -> int:
     """Translate SDL's modifier bitmask to Qt's, including the macOS swap."""
     if macos is None:
         macos = sys.platform == "darwin"
+    macos = macos and not QCoreApplication.testAttribute(Qt.AA_MacDontSwapCtrlAndMeta)
     mappings = (
         (KMOD_SHIFT, qt.SHIFT_MODIFIER),
         (KMOD_CTRL, qt.META_MODIFIER if macos else qt.CONTROL_MODIFIER),
@@ -107,6 +110,7 @@ def map_key(
     """Return the Qt key and modifiers for an SDL keysym."""
     if macos is None:
         macos = sys.platform == "darwin"
+    macos = macos and not QCoreApplication.testAttribute(Qt.AA_MacDontSwapCtrlAndMeta)
     modifiers = map_modifiers(mods, macos=macos)
     # SDL's extended keycodes encode the physical key directly.
     encoded_scancode = keycode ^ SDLK_SCANCODE_MASK if keycode >= SDLK_SCANCODE_MASK else 0

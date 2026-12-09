@@ -32,7 +32,10 @@ def _entries(qrcfile):
             key = PurePosixPath(prefix, name)
             if not name or key == PurePosixPath(".") or ".." in key.parts:
                 raise ValueError(f"{path}: invalid resource alias {str(key)!r}")
-            entries[key.as_posix()] = (path.parent / filename).read_bytes()
+            source = path.parent / filename
+            if "\\" in filename and not source.exists():
+                source = path.parent / filename.replace("\\", "/")
+            entries[key.as_posix()] = source.read_bytes()
     return entries
 
 

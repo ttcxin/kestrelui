@@ -1,4 +1,4 @@
-"""Persistent application settings with native JSON and INI backends."""
+"""Persistent application settings with registry, plist and INI backends."""
 
 import configparser
 from copy import deepcopy
@@ -6,12 +6,17 @@ from enum import IntEnum
 import json
 import os
 from pathlib import Path
+import plistlib
+import re
 import sys
 from tempfile import NamedTemporaryFile
 from threading import RLock
 from urllib.parse import quote, unquote
+from xml.parsers.expat import ExpatError
 
+from ._settings_storage import RegistrySettings, decode, encode
 from .application import QCoreApplication
+from .paths import QDir
 from .variant import _unwrap_variant
 
 
@@ -31,7 +36,7 @@ def _read_ini(text):
             prefix = "General" if section == "%General" else unquote(section)
         for key, value in parser.items(section):
             if value.startswith("@Json(") and value.endswith(")"):
-                value = json.loads(value[6:-1])
+                value = decode(json.loads(value[6:-1]))
             elif value.startswith('"') and value.endswith('"'):
                 value = json.loads(value)
             elif value.startswith("@@"):
@@ -53,7 +58,7 @@ def _write_ini(values):
                       or any(character in ',;="\\#' or ord(character) < 32 for character in value))
             encoded = json.dumps(value, ensure_ascii=False) if quoted else literal
         else:
-            encoded = "@Json(" + json.dumps(value, ensure_ascii=False) + ")"
+            encoded = "@Json(" + json.dumps(encode(value), ensure_ascii=False) + ")"
         sections.setdefault(section, []).append(f"{name}={encoded}\n")
     return "\n".join(f"[{section}]\n{''.join(entries)}" for section, entries in sections.items())
 
@@ -63,20 +68,37 @@ def _config_dir(system=False):
         variable = "PROGRAMDATA" if system else "APPDATA"
         fallback = Path("C:/ProgramData") if system else Path.home() / "AppData" / "Roaming"
     elif sys.platform == "darwin":
-        variable = "XDG_CONFIG_HOME"
-        fallback = (Path("/") if system else Path.home()) / "Library" / "Preferences"
+        return (Path("/") if system else Path.home()) / "Library" / "Preferences"
     else:
         variable = "XDG_CONFIG_DIRS" if system else "XDG_CONFIG_HOME"
         fallback = Path("/etc/xdg") if system else Path.home() / ".config"
     override = os.environ.get(variable)
-    return Path(override.split(os.pathsep)[0]) if override else fallback
+    if system and sys.platform not in ("win32", "darwin") and override:
+        override = override.split(os.pathsep)[0]
+    return Path(override) if override and Path(override).is_absolute() else fallback
+
+
+def _plist_name(organization, application):
+    domain = organization.lower()
+    if "." not in domain:
+        domain += ".com"
+    bundle = ".".join(reversed(domain.split(".")))
+    return re.sub(r"[^a-zA-Z0-9_.-]", "-", bundle + ("." + application if application else ""))
+
+
+def _registry_name(name):
+    hive, _, path = name.replace("/", "\\").partition("\\")
+    if hive.upper() in {"HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE", "HKEY_CLASSES_ROOT",
+                         "HKEY_USERS", "HKEY_CURRENT_CONFIG"} and path:
+        return hive.upper(), path
+    return None
 
 
 class QSettings:
-    """Store JSON-compatible settings under slash-delimited keys.
+    """Store typed settings under slash-delimited keys.
 
-    NativeFormat uses JSON on every platform. IniFormat uses INI sections and
-    preserves typed values with a Kite-specific encoding.
+    NativeFormat selects the Windows registry, macOS property lists, or Unix
+    INI files. IniFormat selects INI files on every system.
     """
 
     class Format(IntEnum):
@@ -125,12 +147,33 @@ class QSettings:
         self._frames = []
         self._pending = []
         self._organization = self._application = ""
+        self._registry = None
+        self._legacy = None
+        self._backend = "ini"
         if len(args) == 2 and isinstance(args[1], int):
-            self._path = Path(args[0]).expanduser().absolute()
-            self._format = self.Format(args[1])
+            filename, fmt = args
+            self._format = self.Format(fmt)
+            native = self._format == self.NativeFormat
+            registry = _registry_name(os.fspath(filename)) if native and sys.platform == "win32" else None
+            if registry:
+                self._use_registry(*registry)
+            else:
+                self._path = Path(filename).expanduser().absolute()
+                if native and sys.platform == "darwin":
+                    self._backend = "plist"
+                if native and self._path.suffix.lower() == ".json":
+                    self._backend = "json"
         else:
             if len(args) == 4:
                 fmt, scope, self._organization, self._application = args
+            elif args and isinstance(args[0], self.Scope):
+                if len(args) > 3:
+                    raise TypeError("invalid QSettings arguments")
+                scope, *names = args
+                fmt = self._default_format
+                self._organization = names[0] if names else QCoreApplication.organizationName()
+                self._application = names[1] if len(names) == 2 else (
+                    "" if names else QCoreApplication.applicationName())
             elif len(args) <= 2:
                 fmt, scope = self._default_format, self.UserScope
                 self._organization = args[0] if args else QCoreApplication.organizationName()
@@ -139,13 +182,29 @@ class QSettings:
             else:
                 raise TypeError("invalid QSettings arguments")
             self._format, scope = self.Format(fmt), self.Scope(scope)
-            folder = self._paths.get((self._format, scope), _config_dir(scope == self.SystemScope))
-            name = folder / self._organization / self._application if self._application else folder / self._organization
-            extension = ".ini" if self._format == self.IniFormat else ".json"
+            override = self._paths.get((self._format, scope))
+            system = scope == self.SystemScope
+            folder = override if override is not None else _config_dir(system)
+            org, app = self._organization, self._application
+            name = folder / org / app if app else folder / org
+            extension = ".ini" if self._format == self.IniFormat else ".conf"
             self._path = Path(str(name) + extension).absolute()
-            if not self._organization:
+            uses_app_metadata = not args or (len(args) == 1 and isinstance(args[0], self.Scope))
+            domain = QCoreApplication.organizationDomain() if uses_app_metadata else ""
+            if not org and not (domain and sys.platform == "darwin" and self._format == self.NativeFormat):
                 self._status = self.AccessError
                 self._has_location = False
+            elif self._format == self.NativeFormat:
+                self._legacy = Path(str(name) + ".json").absolute()
+                if sys.platform == "darwin":
+                    if override is None and (old_config := os.environ.get("XDG_CONFIG_HOME")):
+                        self._legacy = Path(old_config) / self._legacy.relative_to(folder.absolute())
+                    self._backend = "plist"
+                    self._path = (folder / (_plist_name(domain or org, app) + ".plist")).absolute()
+                elif sys.platform == "win32" and override is None:
+                    hive = "HKEY_LOCAL_MACHINE" if system else "HKEY_CURRENT_USER"
+                    key = "\\".join(part.replace("\\", "%5C").replace("/", "%2F") for part in (org, app) if part)
+                    self._use_registry(hive, "Software\\" + key)
         self._values = (self._read() or {}) if self._has_location else {}
 
     @classmethod
@@ -167,43 +226,66 @@ class QSettings:
         if self._status == self.NoError:
             self._status = status
 
+    def _use_registry(self, hive, path):
+        import winreg
+
+        self._registry = RegistrySettings(winreg, hive, path)
+        self._backend = "registry"
+
     def _read(self):
         if self._format == self.InvalidFormat:
             self._error(self.FormatError)
             return None
         try:
-            data = self._path.read_text(encoding="utf-8-sig")
-        except FileNotFoundError:
+            if self._registry:
+                values = self._registry.read()
+                self._registry_snapshot = values or {}
+                if values is not None:
+                    return values.copy()
+            else:
+                try:
+                    raw = self._path.read_bytes()
+                except FileNotFoundError:
+                    pass
+                else:
+                    if self._backend == "plist" and not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
+                        return {key: decode(value) for key, value in plistlib.loads(raw).items()}
+                    data = raw.decode("utf-8-sig")
+                    if self._backend == "json" or (self._format == self.NativeFormat
+                                                   and data.lstrip().startswith("{")):
+                        return self._read_json(data)
+                    return _read_ini(data)
+            if self._legacy and self._legacy.is_file():
+                values = self._read_json(self._legacy.read_text(encoding="utf-8-sig"))
+                return {self._full_key(key, grouped=False): value for key, value in values.items()}
             return {}
+        except (ValueError, TypeError, AttributeError, configparser.Error, plistlib.InvalidFileException, ExpatError):
+            self._error(self.FormatError)
         except OSError:
             self._error(self.AccessError)
-            return None
-        except UnicodeError:
-            self._error(self.FormatError)
-            return None
-        try:
-            if self._format == self.IniFormat:
-                return _read_ini(data)
-            values = json.loads(data)
-            if not isinstance(values, dict):
-                raise ValueError("settings JSON must be an object")
-            return values
-        except (ValueError, configparser.Error):
-            self._error(self.FormatError)
-            return None
+        return None
+
+    @staticmethod
+    def _read_json(data):
+        values = json.loads(data)
+        if not isinstance(values, dict):
+            raise ValueError("settings JSON must be an object")
+        return {key: decode(value) for key, value in values.items()}
 
     def status(self):
         """Return the first access or format error, if any."""
         return self._status
 
     def fileName(self):
-        """Return the absolute settings file path."""
-        return str(self._path)
+        """Return the absolute settings file path or the registry key path."""
+        return self._registry.name if self._registry else QDir.cleanPath(self._path)
 
     def isWritable(self):
         """Check whether the settings file or its nearest existing parent is writable."""
         if self._status == self.AccessError or self._format == self.InvalidFormat:
             return False
+        if self._registry:
+            return self._registry.is_writable()
         path = self._path
         if path.exists():
             return path.is_file() and os.access(path, os.W_OK) and os.access(path.parent, os.W_OK | os.X_OK)
@@ -223,8 +305,12 @@ class QSettings:
         """Return the full current group, including any active array index."""
         return _key(frame[1] for frame in self._frames)
 
-    def _full_key(self, key):
-        return _key((self.group(), key))
+    def _full_key(self, key, *, grouped=True):
+        parts = (self.group() if grouped else "", key)
+        if not self._registry:
+            return _key(parts)
+        full = _key(str(part).replace("\\", "/").casefold() for part in parts)
+        return full[:-1] + "default" if full == "." or full.endswith("/.") else full
 
     def value(self, key, defaultValue=None, type=None):
         """Look up a value and optionally convert it to the requested type."""
@@ -271,6 +357,8 @@ class QSettings:
     def allKeys(self):
         """Return all keys relative to the current group."""
         group = self.group()
+        if self._registry:
+            group = _key((group.replace("\\", "/").casefold(),))
         prefix = group + "/" if group else ""
         return sorted(key[len(prefix):] for key in self._values if key.startswith(prefix))
 
@@ -320,7 +408,7 @@ class QSettings:
                 self.setValue(_key((prefix, "size")), count if size < 0 else size)
 
     def sync(self):
-        """Reload external changes and atomically write pending modifications."""
+        """Reload external changes and write pending modifications."""
         with self._lock:
             self._sync()
 
@@ -333,6 +421,7 @@ class QSettings:
         if not self._pending:
             self._values = values
             return
+        previous = self._registry_snapshot if self._registry else None
         for operation, key, value in self._pending:
             if operation == "remove":
                 self._remove(values, key)
@@ -340,17 +429,26 @@ class QSettings:
                 values[key] = value
         temporary = None
         try:
-            data = (_write_ini(values) if self._format == self.IniFormat
-                    else json.dumps(values, ensure_ascii=False, indent=2) + "\n")
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=self._path.parent,
-                                    prefix=f".{self._path.name}.", delete=False) as stream:
-                temporary = Path(stream.name)
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self._path)
-        except (ValueError, TypeError):
+            if self._registry:
+                self._registry.write(values, previous)
+            else:
+                if self._backend == "plist":
+                    data = plistlib.dumps({key: encode(value) for key, value in values.items()},
+                                          fmt=plistlib.FMT_BINARY)
+                elif self._backend == "json":
+                    data = (json.dumps({key: encode(value) for key, value in values.items()},
+                                       ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+                else:
+                    data = _write_ini(values).encode("utf-8")
+                self._path.parent.mkdir(parents=True, exist_ok=True)
+                with NamedTemporaryFile(dir=self._path.parent, prefix=f".{self._path.name}.",
+                                        delete=False) as stream:
+                    temporary = Path(stream.name)
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, self._path)
+        except (ValueError, TypeError, OverflowError):
             self._error(self.FormatError)
         except OSError:
             self._error(self.AccessError)

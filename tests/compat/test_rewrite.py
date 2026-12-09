@@ -140,7 +140,8 @@ def test_cli_tree_check_write_check(name, tmp_path, capsys):
     assert file.read_bytes() == b"from PyQt5.QtCore import Qt"
     assert main(["--write", str(tmp_path)]) == 0
     assert file.read_bytes() == b"from kiteui.QtCore import Qt"
-    assert stat.S_IMODE(file.stat().st_mode) == 0o751
+    if os.name != "nt":
+        assert stat.S_IMODE(file.stat().st_mode) == 0o751
     assert main(["--check", str(tmp_path)]) == 0
     assert not capsys.readouterr().out
 

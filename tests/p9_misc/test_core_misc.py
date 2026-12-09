@@ -191,7 +191,7 @@ def test_file_selector_priority_nesting_and_url(language, extra, url, tmp_path, 
             source.setQuery("a=1")
             source.setFragment("part")
             selected = selector.select(source)
-            assert selected.toLocalFile() == str(tmp_path / expected / "menu.txt")
+            assert selected.toLocalFile() == (tmp_path / expected / "menu.txt").as_posix()
             assert selected.query() == "a=1" and selected.fragment() == "part"
             other = QUrl("https://example.org/menu.txt")
             assert selector.select(other) == other

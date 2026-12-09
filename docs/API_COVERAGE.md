@@ -136,7 +136,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
 | `QSemaphoreReleaser` | implemented | Scope-based semaphore release. |
 | `QSequentialAnimationGroup` | implemented |  |
-| `QSettings` | partial | Kite JSON native format and an INI subset. |
+| `QSettings` | partial | Registry, plist, and INI backends with typed values, groups, and arrays. |
 | `QSharedMemory` | partial | Same-user POSIX shared segments with lock-file synchronization. |
 | `QSignalBlocker` | implemented | Scope-based signal blocking with unblock and reblock. |
 | `QSignalMapper` | partial | Integer, string and QObject sender mappings. |

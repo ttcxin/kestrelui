@@ -1,6 +1,8 @@
 """Persistence contracts and filesystem helper behavior."""
 
 import os
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,8 @@ def config(monkeypatch, tmp_path):
     monkeypatch.setattr(QCoreApplication, "_name", "Preferences")
     monkeypatch.setattr(QSettings, "_paths", {})
     monkeypatch.setattr(QSettings, "_default_format", QSettings.NativeFormat)
+    for format in FORMATS:
+        QSettings.setPath(format, QSettings.UserScope, tmp_path / "config")
 
 
 @pytest.mark.parametrize("format", FORMATS)
@@ -118,7 +122,10 @@ def test_path_override_and_concurrent_instances(tmp_path, format, scope):
     first = QSettings(format, scope, "org", "app")
     second = QSettings(format, scope, "org", "app")
     assert first.fileName() == second.fileName()
-    assert Path(first.fileName()).parent == tmp_path / "custom" / "org"
+    parent = tmp_path / "custom"
+    if sys.platform != "darwin" or format == QSettings.IniFormat:
+        parent = parent / "org"
+    assert Path(first.fileName()).parent == parent
     assert first.organizationName() == "org"
     assert first.applicationName() == "app"
     first.setValue("first", "value")
@@ -195,7 +202,7 @@ def test_file_info(contents, name, base, suffix, complete, size):
     assert info.baseName() == base
     assert info.suffix() == suffix
     assert info.completeSuffix() == complete
-    assert info.absoluteFilePath() == str(contents / name)
+    assert info.absoluteFilePath() == (contents / name).as_posix()
     assert info.path() == info.dir().path() == str(contents)
     assert info.isDir() == (size is None)
     assert info.isFile() == bool(size)
@@ -237,7 +244,7 @@ def test_qdir_manipulation(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     directory = QDir(".")
     assert directory.exists()
-    assert directory.absolutePath() == str(tmp_path)
+    assert directory.absolutePath() == Path.cwd().as_posix()
     assert directory.mkdir("a")
     assert not directory.mkdir("a")
     assert not directory.mkdir("b/c")
@@ -252,8 +259,11 @@ def test_qdir_manipulation(tmp_path, monkeypatch):
 def test_standard_paths_are_absolute(location):
     path = QStandardPaths.writableLocation(location)
     paths = QStandardPaths.standardLocations(location)
-    assert os.path.isabs(path)
-    assert paths[0] == path
+    if sys.platform == "win32" and location == QStandardPaths.FontsLocation:
+        assert path == "" and paths[0].lower().endswith("/windows/fonts")
+    else:
+        assert os.path.isabs(path)
+        assert paths[0] == path
     assert len(paths) == len(set(paths))
 
 
@@ -263,22 +273,29 @@ def test_standard_paths_are_absolute(location):
     (QStandardPaths.GenericCacheLocation, "XDG_CACHE_HOME"),
 ])
 def test_standard_paths_lookup(tmp_path, monkeypatch, location, env):
-    monkeypatch.setenv(env, str(tmp_path))
-    target = tmp_path / "target"
+    if sys.platform == "win32":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    elif sys.platform == "darwin":
+        monkeypatch.setenv("HOME", str(tmp_path))
+    else:
+        monkeypatch.setenv(env, str(tmp_path))
+    root = Path(QStandardPaths.writableLocation(location))
+    assert root.is_relative_to(tmp_path)
+    root.mkdir(parents=True, exist_ok=True)
+    target = root / "target"
     target.write_text("a")
-    (tmp_path / "folder").mkdir()
-    assert QStandardPaths.writableLocation(location) == str(tmp_path)
-    assert QStandardPaths.locate(location, "target") == str(target)
+    (root / "folder").mkdir()
+    assert QStandardPaths.locate(location, "target") == target.as_posix()
     assert QStandardPaths.locate(location, "folder") == ""
-    assert QStandardPaths.locate(location, "folder", QStandardPaths.LocateDirectory) == str(tmp_path / "folder")
+    assert QStandardPaths.locate(location, "folder", QStandardPaths.LocateDirectory) == (root / "folder").as_posix()
     assert QStandardPaths.locateAll(location, "missing") == []
 
 
 def test_find_executable_uses_explicit_search_path(tmp_path):
-    command = tmp_path / "command"
-    command.write_text("#!/bin/sh\n")
+    command = tmp_path / ("command.exe" if os.name == "nt" else "command")
+    shutil.copyfile(sys.executable, command)
     command.chmod(0o755)
-    assert QStandardPaths.findExecutable("command", [tmp_path]) == str(command)
+    assert QStandardPaths.findExecutable("command", [tmp_path]) == command.as_posix()
     assert QStandardPaths.findExecutable("command", [tmp_path / "other"]) == ""
 
 

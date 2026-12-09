@@ -1,6 +1,7 @@
 """SDL ABI, native event translation, and texture upload checks."""
 
 import ctypes as C
+import sys
 
 import pytest
 import skia
@@ -95,7 +96,7 @@ def test_key_down_repeat_and_key_up(platform, window):
         type=sdl.SDL_KEYUP, windowID=window.id,
         keysym=sdl.SDL_Keysym(scancode=4, sym=ord("a"), mod=0x0041),
     ))
-    modifiers = qt.CONTROL_MODIFIER | qt.SHIFT_MODIFIER
+    modifiers = (qt.META_MODIFIER if sys.platform == "darwin" else qt.CONTROL_MODIFIER) | qt.SHIFT_MODIFIER
     assert _push(platform, down, up) == [
         KeyEvent(window.id, qt.KEY_A, 4, True, True, modifiers),
         KeyEvent(window.id, qt.KEY_A, 4, False, False, modifiers),
@@ -272,6 +273,8 @@ def test_popup_and_tooltip_flags(platform, monkeypatch, kind, native_flag):
 
     monkeypatch.setattr(platform._sdl, "SDL_CreateWindow", record)
     platform.createWindow(kind, "Popup", 0, 0, 20, 20, WindowFlags(0))
+    if sys.platform == "darwin":
+        native_flag = 0
     assert flags == [native_flag | 0x10 | 0x10000 | 0x8000 | 0x2000 | 0x8]
 
 

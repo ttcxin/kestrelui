@@ -109,13 +109,13 @@ def test_model_details_and_lazy_children(app, files):
     loaded = QSignalSpy(model.directoryLoaded)
     inserted = QSignalSpy(model.rowsInserted)
     root = model.setRootPath(files)
-    assert loaded == [[str(files)]]
+    assert loaded == [[files.as_posix()]]
     assert inserted == [[root, 0, 2]]
     sub = model.index(files / "sub")
     assert model.rowCount(sub) == 0
     assert model.hasChildren(sub) and model.canFetchMore(sub)
     model.fetchMore(sub)
-    assert loaded[-1] == [str(files / "sub")]
+    assert loaded[-1] == [(files / "sub").as_posix()]
     assert inserted[-1] == [sub, 0, 0]
     assert not model.canFetchMore(sub)
     nested = model.index(files / "sub" / "nested.txt")
@@ -130,7 +130,7 @@ def test_model_details_and_lazy_children(app, files):
     assert model.size(sub) == 0
     assert isinstance(model.lastModified(nested), QDateTime)
     assert model.lastModified(nested).isValid()
-    assert nested.data(model.FilePathRole) == str(files / "sub" / "nested.txt")
+    assert nested.data(model.FilePathRole) == (files / "sub" / "nested.txt").as_posix()
     for index in (sub, nested):
         icon = index.data(Qt.DecorationRole)
         assert isinstance(icon, QIcon)
@@ -153,16 +153,16 @@ def test_select_file_and_enter_folder(app, files, mode):
     entered = QSignalSpy(dialog.directoryEntered)
     sub = view.model().index(files / "sub")
     QTest.mouseDClick(view.viewport(), pos=view.visualRect(sub).center())
-    assert entered == [[str(files / "sub")]]
-    assert dialog.directory().absolutePath() == str(files / "sub")
+    assert entered == [[(files / "sub").as_posix()]]
+    assert dialog.directory().absolutePath() == (files / "sub").as_posix()
     view.setFocus()
     QTest.keyClick(view, Qt.Key_Backspace)
-    assert entered == [[str(files / "sub")], [str(files)]]
-    assert dialog.directory().absolutePath() == str(files)
+    assert entered == [[(files / "sub").as_posix()], [files.as_posix()]]
+    assert dialog.directory().absolutePath() == files.as_posix()
     QTest.mouseClick(dialog.findChild(QToolButton, "backButton"))
-    assert dialog.directory().absolutePath() == str(files / "sub")
+    assert dialog.directory().absolutePath() == (files / "sub").as_posix()
     QTest.mouseClick(dialog.findChild(QToolButton, "forwardButton"))
-    assert dialog.directory().absolutePath() == str(files)
+    assert dialog.directory().absolutePath() == files.as_posix()
 
 
 @pytest.mark.parametrize("name,filter,initial", [
@@ -178,9 +178,9 @@ def test_open_static_with_timer(app, files, name, filter, initial):
         if dialog.isVisible():
             dialog.reject()
     errors = _drive_modal(app, QFileDialog, type_name)
-    result = QFileDialog.getOpenFileName(None, "Open Image", str(files), filter, initial)
+    result = QFileDialog.getOpenFileName(None, "Open Image", files.as_posix(), filter, initial)
     assert not errors
-    assert result == (str(files / name), initial or filter)
+    assert result == ((files / name).as_posix(), initial or filter)
 
 
 @pytest.mark.parametrize("choice", ("open", "open-many", "save", "directory", "color", "font"))
@@ -224,7 +224,7 @@ def test_existing_save_overwrite(app, files, yes):
     errors = _drive_modal(app, QFileDialog, fill)
     result = QFileDialog.getSaveFileName(None, "Save As", files, "Text (*.txt)")
     assert not errors
-    assert result == ((str(files / "a.txt"), "Text (*.txt)") if yes else ("", ""))
+    assert result == (((files / "a.txt").as_posix(), "Text (*.txt)") if yes else ("", ""))
 
 
 @pytest.mark.parametrize("filename,suffix,expected", [
@@ -239,10 +239,10 @@ def test_default_suffix_and_selection_signals(app, files, filename, suffix, expe
     _show(app, dialog)
     single, several = QSignalSpy(dialog.fileSelected), QSignalSpy(dialog.filesSelected)
     dialog.selectFile(filename)
-    assert dialog.selectedFiles() == [str(files / expected)]
+    assert dialog.selectedFiles() == [(files / expected).as_posix()]
     QTest.mouseClick(dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Save))
-    assert single == [[str(files / expected)]]
-    assert several == [[[str(files / expected)]]]
+    assert single == [[(files / expected).as_posix()]]
+    assert several == [[[(files / expected).as_posix()]]]
     assert dialog.result() == dialog.Accepted
 
 
@@ -259,7 +259,7 @@ def test_get_existing_directory(app, files, keyboard):
             QTest.mouseClick(view.viewport(), pos=view.visualRect(index).center())
         QTest.mouseClick(dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Open))
     errors = _drive_modal(app, QFileDialog, choose)
-    assert QFileDialog.getExistingDirectory(directory=files) == str(files / "sub")
+    assert QFileDialog.getExistingDirectory(directory=files) == (files / "sub").as_posix()
     assert not errors
 
 
@@ -281,7 +281,7 @@ def test_get_open_files(app, files, typed):
     errors = _drive_modal(app, QFileDialog, choose)
     paths, selected = QFileDialog.getOpenFileNames(directory=files, filter="All files (*)")
     assert not errors
-    assert paths == [str(files / "a.txt"), str(files / "b.png")]
+    assert paths == [(files / "a.txt").as_posix(), (files / "b.png").as_posix()]
     assert selected == "All files (*)"
 
 
@@ -302,14 +302,14 @@ def test_file_dialog_completion_typeahead_and_filter_signal(app, files):
     view.setFocus()
     QTest.keyClicks(view, "a")
     assert view.currentIndex().data() == "a.txt"
-    assert current[-1] == [str(files / "a.txt")]
+    assert current[-1] == [(files / "a.txt").as_posix()]
     location = dialog.findChild(QLineEdit, "lookInEdit")
     location.setFocus()
     location.selectAll()
     QTest.keyClicks(location, "su")
     assert location.text() == "sub"
     QTest.keyClick(location, Qt.Key_Return)
-    assert dialog.directory().absolutePath() == str(files / "sub")
+    assert dialog.directory().absolutePath() == (files / "sub").as_posix()
 
 
 @pytest.mark.parametrize("initial,typed,options,expected", [
@@ -425,5 +425,5 @@ def test_model_dot_entries_can_be_enabled(files):
     assert _names(model, root) == [".", "sub"]
     dot = model.index(0, 0, root)
     assert not model.canFetchMore(dot)
-    assert model.filePath(dot) == str(files)
+    assert model.filePath(dot) == files.as_posix()
     assert model.index(files) == root
