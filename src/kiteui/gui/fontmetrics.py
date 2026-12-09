@@ -96,6 +96,8 @@ def _build_box(text, spec, caps, options, flags, rich, suppress_colors, replace_
     if replace_tabs:
         display = display.replace("\t", " ")
     layout = TextLayout(display, spec, options, spans=spans)
+    if not marks and not (spec.underline or spec.strikeout or spec.overline):
+        layout._prepare_ink(locale, revision)
     lines = layout.lines
     return _TextBox(
         layout, min(line.x for line in lines), max(line.x + line.width for line in lines),
@@ -157,7 +159,12 @@ class QFontMetricsF:
             self._spec, self._caps = self._font._spec(), self._font.capitalization()
             self._face = _RESOLVER.primary(self._spec)
             self._metrics = _RESOLVER.metrics(self._spec, self._face)
+            self._sk_font = None
+
+    def _bearing_font(self):
+        if self._sk_font is None:
             self._sk_font = _RESOLVER.skiaFont(self._spec, self._face)
+        return self._sk_font
 
     def _number(self, value):
         return _round(value) if self._integer else value
@@ -200,12 +207,13 @@ class QFontMetricsF:
 
     def minLeftBearing(self):
         """Approximate the most negative left overhang using the face extents."""
-        return self._number(self._sk_font.getMetrics().fXMin)
+        return self._number(self._bearing_font().getMetrics().fXMin)
 
     def minRightBearing(self):
         """Approximate the smallest right bearing over printable ASCII glyphs."""
-        glyphs = self._sk_font.textToGlyphs(_BEARING_SAMPLE)
-        widths, bounds = self._sk_font.getWidthsBounds(glyphs)
+        font = self._bearing_font()
+        glyphs = font.textToGlyphs(_BEARING_SAMPLE)
+        widths, bounds = font.getWidthsBounds(glyphs)
         return self._number(min(
             (width - rect.right() for glyph, width, rect in zip(glyphs, widths, bounds) if glyph),
             default=0.,
@@ -299,7 +307,7 @@ class QFontMetricsF:
         """Return the distance from the character origin to the left ink edge."""
         if len(char) != 1:
             raise ValueError("leftBearing expects one character")
-        bounds = self._sk_font.getBounds([self._face.unicharToGlyph(ord(char))])[0]
+        bounds = self._bearing_font().getBounds([self._face.unicharToGlyph(ord(char))])[0]
         return self._number(bounds.left())
 
     def rightBearing(self, char):
@@ -307,7 +315,7 @@ class QFontMetricsF:
         if len(char) != 1:
             raise ValueError("rightBearing expects one character")
         glyph = self._face.unicharToGlyph(ord(char))
-        widths, bounds = self._sk_font.getWidthsBounds([glyph])
+        widths, bounds = self._bearing_font().getWidthsBounds([glyph])
         return self._number(widths[0] - bounds[0].right())
 
 

@@ -8,7 +8,7 @@ from kiteui.core import QObject, QMargins, QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
 from .items import (ALIGN_MASKS, MAX_SIZE, QLayoutItem, QWidgetItem, _axis_spec,
-                    _content_width, _offset)
+                    _clear_axis_measurements, _content_width, _measurement_pass, _offset)
 
 _top_level_margin = 16
 _default_spacing = 8
@@ -359,6 +359,7 @@ class QLayout(QObject, QLayoutItem):
 
     def invalidate(self):
         """Discard geometry measurements and notify the root host."""
+        _clear_axis_measurements()
         self._invalidate_tree()
         parent = self.parent()
         root = self
@@ -396,6 +397,7 @@ class QLayout(QObject, QLayoutItem):
             self._activating = False
         return True
 
+    @_measurement_pass()
     def setGeometry(self, rect):
         """Store the assigned rectangle and arrange children inside its margins."""
         if not self._enabled:

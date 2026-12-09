@@ -1,5 +1,6 @@
 """Layout items and shared size and alignment calculations."""
 
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 from kiteui.core import QRect, QSize, Qt
@@ -11,6 +12,24 @@ MAX_SIZE = 16777215
 AXES = (Qt.Horizontal, Qt.Vertical)
 ALIGN_MASKS = (Qt.AlignHorizontal_Mask, Qt.AlignVertical_Mask)
 _axis_measurements = ContextVar("kiteui_axis_measurements", default=None)
+
+
+@contextmanager
+def _measurement_pass():
+    """Reuse axis measurements within one synchronous layout pass."""
+    measurements = _axis_measurements.get()
+    token = _axis_measurements.set({}) if measurements is None else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            _axis_measurements.reset(token)
+
+
+def _clear_axis_measurements():
+    measurements = _axis_measurements.get()
+    if measurements is not None:
+        measurements.clear()
 
 
 def _dimension(size, axis):
@@ -37,8 +56,10 @@ def _axis_spec(item, axis, stretch=0, width=None):
     if measurements is None:
         measurements = {}
         token = _axis_measurements.set(measurements)
-    key = (id(item), axis, stretch, width)
     try:
+        if width is not None and type(item) is QWidgetItem and not item._widget.hasHeightForWidth():
+            width = None
+        key = (id(item), axis, stretch, width)
         if key not in measurements:
             measurements[key] = _compute_axis_spec(item, axis, stretch, width)
         return measurements[key]
