@@ -123,7 +123,7 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 - **Focus:** 1-px `accent` border plus the focus ring.
 - **Invalid** (a validator returns Invalid on finish, or `setProperty("invalid", True)`): `danger` border and a `danger` @ 35 % ring.
 - **Text:** the placeholder uses `text-secondary`. The selection uses the `selection` background and the text keeps its colour.
-- **Caret:** 1 px wide (2 px when DPR < 1.5), in `text` colour, blinking at 530 ms. The caret stays solid for 530 ms after any edit or movement.
+- **Caret:** 1 logical px wide, snapped to whole physical pixels (so 1 physical px at DPR 1, 2 at DPR 2), in `text` colour, blinking at 530 ms. The caret stays solid for 530 ms after any edit or movement.
 - **IME preedit:** drawn inline with a 1-px underline in `text`. The preedit cursor is the caret.
 - **Clear button** (`setClearButtonEnabled`): a 16-px circle-x in `text-secondary`, shown only when there is text.
 - **Read-only:** `window` fill instead of `surface`, `border` kept, no hover change; the caret is shown only while focused.
