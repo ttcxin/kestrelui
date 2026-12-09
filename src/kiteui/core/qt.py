@@ -240,6 +240,22 @@ _flags("FindChildOption", FindDirectChildrenOnly=0, FindChildrenRecursively=1)
 _install("EventPriority", dict(HighEventPriority=1, NormalEventPriority=0, LowEventPriority=-1))
 _install("Modifier", dict(META=0x10000000, SHIFT=0x02000000, CTRL=0x04000000, ALT=0x08000000,
                           MODIFIER_MASK=0xFE000000, UNICODE_ACCEL=0), flags=True)
+_flags("TouchPointState", TouchPointPressed=1, TouchPointMoved=2,
+       TouchPointStationary=4, TouchPointReleased=8)
+_enum("GestureState", "NoGesture GestureStarted GestureUpdated GestureFinished GestureCanceled")
+_install("GestureType", dict(TapGesture=1, TapAndHoldGesture=2, PanGesture=3,
+                            PinchGesture=4, SwipeGesture=5, CustomGesture=0x100, LastGestureType=0xffffffff))
+def _custom_gesture_type(cls, value):
+    if 0x100 < value < 0xffffffff:
+        member = int.__new__(cls, value)
+        member._name_, member._value_ = None, value
+        return member
+    return None
+
+
+Qt.GestureType._missing_ = classmethod(_custom_gesture_type)
+_flags("GestureFlag", DontStartGestureOnChildren=1, ReceivePartialGestures=2,
+       IgnoredGesturesPropagateToParent=4)
 _enum("MouseEventSource", "MouseEventNotSynthesized MouseEventSynthesizedBySystem "
       "MouseEventSynthesizedByQt MouseEventSynthesizedByApplication")
 _flags("MouseEventFlag", MouseEventCreatedDoubleClick=1, MouseEventFlagMask=0xFF)
@@ -258,6 +274,7 @@ for _flags_name, _enum_name in {
     "Alignment": "AlignmentFlag", "ApplicationStates": "ApplicationState", "DockWidgetAreas": "DockWidgetArea",
     "Edges": "Edge", "FindChildOptions": "FindChildOption", "InputMethodQueries": "InputMethodQuery",
     "ItemFlags": "ItemFlag", "KeyboardModifiers": "KeyboardModifier", "MatchFlags": "MatchFlag",
+    "TouchPointStates": "TouchPointState", "GestureFlags": "GestureFlag",
     "MouseButtons": "MouseButton", "MouseEventFlags": "MouseEventFlag", "Orientations": "Orientation",
     "TextInteractionFlags": "TextInteractionFlag", "ToolBarAreas": "ToolBarArea", "WindowStates": "WindowState",
     "WindowFlags": "WindowType",

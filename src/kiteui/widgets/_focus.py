@@ -35,12 +35,16 @@ class _FocusManager:
         self._cancel_shortcut_sequence()
         if previous is not None:
             self._notify_activation(previous, QEvent.WindowDeactivate)
+            if previous._window_handle is not None:
+                previous._window_handle.activeChanged.emit()
         if window is not None:
             self._notify_activation(window, QEvent.WindowActivate)
+            if window._window_handle is not None:
+                window._window_handle.activeChanged.emit()
         else:
             self._set_alt_down(False)
         self._restore_window_focus(self._keyboard_window(), Qt.ActiveWindowFocusReason)
-        self._set_application_state(Qt.ApplicationActive if self._active_window else Qt.ApplicationInactive)
+        self._set_application_state(Qt.ApplicationActive if self._active_window or self._native_focus else Qt.ApplicationInactive)
 
     @staticmethod
     def _notify_activation(window, event):

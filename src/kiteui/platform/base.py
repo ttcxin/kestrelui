@@ -84,6 +84,7 @@ class MouseButtonEvent:
     clicks: int
     buttons: int
     modifiers: int
+    source: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +96,7 @@ class MouseMoveEvent:
     y: float
     buttons: int
     modifiers: int
+    source: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,10 +182,45 @@ class ExternalDropEvent:
     mime: object
 
 
+@dataclass(frozen=True, slots=True)
+class TouchContact:
+    """A changed finger in normalized window coordinates."""
+
+    id: int
+    state: int
+    x: float
+    y: float
+    pressure: float
+
+
+@dataclass(frozen=True, slots=True)
+class TouchEvent:
+    """One set of changed fingers or a cancellation on a touch device."""
+
+    window_id: int
+    device_id: int
+    contacts: tuple[TouchContact, ...]
+    device_type: int = 0
+    cancel: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class MultiGestureEvent:
+    """An SDL multi-finger gesture delta in normalized coordinates."""
+
+    window_id: int
+    device_id: int
+    x: float
+    y: float
+    distance: float
+    angle: float
+    fingers: int
+
+
 RawEvent = (
     WindowEvent | MouseButtonEvent | MouseMoveEvent | WheelEvent | KeyEvent
     | TextInputEvent | TextEditingEvent | QuitRequestedEvent | ScreensChangedEvent
-    | ClipboardChangedEvent | WakeUpEvent | FileDropEvent | ExternalDropEvent
+    | ClipboardChangedEvent | WakeUpEvent | FileDropEvent | ExternalDropEvent | TouchEvent | MultiGestureEvent
 )
 
 
@@ -252,6 +289,9 @@ class PlatformWindow(ABC):
     @abstractmethod
     def setTitle(self, title: str) -> None:
         """Set the native caption."""
+
+    def setIcon(self, width: int, height: int, rgba: bytes) -> None:
+        """Set a straight RGBA8888 window icon on backends that support it."""
 
     @abstractmethod
     def setGeometry(self, x: int, y: int, w: int, h: int) -> None:

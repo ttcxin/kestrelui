@@ -775,6 +775,20 @@ class QGraphicsScene(QObject):
             if stack:
                 self.sendEvent(stack[-1][0], QEvent(QEvent.GrabMouse if kind == "mouse" else QEvent.GrabKeyboard))
 
+    def helpEvent(self, event):
+        """Ask the topmost hit item for help at the current position."""
+        viewport = event.widget()
+        view = viewport.parentWidget() if viewport is not None else None
+        if view is not None and view.scene() is self:
+            hits = view.items(view.viewportTransform().map(event.scenePos()).toPoint())
+        else:
+            hits = self.items(event.scenePos())
+        for item in hits:
+            event.ignore()
+            if self.sendEvent(item, event) and event.isAccepted():
+                return
+        event.ignore()
+
     def sendEvent(self, item, event):
         """Run installed scene filters, then deliver the event to an item."""
         if item._scene is not self or not item.isEnabled() and event.type() not in (

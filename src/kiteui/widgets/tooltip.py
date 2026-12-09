@@ -8,6 +8,8 @@ from kiteui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
 from kiteui.gui import QFont, QPalette, QTextDocumentLite
 from kiteui.gui.text import LayoutOptions, TextLayout, TextSpan, WrapMode
 
+from kiteui.gui.windowevents import QHelpEvent
+
 from .application import QApplication
 from .style import QStyle, QStyleOption, QStylePainter
 from .style.kite._tooltip import TOOLTIP_FONT_SIZE, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
@@ -74,22 +76,6 @@ def _controller():
     if manager is None:
         manager = app._tooltip_controller = _ToolTips(app)
     return manager
-
-
-class _ToolTipEvent(QEvent):
-    """Carry local and global positions for a tooltip request."""
-
-    def __init__(self, pos, global_pos):
-        super().__init__(QEvent.ToolTip)
-        self._pos, self._global_pos = pos, global_pos
-
-    def pos(self):
-        """Return the widget-local position."""
-        return QPoint(self._pos)
-
-    def globalPos(self):
-        """Return the global cursor position."""
-        return QPoint(self._global_pos)
 
 
 class _ToolTips(QObject):
@@ -163,7 +149,7 @@ class _ToolTips(QObject):
         for target in widget._ancestors():
             if app._blocking_window(target.window()):
                 return
-            event = _ToolTipEvent(target.mapFromGlobal(pos), pos)
+            event = QHelpEvent(QEvent.ToolTip, target.mapFromGlobal(pos), pos)
             if app.sendEvent(target, event) and event.isAccepted():
                 return
             if target.isWindow():

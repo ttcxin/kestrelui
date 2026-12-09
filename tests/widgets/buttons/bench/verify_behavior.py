@@ -293,7 +293,7 @@ def perf(serpentine=False, compact=False):
             host.show()
             app.processEvents()
             painted = perf_counter()
-            window = host.windowHandle()
+            window = host._platform_window
             before = window.flushCount
             assert before and window.grab() is not None and all(b.isVisible() for b in buttons)
             route = buttons[:100]

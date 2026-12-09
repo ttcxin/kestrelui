@@ -27,6 +27,12 @@ SDL_MOUSEMOTION = 0x400
 SDL_MOUSEBUTTONDOWN = 0x401
 SDL_MOUSEBUTTONUP = 0x402
 SDL_MOUSEWHEEL = 0x403
+SDL_FINGERDOWN = 0x700
+SDL_FINGERUP = 0x701
+SDL_FINGERMOTION = 0x702
+SDL_MULTIGESTURE = 0x802
+SDL_TOUCH_MOUSEID = 0xFFFFFFFF
+SDL_MOUSE_TOUCHID = -1
 SDL_CLIPBOARDUPDATE = 0x900
 SDL_DROPFILE = 0x1000
 SDL_DROPTEXT = 0x1001
@@ -224,6 +230,23 @@ class SDL_MouseWheelEvent(C.Structure):
     ]
 
 
+
+class SDL_TouchFingerEvent(C.Structure):
+    """A finger ID and normalized contact coordinates."""
+
+    _fields_ = [*_COMMON, ("touchId", C.c_int64), ("fingerId", C.c_int64),
+                *((name, C.c_float) for name in ("x", "y", "dx", "dy", "pressure")),
+                ("windowID", _Uint32)]
+
+
+class SDL_MultiGestureEvent(C.Structure):
+    """An angular and radial delta, with a normalized gesture center."""
+
+    _fields_ = [*_COMMON, ("touchId", C.c_int64),
+                *((name, C.c_float) for name in ("dTheta", "dDist", "x", "y")),
+                ("numFingers", _Uint16), ("padding", _Uint16)]
+
+
 SDL_DROPFILE = 0x1000
 SDL_DROPTEXT = 0x1001
 SDL_DROPBEGIN = 0x1002
@@ -251,6 +274,7 @@ class SDL_Event(C.Union):
         ("text", SDL_TextInputEvent), ("edit", SDL_TextEditingEvent),
         ("editExt", SDL_TextEditingExtEvent), ("motion", SDL_MouseMotionEvent),
         ("button", SDL_MouseButtonEvent), ("wheel", SDL_MouseWheelEvent),
+        ("tfinger", SDL_TouchFingerEvent), ("mgesture", SDL_MultiGestureEvent),
         ("drop", SDL_DropEvent), ("user", SDL_UserEvent), ("padding", _Uint8 * 56),
     ]
 
@@ -285,6 +309,10 @@ _SIGNATURES = {
     "SDL_GetWindowFlags": (_Uint32, _Window),
     "SDL_GetWindowDisplayIndex": (_Int, _Window),
     "SDL_SetWindowTitle": (None, _Window, _String),
+    "SDL_CreateRGBSurfaceFrom": (_Pointer, _Pointer, _Int, _Int, _Int, _Int,
+                                 _Uint32, _Uint32, _Uint32, _Uint32),
+    "SDL_SetWindowIcon": (None, _Window, _Pointer),
+    "SDL_FreeSurface": (None, _Pointer),
     "SDL_SetWindowPosition": (None, _Window, _Int, _Int),
     "SDL_GetWindowPosition": (None, _Window, _IntPtr, _IntPtr),
     "SDL_SetWindowSize": (None, _Window, _Int, _Int),
@@ -335,6 +363,7 @@ def bind(library: C.CDLL) -> C.CDLL:
         function.argtypes = argtypes
         function.restype = restype
     for name, restype, argtypes in (
+        ("SDL_GetTouchDeviceType", _Int, [C.c_int64]),
         ("SDL_GetPrimarySelectionText", _Pointer, []),
         ("SDL_SetPrimarySelectionText", _Int, [_String]),
     ):

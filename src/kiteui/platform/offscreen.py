@@ -201,6 +201,7 @@ class OffscreenWindow(PlatformWindow):
         self.kind = kind
         self.flags = flags
         self._title = title
+        self._icon_pixels = None
         self._geometry = geometry
         self._visible = False
         self._destroyed = False
@@ -225,6 +226,11 @@ class OffscreenWindow(PlatformWindow):
         """Set the simulated caption."""
         self._require_alive()
         self._title = title
+
+    def setIcon(self, width: int, height: int, rgba: bytes) -> None:
+        """Store the simulated window icon."""
+        self._require_alive()
+        self._icon_pixels = (width, height, rgba) if rgba else None
 
     def setGeometry(self, x: int, y: int, w: int, h: int) -> None:
         """Change the logical position and size and queue matching notifications."""
@@ -276,6 +282,16 @@ class OffscreenWindow(PlatformWindow):
         self._require_alive()
         windows = self._platform._windows
         windows[self.id] = windows.pop(self.id)
+
+    def lower(self) -> None:
+        """Place the window below its simulated siblings."""
+        self._require_alive()
+        windows = self._platform._windows
+        windows.pop(self.id)
+        siblings = windows.copy()
+        windows.clear()
+        windows[self.id] = self
+        windows.update(siblings)
 
     def activate(self) -> None:
         """Focus the window if it is visible."""

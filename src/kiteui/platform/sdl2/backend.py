@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes as C
 import math
 import os
+import sys
 from threading import Lock
 from time import monotonic
 
@@ -18,6 +19,9 @@ from ..base import (
     KeyEvent,
     MouseButtonEvent,
     MouseMoveEvent,
+    MultiGestureEvent,
+    TouchContact,
+    TouchEvent,
     PlatformIntegration,
     PlatformWindow,
     QuitRequestedEvent,
@@ -95,6 +99,9 @@ def _utf8(data: bytes | None) -> str:
 
 def _rect_tuple(rect: sdl.SDL_Rect) -> _Rect:
     return rect.x, rect.y, rect.w, rect.h
+
+
+_FINGER_STATES = {sdl.SDL_FINGERDOWN: 1, sdl.SDL_FINGERMOTION: 2, sdl.SDL_FINGERUP: 8}
 
 
 class SdlPlatform(PlatformIntegration):
@@ -241,8 +248,29 @@ class SdlPlatform(PlatformIntegration):
                 return TextEditingEvent(e.windowID, text, e.start, e.length)
             finally:
                 lib.SDL_free(e.text)
+        if event_type in _FINGER_STATES:
+            e = event.tfinger
+            if e.touchId == sdl.SDL_MOUSE_TOUCHID:
+                return None
+            device_type = getattr(lib, "SDL_GetTouchDeviceType", None)
+            is_indirect = device_type is not None and device_type(e.touchId) > 0
+            window_id = e.windowID or self._touch_focus_window()
+            if window_id:
+                contact = TouchContact(e.fingerId, _FINGER_STATES[event_type], e.x, e.y, e.pressure)
+                return TouchEvent(window_id, e.touchId, (contact,), int(is_indirect))
+            return None
+        if event_type == sdl.SDL_MULTIGESTURE:
+            e = event.mgesture
+            if e.touchId != sdl.SDL_MOUSE_TOUCHID:
+                window_id = self._touch_focus_window()
+                if window_id:
+                    return MultiGestureEvent(window_id, e.touchId, e.x, e.y, e.dDist,
+                                             e.dTheta, e.numFingers)
+            return None
         if event_type in (sdl.SDL_MOUSEBUTTONDOWN, sdl.SDL_MOUSEBUTTONUP):
             e = event.button
+            if e.which == sdl.SDL_TOUCH_MOUSEID:
+                return None
             button = _BUTTONS.get(e.button, qt.NO_BUTTON)
             pressed = event_type == sdl.SDL_MOUSEBUTTONDOWN
             buttons = self._buttons | button if pressed else self._buttons & ~button
@@ -251,12 +279,16 @@ class SdlPlatform(PlatformIntegration):
                                     buttons, map_modifiers(lib.SDL_GetModState()))
         if event_type == sdl.SDL_MOUSEMOTION:
             e = event.motion
+            if e.which == sdl.SDL_TOUCH_MOUSEID:
+                return None
             buttons = _qt_buttons(e.state)
             self._capture_buttons(buttons)
             return MouseMoveEvent(e.windowID, float(e.x), float(e.y), buttons,
                                   map_modifiers(lib.SDL_GetModState()))
         if event_type == sdl.SDL_MOUSEWHEEL:
             e = event.wheel
+            if e.which == sdl.SDL_TOUCH_MOUSEID:
+                return None
             dx, dy = (e.preciseX, e.preciseY) if e.preciseX or e.preciseY else (float(e.x), float(e.y))
             if self._version >= (2, 26, 0):
                 x, y = e.mouseX, e.mouseY
@@ -272,6 +304,10 @@ class SdlPlatform(PlatformIntegration):
                 window._discard_texture()
                 window._texture_reset = True
         return None
+
+    def _touch_focus_window(self):
+        handle = self._sdl.SDL_GetKeyboardFocus()
+        return self._sdl.SDL_GetWindowID(handle) if handle else 0
 
     def _window_event(
         self, event: sdl.SDL_WindowEvent, resize_sizes: dict[int, tuple[int, int]],
@@ -531,6 +567,21 @@ class SdlWindow(PlatformWindow):
     def setTitle(self, title: str) -> None:
         """Set the native caption."""
         self._lib.SDL_SetWindowTitle(self._handle(), title.encode())
+
+    def setIcon(self, width: int, height: int, rgba: bytes) -> None:
+        """Copy an RGBA window icon into the native window system."""
+        if not rgba:
+            return
+        pixels = C.create_string_buffer(rgba)
+        offsets = (0, 8, 16, 24) if sys.byteorder == "little" else (24, 16, 8, 0)
+        masks = tuple(0xFF << offset for offset in offsets)
+        lib = self._platform._sdl
+        surface = lib.SDL_CreateRGBSurfaceFrom(pixels, width, height, 32, width * 4, *masks)
+        if surface:
+            try:
+                lib.SDL_SetWindowIcon(self._handle(), surface)
+            finally:
+                lib.SDL_FreeSurface(surface)
 
     def setGeometry(self, x: int, y: int, w: int, h: int) -> None:
         """Set logical window geometry."""

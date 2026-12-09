@@ -32,7 +32,7 @@ def test_hover_tooltip(scene, dismiss, delay):
     app.processEvents()
     assert QToolTip.isVisible() and QToolTip.text() == "hi"
     bubble = next(w for w in app.topLevelWidgets() if w.windowType() == Qt.ToolTip and w.isVisible())
-    assert bubble.windowHandle().kind == WindowKind.TOOLTIP
+    assert bubble._platform_window.kind == WindowKind.TOOLTIP
     assert bubble.y() == widget.mapToGlobal(widget.rect().center()).y() + 16
     assert app.activeWindow() is host
     if dismiss == "leave":

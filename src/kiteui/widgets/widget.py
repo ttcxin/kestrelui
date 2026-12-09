@@ -3,6 +3,8 @@
 from kiteui.core import QObject, QEvent, QLocale, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
+from kiteui.gui.window import QWindow, _set_native_icon
+from kiteui.gui.windowevents import QHelpEvent, QPlatformSurfaceEvent
 from kiteui.platform.base import WindowFlags, WindowKind
 
 from ._focus import _WidgetFocus
@@ -61,8 +63,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._hidden = parent is None or bool(self._flags & Qt.Window) or parent.isVisible()
         self._polished = self._closing = False
         self._platform_window = None
+        self._window_handle = None
+        self._gesture_grabs = {}
         self._title = ""
-        self._icon = QIcon()
+        self._window_icon = QIcon()
         self._opacity = 1.0
         self._modality = Qt.NonModal
         self._window_state = Qt.WindowNoState
@@ -233,6 +237,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             else:
                 self._attrs.add(Qt.WA_PendingResizeEvent)
         self._geometry_changed(old)
+        if self._window_handle is not None:
+            self._window_handle._geometry_changed(old)
 
     def minimumSize(self):
         """Return the effective minimum size."""
@@ -311,8 +317,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _set_bounds(self, minimum, maximum):
         maximum = maximum.expandedTo(minimum)
         if minimum != self._minimum or maximum != self._maximum:
+            old_minimum, old_maximum = self._minimum, self._maximum
             self._minimum, self._maximum = minimum, maximum
             self._sync_native_bounds()
+            if self._window_handle is not None:
+                self._window_handle._bound_changed("minimum", old_minimum)
+                self._window_handle._bound_changed("maximum", old_maximum)
 
     def _sync_native_bounds(self):
         native = self._platform_window
@@ -617,6 +627,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._visibility_lost()
 
     def _visibility_lost(self):
+        self._app._cancel_touch(self._window_handle or self)
         self.releaseMouse()
         self.releaseKeyboard()
         self._focus_widget_lost()
@@ -695,11 +706,19 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if window._window_state:
             native.setWindowState(window._window_state)
         window._sync_native_modality()
+        if not window._window_icon.isNull():
+            _set_native_icon(native, window._window_icon)
+        if window._window_handle is None:
+            window._window_handle = QWindow(_widget=window)
+        window._window_handle._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceCreated))
         window._send(QEvent.WinIdChange)
 
     def _destroy_native(self):
         native = self._platform_window
         if native is not None:
+            if self._window_handle is not None:
+                self._window_handle._set_exposed(False)
+                self._window_handle._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceAboutToBeDestroyed))
             self._platform_window = None
             self._app._windows.pop(native.id, None)
             native.destroy()
@@ -710,8 +729,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return self.window()._platform_window.id
 
     def windowHandle(self):
-        """Return the existing platform window handle."""
-        return self.window()._platform_window
+        """Return the QWindow of this native top-level widget, if created."""
+        return self._window_handle if self._platform_window is not None else None
+
+    @staticmethod
+    def createWindowContainer(window, parent=None, flags=Qt.Widget):
+        """Embed a QRasterWindow in a child widget using raster composition."""
+        from ._windowcontainer import _WindowContainer
+        return _WindowContainer(window, parent, flags)
 
     def screen(self):
         """Return the screen containing the window centre or the primary screen."""
@@ -722,7 +747,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def devicePixelRatio(self):
         """Return the device-pixel ratio of the containing window."""
-        native = self.windowHandle()
+        native = self.window()._platform_window
         screen = QWidget.screen(self) if native is None else None
         return native.devicePixelRatio() if native else screen.devicePixelRatio() if screen else 1.0
 
@@ -772,24 +797,28 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setWindowIcon(self, icon):
         """Set the icon stored for this window."""
-        self._icon = QIcon(icon)
+        self._window_icon = QIcon(icon)
+        _set_native_icon(self._platform_window, self._window_icon)
         self._send(QEvent.WindowIconChange)
         self.windowIconChanged.emit(QIcon(icon))
 
     def windowIcon(self):
         """Return the window icon."""
-        return QIcon(self._icon)
+        return QIcon(self._window_icon)
 
     def setWindowModality(self, modality):
         """Set how the window blocks input to other windows."""
+        old = self._modality
         self._modality = Qt.WindowModality(modality)
         self._sync_native_modality()
+        if old != self._modality and self._window_handle is not None:
+            self._window_handle.modalityChanged.emit(self._modality)
         self._app._modality_changed(self)
 
     def _sync_native_modality(self):
         parent = self.parentWidget()
         if self._platform_window is not None and self.windowType() != Qt.Popup:
-            owner = parent.windowHandle() if parent and self.isModal() else None
+            owner = parent.window()._platform_window if parent and self.isModal() else None
             self._platform_window.setModalFor(owner)
 
     def windowModality(self):
@@ -802,9 +831,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setWindowOpacity(self, opacity):
         """Set window opacity, clamped between zero and one."""
+        old = self._opacity
         self._opacity = max(0.0, min(1.0, float(opacity)))
         if self._platform_window is not None:
             self._platform_window.setOpacity(self._opacity)
+        if old != self._opacity and self._window_handle is not None:
+            self._window_handle.opacityChanged.emit(self._opacity)
 
     def windowOpacity(self):
         """Return the requested window opacity."""
@@ -862,7 +894,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def activateWindow(self):
         """Request native activation of the containing window."""
-        native = self.windowHandle()
+        native = self.window()._platform_window
         if native is not None:
             native.activate()
 
@@ -1319,11 +1351,17 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if self.focusNextPrevChild(forward):
                     event.accept()
                     return True
-        if kind == QEvent.ToolTip and self.toolTip() and hasattr(event, "globalPos"):
+        if kind == QEvent.ToolTip and self.toolTip() and isinstance(event, QHelpEvent):
             from .tooltip import QToolTip
 
             QToolTip.showText(event.globalPos(), self.toolTip(), self,
                               msecShowTime=self.toolTipDuration())
+            event.accept()
+            return True
+        if kind == QEvent.WhatsThis and self.whatsThis() and isinstance(event, QHelpEvent):
+            from .whatsthis import QWhatsThis
+
+            QWhatsThis.showText(event.globalPos(), self.whatsThis(), self)
             event.accept()
             return True
         if kind == QEvent.InputMethodQuery:
@@ -1339,6 +1377,18 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             getattr(self, handler)(event)
             return True
         return super().event(event)
+
+    def grabGesture(self, type, flags=Qt.GestureFlags(0)):
+        """Subscribe to a built-in or registered gesture type."""
+        self._gesture_grabs[Qt.GestureType(type)] = Qt.GestureFlags(flags)
+
+    def ungrabGesture(self, type):
+        """Remove a gesture subscription."""
+        self._gesture_grabs.pop(type, None)
+
+    def touchEvent(self, event):
+        """Handle a touch sequence delivered to this widget."""
+        event.ignore()
 
     def actionEvent(self, event):
         """Handle changes to the widget's associated actions."""
@@ -1405,6 +1455,7 @@ _WIDGET_EVENTS = {
     QEvent.ContextMenu: "contextMenuEvent", QEvent.KeyPress: "keyPressEvent",
     QEvent.KeyRelease: "keyReleaseEvent", QEvent.FocusIn: "focusInEvent",
     QEvent.FocusOut: "focusOutEvent", QEvent.InputMethod: "inputMethodEvent",
+    **dict.fromkeys((QEvent.TouchBegin, QEvent.TouchUpdate, QEvent.TouchEnd, QEvent.TouchCancel), "touchEvent"),
     QEvent.Paint: "paintEvent", QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,

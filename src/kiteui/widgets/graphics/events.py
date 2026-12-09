@@ -138,3 +138,47 @@ class QGraphicsSceneResizeEvent(QGraphicsSceneEvent):
 
     def __init__(self):
         super().__init__(QEvent.GraphicsSceneResize)
+
+
+class QGraphicsSceneDragDropEvent(_PositionEvent):
+    """An item drag phase with locations, data and actions."""
+
+    buttons, setButtons = _field("buttons", Qt.MouseButtons, Qt.NoButton)
+    possibleActions, setPossibleActions = _field("possibleActions", Qt.DropActions, Qt.IgnoreAction)
+    proposedAction, setProposedAction = _field("proposedAction", Qt.DropAction, Qt.IgnoreAction)
+    dropAction, setDropAction = _field("dropAction", Qt.DropAction, Qt.IgnoreAction)
+
+    def __init__(self, type=QEvent.None_):
+        super().__init__(type)
+        self._mime = self._source = None
+
+    def mimeData(self):
+        """Return the dragged MIME data."""
+        return self._mime
+
+    def setMimeData(self, data):
+        """Set the dragged MIME data."""
+        self._mime = data
+
+    def source(self):
+        """Return the drag source for an in-process operation."""
+        return self._source
+
+    def setSource(self, source):
+        """Set the drag source object."""
+        self._source = source
+
+    def acceptProposedAction(self):
+        """Accept the operation using the offered default action."""
+        self.setDropAction(self.proposedAction())
+        self.accept()
+
+
+class QGraphicsSceneHelpEvent(QGraphicsSceneEvent):
+    """Request item help at a scene and desktop position."""
+
+    scenePos, setScenePos = _field("scenePos", QPointF)
+    screenPos, setScreenPos = _field("screenPos", QPoint)
+
+    def __init__(self, type=QEvent.GraphicsSceneHelp):
+        super().__init__(type)

@@ -44,7 +44,8 @@ def grabWindow(widget):
     from kiteui.gui import QImage
     from kiteui.widgets._paint import _snapshot_image
 
-    window = widget.windowHandle()
+    handle = widget.windowHandle() if hasattr(widget, "windowHandle") else widget
+    window = handle._handle if handle is not None else None
     frame = window.grab() if isinstance(window, OffscreenWindow) else None
     return _snapshot_image(frame, window.devicePixelRatio()) if frame is not None else QImage()
 

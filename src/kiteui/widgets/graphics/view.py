@@ -8,6 +8,7 @@ from kiteui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QPrinter,
 
 from ..abstractscrollarea import QAbstractScrollArea
 from ..style import QStyle, QStyleOptionRubberBand
+from .events import QGraphicsSceneDragDropEvent, QGraphicsSceneHelpEvent
 from .events import (
     QGraphicsSceneContextMenuEvent, QGraphicsSceneHoverEvent, QGraphicsSceneMouseEvent,
     QGraphicsSceneWheelEvent,
@@ -26,6 +27,39 @@ _MOUSE_TYPES = {
 
 def _corners(rect):
     return rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft()
+
+
+class _ItemGestureTarget:
+    """Retain the viewport mapping for the item that began a gesture."""
+
+    def __init__(self, view, item):
+        self.view, self.item = view, item
+        self.widget, self.scene = view.viewport(), view.scene()
+        self._gesture_grabs = item._gesture_grabs
+
+    @property
+    def _deleted(self):
+        return (self.view._deleted or self.item.scene() is not self.scene
+                or self.view.scene() is not self.scene or self.widget._deleted)
+
+    def mapFromGlobal(self, point):
+        local = self.widget.mapFromGlobal(point)
+        inverse = self.item.deviceTransform(self.view.viewportTransform()).inverted()[0]
+        return inverse.map(local)
+
+    def _ancestors(self):
+        yield self
+        yield from self.widget._ancestors()
+
+    def isWindow(self):
+        return False
+
+    def isVisible(self):
+        return not self._deleted and self.widget.isVisible() and self.item.isVisible()
+
+    def _dispatch_gesture(self, event):
+        event.setWidget(self.widget)
+        return self.scene.sendEvent(self.item, event)
 
 
 @_enums
@@ -102,6 +136,8 @@ class QGraphicsView(QAbstractScrollArea):
         self._last_pointer = None
         self._last_screen = None
         self._downs = {}
+        self._drop_item = None
+        self._last_drop = None
         super().__init__(parent)
         self.setupViewport(self.viewport())
         self.setScene(scene)
@@ -114,6 +150,7 @@ class QGraphicsView(QAbstractScrollArea):
     def setupViewport(self, viewport):
         """Enable pointer tracking on each installed graphics viewport."""
         viewport.setMouseTracking(True)
+        viewport.setAcceptDrops(True)
 
     def scene(self):
         """Return the scene displayed by this view."""
@@ -126,6 +163,7 @@ class QGraphicsView(QAbstractScrollArea):
             return
         if old is not None:
             self._leave_scene()
+            self._leave_item_drag()
             old._views.discard(self)
             old.changed.disconnect(self.updateScene)
             old.sceneRectChanged.disconnect(self.updateSceneRect)
@@ -639,9 +677,34 @@ class QGraphicsView(QAbstractScrollArea):
         if kind == QEvent.ContextMenu:
             self.contextMenuEvent(event)
             return True
+        if kind == QEvent.ToolTip and self._graphics_scene is not None:
+            event_help = QGraphicsSceneHelpEvent()
+            event_help.setWidget(self.viewport())
+            event_help.setScreenPos(event.globalPos())
+            event_help.setScenePos(self.mapToScene(QPointF(event.pos())))
+            event_help.ignore()
+            self._graphics_scene.helpEvent(event_help)
+            if event_help.isAccepted():
+                event.accept()
+                return True
         if kind == QEvent.Leave:
             self._leave_scene()
         return super().viewportEvent(event)
+
+    def _item_gesture_targets(self, viewport, point):
+        if viewport is not self.viewport() or not self._interactive:
+            return
+        seen = set()
+        for hit in self.items(viewport.mapFromGlobal(point)):
+            item = hit
+            while item is not None and item not in seen:
+                seen.add(item)
+                if item._gesture_grabs and item.isEnabled():
+                    target = _ItemGestureTarget(self, item)
+                    for type, flags in item._gesture_grabs.items():
+                        if item is hit or not flags & Qt.DontStartGestureOnChildren:
+                            yield type, target
+                item = item.parentItem()
 
     def _position_event(self, event, point, screen, modifiers, item=None):
         mapping = self.viewportTransform()
@@ -804,9 +867,6 @@ class QGraphicsView(QAbstractScrollArea):
             self.viewport().setCursor(Qt.OpenHandCursor)
         elif self.viewport().testAttribute(Qt.WA_SetCursor):
             self.viewport().unsetCursor()
-        tip = next((item.toolTip() for item in hits if item.toolTip()), "")
-        if self.viewport().toolTip() != tip:
-            self.viewport().setToolTip(tip)
 
     def _leave_scene(self):
         scene = self._graphics_scene
@@ -814,6 +874,87 @@ class QGraphicsView(QAbstractScrollArea):
             item, scene._hover_item = scene._hover_item, None
             self._hover_event(QEvent.GraphicsSceneHoverLeave, item, self._last_pointer or QPointF(),
                               self._last_screen or QPoint(), Qt.NoModifier)
+
+    def _item_drag_event(self, type, event, item):
+        scene_event = QGraphicsSceneDragDropEvent(type)
+        point = event.posF()
+        screen = self.viewport().mapToGlobal(point).toPoint()
+        self._position_event(scene_event, point, screen, event.keyboardModifiers(), item)
+        scene_event.setButtons(event.mouseButtons())
+        scene_event.setMimeData(event.mimeData())
+        scene_event.setSource(event.source())
+        scene_event.setPossibleActions(event.possibleActions())
+        scene_event.setProposedAction(event.proposedAction())
+        scene_event.setDropAction(event.dropAction())
+        return scene_event
+
+    def _leave_item_drag(self):
+        item, self._drop_item = self._drop_item, None
+        previous, self._last_drop = self._last_drop, None
+        scene = self._graphics_scene
+        if item is not None and previous is not None and item.scene() is scene:
+            scene.sendEvent(item, self._item_drag_event(QEvent.GraphicsSceneDragLeave, previous, item))
+
+    def _route_item_drag(self, event, kind):
+        scene = self._graphics_scene
+        if scene is None or not self._interactive:
+            event.ignore()
+            return
+        hits = [item for item in self.items(event.pos()) if item.isEnabled() and item.acceptDrops()]
+        if not hits or self._drop_item is not hits[0]:
+            old = self._drop_item
+            for item in hits:
+                if item is old:
+                    break
+                candidate = self._item_drag_event(QEvent.GraphicsSceneDragEnter, event, item)
+                candidate.ignore()
+                if scene.sendEvent(item, candidate) and candidate.isAccepted() and item.scene() is scene:
+                    self._leave_item_drag()
+                    self._drop_item = item
+                    event.setDropAction(candidate.dropAction())
+                    if kind != QEvent.GraphicsSceneDragMove:
+                        move_event = self._item_drag_event(QEvent.GraphicsSceneDragMove, event, item)
+                        scene.sendEvent(item, move_event)
+                        if not move_event.isAccepted() and kind == QEvent.GraphicsSceneDrop:
+                            self._last_drop = event
+                            self._leave_item_drag()
+                            event.ignore()
+                            return
+                        event.setDropAction(move_event.dropAction())
+                    break
+            else:
+                self._leave_item_drag()
+        self._last_drop = event
+        item = self._drop_item
+        if kind == QEvent.GraphicsSceneDragEnter:
+            # Keep receiving move events while crossing empty space in the view.
+            event.accept()
+        elif item is None:
+            event.ignore()
+        else:
+            translated = self._item_drag_event(kind, event, item)
+            scene.sendEvent(item, translated)
+            event.setAccepted(translated.isAccepted())
+            if translated.isAccepted():
+                event.setDropAction(translated.dropAction())
+        if kind == QEvent.GraphicsSceneDrop:
+            self._drop_item = self._last_drop = None
+
+    def dragEnterEvent(self, event):
+        """Begin routing a viewport drag to scene items."""
+        self._route_item_drag(event, QEvent.GraphicsSceneDragEnter)
+
+    def dragMoveEvent(self, event):
+        """Retarget a drag to the topmost accepting item."""
+        self._route_item_drag(event, QEvent.GraphicsSceneDragMove)
+
+    def dragLeaveEvent(self, event):
+        """Leave the current scene drop target."""
+        self._leave_item_drag()
+
+    def dropEvent(self, event):
+        """Deliver the viewport drop to its scene item."""
+        self._route_item_drag(event, QEvent.GraphicsSceneDrop)
 
     def wheelEvent(self, event):
         """Send wheel input to the scene, then use scroll-area behavior if ignored."""

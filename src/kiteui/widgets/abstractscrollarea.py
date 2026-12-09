@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QMargins, QRect, QSize, Qt
+from kiteui.core import QEvent, QMargins, QPointF, QRect, QRectF, QSize, Qt
 
 from .frame import QFrame
 from .scrollbar import QScrollBar
@@ -67,6 +67,13 @@ class QAbstractScrollArea(QFrame):
         self.setupViewport(widget)
         self._layout_viewport()
         widget.show()
+        from .scroller import QScroller
+        scroller = QScroller._scrollers.get(self)
+        if scroller is not None and scroller._input_widget is old:
+            gesture = scroller._gesture
+            scroller._ungrab()
+            scroller._gesture = gesture
+            scroller._attach(widget)
         old.deleteLater()
 
     def setupViewport(self, viewport):
@@ -286,6 +293,8 @@ class QAbstractScrollArea(QFrame):
 
     def viewportEvent(self, event):
         """Handle a viewport event before its default widget processing."""
+        if event.type() in (QEvent.ScrollPrepare, QEvent.Scroll):
+            return self._scroll_event(event)
         if event.type() in _VIEWPORT_DROP_HANDLERS:
             getattr(self, _VIEWPORT_DROP_HANDLERS[event.type()])(event)
             return True
@@ -293,6 +302,20 @@ class QAbstractScrollArea(QFrame):
             self.wheelEvent(event)
             return event.isAccepted()
         return False
+
+    def _scroll_event(self, event):
+        h, v = self._horizontal, self._vertical
+        if event.type() == QEvent.ScrollPrepare:
+            event.setViewportSize(self._viewport.size())
+            event.setContentPosRange(QRectF(h.minimum(), v.minimum(),
+                                            h.maximum() - h.minimum(), v.maximum() - v.minimum()))
+            event.setContentPos(QPointF(h.value(), v.value()))
+        else:
+            pos = event.contentPos()
+            h.setValue(pos.toPoint().x())
+            v.setValue(pos.toPoint().y())
+        event.accept()
+        return True
 
     def eventFilter(self, watched, event):
         """Route viewport input to the viewport event hook."""
@@ -335,6 +358,8 @@ class QAbstractScrollArea(QFrame):
 
     def event(self, event):
         """Reflow the viewport when control geometry or direction changes."""
+        if event.type() in (QEvent.ScrollPrepare, QEvent.Scroll) and hasattr(self, "_horizontal"):
+            return self._scroll_event(event)
         result = super().event(event)
         if hasattr(self, "_viewport_margins") and event.type() in (
                 QEvent.ContentsRectChange, QEvent.LayoutDirectionChange, QEvent.StyleChange, QEvent.LayoutRequest):

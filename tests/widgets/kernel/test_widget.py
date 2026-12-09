@@ -243,8 +243,9 @@ def test_native_geometry_matches_drawable_and_never_replays_older_sizes(offscree
     assert sizes == [QSize(120, 140), QSize(160, 180)]
     offscreen._platform.inject(WindowEvent(window.winId(), WindowEventKind.RESIZED, (133, 144)))
     offscreen.processEvents()
-    native = window.windowHandle()
+    native = window._platform_window
+    handle = window.windowHandle()
     assert sizes[-1] == window.size() == QSize(133, 144)
     assert (native.backingStore().width(), native.backingStore().height()) == (133, 144)
-    assert offscreen.focusWindow() is native
-    assert native in offscreen.topLevelWindows()
+    assert offscreen.focusWindow() is handle
+    assert handle in offscreen.topLevelWindows()

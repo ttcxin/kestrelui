@@ -44,7 +44,7 @@ def test_offscreen_exposure_does_not_require_a_frame(offscreen):
     window.setUpdatesEnabled(False)
     window.show()
     assert QTest.qWaitForWindowExposed(window, timeout=0)
-    assert window.windowHandle().flushCount == 0
+    assert window._platform_window.flushCount == 0
 
     window.setWindowState(Qt.WindowMinimized)
     assert not QTest.qWaitForWindowExposed(window, timeout=0)

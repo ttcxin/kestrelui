@@ -137,3 +137,15 @@ __all__ += [
     "QTextLine", "QTextList", "QTextListFormat", "QTextObject", "QTextObjectInterface",
     "QTextTable", "QTextTableCell", "QTextTableCellFormat", "QTextTableFormat",
 ]
+
+# --- p9_gui_b exports ---
+from .surface import QSurface, QSurfaceFormat
+from .touch import QPointingDeviceUniqueId, QTouchDevice, QTouchEvent
+from .window import QBackingStore, QPaintDeviceWindow, QRasterWindow, QWindow
+from .windowevents import QExposeEvent, QFileOpenEvent, QHelpEvent, QPlatformSurfaceEvent, QScrollEvent, QScrollPrepareEvent
+
+__all__ += [
+    "QBackingStore", "QExposeEvent", "QFileOpenEvent", "QHelpEvent", "QPaintDeviceWindow",
+    "QPlatformSurfaceEvent", "QPointingDeviceUniqueId", "QRasterWindow", "QScrollEvent",
+    "QScrollPrepareEvent", "QSurface", "QSurfaceFormat", "QTouchDevice", "QTouchEvent", "QWindow",
+]

@@ -352,7 +352,7 @@ def test_entering_plain_grid_host_repaints_only_the_hovered_button(scene):
 
 def test_partial_presentation_keeps_the_last_snapshot_through_resize(scene):
     app, host, _ = scene
-    native = host.windowHandle()
+    native = host._platform_window
     canvas = native.backingStore().getCanvas()
     canvas.clear(tokenColor("accent").rgba())
     native.flush([(0, 0, 4, 4)])

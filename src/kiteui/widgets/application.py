@@ -4,20 +4,23 @@ from weakref import WeakKeyDictionary
 
 from kiteui.core import QEvent, Qt, Signal, delete
 from kiteui.gui import QGuiApplication
+from kiteui.gui.window import QWindow
 from kiteui.platform.base import (
-    ExternalDropEvent, FileDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, QuitRequestedEvent, TextEditingEvent,
+    ExternalDropEvent, FileDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, MultiGestureEvent,
+    QuitRequestedEvent, TextEditingEvent,
     TextInputEvent, WheelEvent, WindowEvent,
     WindowEventKind as Kind,
 )
 
 from ._dragdrop import _DragRouter
 from ._focus import _FocusManager
+from ._gesture_router import _GestureRouter
 from ._input import _KeyboardRouter, _MouseRouter
 from ._popup import _WindowRouting
 from ._shortcut import _ShortcutMap
 
 
-class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
+class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
     """Run a widget application and manage its windows."""
 
     focusChanged = Signal(object, object)
@@ -30,12 +33,15 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
         self._style_sheet = ""
         self._effects = set(Qt.UIEffect)
         self._init_mouse()
+        self._init_gestures()
         self._init_dragdrop()
         self._init_focus()
         self._init_keyboard()
         self._init_window_routing()
         self._init_shortcuts()
         self.setStyle("Kite")
+        from .tooltip import _controller
+        _controller()
         from .whatsthis import _help
         _help()
 
@@ -106,7 +112,9 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
                 return
 
     def _closed_window(self, window):
-        if window._is_primary() and not any(w._is_primary() for w in self._shown_windows):
+        if (window._is_primary() and not any(w._is_primary() for w in self._shown_windows)
+                and not any(w.isVisible() and w._container is None
+                            and w.type() not in (Qt.Tool, Qt.Popup, Qt.ToolTip) for w in self._gui_windows)):
             self.lastWindowClosed.emit()
             if self._quit_on_last and not any(w._is_primary() for w in self._shown_windows):
                 self.quit()
@@ -209,23 +217,34 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
         QApplication.exit()
 
     def _handleRawEvent(self, event):
+        owner = self._windows.get(getattr(event, "window_id", None))
+        if isinstance(owner, QWindow):
+            super()._handleRawEvent(event)
+            return
         if isinstance(event, WindowEvent):
             window = self._windows.get(event.window_id)
             if window is not None and not window._deleted:
                 self._window_event(window, event)
         elif isinstance(event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
             window = self._windows.get(event.window_id)
-            if window is not None and window._visible and not self._drag_pointer_event(window, event):
+            if (window is not None and window._visible
+                    and not self._window_input_blocked(window.windowHandle())
+                    and not self._drag_pointer_event(window, event)):
                 self._mouse_event(window, event)
+        elif isinstance(event, MultiGestureEvent) and owner is not None:
+            self._native_gesture(owner, event)
         elif isinstance(event, (ExternalDropEvent, FileDropEvent)):
             window = self._windows.get(event.window_id)
             if window is not None and window._visible:
                 self._external_drop_event(window, event)
+            elif isinstance(event, FileDropEvent) and event.window_id == 0:
+                super()._handleRawEvent(event)
         elif isinstance(event, (KeyEvent, TextInputEvent, TextEditingEvent)):
             if self._drag_key_event(event):
                 return
             window = self._windows.get(event.window_id)
-            if window is not None and window._visible and not self._blocking_window(window):
+            if (window is not None and window._visible and not self._blocking_window(window)
+                    and not self._window_input_blocked(window.windowHandle())):
                 if isinstance(event, KeyEvent):
                     self._key_event(window, event)
                 else:
@@ -234,13 +253,44 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
             if self._drag_session is not None:
                 self._drag_session.finish()
             self.closeAllWindows()
-            if not self._shown_windows:
+            if not self._shown_windows and self._close_gui_windows():
                 self.quit()
         else:
             super()._handleRawEvent(event)
 
+    def _touch_target(self, window, position):
+        if isinstance(window, QWindow):
+            return super()._touch_target(window, position)
+        if self._blocking_window(window) or self._window_input_blocked(window.windowHandle()):
+            return None
+        target = window.childAt(position) or window
+        return target if target.isEnabled() else None
+
+    def _touch_receivers(self, target):
+        if isinstance(target, QWindow):
+            yield target
+            return
+        for widget in target._ancestors():
+            if widget.isEnabled() and widget.testAttribute(Qt.WA_AcceptTouchEvents):
+                yield widget
+            if widget.isWindow():
+                break
+
+    def _touch_mouse(self, window, event):
+        if isinstance(window, QWindow):
+            super()._touch_mouse(window, event)
+        else:
+            self._mouse_event(window, event)
+
     def _window_event(self, window, event):
         kind = event.kind
+        if kind in (Kind.FOCUS_OUT, Kind.HIDDEN):
+            self._cancel_touch(window.windowHandle())
+        if window._window_handle is not None:
+            handle = window._window_handle
+            if kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED, Kind.DPR_CHANGED,
+                        Kind.MINIMIZED, Kind.MAXIMIZED, Kind.RESTORED):
+                handle._native_event(event)
         if kind is Kind.CLOSE_REQUESTED:
             if not self._blocking_window(window):
                 window.close()
@@ -289,6 +339,7 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
             for widget in self.topLevelWidgets():
                 if not widget._deleted:
                     widget._destroy()
+            self._finish_gestures()
             if self._style is not None and not self._style._deleted:
                 self._style.unpolish(self)
             super()._destroy()
