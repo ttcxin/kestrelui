@@ -1,9 +1,9 @@
 """Synchronous, lazily populated local filesystem model."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 
-from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QModelIndex, Qt, Signal
+from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QFileSystemWatcher, QModelIndex, Qt, Signal
 from kiteui.core.paths import _entries, _matches
 
 from .fileiconprovider import QFileIconProvider
@@ -16,13 +16,16 @@ class _Entry:
     children: list | None = None
     row: int = 0
     enabled: bool = True
+    directory: bool = field(init=False)
+
+    def __post_init__(self):
+        self.directory = self.info.isDir()
 
 
 class QFileSystemModel(QAbstractItemModel):
     """Browse the current root directory with on-demand child listings.
 
-    Directory reads are synchronous and cached until the root or filters change.
-    The model has no background worker or live filesystem watcher.
+    Directory reads are synchronous and loaded listings refresh on polling notifications.
     """
 
     directoryLoaded = Signal(str)
@@ -45,6 +48,8 @@ class QFileSystemModel(QAbstractItemModel):
         self._sort_column = 0
         self._sort_order = Qt.AscendingOrder
         self._icon_provider = QFileIconProvider()
+        self._watcher = QFileSystemWatcher(self)
+        self._watcher.directoryChanged.connect(self._refresh_directory)
 
     def _entry(self, index):
         return index.internalPointer() if index.model() is self else None
@@ -65,6 +70,7 @@ class QFileSystemModel(QAbstractItemModel):
         return self._index(self._root)
 
     def _reset_tree(self):
+        self._watcher.removePaths(self._watcher.directories())
         self.beginResetModel()
         if self._root is not None and self._root.info.filePath() == self._path:
             self._root.children = None
@@ -160,21 +166,72 @@ class QFileSystemModel(QAbstractItemModel):
             return
         entry = self._entry(parent)
         path = entry.info.absoluteFilePath()
+        self._watcher.addPath(path)
+        children = self._list_children(entry)
+        if children:
+            self.beginInsertRows(parent, 0, len(children) - 1)
+        entry.children = children
+        self._register_entries(children)
+        if children:
+            self.endInsertRows()
+        self.directoryLoaded.emit(path)
+
+    def _list_children(self, entry):
         children = []
-        for name, info in _entries(path, self._filters):
+        for name, info in _entries(entry.info.absoluteFilePath(), self._filters):
             matches = ((self._filters & QDir.AllDirs and info.isDir()) or
                        _matches(name, self._patterns, self._filters & QDir.CaseSensitive))
             if matches or self._disable_nonmatches:
                 children.append(_Entry(info, entry, enabled=bool(matches)))
         self._order(children)
-        if children:
-            self.beginInsertRows(parent, 0, len(children) - 1)
-        entry.children = children
+        return children
+
+    def _register_entries(self, children):
         self._entries_by_path.update((child.info.absoluteFilePath(), child) for child in children
                                      if child.info.fileName() not in (".", ".."))
-        if children:
+
+    def _forget_entry(self, child):
+        if child.info.fileName() not in (".", ".."):
+            path = child.info.absoluteFilePath()
+            self._entries_by_path.pop(path, None)
+            self._watcher.removePath(path)
+            for descendant in child.children or ():
+                self._forget_entry(descendant)
+
+    def _refresh_directory(self, path):
+        entry = self._entries_by_path.get(path)
+        if entry is None or entry.children is None:
+            return
+        parent = self._index(entry)
+        new = {child.info.fileName(): child for child in self._list_children(entry)}
+        children = entry.children
+        for row in range(len(children) - 1, -1, -1):
+            child = children[row]
+            replacement = new.get(child.info.fileName())
+            if (replacement is None or child.enabled != replacement.enabled
+                    or child.directory != replacement.directory):
+                self.beginRemoveRows(parent, row, row)
+                self._forget_entry(children.pop(row))
+                for index in range(row, len(children)):
+                    children[index].row = index
+                self.endRemoveRows()
+            else:
+                new.pop(child.info.fileName())
+        for child in new.values():
+            row = len(children)
+            self.beginInsertRows(parent, row, row)
+            child.row = row
+            children.append(child)
+            self._register_entries((child,))
             self.endInsertRows()
-        self.directoryLoaded.emit(path)
+        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
+        indexes = self.persistentIndexList()
+        self._order(children)
+        self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
+        self.layoutChanged.emit([], self.VerticalSortHint)
+        if children:
+            self.dataChanged.emit(self.index(0, 0, parent),
+                                  self.index(len(children) - 1, self.columnCount() - 1, parent), [])
 
     def _order(self, entries):
         def key(entry):
@@ -201,6 +258,10 @@ class QFileSystemModel(QAbstractItemModel):
                 self._order(entry.children)
         self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
         self.layoutChanged.emit([], self.VerticalSortHint)
+
+    def supportedDropActions(self):
+        """Return no drop actions for this read-only filesystem model."""
+        return Qt.IgnoreAction
 
     def flags(self, index):
         """Return selectable flags for an entry, with nonmatching entries disabled."""
@@ -237,7 +298,7 @@ class QFileSystemModel(QAbstractItemModel):
         return self._icon_provider.type(self.fileInfo(index))
 
     def lastModified(self, index):
-        """Return a local datetime for an entry's modification time."""
+        """Return a local QDateTime for an entry's modification time."""
         return self.fileInfo(index).lastModified()
 
     def iconProvider(self):
@@ -282,7 +343,7 @@ class QFileSystemModel(QAbstractItemModel):
         if column == 2:
             return self.type(index)
         modified = self.lastModified(index)
-        return modified.strftime("%Y-%m-%d %H:%M") if modified else ""
+        return modified.toString("yyyy-MM-dd HH:mm")
 
     def setNameFilters(self, filters):
         """Apply glob patterns to entry names."""

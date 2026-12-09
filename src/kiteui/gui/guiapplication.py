@@ -24,15 +24,18 @@ class PlatformEventDispatcher(AbstractEventDispatcher):
     def __init__(self, app):
         self._app = ref(app)
         self._platform = app._platform
+        self._pending = deque()
 
     def processNative(self, timeout):
         """Wait for native events and deliver the drained batch."""
-        events = [event for event in self._platform.waitEvents(timeout)
+        events = [event for event in self._platform.waitEvents(0 if self._pending else timeout)
                   if not isinstance(event, WakeUpEvent)]
         app = self._app()
-        if events and app is not None and not app._deleted:
-            app._handle_raw_batch(events)
-        return bool(events)
+        self._pending.extend(events)
+        pending = bool(self._pending)
+        if pending and app is not None and not app._deleted:
+            app._handle_raw_batch(self._pending)
+        return pending
 
     def wakeUp(self):
         """Interrupt a wait for native events."""
@@ -49,6 +52,9 @@ class QGuiApplication(QCoreApplication):
 
     _desktop_settings_aware = True
     _display_name = None
+    _double_click_distance = 8
+    _drag_distance = 10
+    _drag_time = 500
 
     def __init__(self, argv, *, platform=None, clock=None):
         super().__init__(argv)
@@ -103,16 +109,14 @@ class QGuiApplication(QCoreApplication):
             self.screenAdded.emit(screen)
 
     def _handle_raw_batch(self, events):
-        for event in events:
-            if self._deleted:
-                break
-            self._handleRawEvent(event)
+        while events and not self._deleted:
+            self._handleRawEvent(events.popleft())
 
     def _handleRawEvent(self, event):
         if isinstance(event, ScreensChangedEvent):
             self._sync_screens()
         elif isinstance(event, ClipboardChangedEvent):
-            self._clipboard.dataChanged.emit()
+            self._clipboard._native_changed()
 
     def _set_application_state(self, state):
         if state != self._application_state:
@@ -278,7 +282,22 @@ class QGuiApplication(QCoreApplication):
     @staticmethod
     def startDragDistance():
         """Return the pointer movement threshold in logical pixels."""
-        return 8
+        return QGuiApplication._drag_distance
+
+    @staticmethod
+    def setStartDragDistance(distance):
+        """Set the drag threshold in logical pixels."""
+        QGuiApplication._drag_distance = max(0, int(distance))
+
+    @staticmethod
+    def startDragTime():
+        """Return the drag time hint in milliseconds."""
+        return QGuiApplication._drag_time
+
+    @staticmethod
+    def setStartDragTime(milliseconds):
+        """Set the drag time hint in milliseconds."""
+        QGuiApplication._drag_time = max(0, int(milliseconds))
 
     @staticmethod
     def cursorFlashTime():

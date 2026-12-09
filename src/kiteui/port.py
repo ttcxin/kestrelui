@@ -139,6 +139,7 @@ def main(argv=None):
 
     all_missing = set()
     failed = False
+    translation_catalogs = False
     for file in files:
         try:
             with tokenize.open(file) as source:
@@ -148,6 +149,14 @@ def main(argv=None):
             failed = True
             continue
         rewrites, missing, stars = _scan(tree)
+        if rewrites:
+            translation_catalogs |= any(
+                (isinstance(node, ast.alias) and node.name == "QTranslator")
+                or (isinstance(node, ast.Attribute) and node.attr == "QTranslator")
+                or (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                    and node.value.endswith(".qm"))
+                for node in ast.walk(tree)
+            )
         all_missing.update(missing)
         for line, imports in sorted(rewrites.items()):
             for rewrite in imports:
@@ -159,6 +168,9 @@ def main(argv=None):
         print(f"  {name}")
     if not all_missing:
         print("  (none found)")
+    if translation_catalogs:
+        print("Translations: load the Qt Linguist .ts file directly or use a Kite JSON catalog. "
+              "Running lrelease is unnecessary. Binary .qm files are unsupported.")
     return int(failed)
 
 

@@ -93,8 +93,9 @@ class _ToolTipEvent(QEvent):
 
 
 class _ToolTips(QObject):
-    def __init__(self, app):
+    def __init__(self, app, width=TOOLTIP_WIDTH):
         super().__init__(app)
+        self._width = width
         self.text = ""
         self.custom_font = self.custom_palette = None
         self._hovered = self._owner = None
@@ -183,7 +184,7 @@ class _ToolTips(QObject):
         self._owner = ref(owner) if owner is not None else None
         self._area, self._pos, self.text = area, pos, text
         if self._bubble is None or self._bubble._deleted:
-            self._bubble = _ToolTipWindow()
+            self._bubble = _ToolTipWindow(self._width)
         self.refresh()
         self._bubble.show()
         self._expiry.start(duration if duration >= 0 else max(10_000, 40 * len(text)))
@@ -218,7 +219,8 @@ class _ToolTips(QObject):
 
 
 class _ToolTipWindow(QWidget):
-    def __init__(self):
+    def __init__(self, width):
+        self._max_width = width
         super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -229,7 +231,7 @@ class _ToolTipWindow(QWidget):
         """Lay out the tooltip text within the maximum content width."""
         font = self.font()
         document = QTextDocumentLite(text, font, linkColor=self.palette().color(QPalette.ToolTipText))
-        width = TOOLTIP_WIDTH - TOOLTIP_PADDING_X * 2
+        width = self._max_width - TOOLTIP_PADDING_X * 2
         spans = tuple(TextSpan(run.start, run.end, replace(run.font, pixel_size=TOOLTIP_FONT_SIZE), run.color)
                       for run in document.runs())
         self._text_layout = TextLayout(document.toPlainText(), font._spec(),
@@ -241,7 +243,7 @@ class _ToolTipWindow(QWidget):
         """Return the padded size of the wrapped tooltip text."""
         if self._text_layout is None:
             return super().sizeHint()
-        width = TOOLTIP_WIDTH - TOOLTIP_PADDING_X * 2
+        width = self._max_width - TOOLTIP_PADDING_X * 2
         return QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
                      ceil(self._text_layout.height) + TOOLTIP_PADDING_Y * 2)
 

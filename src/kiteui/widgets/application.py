@@ -5,18 +5,19 @@ from weakref import WeakKeyDictionary
 from kiteui.core import QEvent, Qt, Signal, delete
 from kiteui.gui import QGuiApplication
 from kiteui.platform.base import (
-    KeyEvent, MouseButtonEvent, MouseMoveEvent, QuitRequestedEvent, TextEditingEvent,
+    ExternalDropEvent, FileDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, QuitRequestedEvent, TextEditingEvent,
     TextInputEvent, WheelEvent, WindowEvent,
     WindowEventKind as Kind,
 )
 
+from ._dragdrop import _DragRouter
 from ._focus import _FocusManager
 from ._input import _KeyboardRouter, _MouseRouter
 from ._popup import _WindowRouting
 from ._shortcut import _ShortcutMap
 
 
-class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
+class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
     """Run a widget application and manage its windows."""
 
     focusChanged = Signal(object, object)
@@ -29,11 +30,40 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
         self._style_sheet = ""
         self._effects = set(Qt.UIEffect)
         self._init_mouse()
+        self._init_dragdrop()
         self._init_focus()
         self._init_keyboard()
         self._init_window_routing()
         self._init_shortcuts()
         self.setStyle("Kite")
+        from .whatsthis import _help
+        _help()
+
+    @staticmethod
+    def desktop():
+        """Return the application-owned legacy desktop screen accessor."""
+        from .desktopwidget import QDesktopWidget
+
+        app = QApplication.instance()
+        desktop = getattr(app, "_desktop_widget", None)
+        if desktop is None or desktop._deleted:
+            desktop = app._desktop_widget = QDesktopWidget()
+        return desktop
+
+    def _sync_screens(self):
+        super()._sync_screens()
+        desktop = getattr(self, "_desktop_widget", None)
+        if desktop is not None and not desktop._deleted:
+            desktop._screens_changed()
+
+    def event(self, event):
+        """Distribute language changes to the current widget tree."""
+        if event.type() == QEvent.LanguageChange:
+            for widget in self.allWidgets():
+                if not widget._deleted:
+                    self.sendEvent(widget, QEvent(QEvent.LanguageChange))
+            return True
+        return super().event(event)
 
     @staticmethod
     def allWidgets():
@@ -165,6 +195,19 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
                     if widget._resolved_appearance(kind, old) != widget._resolved_appearance(kind, new):
                         widget._appearance_event(kind)
 
+    @staticmethod
+    def exit(returnCode=0):
+        """Exit the application and cancel any nested drag loop."""
+        app = QApplication.instance()
+        if app is not None and app._drag_session is not None:
+            app._drag_session.finish()
+        QGuiApplication.exit(returnCode)
+
+    @staticmethod
+    def quit():
+        """Exit the application with status zero."""
+        QApplication.exit()
+
     def _handleRawEvent(self, event):
         if isinstance(event, WindowEvent):
             window = self._windows.get(event.window_id)
@@ -172,9 +215,15 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
                 self._window_event(window, event)
         elif isinstance(event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
             window = self._windows.get(event.window_id)
-            if window is not None and window._visible:
+            if window is not None and window._visible and not self._drag_pointer_event(window, event):
                 self._mouse_event(window, event)
+        elif isinstance(event, (ExternalDropEvent, FileDropEvent)):
+            window = self._windows.get(event.window_id)
+            if window is not None and window._visible:
+                self._external_drop_event(window, event)
         elif isinstance(event, (KeyEvent, TextInputEvent, TextEditingEvent)):
+            if self._drag_key_event(event):
+                return
             window = self._windows.get(event.window_id)
             if window is not None and window._visible and not self._blocking_window(window):
                 if isinstance(event, KeyEvent):
@@ -182,6 +231,8 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
                 else:
                     self._text_event(window, event)
         elif isinstance(event, QuitRequestedEvent):
+            if self._drag_session is not None:
+                self._drag_session.finish()
             self.closeAllWindows()
             if not self._shown_windows:
                 self.quit()
@@ -216,8 +267,10 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
                 self.sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
                 self.sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
             window.update()
-        elif kind is Kind.LEAVE and self._hover_chain and self._hover_chain[0] is window:
-            if not (self._mouse_grabber or self._implicit_grabber):
+        elif kind is Kind.LEAVE:
+            self._drag_leaves_window(window)
+            if self._hover_chain and self._hover_chain[0] is window and not (
+                    self._mouse_grabber or self._implicit_grabber):
                 self._transition_hover(None, self._hover_pos)
         elif kind is Kind.ENTER and window._visible:
             if not (self._mouse_grabber or self._implicit_grabber):

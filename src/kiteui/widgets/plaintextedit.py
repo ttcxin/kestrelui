@@ -3,14 +3,15 @@
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, QTimer, Signal
-from kiteui.gui import QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
+from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, Qt, QTimer, Signal
+from kiteui.gui import QDrag, QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
 
 from ._lineedit_keys import command, printable
 from ._textedit_view import _TextEditView
 from .abstractscrollarea import QAbstractScrollArea
 from .style import QStyleOption
 from .style.kite._base import CONTROL_HEIGHT
+from .style.kite._dnd import DROP_CARET
 from .style.kite._textedit import TEXT_EDIT_CONTENTS, TEXT_EDIT_PANEL
 from .widget import QWidget
 
@@ -55,6 +56,8 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self._preedit_caret = True
         self._caret_on = False
         self._drag_point = self._double_click = None
+        self._text_drag_press = self._drop_cursor = None
+        self.setAcceptDrops(True)
         self._dragged = False
         self._ime_pending = False
         self._input_hints = Qt.InputMethodHint(0)
@@ -411,16 +414,27 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     def copy(self):
         """Copy selected text to the application clipboard."""
         if self._cursor.hasSelection():
-            self._app.clipboard().setText(self._cursor.selection().toPlainText())
+            self._app.clipboard().setMimeData(self.createMimeDataFromSelection())
 
     def canPaste(self):
         """Return whether clipboard text can be inserted."""
-        return not self._read_only and bool(self._app.clipboard().text())
+        return not self._read_only and self.canInsertFromMimeData(self._app.clipboard().mimeData())
 
     def paste(self):
         """Insert clipboard content in an editable document."""
         if not self._read_only:
             self.insertFromMimeData(self._app.clipboard().mimeData())
+
+    def createMimeDataFromSelection(self):
+        """Return the selected plain text as a MIME payload."""
+        mime = QMimeData()
+        if self._cursor.hasSelection():
+            mime.setText(self._cursor.selection().toPlainText())
+        return mime
+
+    def canInsertFromMimeData(self, source):
+        """Return whether the MIME payload contains insertable plain text."""
+        return source.hasText() and bool(source.text())
 
     def insertFromMimeData(self, source):
         """Insert the plain-text portion of a MIME payload."""
@@ -649,6 +663,11 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             option.rect = self.viewport().rect()
             with QPainter(self.viewport()) as painter:
                 self.style().drawPrimitive(TEXT_EDIT_CONTENTS, option, painter, self)
+                if self._drop_cursor is not None:
+                    caret = self.cursorRect(self._drop_cursor)
+                    caret.setWidth(1)
+                    option.rect = caret
+                    self.style().drawPrimitive(DROP_CARET, option, painter, self)
             return True
         if kind == QEvent.MouseButtonPress:
             self._mouse_press(event)
@@ -675,9 +694,15 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         cursor = self.cursorForPosition(point)
         previous, self._double_click = self._double_click, None
         if (previous is not None and self._app._clock() - previous[0] <= self._app.doubleClickInterval() / 1000
-                and (point - previous[1]).manhattanLength() <= self._app.startDragDistance()):
+                and (point - previous[1]).manhattanLength() <= self._app._double_click_distance):
             cursor.select(cursor.BlockUnderCursor)
             self._dragged = True
+        elif (not event.modifiers() & Qt.ShiftModifier and self._cursor.hasSelection()
+              and self._cursor.selectionStart() <= cursor.position() < self._cursor.selectionEnd()):
+            self._text_drag_press = point
+            self._drag_point = point
+            event.accept()
+            return
         elif event.modifiers() & Qt.ShiftModifier:
             position = cursor.position()
             cursor = self.textCursor()
@@ -699,7 +724,13 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         event.accept()
 
     def _mouse_move(self, event):
-        if event.buttons() & Qt.LeftButton and self._drag_point is not None:
+        if event.buttons() & Qt.LeftButton and self._text_drag_press is not None:
+            if (event.pos() - self._text_drag_press).manhattanLength() >= self._app.startDragDistance():
+                self._text_drag_press = self._drag_point = None
+                self._drag_timer.stop()
+                self._start_text_drag()
+            event.accept()
+        elif event.buttons() & Qt.LeftButton and self._drag_point is not None:
             self._drag_point = event.pos()
             self._dragged = True
             self._drag_scroll()
@@ -736,11 +767,91 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             event.ignore()
             return
         self._drag_timer.stop()
+        if self._text_drag_press is not None:
+            self._text_drag_press = None
+            self.setTextCursor(self.cursorForPosition(event.pos()))
         if self._drag_point is not None and not self._dragged and hasattr(self, "_press_point"):
             href = self._link_at(event.pos())
             if href and self._link_at(self._press_point) == href:
                 self._activate_link(href)
         self._drag_point = None
+        event.accept()
+
+    def _start_text_drag(self):
+        cursor = self.textCursor()
+        document = self._doc
+        fragment = cursor.selectedText()
+        drag = QDrag(self)
+        drag.setMimeData(self.createMimeDataFromSelection())
+        actions = Qt.CopyAction if self._read_only else Qt.CopyAction | Qt.MoveAction
+        try:
+            result = drag.exec(actions, Qt.MoveAction)
+            if (result == Qt.MoveAction and drag.target() not in (self, self.viewport()) and self._doc is document
+                    and cursor.selectedText() == fragment and not self._read_only):
+                self.setTextCursor(cursor)
+                self._execute(self._cursor.removeSelectedText)
+        finally:
+            drag.deleteLater()
+
+    def setAcceptDrops(self, enabled):
+        """Set drag and drop acceptance on the editor and its viewport."""
+        super().setAcceptDrops(enabled)
+        self.viewport().setAcceptDrops(enabled)
+
+    def setupViewport(self, viewport):
+        """Set drop acceptance on a replacement viewport."""
+        super().setupViewport(viewport)
+        viewport.setAcceptDrops(self.acceptDrops())
+
+    def _drop_point(self, event):
+        if getattr(event, "_receiver", None) is self.viewport():
+            return event.pos()
+        return self.viewport().mapFrom(self, event.pos())
+
+    def dragEnterEvent(self, event):
+        """Accept MIME data supported by this writable editor."""
+        self.dragMoveEvent(event)
+
+    def dragMoveEvent(self, event):
+        """Place the drop caret at the hovered text position."""
+        if self._read_only or not self.canInsertFromMimeData(event.mimeData()):
+            self.dragLeaveEvent(event)
+            event.ignore()
+            return
+        self._drop_cursor = self.cursorForPosition(self._drop_point(event))
+        self.viewport().update()
+        event.acceptProposedAction()
+
+    def dragLeaveEvent(self, event):
+        """Clear the drop caret from the viewport."""
+        self._drop_cursor = None
+        self.viewport().update()
+
+    def dropEvent(self, event):
+        """Insert data at the pointer, grouping a local move as one edit."""
+        self.dragLeaveEvent(event)
+        mime = event.mimeData()
+        if self._read_only or not self.canInsertFromMimeData(mime):
+            event.ignore()
+            return
+        point = self._drop_point(event)
+        position = self.cursorForPosition(point).position()
+        cursor = self.textCursor()
+        moving = event.source() is self and event.dropAction() == Qt.MoveAction and cursor.hasSelection()
+        if moving and cursor.selectionStart() <= position <= cursor.selectionEnd():
+            event.acceptProposedAction()
+            return
+        cursor.beginEditBlock()
+        try:
+            if moving:
+                if position > cursor.selectionEnd():
+                    position -= cursor.selectionEnd() - cursor.selectionStart()
+                cursor.removeSelectedText()
+            cursor.setPosition(position)
+            self.setTextCursor(cursor)
+            self.insertFromMimeData(mime)
+        finally:
+            cursor.endEditBlock()
         event.accept()
 
     def _link_at(self, point):

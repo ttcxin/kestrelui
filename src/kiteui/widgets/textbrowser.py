@@ -44,7 +44,7 @@ class QTextBrowser(QTextEdit):
         return list(self._search_paths)
 
     def setSource(self, name, type=QTextDocument.UnknownResource):
-        """Load a registered or local source and add it to navigation history."""
+        """Load a string or QUrl source and add it to navigation history."""
         source = name.toString() if hasattr(name, "toString") else str(name)
         if not source:
             return
@@ -83,6 +83,7 @@ class QTextBrowser(QTextEdit):
 
     def loadResource(self, type, name):
         """Load a registered document resource or a UTF-8 local source."""
+        name = name.toString() if hasattr(name, "toString") else str(name)
         resource = super().loadResource(type, name)
         if resource is not None:
             return resource

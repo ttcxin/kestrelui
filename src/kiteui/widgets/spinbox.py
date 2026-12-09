@@ -4,7 +4,7 @@ import math
 import re
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 
-from kiteui.core import QSize, Signal
+from kiteui.core import QEvent, QSize, Signal
 from kiteui.gui import QValidator
 
 from .abstractspinbox import QAbstractSpinBox
@@ -27,6 +27,28 @@ class _NumericSpinBox(QAbstractSpinBox):
         """Install an editor with cursor bounds that protect the numeric affixes."""
         super().setLineEdit(edit)
         edit._edit_limits = self._editing_bounds
+
+    def changeEvent(self, event):
+        """Refresh the formatted entry when its effective locale changes."""
+        super().changeEvent(event)
+        if event.type() == QEvent.LocaleChange and self._editor is not None:
+            self._sync_editor()
+
+    def _display_locale(self):
+        locale = self.locale()
+        options = locale.numberOptions()
+        if not self.isGroupSeparatorShown():
+            options |= locale.OmitGroupSeparator
+        else:
+            options &= ~locale.OmitGroupSeparator
+        locale.setNumberOptions(options)
+        return locale
+
+    def _number_syntax(self, number):
+        try:
+            return self.locale()._ascii_number(number, partial=True)
+        except ValueError:
+            return None
 
     def _editing_bounds(self, text):
         if self._special_text and text == self._special_text:
@@ -276,6 +298,8 @@ class QSpinBox(_NumericSpinBox):
 
     def textFromValue(self, value):
         """Format an integer without affixes."""
+        if self._base == 10:
+            return self._display_locale().toString(value)
         n = abs(value)
         alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
         out = []
@@ -286,10 +310,15 @@ class QSpinBox(_NumericSpinBox):
 
     def valueFromText(self, text):
         """Parse an integer in the current radix."""
-        return int(self._number(text), self._base)
+        number = self._number(text)
+        if self._base == 10:
+            number = self.locale()._ascii_number(number)
+        return int(number, self._base)
 
     def _syntax(self, number):
-        if number.startswith("-") and self._min >= 0:
+        if self._base == 10:
+            number = self._number_syntax(number)
+        if number is None or number.startswith("-") and self._min >= 0:
             return False
         digits = number[1:] if number.startswith(("+", "-")) else number
         return all(char in "0123456789abcdefghijklmnopqrstuvwxyz"[:self._base] for char in digits.lower())
@@ -342,14 +371,15 @@ class QDoubleSpinBox(_NumericSpinBox):
 
     def textFromValue(self, value):
         """Format a number with the configured count of fractional digits."""
-        return f"{value:.{self._decimals}f}"
+        return self._display_locale().toString(float(value), "f", self._decimals)
 
     def valueFromText(self, text):
         """Parse a decimal number without regard to affixes."""
-        return float(self._number(text))
+        return float(self.locale()._ascii_number(self._number(text)))
 
     def _syntax(self, number):
-        if number.startswith("-") and self._min >= 0:
+        number = self._number_syntax(number)
+        if number is None or number.startswith("-") and self._min >= 0:
             return False
         if not re.fullmatch(r"[+-]?[0-9]*(?:\.[0-9]*)?", number):
             return False

@@ -13,6 +13,8 @@ from kiteui.core import animation as _animation
 from kiteui.core.abstractitemmodel import _ROOT
 from kiteui.gui import QPainter
 
+from ._view_dragdrop import _ViewDragDrop
+from ._view_rubberband import _ViewRubberBand
 from ._views_properties import view_property
 from .abstractscrollarea import QAbstractScrollArea
 from .style import QStyle, QStyleOptionViewItem
@@ -29,7 +31,7 @@ class _Editor:
     receiver: object
 
 
-class QAbstractItemView(QAbstractScrollArea):
+class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
     """Share selection, input, scrolling, and cell editing across item views."""
 
     class SelectionMode(IntEnum):
@@ -113,6 +115,7 @@ class QAbstractItemView(QAbstractScrollArea):
         self._hover_motion.valueChanged.connect(self._animate_hover)
         self._hover_blank = False
         self._drag_visited = set()
+        self._rubber_selection = None
         self._was_selected = False
         self._extend_active = False
         self._selection_mode = self.SingleSelection
@@ -127,6 +130,7 @@ class QAbstractItemView(QAbstractScrollArea):
         self._tab_navigation = False
         self._drag_enabled = False
         self._drag_drop_mode = self.NoDragDrop
+        self._init_view_dragdrop()
         self._editors = []
         self._widgets = []
         self._search_text = ""
@@ -144,6 +148,7 @@ class QAbstractItemView(QAbstractScrollArea):
     def setupViewport(self, viewport):
         """Enable hover observation and clip child editor focus rings."""
         viewport.setMouseTracking(True)
+        viewport.setAcceptDrops(self.acceptDrops())
         viewport._clips_focus_ring = True
 
     def model(self):
@@ -154,6 +159,7 @@ class QAbstractItemView(QAbstractScrollArea):
         """Install a model and an independent selection model."""
         if model is self._model:
             return
+        self._finish_rubber_selection()
         for signal, connection in self._model_links:
             signal.disconnect(connection)
         self._model_links.clear()
@@ -201,6 +207,7 @@ class QAbstractItemView(QAbstractScrollArea):
         """Discard editors, item widgets, and scroll offsets after a model reset."""
         if self._destroying:
             return
+        self._finish_rubber_selection()
         self._clear_cell_widgets()
         self._anchor = QPersistentModelIndex()
         self._hovered = _ROOT
@@ -219,6 +226,7 @@ class QAbstractItemView(QAbstractScrollArea):
         self._set_selection(selectionModel, False)
 
     def _set_selection(self, selection, owned):
+        self._finish_rubber_selection()
         if selection is self._selection:
             return
         for signal, connection in self._selection_links:
@@ -339,19 +347,11 @@ class QAbstractItemView(QAbstractScrollArea):
     hasAutoScroll = autoScroll
     tabKeyNavigation, setTabKeyNavigation = view_property("tabKeyNavigation", "_tab_navigation", bool)
     dragEnabled, setDragEnabled = view_property("dragEnabled", "_drag_enabled", bool)
-    dragDropMode, setDragDropMode = view_property("dragDropMode", "_drag_drop_mode", DragDropMode)
+    dragDropMode, _ = view_property("dragDropMode", "_drag_drop_mode", DragDropMode)
     verticalScrollMode, setVerticalScrollMode = view_property(
         "verticalScrollMode", "_vscroll_mode", ScrollMode, "_invalidate_items")
     horizontalScrollMode, setHorizontalScrollMode = view_property(
         "horizontalScrollMode", "_hscroll_mode", ScrollMode, "_invalidate_items")
-
-    def acceptDrops(self):
-        """Return the stored setting for accepting drops."""
-        return self.testAttribute(Qt.WA_AcceptDrops)
-
-    def setAcceptDrops(self, enabled):
-        """Store the drop acceptance preference."""
-        self.setAttribute(Qt.WA_AcceptDrops, bool(enabled))
 
     def iconSize(self):
         """Return the nominal decoration size."""
@@ -653,6 +653,7 @@ class QAbstractItemView(QAbstractScrollArea):
                     if delegate is not None:
                         delegate.paint(painter, option, index)
             self._paint_extras(painter, option, damage)
+            self._paint_drop_indicator(painter, option)
 
     def _paint_cell_rect(self, index, rect, width):
         return rect
@@ -733,6 +734,10 @@ class QAbstractItemView(QAbstractScrollArea):
         index = self.indexAt(event.pos())
         self._set_hover(index)
         if not index.isValid():
+            if not double and self._selection is not None and self.selectionMode() in (self.ExtendedSelection, self.MultiSelection):
+                self._finish_rubber_selection()
+                self._rubber_selection = _ViewRubberBand(self, event)
+                return True
             if not event.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier):
                 self.clearSelection()
             return False
@@ -742,8 +747,12 @@ class QAbstractItemView(QAbstractScrollArea):
             return True
         self._was_selected = self._selection.isSelected(index)
         self._pressed = QPersistentModelIndex(index)
+        self._press_drag = event.pos()
         self._drag_visited = {index}
-        self._interact(index, event.modifiers(), pointer=True)
+        self._defer_drag_selection = (self.dragEnabled() and self._was_selected and not double
+                                      and not event.modifiers() and len(self.selectedIndexes()) > 1)
+        if not self._defer_drag_selection:
+            self._interact(index, event.modifiers(), pointer=True)
         if double:
             self.doubleClicked.emit(index)
             self._send_delegate_event(event, index)
@@ -755,13 +764,21 @@ class QAbstractItemView(QAbstractScrollArea):
             self._send_delegate_event(event, index)
         return True
 
+    def _finish_rubber_selection(self):
+        gesture, self._rubber_selection = self._rubber_selection, None
+        if gesture is not None:
+            gesture.finish()
+
     def _pointer_release(self, event):
         if event.button() != Qt.LeftButton:
             return False
         index = self.indexAt(event.pos())
+        self._press_drag = None
         pressed = self._pressed
         self._pressed = QPersistentModelIndex()
         if index.isValid() and index == pressed:
+            if self._defer_drag_selection:
+                self._interact(index, event.modifiers(), pointer=True)
             checked = self._send_delegate_event(event, index)
             self.clicked.emit(index)
             if not checked and self._was_selected and not event.modifiers():
@@ -820,11 +837,21 @@ class QAbstractItemView(QAbstractScrollArea):
         if kind == QEvent.MouseButtonDblClick:
             return self._pointer_press(event, True)
         if kind == QEvent.MouseButtonRelease:
+            if self._rubber_selection is not None and event.button() == Qt.LeftButton:
+                self._finish_rubber_selection()
+                return True
             return self._pointer_release(event)
+        if kind in (QEvent.Hide, QEvent.UngrabMouse):
+            self._finish_rubber_selection()
         if kind == QEvent.MouseMove:
+            if self._rubber_selection is not None and event.buttons() & Qt.LeftButton:
+                self._rubber_selection.move(event.pos())
+                return True
             index = self.indexAt(event.pos())
             self._set_hover(index)
             if self._pressed.isValid() and event.buttons() & Qt.LeftButton:
+                if self._maybe_start_drag(event):
+                    return True
                 if self._selection_mode in (self.ExtendedSelection, self.ContiguousSelection):
                     self._interact(index, event.modifiers() | Qt.ShiftModifier)
                 elif self._selection_mode == self.MultiSelection and index.isValid() and index not in self._drag_visited:

@@ -8,14 +8,14 @@ This is the binding spec for `QGuiApplication`/`QApplication`, `QWidget`, input 
   - `wakeUp()` calls `platform.wakeUp()`.
 - `QGuiApplication` provides:
   - **Screens:** `primaryScreen`, `screens`, and the `screenAdded`/`screenRemoved` signals. `QScreen` exposes `geometry`, `availableGeometry`, `devicePixelRatio`, `logicalDotsPerInch` (96 × dpr), `refreshRate` and `name`.
-  - **Clipboard:** `clipboard()`, a `QClipboard` with `text`, `setText`, `dataChanged`, and `mimeData` limited to text for now.
+  - **Clipboard:** `clipboard()`, a `QClipboard` with native plain text, application-local MIME, and a primary-selection buffer.
   - **Input state:** `keyboardModifiers`, `queryKeyboardModifiers`, `mouseButtons`.
   - **Cursors:** `setOverrideCursor`, `changeOverrideCursor`, `restoreOverrideCursor`, `overrideCursor`. It also installs the `QCursor._provider` hook.
   - **Input method:** `inputMethod()`, a `QInputMethod` with `update(queries)`, `show`, `hide`, `isVisible` and `reset`.
   - **Look:** `font`/`setFont`, `palette`/`setPalette`.
   - **Windows:** `focusWindow`, `topLevelWindows`, `lastWindowClosed`, `setQuitOnLastWindowClosed`.
   - **State:** `applicationState`/`applicationStateChanged`.
-  - **Timings and thresholds:** `doubleClickInterval` = 400 ms, `startDragDistance` = 8, `cursorFlashTime` = 1060 ms, `wheelScrollLines` = 3, `keyboardInputInterval` = 400 ms.
+  - **Timings and thresholds:** `doubleClickInterval` = 400 ms, `startDragDistance` = 10 logical px, `startDragTime` = 500 ms, `cursorFlashTime` = 1060 ms, `wheelScrollLines` = 3, `keyboardInputInterval` = 400 ms.
   - **Other:** `setApplicationDisplayName` and `setDesktopSettingsAware`.
 - `kiteui.widgets.QApplication(QGuiApplication)` adds:
   - `style`/`setStyle`, `setStyleSheet` (stored for now)
@@ -95,7 +95,7 @@ The platform window id maps to its window widget. Events for unknown or destroye
   - If that widget is blocked by modality, the event is dropped, and a press calls `QApplication.beep()` and activates the modal window.
 - **Implicit grab.** The widget that accepts a press becomes the grabber until every button is released. Moves and releases go to it, in its coordinates. `grabMouse()` and `releaseMouse()` set an explicit grabber that takes precedence.
 - **Propagation.** If a widget ignores a mouse event (`isAccepted()` is False after `event()` returns), the event goes up the chain to each ancestor in turn, with coordinates remapped, stopping at the window or at a widget with `WA_NoMousePropagation`. A press that nobody accepts creates no grab.
-- **Double click.** A second press within `doubleClickInterval` and `startDragDistance` of the first, on the same widget with the same button, is delivered as `MouseButtonDblClick` instead of `MouseButtonPress`. The sequence is Press, Release, DblClick, Release. KiteUI decides this itself, ignoring the platform's `clicks` value, so behaviour is the same on every platform.
+- **Double click.** A second press within `doubleClickInterval` and 8 logical px of the first, on the same widget with the same button, is delivered as `MouseButtonDblClick` instead of `MouseButtonPress`. The sequence is Press, Release, DblClick, Release. KiteUI decides this itself, ignoring the platform's `clicks` value, so behaviour is the same on every platform.
 - **Move events.** A move with no buttons held reaches only widgets that have mouse tracking. While a grab is active, moves go to the grabber whatever its tracking setting. `WA_Hover` widgets get `HoverEnter`, `HoverMove` and `HoverLeave`.
 - **Enter and leave.** KiteUI keeps the chain of widgets under the mouse. When it changes, `Leave` goes to the widgets that dropped out (deepest first) and `Enter` to the new ones (outermost first), each with `WA_UnderMouse` updated.
   - While a grab is active, enter and leave are frozen and recomputed on release.

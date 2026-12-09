@@ -12,6 +12,7 @@ class QStringListModel(QAbstractListModel):
         if isinstance(strings, QObject):
             parent, strings = strings, None
         super().__init__(parent)
+        self.setSupportedDropActions(Qt.CopyAction | Qt.MoveAction)
         self._strings = [str(value) for value in strings] if strings is not None else []
 
     def stringList(self):

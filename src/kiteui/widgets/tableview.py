@@ -24,6 +24,7 @@ class QTableView(QAbstractItemView):
         self._spans = {}
         self._span_limits = {}
         super().__init__(parent)
+        self.setDragDropOverwriteMode(True)
         self._tab_navigation = True
         self._corner_button = QToolButton(self)
         self._corner_button.setFocusPolicy(Qt.NoFocus)

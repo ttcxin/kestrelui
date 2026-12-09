@@ -1,6 +1,5 @@
 """Portable filesystem and standard-location helpers."""
 
-from datetime import datetime
 from enum import IntEnum, IntFlag
 from fnmatch import fnmatchcase
 import os
@@ -10,6 +9,7 @@ import stat
 import sys
 
 from .application import QCoreApplication
+from .datetime import QDateTime
 from .settings import _config_dir
 
 
@@ -221,9 +221,9 @@ class QFileInfo:
         return data.st_mtime if data else 0
 
     def lastModified(self):
-        """Return the local modification datetime, or None when unavailable."""
+        """Return the local modification QDateTime, invalid when unavailable."""
         data = self._stat()
-        return datetime.fromtimestamp(data.st_mtime) if data else None
+        return QDateTime.fromMSecsSinceEpoch(data.st_mtime_ns // 1_000_000) if data else QDateTime()
 
 
 def _matches(name, patterns, case_sensitive=False):

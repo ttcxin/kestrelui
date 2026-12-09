@@ -4,8 +4,8 @@ from enum import IntEnum
 from dataclasses import replace
 from unicodedata import bidirectional
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QCursor, QIntValidator, QPainter, QValidator
+from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui.gui import QCursor, QDrag, QIntValidator, QPainter, QValidator
 from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
 
 from ._lineedit_keys import command, printable
@@ -13,6 +13,7 @@ from ._lineedit_mask import InputMask
 from .application import QApplication
 from .layout import QSizePolicy
 from .style import QStyle, QStyleOption
+from .style.kite._dnd import DROP_CARET
 from .style.kite._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, editor_rect
 from .widget import QWidget
 
@@ -75,6 +76,8 @@ class QLineEdit(QWidget):
         self._drag_timer = QTimer(self)
         self._drag_timer.timeout.connect(self._drag_scroll)
         self._drag_point = None
+        self._text_drag_press = self._drop_position = None
+        self.setAcceptDrops(True)
         self._double_click = None
         self._edited_since_finish = False
         self.setFocusPolicy(Qt.StrongFocus)
@@ -355,7 +358,7 @@ class QLineEdit(QWidget):
         return self._drag_enabled
 
     def setDragEnabled(self, enable):
-        """Store whether a selection can initiate a drag."""
+        """Enable or disable dragging selected text."""
         self._drag_enabled = bool(enable)
 
     def cursorMoveStyle(self):
@@ -715,12 +718,16 @@ class QLineEdit(QWidget):
             stamp = self._app._clock()
             triple = (self._double_click is not None
                       and stamp - self._double_click[0] <= self._app.doubleClickInterval() / 1000
-                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._app.startDragDistance())
+                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._app._double_click_distance)
             self._double_click = None
-            if triple:
+            hit = self._hit(event.pos())
+            if (self._drag_enabled and self._echo == self.Normal and not event.modifiers() & Qt.ShiftModifier
+                    and self.hasSelectedText() and self.selectionStart() <= hit < self.selectionEnd()):
+                self._text_drag_press = event.pos()
+            elif triple:
                 self.selectAll()
             else:
-                self._move(self._hit(event.pos()), bool(event.modifiers() & Qt.ShiftModifier), edit_bounds=True)
+                self._move(hit, bool(event.modifiers() & Qt.ShiftModifier), edit_bounds=True)
             self._drag_point = event.pos()
         event.accept()
 
@@ -739,7 +746,13 @@ class QLineEdit(QWidget):
     def mouseMoveEvent(self, event):
         """Extend the selection during a left-button drag."""
         if event.buttons() & Qt.LeftButton and not self._clear_press:
-            self._set_drag_point(event.pos())
+            press = self._text_drag_press
+            if press is None:
+                self._set_drag_point(event.pos())
+            elif (event.pos() - press).manhattanLength() >= self._app.startDragDistance():
+                self._text_drag_press = self._drag_point = None
+                self._drag_timer.stop()
+                self._start_text_drag()
             event.accept()
         else:
             event.ignore()
@@ -751,6 +764,9 @@ class QLineEdit(QWidget):
             return
         self._drag_point = None
         self._drag_timer.stop()
+        if self._text_drag_press is not None:
+            self._text_drag_press = None
+            self._move(self._hit(event.pos()), edit_bounds=True)
         if self._clear_press:
             self._clear_press = False
             if clear_rect(self).contains(event.pos()):
@@ -758,6 +774,62 @@ class QLineEdit(QWidget):
                 self._edited_since_finish = True
                 self.textEdited.emit("")
         event.accept()
+
+    def _start_text_drag(self):
+        mime = QMimeData()
+        mime.setText(self.selectedText())
+        before = self._buffer
+        start, end = self.selectionStart(), self.selectionEnd()
+        drag = QDrag(self)
+        drag.setMimeData(mime)
+        actions = Qt.CopyAction if self._read_only else Qt.CopyAction | Qt.MoveAction
+        try:
+            result = drag.exec(actions, Qt.MoveAction)
+            if result == Qt.MoveAction and drag.target() is not self and not self._read_only and self._buffer == before:
+                self._replace(start, end, "")
+        finally:
+            drag.deleteLater()
+
+    def dragEnterEvent(self, event):
+        """Accept a text payload in a writable field."""
+        self.dragMoveEvent(event)
+
+    def dragMoveEvent(self, event):
+        """Show the insertion position for a dragged text payload."""
+        if self._read_only or not event.mimeData().hasText():
+            self.dragLeaveEvent(event)
+            event.ignore()
+            return
+        self._drop_position = self._hit(event.pos())
+        self.update()
+        event.acceptProposedAction()
+
+    def dragLeaveEvent(self, event):
+        """Clear the drop caret."""
+        self._drop_position = None
+        self.update()
+
+    def dropEvent(self, event):
+        """Insert the dragged text and relocate a moved local selection."""
+        self.dragLeaveEvent(event)
+        if self._read_only or not event.mimeData().hasText():
+            event.ignore()
+            return
+        position = self._hit(event.pos())
+        text = event.mimeData().text().translate(_SINGLE_LINE)
+        before = self._buffer
+        if event.source() is self and event.dropAction() == Qt.MoveAction and self.hasSelectedText():
+            start, end = self.selectionStart(), self.selectionEnd()
+            if start <= position <= end:
+                event.acceptProposedAction()
+                return
+            if position < start:
+                self._replace(position, end, text + before[position:start])
+            else:
+                self._replace(start, position, before[end:position] + text)
+        else:
+            self._replace(position, position, text)
+        event.setAccepted(self._buffer != before)
 
     def focusInEvent(self, event):
         """Restart the caret and select text on tab traversal."""
@@ -835,6 +907,11 @@ class QLineEdit(QWidget):
             if self._frame and not self._embedded:
                 style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, self)
             style.drawPrimitive(EDITOR_CONTENTS, option, painter, self)
+            if self._drop_position is not None:
+                layout, area, x, y, _, _ = self._placement()
+                left, top, _, height = layout.cursorRect(self._drop_position)
+                option.rect = QRect(round(x + left), round(y + top), 1, round(height)).intersected(area)
+                style.drawPrimitive(DROP_CARET, option, painter, self)
 
     def sizeHint(self):
         """Return the preferred width and Kite control height."""

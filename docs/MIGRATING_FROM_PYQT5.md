@@ -13,7 +13,8 @@ bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
 points still accept `exec_()`. `QT_VERSION_STR`, `PYQT_VERSION_STR`,
 and `qVersion()` all return the KiteUI release number. Use those values
-as KiteUI version information.
+as KiteUI version information. `QT_VERSION` packs the same version and
+`QLibraryInfo.version()` returns it as a `QVersionNumber`.
 
 ## Core behavior
 
@@ -37,6 +38,50 @@ as KiteUI version information.
 - `QRectF` uses half-open point bounds. Weighted box and grid stretches
   share the stretched allocation in proportion to weight with each size
   hint as its lower bound.
+
+- `QMetaObject` reflects Python signal, slot and property declarations, along
+  with enums registered in the class body using `Q_ENUM`. Plain callable
+  methods can also be invoked. Queued arguments retain Python references,
+  and blocking queued invocation can return a value through `Q_RETURN_ARG`.
+- `QThreadPool` uses Python workers. A runnable is reclaimed according to
+  Python reference lifetime once the pool releases it. Pool and process waits
+  block the calling thread. A process wait on its owning thread can deliver its
+  pending process notifications without pumping other GUI events.
+- `QTranslator` loads Qt Linguist TS XML and Kite JSON. JSON maps context
+  names to source strings and translations, with lists for plural forms and
+  an optional top-level `_language` tag. Load the `.ts` directly. Running
+  `lrelease` is unnecessary because binary `.qm` catalogs are unsupported.
+  Integer plural selection covers a subset of locale rules. Installing or
+  removing a catalog delivers `LanguageChange` to existing widgets.
+- `QByteArray` accepts bytes, bytearray and other byte arrays. Encode text
+  explicitly before constructing one. Keep a byte array or URL stable while
+  it is used as a dictionary key or set member.
+- `QDate` supports proleptic Gregorian Julian days, including BCE dates.
+  `toPyDate()` returns None outside Python's date range. `QDateTime` uses
+  Python's years 1 through 9999. Named zones use the host zoneinfo database.
+  Constructing a skipped DST wall time yields an invalid date-time. Repeated
+  wall times select the first occurrence unless an epoch or folded Python
+  datetime specifies the second.
+- `QLocale` ships a fixed table for C and 15 language-region pairs. Locale
+  names outside the table fall back to a supported locale for that language
+  or to C. Egyptian Arabic formats with ASCII digits and Arabic separators
+  and accepts Arabic-Indic digits when parsing. Locale date patterns and
+  translated labels can vary from the data in a given Qt release.
+- `QUrl` uses Python's IDNA codec and a subset of Qt's component formatting.
+  File URLs accept Windows drives and UNC names on every host and return
+  forward-slash paths. Desktop URL dispatch uses Python's webbrowser module.
+- `QJsonDocument.fromJson(data, error)` populates an optional
+  `QJsonParseError` with a UTF-8 byte offset. Classification and the exact
+  error position follow Python's decoder and can differ from Qt. Object
+  and array accessors wrap values, and `toVariant()` returns plain containers.
+- `QRandomGenerator(seed)` reproduces sequences within KiteUI using Python's
+  generator. Seeded streams can differ from Qt's. The shared generator is
+  available as `QRandomGenerator.global_()`.
+- `QCommandLineParser.process()` reports errors, help and version with
+  `SystemExit`. Use `parse()` to inspect errors without terminating.
+- Message pattern substitution supports `%{type}`, `%{message}` and
+  `%{category}`. Category rules are supplied in process through
+  `QLoggingCategory.setFilterRules()`.
 
 ## Windows, focus, and widgets
 
@@ -72,6 +117,25 @@ as KiteUI version information.
   edits with Kite sliders and swatches. The
   font chooser maps installed style names to weight and slant.
 
+- `QWizard` uses Kite chrome for all style preferences. Toolkit-specific
+  banner and watermark pixmaps are outside the supported subset. Call
+  `setStepPanelVisible(True)` to list page titles in the built-in sidebar.
+- `QProgressDialog` uses elapsed time for its automatic visibility delay.
+  A fast task completed before that delay stays hidden.
+- `QFontComboBox` determines writing-system support from representative
+  glyph coverage in the system or registered typeface.
+- `QErrorMessage.qtHandler()` opens the shared error-message facility. Automatic
+  logging starts when `kiteui.core.qInstallMessageHandler` is available.
+- `QSystemTrayIcon` on SDL stores the requested icon, visibility, menu, tooltip,
+  and most recent notification. Platform support queries return false, geometry
+  is empty, and native activation and message-click signals never fire.
+- `QWhatsThis` renders rich help in a transient bubble with non-interactive
+  links. Shift+F1 displays help for the focused widget.
+- `QSplashScreen.finish(widget)` observes the widget's show event and returns
+  immediately when the target is still hidden.
+- `QLCDNumber` uses flat palette-aware vector segments. The Filled and Outline
+  styles use a single outline stroke for each segment.
+
 - MDI documents run inside the scroll-area viewport. System menu Move and Size use arrows,
   Shift for larger steps, Enter to accept, and Escape to cancel. Kite uses a flat internal frame.
 - Text editors keep their existing undo history. Use `QUndoStack` for commands supplied by your application.
@@ -88,20 +152,31 @@ as KiteUI version information.
   and Markdown. Nested Markdown lists and reference links are unavailable.
   Syntax highlighting affects display only. Distant layout geometry can
   be estimated until a block is measured.
-- Clipboard interchange with other applications is plain text. Rich
-  clipboard data stays within the current KiteUI application. The text
-  browser handles string URLs, local files and registered resources.
+- SDL2 clipboard interchange publishes plain text. URI lists, images, HTML
+  and custom formats are retained in-process. Primary selection publishes
+  text through SDL when available and otherwise uses a local buffer.
+- MIME URLs are QUrl values when QUrl is available at import time and strings
+  otherwise. Byte formats return bytes or QByteArray when supplied by the core.
+  The text browser handles string URLs, local files and registered resources.
 - Font strings preserve the usual Qt 5 fields. Integer font metrics are
   rounded from the text engine and minimum bearings are estimates.
   Raster sampling, hatch patterns, indexed image palette reconstruction,
   and Skia's single-precision path coordinates can produce different pixels.
-- Model/view drag-and-drop preferences can be stored. Transfer is
-  unavailable. Tree expansion is immediate. Standard list and tree rows
-  use Kite's fixed metrics. Complex proxy moves can issue layout changes
-  with remapped persistent indexes.
+- QDrag transfers data between KiteUI windows in one process. Its pixmap
+  is composited at 80% opacity in the window under the pointer. SDL2 provides
+  no outgoing drag to other applications. Native file and text drops use
+  the last known pointer position in the receiving window, or its centre.
+- Model/view transfers use versioned Kite JSON under
+  `application/x-qabstractitemmodeldatalist`. Qt's binary encoding is
+  incompatible. In-process standard item copies retain additional Python
+  values and subtrees. Internal moves use model row moves. QFileSystemModel
+  remains read-only for drops. Tree expansion is immediate. Standard list
+  and tree rows use Kite's fixed metrics. Proxy models can implement their
+  own MIME forwarding.
 - Regular expression APIs use Python `re`. Partial matches for constructs
-  such as lookaround or backreferences have limitations. Spin boxes use
-  a period as the decimal separator.
+  such as lookaround or backreferences have limitations. Spin boxes use the
+  widget locale for decimal input and output. `setGroupSeparatorShown(True)`
+  enables grouped display for decimal values.
 
 - `QStandardItemEditorCreator` takes a Python widget class and an optional property name.
   `QItemEditorFactory` accepts Python types alongside common Qt metatype numbers.
@@ -120,7 +195,27 @@ organization fallback chain are unavailable. Updates merge in one process
 and use atomic replacement. Independent writers can race.
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
-operations. File timestamps are Python datetimes. `QFileSystemModel`
+operations. File timestamps are Python datetimes.
+
+- `QFileSystemWatcher` polls file metadata and directory listings on a worker
+  thread. The default interval is 500 ms and can be set with
+  `KITEUI_FSWATCH_INTERVAL_MS`. Transient changes between polls may be missed.
+  `QFileSystemModel` loads descendants synchronously on demand and refreshes
+  watched listings when the polling worker reports a change.
+- `QResource.registerResource` mounts a directory or ZIP at the root of the
+  `:/` namespace or at a supplied prefix. `QFile`, `QImage`, `QPixmap`, and
+  `QIcon` read mounted files. Qt's compiled RCC format is unsupported.
+- `QTextStream` supports Python codecs and formatted output into a byte array
+  or device. Input uses line reads and whole-stream reads. Python determines
+  number formatting and the supported codec names.
+- `QSaveFile` creates a temporary file in the destination directory and
+  publishes it through an atomic replace on commit. A destination whose
+  directory disallows temporary files cannot use a direct-write fallback.
+- `QLockFile` uses hostname, PID and file age for stale detection. `QStorageInfo`
+  obtains mount points and capacity from the operating system and uses the
+  mount path as its display label.
+operations. `QFileInfo.lastModified()` and `QFileSystemModel.lastModified()`
+return `QDateTime`. Call `toPyDateTime()` for a Python datetime. `QFileSystemModel`
 loads descendants on demand, caches synchronous listings, and has no
 filesystem watcher.
 
@@ -151,3 +246,7 @@ wildcard source, the scanner checks unbound Qt-style identifiers against
 that module. Dynamic
 imports, aliases assigned at runtime, and dependencies supplied by
 other modules are outside the static scan.
+
+When the scanner encounters translation catalog usage, it reports the
+runtime formats supported by `QTranslator`. Load the Linguist `.ts`
+directly and omit the `lrelease` step.

@@ -9,41 +9,6 @@ from .plaintextedit import QPlainTextEdit
 from .widget import QWidget
 
 
-class _RichSelectionMime:
-    def __init__(self, fragment):
-        self._fragment = fragment
-
-    def text(self):
-        """Return plain text for clipboard consumers."""
-        return self._fragment.toPlainText()
-
-    def html(self):
-        """Return formatted HTML for rich text consumers."""
-        return self._fragment.toHtml()
-
-    def hasText(self):
-        """Return whether text is available."""
-        return bool(self.text())
-
-    def hasHtml(self):
-        """Return whether HTML is available."""
-        return not self._fragment.isEmpty()
-
-    def formats(self):
-        """Return the available media types."""
-        return ["text/plain", "text/html"] if self.hasHtml() else []
-
-    def hasFormat(self, name):
-        """Return whether the given media type is available."""
-        return name in self.formats()
-
-    def data(self, name):
-        """Return the UTF-8 bytes for an available media type."""
-        if not self.hasFormat(name):
-            return b""
-        return (self.html() if name == "text/html" else self.text()).encode()
-
-
 class QTextEdit(QPlainTextEdit):
     """Edit HTML, Markdown and plain paragraphs using shared cursor semantics."""
 
@@ -132,7 +97,10 @@ class QTextEdit(QPlainTextEdit):
 
     def createMimeDataFromSelection(self):
         """Create a clipboard payload with plain text and HTML."""
-        return _RichSelectionMime(self._cursor.selection())
+        mime = super().createMimeDataFromSelection()
+        if self._cursor.hasSelection():
+            mime.setHtml(self._cursor.selection().toHtml())
+        return mime
 
     def copy(self):
         """Copy the selection to the clipboard with its rich formatting."""
@@ -143,7 +111,7 @@ class QTextEdit(QPlainTextEdit):
 
     def canInsertFromMimeData(self, source):
         """Return whether the payload contains an accepted representation."""
-        return bool(source.hasText() or self._accept_rich and getattr(source, "hasHtml", lambda: False)())
+        return bool(super().canInsertFromMimeData(source) or self._accept_rich and source.hasHtml())
 
     def insertFromMimeData(self, source):
         """Insert accepted HTML or fall back to the plain-text representation."""

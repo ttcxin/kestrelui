@@ -161,10 +161,29 @@ class WakeUpEvent:
     """An explicit wake request for the native event loop."""
 
 
+@dataclass(frozen=True, slots=True)
+class FileDropEvent:
+    """One SDL drop phase and its optional file or text payload."""
+
+    window_id: int
+    phase: str
+    text: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalDropEvent:
+    """An offscreen drop with an explicit position and MIME payload."""
+
+    window_id: int
+    x: float
+    y: float
+    mime: object
+
+
 RawEvent = (
     WindowEvent | MouseButtonEvent | MouseMoveEvent | WheelEvent | KeyEvent
     | TextInputEvent | TextEditingEvent | QuitRequestedEvent | ScreensChangedEvent
-    | ClipboardChangedEvent | WakeUpEvent
+    | ClipboardChangedEvent | WakeUpEvent | FileDropEvent | ExternalDropEvent
 )
 
 

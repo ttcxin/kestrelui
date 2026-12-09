@@ -1,12 +1,11 @@
 """Persistence contracts and filesystem helper behavior."""
 
-from datetime import datetime
 import os
 from pathlib import Path
 
 import pytest
 
-from kiteui.core import QCoreApplication, QDir, QFileInfo, QSettings, QStandardPaths
+from kiteui.core import QCoreApplication, QDateTime, QDir, QFileInfo, QSettings, QStandardPaths
 
 
 FORMATS = (QSettings.NativeFormat, QSettings.IniFormat)
@@ -203,7 +202,8 @@ def test_file_info(contents, name, base, suffix, complete, size):
     assert info.exists() == (size != 0)
     if size is not None:
         assert info.size() == size
-    assert isinstance(info.lastModified(), datetime) == info.exists()
+    assert isinstance(info.lastModified(), QDateTime)
+    assert info.lastModified().isValid() == info.exists()
 
 
 _NO_DOTS = QDir.NoDotAndDotDot

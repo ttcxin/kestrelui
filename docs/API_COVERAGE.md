@@ -17,7 +17,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `PYQT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | missing |  |
-| `QAbstractItemModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
+| `QAbstractItemModel` | partial | Model/view API subset, including item MIME methods and role handling. |
 | `QAbstractListModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
 | `QAbstractNativeEventFilter` | missing |  |
 | `QAbstractProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
@@ -27,8 +27,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QAnimationGroup` | implemented |  |
 | `QBasicTimer` | implemented |  |
 | `QBitArray` | missing |  |
-| `QBuffer` | missing |  |
-| `QByteArray` | missing |  |
+| `QBuffer` | partial | Random-access byte-array I/O. |
+| `QByteArray` | partial | Mutable byte operations, numeric conversions and common encodings. |
 | `QByteArrayMatcher` | missing |  |
 | `QCalendar` | missing |  |
 | `QCborError` | missing |  |
@@ -37,97 +37,97 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QChildEvent` | implemented |  |
 | `QCollator` | missing |  |
 | `QCollatorSortKey` | missing |  |
-| `QCommandLineOption` | missing |  |
-| `QCommandLineParser` | missing |  |
+| `QCommandLineOption` | partial | Aliases, value labels, defaults and help flags. |
+| `QCommandLineParser` | partial | Qt-style options, positional arguments and built-in help and version handling. |
 | `QConcatenateTablesProxyModel` | missing |  |
-| `QCoreApplication` | partial | Kite event dispatcher and platform integration. |
+| `QCoreApplication` | partial | Kite event dispatcher, platform integration and runtime translators. |
 | `QCryptographicHash` | missing |  |
 | `QDataStream` | missing |  |
-| `QDate` | missing |  |
-| `QDateTime` | missing |  |
-| `QDeadlineTimer` | missing |  |
+| `QDate` | partial | Proleptic Gregorian arithmetic, Julian days and Qt-style patterns. |
+| `QDateTime` | partial | Millisecond timestamps, zone conversion and Qt patterns within Python's date range. |
+| `QDeadlineTimer` | partial | Monotonic relative deadlines, remaining time and Forever. |
 | `QDir` | partial | Common local filesystem operations and locations. |
-| `QDirIterator` | missing |  |
+| `QDirIterator` | partial | Local paths, name filters and recursive traversal. |
 | `QDynamicPropertyChangeEvent` | implemented |  |
 | `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
-| `QElapsedTimer` | implemented |  |
+| `QElapsedTimer` | implemented | Uses the existing monotonic clock. |
 | `QEvent` | partial | Common values and enumerations. |
 | `QEventLoop` | partial | Kite event dispatcher and platform integration. |
-| `QEventLoopLocker` | missing |  |
+| `QEventLoopLocker` | partial | Quit locks for application, worker and local event loops. |
 | `QEventTransition` | missing |  |
-| `QFile` | missing |  |
-| `QFileDevice` | missing |  |
+| `QFile` | partial | Local byte files and read-only mounted resources. |
+| `QFileDevice` | partial | File descriptors, error reporting, resizing and permissions. |
 | `QFileInfo` | partial | Common local filesystem operations and locations. |
 | `QFileSelector` | missing |  |
-| `QFileSystemWatcher` | missing |  |
+| `QFileSystemWatcher` | partial | Polling file metadata and directory listings. |
 | `QFinalState` | missing |  |
-| `QGenericArgument` | missing |  |
-| `QGenericReturnArgument` | missing |  |
+| `QGenericArgument` | implemented | Typed Python value for meta-object calls. |
+| `QGenericReturnArgument` | implemented | Return-value marker for direct and blocking calls. |
 | `QHistoryState` | missing |  |
-| `QIODevice` | missing |  |
+| `QIODevice` | partial | Byte I/O, access modes and sequential or random-access devices. |
 | `QIdentityProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
 | `QItemSelection` | implemented |  |
 | `QItemSelectionModel` | implemented |  |
 | `QItemSelectionRange` | implemented |  |
-| `QJsonDocument` | missing |  |
-| `QJsonParseError` | missing |  |
-| `QJsonValue` | missing |  |
+| `QJsonDocument` | partial | UTF-8 object and array documents with Python container interop. |
+| `QJsonParseError` | partial | Syntax classification with a UTF-8 byte offset. |
+| `QJsonValue` | partial | Typed JSON values with plain Python conversion. |
 | `QLibrary` | missing |  |
-| `QLibraryInfo` | missing |  |
+| `QLibraryInfo` | partial | Version reports KiteUI's package version. |
 | `QLine` | implemented |  |
 | `QLineF` | implemented |  |
-| `QLocale` | missing |  |
-| `QLockFile` | missing |  |
-| `QLoggingCategory` | missing |  |
+| `QLocale` | partial | Built-in formatting and parsing data for 16 locales including C. |
+| `QLockFile` | partial | PID and hostname lock files with timeout and stale recovery. |
+| `QLoggingCategory` | partial | Category thresholds, severity overrides and wildcard rules. |
 | `QMargins` | implemented |  |
 | `QMarginsF` | implemented |  |
 | `QMessageAuthenticationCode` | missing |  |
-| `QMessageLogContext` | missing |  |
+| `QMessageLogContext` | partial | Source and category metadata passed to message handlers. |
 | `QMessageLogger` | missing |  |
-| `QMetaClassInfo` | missing |  |
-| `QMetaEnum` | missing |  |
-| `QMetaMethod` | missing |  |
-| `QMetaObject` | missing |  |
-| `QMetaProperty` | missing |  |
+| `QMetaClassInfo` | implemented | Name and value entries on Python classes. |
+| `QMetaEnum` | partial | Registered Python enum and flag descriptors. |
+| `QMetaMethod` | partial | Signal and slot metadata and typed invocation. |
+| `QMetaObject` | partial | Python introspection, affinity-aware invocation and slot autoconnection. |
+| `QMetaProperty` | partial | Declared Python property access and notify metadata. |
 | `QMetaType` | missing |  |
-| `QMimeData` | missing |  |
+| `QMimeData` | implemented | Typed MIME values, formats, and lazy retrieval. |
 | `QMimeDatabase` | missing |  |
 | `QMimeType` | missing |  |
 | `QModelIndex` | implemented |  |
 | `QMutex` | implemented |  |
 | `QMutexLocker` | implemented |  |
-| `QObject` | partial | Explicit destruction and Python signals, properties and object ownership. |
-| `QObjectCleanupHandler` | missing |  |
-| `QOperatingSystemVersion` | missing |  |
+| `QObject` | partial | Explicit destruction, Python signals, ownership, metadata and translation. |
+| `QObjectCleanupHandler` | partial | Track and explicitly delete QObject instances. |
+| `QOperatingSystemVersion` | partial | Host OS families and version comparisons. |
 | `QParallelAnimationGroup` | implemented |  |
 | `QPauseAnimation` | implemented |  |
 | `QPersistentModelIndex` | implemented |  |
 | `QPluginLoader` | missing |  |
 | `QPoint` | implemented |  |
 | `QPointF` | implemented |  |
-| `QProcess` | missing |  |
-| `QProcessEnvironment` | missing |  |
+| `QProcess` | partial | Subprocess pipe threads, waits, and channel redirection. |
+| `QProcessEnvironment` | partial | Copyable child process environment. |
 | `QPropertyAnimation` | implemented |  |
-| `QRandomGenerator` | missing |  |
-| `QReadLocker` | missing |  |
-| `QReadWriteLock` | missing |  |
+| `QRandomGenerator` | partial | Seeded Python streams and system-backed random generation. |
+| `QReadLocker` | implemented | Scope-based shared locking. |
+| `QReadWriteLock` | implemented | Shared readers and exclusive writers with optional recursion. |
 | `QRect` | implemented |  |
 | `QRectF` | implemented |  |
-| `QRecursiveMutex` | missing |  |
+| `QRecursiveMutex` | implemented | Python recursive mutex. |
 | `QRegExp` | missing |  |
 | `QRegularExpression` | partial | Uses Python regular expressions. |
 | `QRegularExpressionMatch` | partial | Uses Python regular expressions. |
 | `QRegularExpressionMatchIterator` | missing |  |
-| `QResource` | missing |  |
-| `QRunnable` | missing |  |
-| `QSaveFile` | missing |  |
-| `QSemaphore` | missing |  |
-| `QSemaphoreReleaser` | missing |  |
+| `QResource` | partial | Directory and ZIP mounts for colon-prefixed paths. |
+| `QRunnable` | implemented | Runnable subclassing and callable factories. |
+| `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
+| `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
+| `QSemaphoreReleaser` | implemented | Scope-based semaphore release. |
 | `QSequentialAnimationGroup` | implemented |  |
 | `QSettings` | partial | Kite JSON native format and an INI subset. |
 | `QSharedMemory` | missing |  |
-| `QSignalBlocker` | missing |  |
-| `QSignalMapper` | missing |  |
+| `QSignalBlocker` | implemented | Scope-based signal blocking with unblock and reblock. |
+| `QSignalMapper` | partial | Integer, string and QObject sender mappings. |
 | `QSignalTransition` | missing |  |
 | `QSize` | implemented |  |
 | `QSizeF` | implemented |  |
@@ -136,36 +136,37 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStandardPaths` | partial | Common local filesystem operations and locations. |
 | `QState` | missing |  |
 | `QStateMachine` | missing |  |
-| `QStorageInfo` | missing |  |
-| `QStringListModel` | implemented |  |
-| `QSysInfo` | missing |  |
+| `QStorageInfo` | partial | Volume enumeration and capacities from OS APIs. |
+| `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
+| `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
 | `QSystemSemaphore` | missing |  |
+| `QT_VERSION` | implemented | Packed KiteUI release number. |
 | `QT_VERSION_STR` | partial | Returns the KiteUI release number. |
-| `QTemporaryDir` | missing |  |
-| `QTemporaryFile` | missing |  |
+| `QTemporaryDir` | implemented | Unique temporary directory with optional cleanup. |
+| `QTemporaryFile` | partial | Unique temporary file with optional cleanup. |
 | `QTextBoundaryFinder` | missing |  |
 | `QTextCodec` | missing |  |
 | `QTextDecoder` | missing |  |
 | `QTextEncoder` | missing |  |
-| `QTextStream` | missing |  |
-| `QThread` | partial | Thread affinity and event loops with Python threading semantics. |
-| `QThreadPool` | missing |  |
-| `QTime` | missing |  |
-| `QTimeLine` | missing |  |
-| `QTimeZone` | missing |  |
+| `QTextStream` | partial | Device and byte-array text, codec selection and output manipulators. |
+| `QThread` | partial | Python threading, callable factory and event loops with affinity. |
+| `QThreadPool` | partial | Priority queue, worker limits, reservations and idle expiry. |
+| `QTime` | partial | Millisecond wall times, pattern formatting and wrapping arithmetic. |
+| `QTimeLine` | partial | Timer-driven eased values, frames and traversal loops. |
+| `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
 | `QTimer` | partial | Timer types share the monotonic timer scheduler. |
 | `QTimerEvent` | implemented |  |
-| `QTranslator` | missing |  |
+| `QTranslator` | partial | Qt Linguist TS and Kite JSON catalogs with plural lookup. |
 | `QTransposeProxyModel` | missing |  |
-| `QUrl` | missing |  |
-| `QUrlQuery` | missing |  |
-| `QUuid` | missing |  |
+| `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
+| `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
+| `QUuid` | partial | UUID text and binary formats, random and name-based generation. |
 | `QVariant` | missing |  |
 | `QVariantAnimation` | implemented |  |
-| `QVersionNumber` | missing |  |
+| `QVersionNumber` | partial | Dotted versions, suffix indices and segment comparisons. |
 | `QWaitCondition` | implemented |  |
 | `QWinEventNotifier` | missing |  |
-| `QWriteLocker` | missing |  |
+| `QWriteLocker` | implemented | Scope-based exclusive locking. |
 | `QXmlStreamAttribute` | missing |  |
 | `QXmlStreamAttributes` | missing |  |
 | `QXmlStreamEntityDeclaration` | missing |  |
@@ -174,12 +175,30 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QXmlStreamNotationDeclaration` | missing |  |
 | `QXmlStreamReader` | missing |  |
 | `QXmlStreamWriter` | missing |  |
+| `Q_ARG` | implemented | Create an invocation argument. |
+| `Q_ENUM` | partial | Register a Python enum in a QObject class body. |
+| `Q_RETURN_ARG` | implemented | Request an invocation return value. |
 | `Qt` | partial | Common values and enumerations. |
+| `dec` | implemented | Select decimal QTextStream formatting. |
+| `endl` | implemented | Write a newline and flush a QTextStream. |
+| `fixed` | implemented | Select fixed-point QTextStream formatting. |
+| `flush` | implemented | Flush a QTextStream. |
+| `hex` | implemented | Select hexadecimal QTextStream formatting. |
+| `QtMsgType` | implemented | Severity codes for message handlers. |
 | `pyqtBoundSignal` | partial | Kite signal and descriptor semantics. |
+| `pyqtClassInfo` | implemented | Register textual QObject class metadata. |
 | `pyqtProperty` | partial | Kite signal and descriptor semantics. |
 | `pyqtSignal` | partial | Kite signal and descriptor semantics. |
 | `pyqtSlot` | partial | Kite signal and descriptor semantics. |
+| `qCritical` | implemented | Emits a critical message. |
+| `qDebug` | implemented | Emits a debug message. |
+| `qFatal` | implemented | Emits a fatal message and terminates the process. |
+| `qInfo` | implemented | Emits an informational message. |
+| `qInstallMessageHandler` | implemented | Installs a process-wide callback with type, context and message. |
+| `qSetMessagePattern` | partial | Supports type, message and category placeholders. |
 | `qVersion` | partial | Returns the KiteUI release number. |
+| `qWarning` | implemented | Emits a warning message. |
+| `scientific` | implemented | Select scientific QTextStream formatting. |
 
 ## QtGui
 
@@ -191,7 +210,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QBackingStore` | missing |  |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
 | `QBrush` | partial | Skia raster drawing and a subset of paint operations. |
-| `QClipboard` | partial | Native plain text and app-local rich clipboard data. |
+| `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME. |
 | `QCloseEvent` | implemented |  |
 | `QColor` | implemented |  |
 | `QColorConstants` | missing |  |
@@ -202,11 +221,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QCursor` | implemented |  |
 | `QDesktopServices` | partial | Desktop dispatch for string URLs. |
 | `QDoubleValidator` | implemented |  |
-| `QDrag` | missing |  |
-| `QDragEnterEvent` | missing |  |
-| `QDragLeaveEvent` | missing |  |
-| `QDragMoveEvent` | missing |  |
-| `QDropEvent` | missing |  |
+| `QDrag` | partial | In-process drag loop, actions, cursor and image feedback. |
+| `QDragEnterEvent` | implemented | Offers the payload as a drag enters. |
+| `QDragLeaveEvent` | implemented | Reports departure or cancellation. |
+| `QDragMoveEvent` | implemented | Reports movement with optional answer rectangles. |
+| `QDropEvent` | implemented | Position, payload, actions, modifiers, and source. |
 | `QEnterEvent` | implemented |  |
 | `QExposeEvent` | missing |  |
 | `QFileOpenEvent` | missing |  |
@@ -307,8 +326,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSessionManager` | missing |  |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
-| `QStandardItem` | partial | Item roles and hierarchical mutation. Drag/drop transfer is unavailable. |
-| `QStandardItemModel` | partial | Item roles and hierarchical mutation. Drag/drop transfer is unavailable. |
+| `QStandardItem` | partial | Item roles, flags and hierarchical mutation. |
+| `QStandardItemModel` | partial | Item roles, hierarchical mutation, and Kite item MIME transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | missing |  |
@@ -363,7 +382,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QAbstractButton` | implemented |  |
 | `QAbstractGraphicsShapeItem` | missing |  |
 | `QAbstractItemDelegate` | implemented |  |
-| `QAbstractItemView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QAbstractItemView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
@@ -377,25 +396,25 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QColorDialog` | partial | Kite-drawn choosers with common options. |
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
 | `QComboBox` | partial | Kite text engine, with common editing, completions and popup behavior. |
-| `QCommandLinkButton` | missing |  |
+| `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
 | `QCommonStyle` | partial | Kite style primitives, metrics and options. |
 | `QCompleter` | implemented |  |
 | `QDataWidgetMapper` | partial | Record navigation, user-property mappings, delegates and submit policies. |
 | `QDateEdit` | missing |  |
 | `QDateTimeEdit` | missing |  |
-| `QDesktopWidget` | missing |  |
+| `QDesktopWidget` | implemented | Legacy screen and work-area queries backed by platform screens. |
 | `QDial` | implemented |  |
 | `QDialog` | implemented |  |
 | `QDialogButtonBox` | implemented |  |
 | `QDirModel` | missing |  |
 | `QDockWidget` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
-| `QErrorMessage` | missing |  |
+| `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
 | `QFileDialog` | partial | Kite-drawn choosers with common options. |
 | `QFileIconProvider` | partial | Kite vector icons and local file type descriptions. |
-| `QFileSystemModel` | partial | Synchronous cached listing with no filesystem watcher. |
-| `QFocusFrame` | missing |  |
-| `QFontComboBox` | missing |  |
+| `QFileSystemModel` | partial | Lazy synchronous listing refreshed by polling loaded directories. |
+| `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
+| `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
 | `QFontDialog` | partial | Kite-drawn choosers with common options. |
 | `QFormLayout` | implemented |  |
 | `QFrame` | partial | Kite windowing, painting and focus. See the migration guide. |
@@ -449,14 +468,14 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
 | `QItemEditorFactory` | partial | Per-type editor registration and shared defaults for common value types. |
 | `QKeyEventTransition` | missing |  |
-| `QKeySequenceEdit` | missing |  |
-| `QLCDNumber` | missing |  |
+| `QKeySequenceEdit` | implemented | Four-chord recording with native display and an idle completion signal. |
+| `QLCDNumber` | implemented | Seven-segment number bases, string display, segment styles and overflow checks. |
 | `QLabel` | partial | Rich-text subset, mouse selection, and keyboard link navigation. |
 | `QLayout` | implemented |  |
 | `QLayoutItem` | implemented |  |
 | `QLineEdit` | partial | Kite text engine, with common editing, completions and popup behavior. |
-| `QListView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QListWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QListWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | missing |  |
 | `QMainWindow` | partial | Versioned Kite state format. |
@@ -472,11 +491,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPlainTextDocumentLayout` | missing |  |
 | `QPlainTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
 | `QProgressBar` | implemented |  |
-| `QProgressDialog` | missing |  |
+| `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |
 | `QProxyStyle` | partial | Kite style primitives, metrics and options. |
 | `QPushButton` | implemented |  |
 | `QRadioButton` | implemented |  |
-| `QRubberBand` | missing |  |
+| `QRubberBand` | implemented | Line and rectangular overlays with blank-space item-view drag selection. |
 | `QScrollArea` | implemented |  |
 | `QScrollBar` | implemented |  |
 | `QScroller` | missing |  |
@@ -487,7 +506,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSlider` | implemented |  |
 | `QSpacerItem` | implemented |  |
 | `QSpinBox` | partial | Locale-independent number entry. |
-| `QSplashScreen` | missing |  |
+| `QSplashScreen` | implemented | Frameless pixmap and status text with show-triggered dismissal. |
 | `QSplitter` | partial | Versioned Kite state format. |
 | `QSplitterHandle` | implemented |  |
 | `QStackedLayout` | implemented |  |
@@ -527,11 +546,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStylePainter` | partial | Kite style primitives, metrics and options. |
 | `QStyledItemDelegate` | implemented |  |
 | `QSwipeGesture` | missing |  |
-| `QSystemTrayIcon` | missing |  |
+| `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
 | `QTabBar` | partial | North-facing tab strip. |
 | `QTabWidget` | partial | North-facing tab strip. |
-| `QTableView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QTableWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidgetItem` | implemented |  |
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
 | `QTapAndHoldGesture` | missing |  |
@@ -540,11 +559,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
 | `QTimeEdit` | missing |  |
 | `QToolBar` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
-| `QToolBox` | missing |  |
+| `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
 | `QToolTip` | implemented |  |
-| `QTreeView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QTreeWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QTreeView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidgetItem` | implemented |  |
 | `QTreeWidgetItemIterator` | partial | Filtered pre-order traversal, signed stepping and Python iteration. |
 | `QUndoCommand` | implemented | Reversible commands, macros, merging and obsolescence. |
@@ -552,12 +571,12 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QUndoStack` | implemented | Linear history, clean state, macros, undo limits and actions. |
 | `QUndoView` | implemented | Selectable stack history with an initial entry and clean marker. |
 | `QVBoxLayout` | implemented |  |
-| `QWhatsThis` | missing |  |
+| `QWhatsThis` | partial | Context inspection and rich help bubbles. Help links are rendered as text. |
 | `QWidget` | partial | Kite windowing, painting and focus. See the migration guide. |
 | `QWidgetAction` | implemented |  |
 | `QWidgetItem` | implemented |  |
-| `QWizard` | missing |  |
-| `QWizardPage` | missing |  |
+| `QWizard` | partial | Pages, fields, lifecycle, validation and footer options. Qt-specific pixmap layouts are omitted. |
+| `QWizardPage` | partial | Page metadata, mandatory fields and navigation hooks. Qt-specific pixmaps are omitted. |
 
 ## KiteUI extensions
 

@@ -5,6 +5,7 @@ import re
 from enum import IntEnum
 from weakref import WeakValueDictionary
 
+from ._model_mime import ITEM_DATA, make_mime, read_mime
 from .geometry import QSize
 from .object import QObject
 from .qt import Qt
@@ -254,7 +255,7 @@ class QAbstractItemModel(QObject):
         super().__init__(parent)
         self._persistent = WeakValueDictionary()
         self._transactions = []
-        self._mime_types = []
+        self._mime_types = [ITEM_DATA]
         self._drop_actions = Qt.CopyAction
 
     def createIndex(self, row, column, object=None):
@@ -425,6 +426,75 @@ class QAbstractItemModel(QObject):
     def setMimeTypes(self, types):
         """Store the MIME formats supported by the model."""
         self._mime_types = list(types)
+
+    def mimeData(self, indexes):
+        """Encode the indexes and their populated roles into a MIME payload."""
+        return make_mime(self, indexes)
+
+    def _mime_drop_plan(self, data, action, row, column, parent):
+        if (ITEM_DATA not in self.mimeTypes() or action not in (Qt.CopyAction, Qt.MoveAction, Qt.LinkAction)
+                or not action & self.supportedDropActions()
+                or parent.isValid() and parent.model() is not self or row < -1 or column < -1
+                or row > self.rowCount(parent)):
+            return None
+        records = read_mime(data)
+        if not records:
+            return None
+        overwrite = row == -1 and parent.isValid()
+        if overwrite:
+            row, column, parent = parent.row(), parent.column(), parent.parent()
+            if row + len(records) > self.rowCount(parent):
+                return None
+        else:
+            row = self.rowCount(parent) if row < 0 else row
+            column = max(0, column)
+        first = min(min(cells) for cells in records)
+        last = max(max(cells) for cells in records)
+        width = column + last - first + 1
+        return records, row, column, parent, first, width, overwrite
+
+    def canDropMimeData(self, data, action, row, column, parent):
+        """Check the action, destination geometry, and item data format."""
+        if action == Qt.IgnoreAction:
+            return True
+        plan = self._mime_drop_plan(data, action, row, column, parent)
+        return plan is not None and plan[5] <= self.columnCount(plan[3])
+
+    def dropMimeData(self, data, action, row, column, parent):
+        """Insert incoming rows or write into the cells at an on-item drop."""
+        if not self.canDropMimeData(data, action, row, column, parent):
+            return False
+        if action == Qt.IgnoreAction:
+            return True
+        records = read_mime(data)
+        first_column = min(min(cells) for cells in records)
+        if row == -1 and parent.isValid():
+            row, column, parent = parent.row(), parent.column(), parent.parent()
+            if row + len(records) > self.rowCount(parent):
+                return False
+            inserted = False
+        else:
+            row = self.rowCount(parent) if row < 0 else row
+            column = max(0, column)
+            inserted = self.insertRows(row, len(records), parent)
+            if not inserted:
+                return False
+        changes = [(self.index(row + i, column + source - first_column, parent), roles)
+                   for i, cells in enumerate(records) for source, roles in cells.items()]
+        previous = [(index, self.itemData(index), roles) for index, roles in changes] if not inserted else []
+        for index, roles in changes:
+            if not self.setItemData(index, roles):
+                if inserted:
+                    self.removeRows(row, len(records), parent)
+                else:
+                    for cell, original, incoming in previous:
+                        self.setItemData(cell, {role: original.get(role) for role in incoming})
+                return False
+        return True
+
+    def supportedDragActions(self):
+        """Return the actions this model offers when it is dragged."""
+        return self.supportedDropActions()
 
     def supportedDropActions(self):
         """Return the stored drop actions."""

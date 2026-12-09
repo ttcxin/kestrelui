@@ -1,0 +1,243 @@
+"""Accordion-style page container."""
+
+from dataclasses import dataclass
+import os
+
+from kiteui.core import QEasingCurve, QSize, Qt, Signal, QVariantAnimation
+from kiteui.gui import QIcon
+
+from ._buttons_properties import _ButtonProperties as _WidgetProperties
+from .frame import QFrame
+from .layout import QVBoxLayout
+from .pushbutton import QPushButton
+from .style import QStyleOptionButton, QStylePainter
+from .style.kite._widgets_a import TOOLBOX_HEADER
+from .widget import QWidget
+
+
+class _Header(QPushButton):
+    def __init__(self, parent, icon, text):
+        super().__init__(icon, text, parent)
+        self.setFlat(True)
+        self.setFixedHeight(40)
+        self.angle = 0.0
+        self.motion = QVariantAnimation(self)
+        self.motion.setDuration(120)
+        self.motion.setEasingCurve(QEasingCurve.OutCubic)
+        self.motion.valueChanged.connect(self._rotate)
+
+    def _rotate(self, value):
+        self.angle = value
+        self.update()
+
+    def set_open(self, opened):
+        target = 90.0 if opened else 0.0
+        self.motion.stop()
+        if self.angle == target:
+            return
+        if self.isVisible() and self._app.isEffectEnabled(Qt.UI_General) and not os.getenv("KITEUI_NO_ANIMATIONS"):
+            self.motion.setStartValue(self.angle)
+            self.motion.setEndValue(target)
+            self.motion.start()
+        else:
+            self._rotate(target)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            if not event.isAutoRepeat():
+                self.click()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+    def sizeHint(self):
+        size = super().sizeHint()
+        return QSize(size.width() + 20, 40)
+
+    def minimumSizeHint(self):
+        return QSize(64, 40)
+
+    def paintEvent(self, event):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        with QStylePainter(self) as painter:
+            painter.drawControl(TOOLBOX_HEADER, option)
+
+
+@dataclass
+class _Page:
+    widget: QWidget
+    header: _Header
+
+
+class QToolBox(_WidgetProperties, QFrame):
+    """Arrange labeled page headers vertically and show one page at a time."""
+
+    _property_readers = {"currentIndex": None, "count": None}
+
+    currentChanged = Signal(int)
+
+    def __init__(self, parent=None, flags=Qt.WindowType(0)):
+        super().__init__(parent, flags)
+        self._pages = []
+        self._current_page = None
+        self._column = QVBoxLayout(self)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.setSpacing(0)
+
+    def addItem(self, widget, *args):
+        """Append a page with text or with an icon and text."""
+        return self.insertItem(-1, widget, *args)
+
+    def insertItem(self, index, widget, *args):
+        """Insert a page and return its final index."""
+        if len(args) == 1:
+            icon, label = QIcon(), args[0]
+        elif len(args) == 2:
+            icon, label = args
+        else:
+            raise TypeError("expected label or icon and label")
+        existing = self.indexOf(widget)
+        if existing != -1:
+            return existing
+        if not 0 <= index < self.count():
+            index = self.count()
+        header = _Header(self, icon, label)
+        page = _Page(widget, header)
+        self._pages.insert(index, page)
+        widget.hide()
+        self._column.insertWidget(2 * index, header)
+        self._column.insertWidget(2 * index + 1, widget, 1)
+        header.clicked.connect(lambda: self.setCurrentWidget(widget))
+        widget.destroyed.connect(self._page_destroyed)
+        for first, second in zip(self._pages, self._pages[1:]):
+            self.setTabOrder(first.header, second.header)
+        if self._current_page is None:
+            self.setCurrentIndex(index)
+        self.itemInserted(index)
+        return index
+
+    def _page_destroyed(self, widget):
+        index = self.indexOf(widget)
+        if not self._destroying and not self._deleted and index >= 0:
+            self._remove(index, destroying=True)
+
+    def removeItem(self, index):
+        """Remove the page from the container and hide it."""
+        if self._page(index) is not None:
+            self._remove(index)
+
+    def _remove(self, index, destroying=False):
+        page = self._pages.pop(index)
+        if not destroying:
+            page.widget.destroyed.disconnect(self._page_destroyed)
+            page.widget.hide()
+            self._column.removeWidget(page.widget)
+        self._column.removeWidget(page.header)
+        page.header.hide()
+        page.header.deleteLater()
+        if self._current_page is page:
+            self._current_page = None
+            if self._pages:
+                self.setCurrentIndex(min(index, self.count() - 1))
+            else:
+                self.currentChanged.emit(-1)
+        self.itemRemoved(index)
+
+    def itemInserted(self, index):
+        """Run subclass logic after inserting a page."""
+
+    def itemRemoved(self, index):
+        """Run subclass logic after removing a page."""
+
+    def _page(self, index):
+        return self._pages[index] if 0 <= index < self.count() else None
+
+    def count(self):
+        """Return the number of pages."""
+        return len(self._pages)
+
+    def widget(self, index):
+        """Return the page at index, or None."""
+        page = self._page(index)
+        return page.widget if page else None
+
+    def indexOf(self, widget):
+        """Return the index of widget, or -1."""
+        return next((i for i, page in enumerate(self._pages) if page.widget is widget), -1)
+
+    def currentWidget(self):
+        """Return the open page."""
+        return self._current_page.widget if self._current_page else None
+
+    def currentIndex(self):
+        """Return the index of the open page, or -1."""
+        return self.indexOf(self.currentWidget())
+
+    def setCurrentWidget(self, widget):
+        """Open an existing page."""
+        self.setCurrentIndex(self.indexOf(widget))
+
+    def setCurrentIndex(self, index):
+        """Open the page at index and close the previous page."""
+        page = self._page(index)
+        old = self._current_page
+        if page is None or page is old:
+            return
+        self._current_page = page
+        if old:
+            old.header.set_open(False)
+            old.widget.hide()
+        page.header.set_open(True)
+        page.widget.show()
+        self.currentChanged.emit(index)
+
+    def isItemEnabled(self, index):
+        """Return whether the page header is enabled."""
+        page = self._page(index)
+        return page is not None and page.header.isEnabledTo(self)
+
+    def setItemEnabled(self, index, enabled):
+        """Enable or disable user activation of a page header."""
+        page = self._page(index)
+        if page is None:
+            return
+        page.header.setEnabled(enabled)
+        if not enabled and page is self._current_page:
+            for i in (*range(index + 1, self.count()), *range(index - 1, -1, -1)):
+                if self.isItemEnabled(i):
+                    self.setCurrentIndex(i)
+                    break
+
+    def itemText(self, index):
+        """Return the page label."""
+        page = self._page(index)
+        return page.header.text() if page else ""
+
+    def setItemText(self, index, text):
+        """Change the page label."""
+        page = self._page(index)
+        if page:
+            page.header.setText(text)
+
+    def itemIcon(self, index):
+        """Return the icon beside the page label."""
+        page = self._page(index)
+        return page.header.icon() if page else QIcon()
+
+    def setItemIcon(self, index, icon):
+        """Change the icon beside the page label."""
+        page = self._page(index)
+        if page:
+            page.header.setIcon(icon)
+
+    def itemToolTip(self, index):
+        """Return the page header's tooltip."""
+        page = self._page(index)
+        return page.header.toolTip() if page else ""
+
+    def setItemToolTip(self, index, text):
+        """Set the page header's tooltip."""
+        page = self._page(index)
+        if page:
+            page.header.setToolTip(text)

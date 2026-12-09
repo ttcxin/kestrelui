@@ -69,3 +69,8 @@ __all__ += [
 from .standarditemmodel import QStandardItem, QStandardItemModel
 
 __all__ += ["QStandardItem", "QStandardItemModel"]
+
+# --- p7_dnd exports ---
+from .drag import QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
+
+__all__ += ["QDrag", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QDropEvent"]
