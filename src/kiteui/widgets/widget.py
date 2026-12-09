@@ -1076,11 +1076,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._request_update()
 
     def _set_appearance(self, kind, value, attr):
-        widgets = [(widget, getattr(widget, kind)()) for widget in self._subtree()]
+        widgets = [(widget, getattr(type(widget), kind)(widget)) for widget in self._subtree()]
         setattr(self, f"_{kind}_value", value)
         self._set_attr(attr, bool(value.resolve()))
         for widget, old in widgets:
-            if not widget._deleted and getattr(widget, kind)() != old:
+            if not widget._deleted and getattr(type(widget), kind)(widget) != old:
                 widget._appearance_event(kind)
 
     def locale(self):
@@ -1131,11 +1131,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def fontMetrics(self):
         """Return metrics for the resolved widget font."""
-        return QFontMetrics(self.font(), self)
+        return QFontMetrics(type(self).font(self), self)
 
     def fontInfo(self):
         """Return information about the resolved widget font."""
-        return QFontInfo(self.font())
+        return QFontInfo(type(self).font(self))
 
     def palette(self):
         """Return this widget's palette with inherited roles resolved."""

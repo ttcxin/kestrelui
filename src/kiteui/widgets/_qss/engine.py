@@ -372,20 +372,20 @@ def _convert(widget, raw, kind):
     if kind is str:
         return unquote(raw)
     if kind is QColor:
-        return resolve_brush(color(raw), widget.palette()).color()
+        return resolve_brush(color(raw), type(widget).palette(widget)).color()
     if kind in (QSize, QSizeF, QRect, QRectF):
         fields = re.sub(r"^(?:q?size|q?rect)\((.*)\)$", r"\1", raw, flags=re.I)
         fields = re.sub(r"(?<=\d)\s*[xX]\s*(?=[+-]?(?:\d|\.))", " ", fields)
         values = tuple(length(field, negative=True) for field in re.split(r"[\s,]+", fields.strip()))
         if len(values) != (2 if kind in (QSize, QSizeF) else 4):
             raise ValueError("invalid geometry")
-        em = widget.font()._spec().pixel_size
+        em = type(widget).font(widget)._spec().pixel_size
         ex = widget.fontMetrics().xHeight() if any(value.unit == "ex" for value in values) else em / 2
         return kind(*(value.pixels(em, ex) for value in values))
     if kind is QFont:
         parts = dict(declarations("font", raw))
         if parts:
-            return Computed(parts).apply_font(widget.font())
+            return Computed(parts).apply_font(type(widget).font(widget))
         font = QFont()
         if font.fromString(unquote(raw)):
             return font

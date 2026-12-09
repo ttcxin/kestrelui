@@ -370,6 +370,10 @@ class _KeyboardRouter:
     def _keyboard_receiver(self, source):
         from ._focus import _focus_available
 
+        explicit = getattr(self, "_test_keyboard_target", None)
+        if (explicit is not None and not explicit._deleted and self.activePopupWidget() is None
+                and explicit.window() is source):
+            return explicit
         window = self._keyboard_window() or source
         target = self._keyboard_grabber
         if not _focus_available(target):

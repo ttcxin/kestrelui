@@ -252,3 +252,23 @@ def test_highlighter_reprocesses_following_block_when_deleted_boundary_changed()
     assert document.toPlainText() == "|begin\ninsideplain\nlast"
     assert highlighter.calls == [1, 2]
     assert document.lastBlock().userState() == 1
+
+
+def test_block_layout_contains_syntax_highlighter_ranges():
+    from kiteui.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat, QTextDocument
+
+    class Keywords(QSyntaxHighlighter):
+        def highlightBlock(self, text):
+            if text.startswith("task "):
+                self.setFormat(0, 4, QColor("#386a96"))
+
+    document = QTextDocument("notes\ntask review")
+    highlighter = Keywords(document)
+    highlighter.rehighlight()
+    assert document.firstBlock().layout().formats() == []
+    ranges = document.lastBlock().layout().formats()
+    entry, = ranges
+    assert (entry.start, entry.length) == (0, 4)
+    assert entry.format.foreground().color() == QColor("#386a96")
+    entry.format = QTextCharFormat()
+    assert document.lastBlock().layout().formats()[0].format.foreground().color() == QColor("#386a96")

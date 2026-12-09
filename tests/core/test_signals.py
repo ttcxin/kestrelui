@@ -464,3 +464,21 @@ def test_queued_plain_function_uses_connecting_thread(app):
     assert not seen
     QCoreApplication.sendPostedEvents()
     assert seen == [True]
+
+
+@pytest.mark.parametrize("shadow", ["class", "instance"])
+def test_object_lifetime_uses_the_owned_children_list(shadow):
+    from kiteui.core import delete, isDeleted
+
+    class Browser(QObject):
+        @staticmethod
+        def children(path):
+            return list(path.iterdir())
+
+    owner = Browser() if shadow == "class" else QObject()
+    child = QObject(owner)
+    if shadow == "instance":
+        owner.children = "application field"
+    assert QObject.children(owner) == [child]
+    delete(owner)
+    assert isDeleted(owner) and isDeleted(child)

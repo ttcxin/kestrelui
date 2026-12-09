@@ -5,7 +5,7 @@ from dataclasses import replace
 from unicodedata import bidirectional
 
 from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QCursor, QDrag, QIntValidator, QPainter, QValidator
+from kiteui.gui import QCursor, QDrag, QPainter, QValidator
 from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
 
 from ._lineedit_keys import command, printable
@@ -527,14 +527,9 @@ class QLineEdit(QWidget):
         candidate = self._mask.strip(buffer) if self._mask else buffer
         state, adjusted, adjusted_pos = (self._validation(candidate, pos) if validate
                                           else (QValidator.Acceptable, candidate, pos))
-        # Positive values above a nonnegative upper bound cannot be completed by appending.
-        numeric_overflow = (isinstance(self._validator, QIntValidator)
-                            and self._validator.bottom() >= 0 and start == end == len(self._buffer)
-                            and state == QValidator.Intermediate and candidate.lstrip("+").isdigit()
-                            and int(candidate) > self._validator.top())
-        if state == QValidator.Invalid or numeric_overflow or rejected:
+        if state == QValidator.Invalid or rejected:
             self.inputRejected.emit()
-        if state == QValidator.Invalid or numeric_overflow or rejected and buffer == self._buffer:
+        if state == QValidator.Invalid or rejected and buffer == self._buffer:
             return
         if not self._mask:
             if adjusted != candidate:
@@ -706,10 +701,12 @@ class QLineEdit(QWidget):
 
     def event(self, event):
         """Reserve editor shortcuts before the application's shortcut map."""
-        if event.type() == QEvent.ShortcutOverride and (command(event) or printable(event)
-                                                        or event.key() in (Qt.Key_Return, Qt.Key_Enter)):
-            event.accept()
-            return True
+        if event.type() == QEvent.ShortcutOverride:
+            return_key = (event.key() in (Qt.Key_Return, Qt.Key_Enter)
+                          and not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            if command(event) or printable(event) or return_key:
+                event.accept()
+                return True
         if event.type() == QEvent.DynamicPropertyChange:
             self._request_update()
         return super().event(event)

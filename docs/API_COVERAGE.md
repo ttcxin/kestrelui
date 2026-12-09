@@ -10,10 +10,14 @@ platform-specific classes. It lists top-level classes, plus selected compatibili
 
 See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 
+The legacy `Qt` aggregate re-exports the public globals of QtCore, QtGui,
+QtWidgets, QtPrintSupport and QtSvg.
+
 ## QtCore
 
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
+| `PYQT_VERSION` | partial | Packed KiteUI release number. |
 | `PYQT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | partial | Thread-local dispatcher, blocking notifications, wakeup, interrupt, and native filters. |
@@ -148,8 +152,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
 | `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
 | `QSystemSemaphore` | partial | Same-user POSIX counting semaphore with a persistent file-backed counter. |
-| `QT_VERSION` | implemented | Packed KiteUI release number. |
-| `QT_VERSION_STR` | partial | Returns the KiteUI release number. |
+| `QT_VERSION` | partial | Packed KiteUI version, or 5.15.2 with the runtime alias. |
+| `QT_VERSION_STR` | partial | KiteUI version string, or 5.15.2 with the runtime alias. |
 | `QTemporaryDir` | implemented | Unique temporary directory with optional cleanup. |
 | `QTemporaryFile` | partial | Unique temporary file with optional cleanup. |
 | `QTextBoundaryFinder` | partial | Unicode 16 grapheme, word, sentence and line segmentation using code-point offsets. |
@@ -204,7 +208,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `qInfo` | implemented | Emits an informational message. |
 | `qInstallMessageHandler` | implemented | Installs a process-wide callback with type, context and message. |
 | `qSetMessagePattern` | partial | Supports type, message and category placeholders. |
-| `qVersion` | partial | Returns the KiteUI release number. |
+| `qVersion` | partial | KiteUI version string, or 5.15.2 with the runtime alias. |
 | `qWarning` | implemented | Emits a warning message. |
 | `scientific` | implemented | Select scientific QTextStream formatting. |
 
@@ -404,6 +408,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSvgGenerator` | partial | Skia SVGCanvas recording and document metadata. |
 | `QSvgRenderer` | partial | Static SVG DOM rendering, element selection and view boxes. |
 | `QSvgWidget` | implemented | Display a static SVG document in a widget. |
+
+## QtTest
+
+| Name | Status | Notes |
+| --- | --- | --- |
+| `QSignalSpy` | partial | Records Python signal arguments and waits through the Kite event loop. |
+| `QTest` | partial | Widget input and waiting helpers for the offscreen platform. |
 
 ## QtWidgets
 

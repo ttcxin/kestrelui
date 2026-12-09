@@ -142,7 +142,6 @@ def test_ip_mask_through_keys(offscreen):
 
 
 @pytest.mark.parametrize("validator,text,expect", [
-    (lambda: QIntValidator(0, 100), "150", "15"),
     (lambda: QIntValidator(0, 100), "x4", "4"),
     (lambda: QDoubleValidator(0, 10, 2), "1.234", "1.23"),
     (lambda: QRegularExpressionValidator(QRegularExpression("[A-Z]{2}")), "AbB", "AB"),
@@ -328,3 +327,53 @@ def test_focus_loss_finishes_edited_text_once(offscreen):
     QTest.mouseClick(edit)
     QTest.mouseClick(other)
     assert emitted == [[]]
+
+
+@pytest.mark.parametrize("ceiling,pending,valid", [(12, "19", "8"), (100, "150", "75")])
+def test_integer_intermediate_text_stays_editable(offscreen, ceiling, pending, valid):
+    edit = show(offscreen, QLineEdit())
+    edit.setValidator(QIntValidator(1, ceiling, edit))
+    rejected = QSignalSpy(edit.inputRejected)
+    submitted = QSignalSpy(edit.returnPressed)
+    QTest.keyClicks(edit, pending)
+    assert edit.text() == pending and not edit.hasAcceptableInput()
+    QTest.keyClick(edit, Qt.Key_Return)
+    assert not rejected and not submitted
+    edit.selectAll()
+    QTest.keyClicks(edit, valid)
+    QTest.keyClick(edit, Qt.Key_Return)
+    assert edit.text() == valid and edit.hasAcceptableInput()
+    assert len(submitted) == 1
+
+
+@pytest.mark.parametrize("key,sequence", [(Qt.Key_Return, "Return"), (Qt.Key_Enter, "Enter")])
+@pytest.mark.parametrize("modifier,modifier_name", [
+    (Qt.ControlModifier, "Ctrl"), (Qt.AltModifier, "Alt"), (Qt.MetaModifier, "Meta"),
+])
+def test_modified_return_reaches_window_shortcut(offscreen, key, sequence, modifier, modifier_name):
+    from kiteui.QtWidgets import QAction
+
+    edit = show(offscreen, QLineEdit("ready"))
+    action = QAction("Submit draft", edit)
+    action.setShortcut(f"{modifier_name}+{sequence}")
+    edit.addAction(action)
+    shortcut = QSignalSpy(action.triggered)
+    submitted = QSignalSpy(edit.returnPressed)
+    QTest.keyClick(edit, key, modifier)
+    assert len(shortcut) == 1 and not submitted
+    QTest.keyClick(edit, key)
+    assert len(submitted) == 1
+
+
+def test_compat_qttest_keys_reach_open_completion_popup(offscreen):
+    from kiteui.QtTest import QTest as CompatibilityQTest
+    from kiteui.QtWidgets import QCompleter
+
+    edit = show(offscreen, QLineEdit())
+    completion = QCompleter(["North Depot", "West Terminal"], edit)
+    edit.setCompleter(completion)
+    CompatibilityQTest.keyClicks(edit, "West")
+    assert completion.popup().isVisible()
+    CompatibilityQTest.keyClick(edit, Qt.Key_Down)
+    CompatibilityQTest.keyClick(edit, Qt.Key_Return)
+    assert edit.text() == "West Terminal"

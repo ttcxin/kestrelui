@@ -78,16 +78,25 @@ raise SystemExit(app.exec_())
 
 ## Moving from PyQt5
 
-For APIs in the shared subset, change the import prefix on each line.
+Preview and apply an import migration from the command line.
 
-```diff
--from PyQt5.QtWidgets import QApplication, QWidget
-+from kiteui.QtWidgets import QApplication, QWidget
+```sh
+python -m kiteui.port --diff path/to/project
+python -m kiteui.port --write path/to/project
+python -m kiteui.port --check path/to/project
 ```
 
-The [coverage table](docs/API_COVERAGE.md) lists classes by module. The
-[migration guide](docs/MIGRATING_FROM_PYQT5.md) explains behavior differences
-and the `python -m kiteui.port` scanner.
+To start a script with its existing imports, enable the runtime alias through
+the launcher. It passes the remaining arguments to the script.
+
+```sh
+python -m kiteui.run path/to/app.py --profile studio
+```
+
+KiteUI's MIT-licensed alias supplies KiteUI modules under compatibility import
+names and contains no PyQt5 code. For API limits and tested workflows, see the
+[coverage table](docs/API_COVERAGE.md), [migration guide](docs/MIGRATING_FROM_PYQT5.md)
+and [compatibility report](docs/COMPAT_REPORT.md).
 
 ## Features
 

@@ -74,18 +74,21 @@ from .gui.validator import (
     QRegularExpressionMatch,
 )
 from . import __version__
+from .core import QT_VERSION
 
 
 QT_VERSION_STR = PYQT_VERSION_STR = __version__
+PYQT_VERSION = QT_VERSION
 
 
 def qVersion():
-    """Return the KiteUI version string."""
+    """Return the KiteUI release or, with aliases active, the Qt compatibility version."""
     return QT_VERSION_STR
 
 
 __all__ = [
     "AbstractEventDispatcher",
+    "PYQT_VERSION",
     "PYQT_VERSION_STR",
     "Property",
     "QAbstractAnimation",
@@ -273,7 +276,6 @@ from .core import (
     QOperatingSystemVersion,
     QRandomGenerator,
     QSysInfo,
-    QT_VERSION,
     QTime,
     QTimeZone,
     QUrl,

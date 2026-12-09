@@ -106,7 +106,7 @@ class QDialog(QWidget):
         self._completing = True
         try:
             self._result = int(result)
-            self.hide()
+            type(self).hide(self)
             if self._loop is not None:
                 self._loop.exit(self._result)
             if self._result == self.Accepted:

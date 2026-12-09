@@ -381,9 +381,9 @@ class _WidgetPaint:
                     or self._auto_fill or Qt.WA_StyledBackground in self._attrs):
                 with QPainter(self) as painter:
                     if self._auto_fill:
-                        painter.fillRect(self.rect(), self.palette().brush(self.backgroundRole()))
+                        painter.fillRect(self.rect(), type(self).palette(self).brush(self.backgroundRole()))
                     elif self.style() is None:
-                        painter.fillRect(self.rect(), self.palette().brush(QPalette.Window))
+                        painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
                     else:
                         self._draw_style_background(painter)
             self._send(QPaintEvent(damage))
@@ -401,7 +401,7 @@ class _WidgetPaint:
         return self._paint_canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), self.font()
+        return self._paint_dpr, self.size(), type(self).font(self)
 
     def _painter_started(self, painter):
         from weakref import ref

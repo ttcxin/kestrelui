@@ -11,10 +11,12 @@ use the shared API.
 descriptors and decorator. `pyqtBoundSignal` is the type of an instance's
 bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
-points still accept `exec_()`. `QT_VERSION_STR`, `PYQT_VERSION_STR`,
-and `qVersion()` all return the KiteUI release number. Use those values
-as KiteUI version information. `QT_VERSION` packs the same version and
-`QLibraryInfo.version()` returns it as a `QVersionNumber`.
+points still accept `exec_()`. `PYQT_VERSION_STR` and the packed
+`PYQT_VERSION` advertise the KiteUI release number, as does
+`QLibraryInfo.version()`. With direct imports, `QT_VERSION_STR`, the packed
+`QT_VERSION`, and `qVersion()` also report the KiteUI release number. The
+[runtime alias](#runtime-alias) changes those three Qt version queries while
+installed.
 
 ## Core behavior
 
@@ -629,27 +631,80 @@ window, a compiled dialog, and packed resources in the same application.
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QPicture recording and
-OpenGL widgets are unavailable. Code written for a Qt binary ABI,
-or platform-native Qt classes needs separate work.
+OpenGL widgets are unavailable. Code written for a Qt binary ABI or
+platform-native Qt classes needs separate work.
 
 ## Porting scanner
 
 ```sh
-python -m kiteui.port path/to/program.py
-python -m kiteui.port path/to/package/
+python -m kiteui.port --diff path/to/program.py
+python -m kiteui.port --write path/to/package/
+python -m kiteui.port --check path/to/package/
 ```
 
-The scanner reads Python syntax and prints one-line import rewrites and
-the unavailable explicit imports or qualified names it sees. It handles
-module aliases and scans subdirectories. The input code is never
-executed. The scan checks top-level public names. Check method-level
-differences in the coverage table and test your application. Replace
-wildcard imports with explicit names for a complete check. With one
-wildcard source, the scanner checks unbound Qt-style identifiers against
-that module. Dynamic
-imports, aliases assigned at runtime, and dependencies supplied by
-other modules are outside the static scan.
+The command accepts a file or recursively visits Python files in a directory.
+It rewrites PyQt5 and qtpy imports, including module aliases, `sip`, and
+literal `importlib.import_module(...)` names. It expands
+`from PyQt5.Qt import *` into the supported compatibility modules. It
+preserves the original encoding, line endings, and bytes outside the edited
+tokens and their insertions. A second write produces the same bytes.
 
-When the scanner encounters translation catalog usage, it reports the
-runtime formats supported by `QTranslator`. Load the Linguist `.ts`
+- `--diff` prints a unified diff and leaves files alone.
+- `--write` applies changes to each source file.
+- `--check` exits 1 when imports still need rewriting and 0 otherwise.
+  A read, write, or parse error exits 2.
+- With no flag, the original scanner prints suggestions and API diagnostics.
+
+The rewrite modes send unsupported-name diagnostics to stderr. These
+diagnostics cover explicit imports and some qualified references and
+wildcards. Statically computed import paths and runtime rebinding require
+application testing. A diagnostic for an unavailable API can still appear
+after all imports have been rewritten. For Designer imports, the rewrite
+targets `kiteui.uic`, supplied by the separate Designer tooling feature.
+
+When the report-only scanner encounters translation catalog usage, it reports
+the runtime formats supported by `QTranslator`. Load the Linguist `.ts`
 directly and omit the `lrelease` step.
+
+## Runtime alias
+
+Launch an existing script with its PyQt5 imports intact.
+
+```sh
+python -m kiteui.run path/to/app.py --profile studio
+```
+
+The launcher runs the script as `__main__`, passes its command-line arguments,
+and preserves its exit code. To enable the same imports in your own entry
+point, install the alias before any library imports the original bindings.
+
+```python
+from kiteui.compat import install
+
+install(names=("PyQt5",), qtpy=True)
+from PyQt5.QtWidgets import QApplication, QWidget
+```
+
+- `install()` registers PyQt5 and qtpy by default. Pass `qtpy=False` to
+  omit qtpy. With `names=("PySide2",)`, PySide2 imports are best effort
+  and include the QtCore `Signal`, `Slot`, `Property`, and `qVersion()`
+  names. The qtpy alias supplies module imports and minimal backend
+  metadata. Projects using qtpy's binding selection or third-party
+  integrations need separate verification.
+- Imported submodules are the same objects available as `kiteui.*`.
+  While the alias is installed, `QtCore.QT_VERSION_STR` and `qVersion()`
+  advertise the Qt **compatibility target** `5.15.2`. `QtCore.QT_VERSION`
+  corresponds to that target. Treat `PYQT_VERSION_STR` and
+  `PYQT_VERSION` as KiteUI version information.
+- Install at process startup. An already imported PyQt5 package or
+  submodule raises `RuntimeError`. An already imported PySide2 or qtpy
+  module also raises when you request that name. `kiteui.compat.uninstall()`
+  removes the alias import hook and its registrations. Existing references
+  still point to the KiteUI objects they obtained.
+- KiteUI's alias is MIT-licensed. It contains no PyQt5 code, only import
+  names routed to KiteUI's own modules. An application's own dependencies
+  and their licenses continue to apply.
+- `kiteui.QtTest` exposes offscreen `QTest` input and `QSignalSpy`.
+  Use `KITEUI_PLATFORM=offscreen` for end-to-end input tests. The
+  [compatibility report](COMPAT_REPORT.md) records both routes across the
+  original application corpus.

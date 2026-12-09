@@ -395,7 +395,7 @@ class QObject:
             obj._moving = True
             QCoreApplication.sendEvent(obj, QEvent(QEvent.ThreadChange))
             if not obj._deleted:
-                for child in obj.children():
+                for child in QObject.children(obj):
                     if not child._moving and child.parent() is obj:
                         notify(child)
 
@@ -440,7 +440,7 @@ class QObject:
             self.destroyed._emit(self, (self,), force=True)
         except BaseException:
             _report_exception()
-        for child in self.children():
+        for child in QObject.children(self):
             child._destroy()
         with _connection_lock:
             for connection in tuple(self._incoming_connections):

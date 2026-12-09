@@ -79,7 +79,7 @@ class QStyleOption:
         self.rect = widget.rect()
         self.direction = widget.layoutDirection()
         self.fontMetrics = widget.fontMetrics()
-        self.palette = widget.palette()
+        self.palette = type(widget).palette(widget)
         self.state = QStyle.State_None
         for flag, is_set in (
             (QStyle.State_Enabled, widget.isEnabled()),
