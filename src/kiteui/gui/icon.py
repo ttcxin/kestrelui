@@ -1,0 +1,179 @@
+"""Icon variants with size, state and device-pixel-ratio selection."""
+
+import os
+import re
+from enum import IntEnum
+
+import numpy as np
+
+from kiteui.core import QSize, Qt
+from kiteui.core.geometry import _round
+
+from .image import QImage, QPixmap, _gray
+
+
+class QIcon:
+    """A collection of pixmaps indexed by display mode and state."""
+
+    __slots__ = ("_entries", "_name")
+
+    class Mode(IntEnum):
+        """Identify the interaction mode of an icon."""
+
+        Normal, Disabled, Active, Selected = range(4)
+
+    class State(IntEnum):
+        """Identify the checked state of an icon."""
+
+        On, Off = range(2)
+
+    Normal, Disabled, Active, Selected = Mode
+    On, Off = State
+
+    _themes = {}
+
+    def __init__(self, source=None):
+        self._entries = {}
+        self._name = ""
+        if isinstance(source, QIcon):
+            self._entries = {key: entries.copy() for key, entries in source._entries.items()}
+            self._name = source._name
+        elif isinstance(source, QPixmap):
+            self.addPixmap(source)
+        elif source is not None:
+            self.addFile(source)
+
+    def isNull(self):
+        """Return whether the icon has any usable pixmaps."""
+        return not self._entries
+
+    def name(self):
+        """Return the theme name for a theme-provided icon."""
+        return self._name
+
+    def _add(self, pixmap, size, mode, state):
+        if pixmap.isNull():
+            return
+        dpr = pixmap.devicePixelRatio()
+        if not size.isValid() or size.isEmpty():
+            size = QSize(max(1, _round(pixmap.width() / dpr)),
+                         max(1, _round(pixmap.height() / dpr)))
+        variants = self._entries.setdefault((self.Mode(mode), self.State(state)), {})
+        variants[size.width(), size.height(), dpr] = QPixmap(pixmap)
+
+    def addPixmap(self, pixmap, mode=Normal, state=Off):
+        """Add or replace a pixmap variant for its size and DPR."""
+        self._add(pixmap, QSize(), mode, state)
+
+    def addFile(self, filename, size=None, mode=Normal, state=Off):
+        """Load a file and any adjacent high-DPI variants for this icon."""
+        filename = os.fspath(filename)
+        pixmap = QPixmap(filename)
+        stem, suffix = os.path.splitext(filename)
+        match = re.search(r"@([2-9])x$", stem)
+        if match:
+            pixmap.setDevicePixelRatio(int(match[1]))
+        self._add(pixmap, size or QSize(), mode, state)
+        if not match:
+            for ratio in (2, 3):
+                candidate = f"{stem}@{ratio}x{suffix}"
+                if os.path.isfile(candidate):
+                    pixmap = QPixmap(candidate)
+                    pixmap.setDevicePixelRatio(ratio)
+                    self._add(pixmap, size or QSize(), mode, state)
+
+    def availableSizes(self, mode=Normal, state=Off):
+        """Return the distinct logical sizes stored for a mode and state."""
+        entries = self._entries.get((mode, state), {})
+        return [QSize(w, h) for w, h in dict.fromkeys((w, h) for w, h, _ in entries)]
+
+    def _best(self, size, mode, state, ratio):
+        other_state = self.Off if state == self.On else self.On
+        modes = {
+            self.Normal: (self.Active, self.Selected, self.Disabled),
+            self.Active: (self.Normal, self.Selected, self.Disabled),
+            self.Selected: (self.Normal, self.Active, self.Disabled),
+            self.Disabled: (self.Normal, self.Active, self.Selected),
+        }
+        candidates = [(mode, state)]
+        if mode in (self.Normal, self.Active):
+            candidates.extend((fallback, state) for fallback in modes[mode][:1])
+        candidates.append((mode, other_state))
+        candidates.extend((fallback, status) for status in (state, other_state) for fallback in modes[mode])
+        for key in candidates:
+            variants = self._entries.get(key)
+            if variants:
+                w, h = size.width(), size.height()
+
+                def score(entry):
+                    ew, eh, dpr = entry
+                    raw_w, raw_h = ew*dpr, eh*dpr
+                    deficit = max(w*ratio-raw_w, 0) + max(h*ratio-raw_h, 0)
+                    distance = abs(raw_w-w*ratio) + abs(raw_h-h*ratio)
+                    return deficit > 0, deficit, distance, abs(ew-w) + abs(eh-h), abs(dpr-ratio)
+
+                return variants[min(variants, key=score)], key[0]
+        return QPixmap(), self.Normal
+
+    def pixmap(self, *args, mode=Normal, state=Off, devicePixelRatio=None):
+        """Choose a size, mode and state variant and return a copy."""
+        first, *rest = args
+        ratio = devicePixelRatio
+        if hasattr(first, "devicePixelRatio") and rest and isinstance(rest[0], QSize):
+            ratio = first.devicePixelRatio()
+            first = rest.pop(0)
+        if isinstance(first, QSize):
+            size = first
+        elif rest and type(rest[0]) is int:
+            size = QSize(first, rest.pop(0))
+        else:
+            size = QSize(first, first)
+        if rest:
+            mode = rest.pop(0)
+        if rest:
+            state = rest.pop(0)
+        if rest:
+            raise TypeError("too many icon pixmap arguments")
+        if size.isEmpty() or self.isNull():
+            return QPixmap()
+        pixmap, actual_mode = self._best(size, mode, state, ratio or 1.)
+        ratio = ratio or pixmap.devicePixelRatio()
+        w, h = _round(size.width()*ratio), _round(size.height()*ratio)
+        if pixmap.width() > w or pixmap.height() > h:
+            pixmap = pixmap.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        else:
+            pixmap = QPixmap(pixmap)
+        pixmap.setDevicePixelRatio(ratio)
+        if mode == self.Disabled and actual_mode != self.Disabled and not pixmap.isNull():
+            rgba = pixmap.toImage()._rgba()
+            rgba[..., :3] = _gray(rgba[..., :3])[..., np.newaxis]
+            rgba[..., 3] = (rgba[..., 3].astype(np.uint16) * 2 + 2) // 5
+            pixmap = QPixmap.fromImage(QImage._from_rgba(rgba, QImage.Format_RGBA8888, ratio))
+        return pixmap
+
+    def actualSize(self, size, mode=Normal, state=Off):
+        """Return the logical dimensions of the selected rendition."""
+        pixmap = self.pixmap(size, mode, state)
+        if pixmap.isNull():
+            return QSize()
+        ratio = pixmap.devicePixelRatio()
+        return QSize(_round(pixmap.width()/ratio), _round(pixmap.height()/ratio))
+
+    @classmethod
+    def registerTheme(cls, icons):
+        """Replace the theme registry with a mapping of icon names to sources."""
+        cls._themes = {name: QIcon(icon) for name, icon in icons.items()}
+
+    @classmethod
+    def fromTheme(cls, name, fallback=None):
+        """Return a registered theme icon or an optional fallback."""
+        if name not in cls._themes:
+            return cls(fallback)
+        icon = cls(cls._themes[name])
+        icon._name = name
+        return icon
+
+    @classmethod
+    def hasThemeIcon(cls, name):
+        """Return whether the registered theme contains a usable icon."""
+        return not cls.fromTheme(name).isNull()
