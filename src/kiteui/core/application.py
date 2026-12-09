@@ -1,0 +1,210 @@
+"""Application singleton and application-wide event delivery."""
+
+import os
+from threading import RLock
+import weakref
+
+from .eventloop import QEventLoop, _current_data, _routing_lock
+from .events import QEvent
+from .object import QObject
+from .signals import Signal
+
+
+class QCoreApplication(QObject):
+    """Manage the application event loop, metadata, and event delivery."""
+
+    _instance_ref = None
+    _instance_lock = RLock()
+    _closing = False
+    _name = None
+    _organization = ""
+    _version = ""
+
+    aboutToQuit = Signal()
+
+    def __init__(self, argv):
+        with QCoreApplication._instance_lock:
+            if self.instance() is not None:
+                raise RuntimeError("a QCoreApplication already exists")
+            super().__init__()
+            self._arguments = list(argv)
+            self._loop = QEventLoop()
+            self._shutting_down = False
+            self._default_dispatcher = self._thread_data.dispatcher
+            QCoreApplication._closing = False
+            QCoreApplication._instance_ref = weakref.ref(self)
+
+    @staticmethod
+    def instance():
+        """Return the live application singleton, if one exists."""
+        ref = QCoreApplication._instance_ref
+        instance = ref() if ref is not None else None
+        return instance if instance is not None and not instance._deleted else None
+
+    @staticmethod
+    def closingDown():
+        """Return whether the application has begun destruction."""
+        return QCoreApplication._closing
+
+    @staticmethod
+    def arguments():
+        """Return a copy of the arguments provided to the application."""
+        app = QCoreApplication.instance()
+        return list(app._arguments) if app is not None else []
+
+    @staticmethod
+    def setApplicationName(name):
+        """Set the application name."""
+        QCoreApplication._name = str(name)
+
+    @staticmethod
+    def applicationName():
+        """Return the application name or use the program basename."""
+        if QCoreApplication._name is not None:
+            return QCoreApplication._name
+        args = QCoreApplication.arguments()
+        return os.path.basename(args[0]) if args else ""
+
+    @staticmethod
+    def setOrganizationName(name):
+        """Set the organization name."""
+        QCoreApplication._organization = str(name)
+
+    @staticmethod
+    def organizationName():
+        """Return the organization name."""
+        return QCoreApplication._organization
+
+    @staticmethod
+    def setApplicationVersion(version):
+        """Set the application version."""
+        QCoreApplication._version = str(version)
+
+    @staticmethod
+    def applicationVersion():
+        """Return the application version."""
+        return QCoreApplication._version
+
+    def _install_dispatcher(self, dispatcher):
+        """Install the main-thread dispatcher from a subclass before entering exec.
+
+        The dispatcher implements AbstractEventDispatcher's processNative and
+        wakeUp methods. Call this hook in the application thread after the
+        QCoreApplication constructor and outside event processing.
+        """
+        self._check_alive()
+        data = self._thread_data
+        if _current_data() is not data or data.depth:
+            raise RuntimeError("install the dispatcher outside the application event loop")
+        with _routing_lock:
+            data.dispatcher = dispatcher
+
+    @staticmethod
+    def exec():
+        """Run the main loop and emit aboutToQuit before returning its exit code.
+
+        An exit or quit request made before exec supplies the next return code.
+        """
+        app = QCoreApplication.instance()
+        if app is None:
+            raise RuntimeError("create a QCoreApplication before entering exec")
+        code = app._loop.exec()
+        if not app._deleted:
+            app._shutting_down = True
+            try:
+                app.aboutToQuit.emit()
+                app.sendPostedEvents(event_type=QEvent.DeferredDelete)
+            finally:
+                app._shutting_down = False
+        return code
+
+    exec_ = exec
+
+    @staticmethod
+    def exit(returnCode=0):
+        """Request the main loop to exit with the specified code."""
+        app = QCoreApplication.instance()
+        if app is not None and not app._shutting_down:
+            app._loop.exit(returnCode)
+
+    @staticmethod
+    def quit():
+        """Request that the main loop exit with code zero."""
+        QCoreApplication.exit()
+
+    @staticmethod
+    def processEvents(flags=QEventLoop.AllEvents, maximumTime=None):
+        """Process pending work in the calling thread, with an optional time limit."""
+        QEventLoop().processEvents(flags, maximumTime)
+
+    @staticmethod
+    def sendEvent(receiver, event):
+        """Deliver an event synchronously through the application notify hook."""
+        receiver._check_alive()
+        app = QCoreApplication.instance()
+        if app is not None:
+            return app.notify(receiver, event)
+        return QCoreApplication._deliver(receiver, event)
+
+    def notify(self, receiver, event):
+        """Dispatch an event synchronously. Subclasses can override this hook."""
+        self._check_alive()
+        if self._filter_event(receiver, event, application=True):
+            return True
+        return self._deliver(receiver, event, skip_filters=receiver is self)
+
+    @staticmethod
+    def _deliver(receiver, event, *, skip_filters=False):
+        if not skip_filters and receiver._filter_event(receiver, event):
+            return True
+        return receiver.event(event)
+
+    @staticmethod
+    def postEvent(receiver, event, priority=0):
+        """Queue an event for delivery in the receiver's affinity thread."""
+        with _routing_lock:
+            receiver._check_alive()
+            receiver._thread_data._post(receiver, event, int(priority))
+
+    @staticmethod
+    def sendPostedEvents(receiver=None, event_type=0):
+        """Deliver a snapshot of matching posted events from the calling thread."""
+        data = _current_data()
+        if receiver is not None and receiver._thread_data is not data:
+            return
+        data.depth += 1
+        try:
+            data._send_posted(receiver, event_type)
+        finally:
+            data.depth -= 1
+
+    @staticmethod
+    def removePostedEvents(receiver, eventType=0):
+        """Remove matching posted events, using the current thread for a None receiver."""
+        with _routing_lock:
+            data = _current_data() if receiver is None else receiver._thread_data
+            data._remove(receiver, eventType)
+
+    def event(self, event):
+        """Handle application quit events and dispatch other core events."""
+        self._check_alive()
+        if event.type() == QEvent.Quit:
+            self.quit()
+            return True
+        return super().event(event)
+
+    def _destroy(self):
+        with QCoreApplication._instance_lock:
+            if self._deleted or self._destroying:
+                return
+            registered = self.instance() is self
+            if registered:
+                QCoreApplication._closing = True
+                self._loop.exit()
+        super()._destroy()
+        if registered:
+            with QCoreApplication._instance_lock, _routing_lock:
+                ref = QCoreApplication._instance_ref
+                if ref is not None and ref() is self:
+                    self._thread_data.dispatcher = self._default_dispatcher
+                    QCoreApplication._instance_ref = None
