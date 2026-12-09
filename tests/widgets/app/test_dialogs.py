@@ -217,6 +217,13 @@ def test_input_dialog_results(app, kind, accept):
         active = app.activeModalWidget()
         if kind == "fixed":
             QTest.keyClick(active, Qt.Key_Down)
+        elif kind == "multi":
+            # A multi-line editor keeps Return for new lines, so replace the text and use the OK button.
+            QTest.keyClick(active, Qt.Key_A, Qt.ControlModifier)
+            QTest.keyClicks(active, str(value))
+            if accept:
+                QTest.mouseClick(active.findChild(QDialogButtonBox).button(QDialogButtonBox.Ok))
+                return
         else:
             QTest.keyClicks(active, str(value))
         QTest.keyClick(active, Qt.Key_Return if accept else Qt.Key_Escape)
