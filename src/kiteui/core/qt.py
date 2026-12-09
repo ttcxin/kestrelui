@@ -206,3 +206,5 @@ _enum("MouseEventSource", "MouseEventNotSynthesized MouseEventSynthesizedBySyste
       "MouseEventSynthesizedByQt MouseEventSynthesizedByApplication")
 _flags("MouseEventFlag", MouseEventCreatedDoubleClick=1, MouseEventFlagMask=0xFF)
 _enum("ScrollPhase", "NoScrollPhase ScrollBegin ScrollUpdate ScrollEnd ScrollMomentum")
+_enum("Axis", "XAxis YAxis ZAxis")
+_enum("BGMode", "TransparentMode OpaqueMode")

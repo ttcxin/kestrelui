@@ -1,0 +1,850 @@
+"""Stateful drawing into raster paint devices."""
+
+import copy
+import math
+from dataclasses import dataclass, field
+from enum import IntEnum, IntFlag
+
+import skia
+
+from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
+
+from ._geometry import _POINTS, _RECTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
+from .brush import QBrush
+from .color import QColor
+from .image import _sampling
+from .paintdevice import _SkiaCanvasDevice
+from .path import QPainterPath
+from .pen import QPen
+from .region import QRegion
+from .transform import QTransform
+
+
+class _RenderHint(IntFlag):
+    """Optional raster rendering features."""
+
+    Antialiasing = 0x01
+    TextAntialiasing = 0x02
+    SmoothPixmapTransform = 0x04
+    HighQualityAntialiasing = 0x08
+    NonCosmeticDefaultPen = 0x10
+    LosslessImageRendering = 0x40
+
+
+class _CompositionMode(IntEnum):
+    """Porter-Duff compositing and colour blend operations."""
+
+    CompositionMode_SourceOver = 0
+    CompositionMode_DestinationOver = 1
+    CompositionMode_Clear = 2
+    CompositionMode_Source = 3
+    CompositionMode_Destination = 4
+    CompositionMode_SourceIn = 5
+    CompositionMode_DestinationIn = 6
+    CompositionMode_SourceOut = 7
+    CompositionMode_DestinationOut = 8
+    CompositionMode_SourceAtop = 9
+    CompositionMode_DestinationAtop = 10
+    CompositionMode_Xor = 11
+    CompositionMode_Plus = 12
+    CompositionMode_Multiply = 13
+    CompositionMode_Screen = 14
+    CompositionMode_Overlay = 15
+    CompositionMode_Darken = 16
+    CompositionMode_Lighten = 17
+    CompositionMode_ColorDodge = 18
+    CompositionMode_ColorBurn = 19
+    CompositionMode_HardLight = 20
+    CompositionMode_SoftLight = 21
+    CompositionMode_Difference = 22
+    CompositionMode_Exclusion = 23
+
+
+_BLEND = tuple(getattr(skia.BlendMode, "k" + name) for name in (
+    "SrcOver", "DstOver", "Clear", "Src", "Dst", "SrcIn", "DstIn", "SrcOut", "DstOut",
+    "SrcATop", "DstATop", "Xor", "Plus", "Multiply", "Screen", "Overlay", "Darken",
+    "Lighten", "ColorDodge", "ColorBurn", "HardLight", "SoftLight", "Difference", "Exclusion",
+))
+
+
+@dataclass(slots=True)
+class _PainterState:
+    pen: QPen = field(default_factory=QPen)
+    brush: QBrush = field(default_factory=QBrush)
+    background: QBrush = field(default_factory=lambda: QBrush(Qt.white))
+    background_mode: Qt.BGMode = Qt.TransparentMode
+    origin: QPointF = field(default_factory=QPointF)
+    opacity: float = 1.
+    hints: _RenderHint = _RenderHint.TextAntialiasing
+    blend: _CompositionMode = _CompositionMode.CompositionMode_SourceOver
+    world: QTransform = field(default_factory=QTransform)
+    world_enabled: bool = False
+    viewport: QRect = field(default_factory=QRect)
+    window: QRect = field(default_factory=QRect)
+    view_enabled: bool = False
+    clip: skia.Path | None = None
+    clipping: bool = False
+
+
+def _from_sk_matrix(matrix):
+    a, d, g, b, e, h, c, f, i = matrix.get9()
+    return QTransform(a, b, c, d, e, f, g, h, i)
+
+
+def _line_coords(args):
+    if len(args) == 1:
+        line = args[0]
+        return line.x1(), line.y1(), line.x2(), line.y2()
+    if len(args) == 2:
+        a, b = args
+        return a.x(), a.y(), b.x(), b.y()
+    return args
+
+
+def _take(items, count=None):
+    return list(items) if count is None else list(items)[:max(0, count)]
+
+
+class QPainter:
+    """Draw with a saved pen, brush, transform, clip and composition state."""
+
+    __slots__ = ("_device", "_canvas", "_state", "_stack", "_dpr", "_base_matrix",
+                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache")
+
+    RenderHint = RenderHints = _RenderHint
+    CompositionMode = _CompositionMode
+    Antialiasing = _RenderHint.Antialiasing
+    TextAntialiasing = _RenderHint.TextAntialiasing
+    SmoothPixmapTransform = _RenderHint.SmoothPixmapTransform
+    HighQualityAntialiasing = _RenderHint.HighQualityAntialiasing
+    NonCosmeticDefaultPen = _RenderHint.NonCosmeticDefaultPen
+    LosslessImageRendering = _RenderHint.LosslessImageRendering
+
+    def __init__(self, device=None):
+        self._device = self._canvas = None
+        self._state = _PainterState()
+        self._stack = []
+        self._dpr = 1.
+        self._base_matrix = self._matrix = skia.Matrix.I()
+        self._base_save = 0
+        self._identity_matrix = True
+        self._stroke_cache = None
+        self._fill_cache = {}
+        if device is not None:
+            self.begin(device)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.end()
+
+    def __del__(self):
+        if getattr(self, "_canvas", None) is not None:
+            self.end()
+
+    def begin(self, device):
+        """Activate this painter on an available raster paint device."""
+        if self.isActive() or device is None or device.paintingActive():
+            return False
+        canvas = device._begin_paint()
+        if canvas is None:
+            device._end_paint()
+            return False
+        self._canvas, self._device = canvas, device
+        self._dpr = device.devicePixelRatio()
+        self._base_matrix = canvas.getTotalMatrix()
+        self._base_save = canvas.save()
+        width, height = math.ceil(device.width()/self._dpr), math.ceil(device.height()/self._dpr)
+        self._state = _PainterState(viewport=QRect(0, 0, width, height), window=QRect(0, 0, width, height))
+        self._stack.clear()
+        self._invalidate_paints()
+        self._update_matrix()
+        device._painting = True
+        return True
+
+    def end(self):
+        """Finish drawing and release the current device."""
+        if not self.isActive():
+            return False
+        self._canvas.restoreToCount(self._base_save)
+        device = self._device
+        self._canvas = self._device = None
+        self._stack.clear()
+        try:
+            device._end_paint()
+        finally:
+            device._painting = False
+        return True
+
+    def isActive(self):
+        """Return whether this painter currently has a device."""
+        return self._canvas is not None
+
+    def device(self):
+        """Return the current paint device, if any."""
+        return self._device
+
+    def save(self):
+        """Push the current painter settings onto the state stack."""
+        if self.isActive():
+            self._stack.append(copy.copy(self._state))
+
+    def restore(self):
+        """Pop and restore the most recently saved painter settings."""
+        if self._stack:
+            old, self._state = self._state, self._stack.pop()
+            self._invalidate_paints()
+            self._update_matrix()
+            if old.clip is not self._state.clip or old.clipping != self._state.clipping:
+                self._update_clip()
+
+    def _invalidate_paints(self):
+        self._stroke_cache = None
+        self._fill_cache.clear()
+
+    def setPen(self, pen):
+        """Set a stroke pen from a pen, pen style or colour."""
+        self._state.pen = QPen(pen)
+        self._stroke_cache = None
+
+    def pen(self):
+        """Return a copy of the current pen."""
+        return QPen(self._state.pen)
+
+    def setBrush(self, brush):
+        """Set a fill brush from a brush, brush style or colour."""
+        self._state.brush = QBrush(brush)
+
+    def brush(self):
+        """Return a copy of the current fill brush."""
+        return QBrush(self._state.brush)
+
+    def setBackground(self, brush):
+        """Set the background brush used for erasing and opaque patterns."""
+        self._state.background = QBrush(brush)
+        self._stroke_cache = None
+
+    def background(self):
+        """Return a copy of the background brush."""
+        return QBrush(self._state.background)
+
+    def setBackgroundMode(self, mode):
+        """Set the background mode for patterned and dashed drawing."""
+        self._state.background_mode = Qt.BGMode(mode)
+        self._stroke_cache = None
+
+    def backgroundMode(self):
+        """Return the current background mode."""
+        return self._state.background_mode
+
+    def setBrushOrigin(self, *args):
+        """Set the origin for repeated brush patterns."""
+        self._state.origin = QPointF(*_xy(args))
+
+    def brushOrigin(self):
+        """Return the current brush origin rounded to integer coordinates."""
+        return self._state.origin.toPoint()
+
+    def setOpacity(self, opacity):
+        """Set the painter opacity between zero and one."""
+        self._state.opacity = max(0., min(1., opacity))
+        self._invalidate_paints()
+
+    def opacity(self):
+        """Return the current painter opacity."""
+        return self._state.opacity
+
+    def setRenderHint(self, hint, on=True):
+        """Enable or disable a render hint."""
+        self.setRenderHints(hint, on)
+
+    def setRenderHints(self, hints, on=True):
+        """Enable or disable all supplied render hints."""
+        if on:
+            self._state.hints |= self.RenderHints(hints)
+        else:
+            self._state.hints &= ~self.RenderHints(hints)
+        self._invalidate_paints()
+
+    def renderHints(self):
+        """Return the currently enabled render hints."""
+        return self._state.hints
+
+    def testRenderHint(self, hint):
+        """Return whether the supplied hint flags are enabled."""
+        return self._state.hints & hint == hint
+
+    def setCompositionMode(self, mode):
+        """Set the blend mode used for subsequent drawing."""
+        self._state.blend = self.CompositionMode(mode)
+        self._invalidate_paints()
+
+    def compositionMode(self):
+        """Return the current composition mode."""
+        return self._state.blend
+
+    def worldTransform(self):
+        """Return a copy of the painter's world transform."""
+        return QTransform(self._state.world)
+
+    transform = worldTransform
+
+    def setWorldTransform(self, transform, combine=False):
+        """Replace the world transform or prepend the supplied transform."""
+        self._state.world = transform * self._state.world if combine else QTransform(transform)
+        self._state.world_enabled = True
+        self._update_matrix()
+
+    setTransform = setWorldTransform
+
+    def setWorldMatrixEnabled(self, enabled):
+        """Enable or disable the world transform."""
+        self._state.world_enabled = bool(enabled)
+        self._update_matrix()
+
+    def worldMatrixEnabled(self):
+        """Return whether the world transform is enabled."""
+        return self._state.world_enabled
+
+    def resetTransform(self):
+        """Reset the world and viewport transforms."""
+        self._state.world = QTransform()
+        self._state.world_enabled = self._state.view_enabled = False
+        if self.isActive():
+            w, h = math.ceil(self._device.width()/self._dpr), math.ceil(self._device.height()/self._dpr)
+            self._state.window = QRect(0, 0, w, h)
+            self._state.viewport = QRect(0, 0, w, h)
+        self._update_matrix()
+
+    def translate(self, *args):
+        """Prepend a translation to the painter transform."""
+        self.setWorldTransform(QTransform.fromTranslate(*_xy(args)), True)
+
+    def scale(self, sx, sy):
+        """Prepend a scaling to the painter transform."""
+        self.setWorldTransform(QTransform.fromScale(sx, sy), True)
+
+    def rotate(self, degrees):
+        """Prepend a clockwise rotation in degrees."""
+        self.setWorldTransform(QTransform().rotate(degrees), True)
+
+    def shear(self, sh, sv):
+        """Prepend a shear to the painter transform."""
+        self.setWorldTransform(QTransform().shear(sh, sv), True)
+
+    def setViewport(self, *args):
+        """Set the output rectangle in device logical coordinates."""
+        self._state.viewport = QRect(_rect(args))
+        self._state.view_enabled = True
+        self._update_matrix()
+
+    def viewport(self):
+        """Return the viewport rectangle."""
+        return QRect(self._state.viewport)
+
+    def setWindow(self, *args):
+        """Set the logical rectangle mapped to the viewport."""
+        self._state.window = QRect(_rect(args))
+        self._state.view_enabled = True
+        self._update_matrix()
+
+    def window(self):
+        """Return the logical window rectangle."""
+        return QRect(self._state.window)
+
+    def setViewTransformEnabled(self, enabled):
+        """Enable or disable the window-to-viewport mapping."""
+        self._state.view_enabled = bool(enabled)
+        self._update_matrix()
+
+    def viewTransformEnabled(self):
+        """Return whether the window-to-viewport mapping is enabled."""
+        return self._state.view_enabled
+
+    def combinedTransform(self):
+        """Return the world and window-to-viewport transforms combined."""
+        state = self._state
+        result = QTransform(state.world) if state.world_enabled else QTransform()
+        window, viewport = state.window, state.viewport
+        if state.view_enabled and window.width() and window.height():
+            result *= (QTransform().translate(viewport.x(), viewport.y())
+                       .scale(viewport.width()/window.width(), viewport.height()/window.height())
+                       .translate(-window.x(), -window.y()))
+        return result
+
+    def deviceTransform(self):
+        """Return the transformation from current coordinates to physical pixels."""
+        return _from_sk_matrix(self._matrix)
+
+    def _update_matrix(self):
+        if self.isActive():
+            matrix = self.combinedTransform()._skia()
+            matrix.postScale(self._dpr, self._dpr)
+            self._matrix = skia.Matrix.Concat(self._base_matrix, matrix)
+            self._identity_matrix = self._matrix.isIdentity()
+            self._canvas.setMatrix(self._matrix)
+
+    def _update_clip(self):
+        if not self.isActive():
+            return
+        canvas, state = self._canvas, self._state
+        canvas.restoreToCount(self._base_save)
+        canvas.save()
+        if state.clipping and state.clip is not None:
+            canvas.resetMatrix()
+            canvas.clipPath(state.clip, False)
+        canvas.setMatrix(self._matrix)
+
+    def _set_clip(self, path, operation):
+        if not self.isActive():
+            return
+        state = self._state
+        if operation == Qt.NoClip:
+            state.clip, state.clipping = None, False
+        else:
+            path = skia.Path(path)
+            path.transform(self._matrix)
+            if operation == Qt.IntersectClip and state.clipping and state.clip is not None:
+                path = skia.Op(state.clip, path, skia.PathOp.kIntersect_PathOp)
+            state.clip, state.clipping = path, True
+        self._update_clip()
+
+    def setClipRect(self, *args, operation=Qt.ReplaceClip):
+        """Set, intersect or clear clipping using a rectangle."""
+        if len(args) in (2, 5):
+            args, operation = args[:-1], args[-1]
+        self._set_clip(skia.Path.Rect(_sk_rect(_rect(args))), operation)
+
+    def setClipRegion(self, region, operation=Qt.ReplaceClip):
+        """Set, intersect or clear clipping using a region."""
+        self._set_clip(region._boundary(), operation)
+
+    def setClipPath(self, path, operation=Qt.ReplaceClip):
+        """Set, intersect or clear clipping using a path."""
+        self._set_clip(path._path, operation)
+
+    def setClipping(self, enabled):
+        """Enable or disable the stored clip."""
+        self._state.clipping = bool(enabled) and self._state.clip is not None
+        self._update_clip()
+
+    def hasClipping(self):
+        """Return whether painter clipping is enabled."""
+        return self._state.clipping
+
+    def clipPath(self):
+        """Return the current clip expressed in logical coordinates."""
+        if not self.hasClipping():
+            return QPainterPath()
+        inverse = skia.Matrix()
+        if not self._matrix.invert(inverse):
+            return QPainterPath()
+        clip = skia.Path(self._state.clip)
+        clip.transform(inverse)
+        return QPainterPath._from_path(clip)
+
+    def clipRegion(self):
+        """Return an integer pixel region for the logical clip."""
+        return QRegion._from_path(self.clipPath()._path)
+
+    def clipBoundingRect(self):
+        """Return the logical bounds of the currently enabled clip."""
+        return self.clipPath().boundingRect()
+
+    def _is_aa(self):
+        return bool(self._state.hints & (self.Antialiasing | self.HighQualityAntialiasing))
+
+    def _sampling_mode(self):
+        return Qt.SmoothTransformation if self._state.hints & self.SmoothPixmapTransform else Qt.FastTransformation
+
+    def _configure_paint(self, paint, color, shader=None):
+        paint.setAntiAlias(self._is_aa())
+        paint.setBlendMode(_BLEND[self._state.blend])
+        if shader is None:
+            paint.setColor(color)
+            paint.setAlphaf(((color >> 24) / 255) * self._state.opacity)
+        else:
+            paint.setShader(shader)
+            paint.setAlphaf(self._state.opacity)
+        return paint
+
+    def _solid_fill_paint(self, color):
+        paint = self._fill_cache.get(color)
+        if paint is None:
+            if len(self._fill_cache) >= 64:
+                self._fill_cache.clear()
+            paint = self._configure_paint(skia.Paint(), color)
+            self._fill_cache[color] = paint
+        return paint
+
+    def _brush_paint(self, brush, bounds, paint=None, adjustment=None):
+        if brush._style == Qt.NoBrush:
+            return None
+        color = brush._color._skia()
+        if brush._style == Qt.SolidPattern and paint is None:
+            return self._solid_fill_paint(color)
+        shader = None
+        if brush._style != Qt.SolidPattern:
+            state = self._state
+            background = (state.background._color._skia() if state.background_mode == Qt.OpaqueMode
+                          and state.background._style == Qt.SolidPattern else None)
+            device_bounds = QRectF(0, 0, self._device.width()/self._dpr, self._device.height()/self._dpr)
+            shader = brush._shader(bounds, device_bounds, state.origin,
+                                   self._sampling_mode(), background, adjustment)
+            if shader is None:
+                return None
+        return self._configure_paint(paint if paint is not None else skia.Paint(), color, shader)
+
+    def _pen_paint(self, bounds=None, pen=None, adjustment=None):
+        if pen is None:
+            pen = self._state.pen
+            cache = pen._brush._style == Qt.SolidPattern
+            if cache and self._stroke_cache is not None:
+                return self._stroke_cache
+        else:
+            cache = False
+        if pen._style == Qt.NoPen or pen._brush._style == Qt.NoBrush:
+            return None
+        paint = self._brush_paint(pen._brush, bounds, pen._paint(), adjustment)
+        if cache:
+            self._stroke_cache = paint
+        return paint
+
+    def _stroke_offset(self, pen):
+        if self._is_aa():
+            return 0.
+        width = pen._width or 1.
+        if not pen.isCosmetic() and not self._identity_matrix:
+            width *= self._matrix.getMaxScale()
+        nearest = round(width)
+        return .5 if nearest % 2 and abs(width-nearest) <= 1e-5 else 0.
+
+    def _draw_stroke(self, path, bounds, pen=None):
+        current = self._state.pen if pen is None else pen
+        if current._style == Qt.NoPen:
+            return
+        cosmetic = current.isCosmetic() and not self._identity_matrix
+        offset = self._stroke_offset(current)
+        adjustment = self.deviceTransform() if cosmetic and current._brush._style != Qt.SolidPattern else None
+        paint = self._pen_paint(bounds, pen, adjustment)
+        if paint is None:
+            return
+        if cosmetic:
+            path = skia.Path(path)
+            path.transform(self._matrix)
+            matrix = skia.Matrix.Translate(offset, offset)
+        elif offset:
+            matrix = skia.Matrix.Concat(skia.Matrix.Translate(offset, offset), self._matrix)
+        else:
+            matrix = None
+        if matrix is not None:
+            self._canvas.setMatrix(matrix)
+        try:
+            if current._dashes and self._state.background_mode == Qt.OpaqueMode:
+                backing = current._paint(dashed=False)
+                backing = self._brush_paint(self._state.background, bounds, backing, adjustment)
+                if backing is not None:
+                    self._canvas.drawPath(path, backing)
+            self._canvas.drawPath(path, paint)
+        finally:
+            if matrix is not None:
+                self._canvas.setMatrix(self._matrix)
+
+    def _draw_shape(self, path, bounds):
+        if self.isActive():
+            paint = self._brush_paint(self._state.brush, bounds)
+            if paint is not None:
+                self._canvas.drawPath(path, paint)
+            self._draw_stroke(path, bounds)
+
+    def drawPoint(self, *args):
+        """Draw one point at the given position."""
+        if self.isActive():
+            x, y = _xy(args)
+            self._draw_points([(x, y)])
+
+    def drawPoints(self, points, pointCount=None):
+        """Draw a sequence of points."""
+        if self.isActive():
+            self._draw_points([(p.x(), p.y()) for p in _take(points, pointCount)])
+
+    def _draw_points(self, points):
+        if not points:
+            return
+        pen = self._state.pen
+        cosmetic = pen.isCosmetic() and not self._identity_matrix
+        xs, ys = zip(*points)
+        bounds = QRectF(min(xs), min(ys), max(xs)-min(xs), max(ys)-min(ys))
+        adjustment = self.deviceTransform() if cosmetic and pen._brush._style != Qt.SolidPattern else None
+        paint = self._pen_paint(bounds, adjustment=adjustment)
+        if paint is None:
+            return
+        offset = self._stroke_offset(pen)
+        canvas = self._canvas
+        if cosmetic:
+            points = [(p.x(), p.y()) for p in self._matrix.mapPoints(points)]
+            canvas.resetMatrix()
+        elif offset and not self._identity_matrix:
+            canvas.setMatrix(skia.Matrix.Concat(skia.Matrix.Translate(offset, offset), self._matrix))
+            offset = 0.
+        try:
+            canvas.drawPoints(skia.Canvas.kPoints_PointMode,
+                              [skia.Point(x+offset, y+offset) for x, y in points], paint)
+        finally:
+            canvas.setMatrix(self._matrix)
+
+    def drawLine(self, *args):
+        """Stroke a line, two endpoints or four coordinates."""
+        if not self.isActive() or self._state.pen._style == Qt.NoPen:
+            return
+        x1, y1, x2, y2 = _line_coords(args)
+        pen = self._state.pen
+        if x1 == x2 and y1 == y2:
+            if pen._cap != Qt.FlatCap:
+                self.drawPoint(x1, y1)
+            return
+        if self._identity_matrix and pen._brush._style == Qt.SolidPattern and not pen._dashes:
+            paint = self._pen_paint()
+            offset = self._stroke_offset(pen)
+            self._canvas.drawLine(x1+offset, y1+offset, x2+offset, y2+offset, paint)
+            return
+        path = skia.Path.Line((x1, y1), (x2, y2))
+        self._draw_stroke(path, _from_rect(path.getBounds()))
+
+    def drawLines(self, lines, lineCount=None):
+        """Stroke a sequence of lines, or consume points in pairs."""
+        lines = list(lines)
+        if not lines:
+            return
+        if isinstance(lines[0], _POINTS):
+            pairs = len(lines)//2 if lineCount is None else min(len(lines)//2, lineCount)
+            for i in range(pairs):
+                self.drawLine(lines[i*2], lines[i*2+1])
+        else:
+            for line in _take(lines, lineCount):
+                self.drawLine(line)
+
+    def drawRect(self, *args):
+        """Draw the filled and stroked rectangle given by bounds."""
+        rect = _rect(args)
+        if not rect.isEmpty():
+            self._draw_shape(skia.Path.Rect(_sk_rect(rect)), rect)
+
+    def drawRects(self, rects, rectCount=None):
+        """Draw a sequence of rectangles."""
+        for rect in _take(rects, rectCount):
+            self.drawRect(rect)
+
+    def drawRoundedRect(self, *args, mode=Qt.AbsoluteSize):
+        """Draw a rounded rectangle with absolute or percentage radii."""
+        if len(args) in (4, 7):
+            args, mode = args[:-1], args[-1]
+        rect, rx, ry = _rect(args[:-2]), *args[-2:]
+        if not rect.isEmpty():
+            rx, ry = _rounded(rect, rx, ry, mode)
+            path = skia.Path()
+            path.addRoundRect(_sk_rect(rect), rx, ry)
+            self._draw_shape(path, rect)
+
+    def drawEllipse(self, *args):
+        """Draw an ellipse from its bounds or from its center and radii."""
+        if len(args) == 3:
+            center, rx, ry = args
+            rect = QRectF(center.x()-rx, center.y()-ry, 2*rx, 2*ry)
+        else:
+            rect = _rect(args)
+        if not rect.isEmpty():
+            self._draw_shape(skia.Path.Oval(_sk_rect(rect)), rect)
+
+    def _draw_arc(self, args, kind):
+        if not self.isActive():
+            return
+        rect, start, sweep = QRectF(_rect(args[:-2])), args[-2]/16, args[-1]/16
+        if rect.isEmpty() or not sweep:
+            return
+        if abs(sweep) >= 360 and kind != "arc":
+            self.drawEllipse(rect)
+            return
+        path = QPainterPath()
+        if kind == "pie":
+            path.moveTo(rect.center())
+        else:
+            path.arcMoveTo(rect, start)
+        path.arcTo(rect, start, sweep)
+        if kind == "arc":
+            self._draw_stroke(path._path, path.boundingRect())
+        else:
+            path.closeSubpath()
+            self.drawPath(path)
+
+    def drawArc(self, *args):
+        """Stroke an elliptic arc with angles in sixteenths of a degree."""
+        self._draw_arc(args, "arc")
+
+    def drawChord(self, *args):
+        """Draw a filled and stroked arc closed by a chord."""
+        self._draw_arc(args, "chord")
+
+    def drawPie(self, *args):
+        """Draw a filled and stroked elliptic sector."""
+        self._draw_arc(args, "pie")
+
+    def _draw_polygon(self, points, fill_rule, count, closed):
+        if not self.isActive():
+            return
+        points = [skia.Point(p.x(), p.y()) for p in _take(points, count)]
+        if len(points) < 2:
+            return
+        path = skia.Path.Polygon(points, closed, _fill_type(fill_rule))
+        bounds = _from_rect(path.getBounds())
+        if closed:
+            self._draw_shape(path, bounds)
+        else:
+            self._draw_stroke(path, bounds)
+
+    def drawPolygon(self, points, *args, fillRule=Qt.OddEvenFill):
+        """Draw a closed polygon with the given fill rule."""
+        count = None
+        if args:
+            if isinstance(args[0], Qt.FillRule):
+                fillRule = args[0]
+            else:
+                count = args[0]
+                if len(args) > 1:
+                    fillRule = args[1]
+        self._draw_polygon(points, fillRule, count, True)
+
+    def drawPolyline(self, points, pointCount=None):
+        """Stroke an open chain of line segments."""
+        self._draw_polygon(points, Qt.OddEvenFill, pointCount, False)
+
+    def drawConvexPolygon(self, points, pointCount=None):
+        """Draw a filled and stroked convex polygon."""
+        self._draw_polygon(points, Qt.WindingFill, pointCount, True)
+
+    def drawPath(self, path):
+        """Fill and stroke a painter path with the current brush and pen."""
+        self._draw_shape(path._path, path.boundingRect())
+
+    def fillPath(self, path, brush):
+        """Fill a path using the supplied brush."""
+        if self.isActive():
+            paint = self._brush_paint(QBrush(brush), path.boundingRect())
+            if paint is not None:
+                self._canvas.drawPath(path._path, paint)
+
+    def strokePath(self, path, pen):
+        """Stroke a path using the supplied pen."""
+        if self.isActive():
+            self._draw_stroke(path._path, path.boundingRect(), QPen(pen))
+
+    def fillRect(self, *args):
+        """Fill a rectangle with a brush, style or colour."""
+        if not self.isActive():
+            return
+        color = args[-1]
+        if len(args) == 5:
+            x, y, w, h = args[:4]
+            if w <= 0 or h <= 0:
+                return
+            sk_rect = skia.Rect.MakeXYWH(x, y, w, h)
+            rect = None
+        else:
+            rect = args[0]
+            if rect.isEmpty():
+                return
+            sk_rect = _sk_rect(rect)
+        if isinstance(color, QColor):
+            paint = self._solid_fill_paint(color._skia())
+        elif isinstance(color, Qt.GlobalColor):
+            paint = self._solid_fill_paint(QColor(color)._skia())
+        else:
+            brush = color if isinstance(color, QBrush) else QBrush(color)
+            paint = self._brush_paint(brush, rect if rect is not None else _from_rect(sk_rect))
+        if paint is not None:
+            self._canvas.drawRect(sk_rect, paint)
+
+    def eraseRect(self, *args):
+        """Fill a rectangle using the painter's background brush."""
+        self.fillRect(*args, self._state.background)
+
+    def _image_paint(self):
+        return self._configure_paint(skia.Paint(), 0xFFFFFFFF)
+
+    def _draw_image(self, target, image, source=None):
+        if not self.isActive() or image.isNull():
+            return
+        src = QRectF(image.rect()) if source is None else QRectF(source)
+        if src.width() < 0:
+            src.setWidth(image.width() - src.x())
+        if src.height() < 0:
+            src.setHeight(image.height() - src.y())
+        if isinstance(target, _POINTS):
+            ratio = image.devicePixelRatio()
+            target = QRectF(target.x(), target.y(), src.width()/ratio, src.height()/ratio)
+        if not src.isEmpty() and not target.isEmpty():
+            raster = image._skia_image()
+            self._canvas.drawImageRect(raster, _sk_rect(src), _sk_rect(target),
+                                       _sampling(self._sampling_mode()), self._image_paint())
+
+    def _image_args(self, args):
+        first = args[0]
+        if isinstance(first, (*_POINTS, *_RECTS)):
+            return first, args[1], args[2] if len(args) > 2 and isinstance(args[2], _RECTS) else None
+        if len(args) >= 5 and hasattr(args[4], "_skia_image"):
+            target, image = QRectF(*args[:4]), args[4]
+            src = QRectF(*args[5:9]) if len(args) >= 9 else None
+        else:
+            target, image = QPointF(*args[:2]), args[2]
+            sx, sy, sw, sh = (*args[3:7], *(0, 0, -1, -1)[len(args[3:7]):])
+            src = QRectF(sx, sy, sw, sh)
+        return target, image, src
+
+    def drawImage(self, *args):
+        """Draw an image at a point or scale a source rectangle to a target."""
+        self._draw_image(*self._image_args(args))
+
+    def drawPixmap(self, *args):
+        """Draw a pixmap at a point or scale a source rectangle to a target."""
+        self._draw_image(*self._image_args(args))
+
+    def drawTiledPixmap(self, *args):
+        """Fill a rectangle with a repeated pixmap at an optional source offset."""
+        if not self.isActive():
+            return
+        if isinstance(args[0], _RECTS):
+            rect, pixmap, *rest = args
+            sx, sy = _xy(rest) if rest else (0, 0)
+        else:
+            rect, pixmap = QRectF(*args[:4]), args[4]
+            sx, sy = (*args[5:], *(0, 0)[len(args[5:]):])
+        if rect.isEmpty() or pixmap.isNull():
+            return
+        ratio = pixmap.devicePixelRatio()
+        matrix = QTransform().translate(rect.x()-sx/ratio, rect.y()-sy/ratio).scale(1/ratio, 1/ratio)
+        tile = skia.TileMode.kRepeat
+        shader = pixmap._skia_image().makeShader(tile, tile, _sampling(self._sampling_mode()), matrix._skia())
+        paint = self._configure_paint(skia.Paint(), 0xFFFFFFFF, shader)
+        self._canvas.drawRect(_sk_rect(rect), paint)
+
+    # P2-text will supply text rendering and font state here.
+    def drawText(self, *args, **kwargs):
+        """Draw text once the text engine is integrated."""
+        raise NotImplementedError("QPainter.drawText is provided by the text engine")
+
+    def setFont(self, font):
+        """Set the text font once the text engine is integrated."""
+        raise NotImplementedError("QPainter.setFont is provided by the text engine")
+
+    def font(self):
+        """Return the text font once the text engine is integrated."""
+        raise NotImplementedError("QPainter.font is provided by the text engine")
+
+    def fontMetrics(self):
+        """Return font metrics once the text engine is integrated."""
+        raise NotImplementedError("QPainter.fontMetrics is provided by the text engine")
+
+
+for _mode in _CompositionMode:
+    setattr(QPainter, _mode.name, _mode)

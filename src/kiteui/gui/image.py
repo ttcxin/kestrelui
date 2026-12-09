@@ -1,0 +1,800 @@
+"""Raster images, pixmaps and monochrome bitmaps."""
+
+import math
+import os
+import struct
+import sys
+from enum import IntEnum
+
+import numpy as np
+import skia
+
+from kiteui.core import QRect, QSize, Qt
+from kiteui.core.geometry import _round
+
+from .color import QColor
+from .paintdevice import QPaintDevice
+
+
+class _ImageFormat(IntEnum):
+    """Pixel layouts available for images."""
+
+    Format_Invalid = 0
+    Format_Mono = 1
+    Format_Indexed8 = 3
+    Format_RGB32 = 4
+    Format_ARGB32 = 5
+    Format_ARGB32_Premultiplied = 6
+    Format_RGB888 = 13
+    Format_RGBA8888 = 17
+    Format_RGBA8888_Premultiplied = 18
+    Format_Grayscale8 = 24
+
+
+_F = _ImageFormat
+_DEPTH = {
+    _F.Format_Mono: 1, _F.Format_Indexed8: 8, _F.Format_RGB32: 32,
+    _F.Format_ARGB32: 32, _F.Format_ARGB32_Premultiplied: 32,
+    _F.Format_RGB888: 24, _F.Format_RGBA8888: 32,
+    _F.Format_RGBA8888_Premultiplied: 32, _F.Format_Grayscale8: 8,
+}
+_INDEXED = {_F.Format_Mono, _F.Format_Indexed8}
+_PREMUL = {_F.Format_ARGB32_Premultiplied, _F.Format_RGBA8888_Premultiplied}
+_NATIVE = {_F.Format_RGB32, _F.Format_ARGB32, _F.Format_ARGB32_Premultiplied}
+_ALPHA = {*_PREMUL, _F.Format_ARGB32, _F.Format_RGBA8888}
+_NATIVE_ORDER = (2, 1, 0, 3) if sys.byteorder == "little" else (3, 0, 1, 2)
+_FROM_NATIVE = tuple(_NATIVE_ORDER.index(i) for i in range(4))
+_ENCODERS = {b"PNG": skia.kPNG, b"JPG": skia.kJPEG, b"JPEG": skia.kJPEG, b"WEBP": skia.kWEBP}
+
+
+def _sampling(mode):
+    return skia.SamplingOptions(skia.FilterMode.kLinear if mode == Qt.SmoothTransformation
+                                else skia.FilterMode.kNearest)
+
+
+def _scaled_size(width, height, target, aspect):
+    tw, th = target.width(), target.height()
+    if aspect == Qt.IgnoreAspectRatio or min(width, height, tw, th) <= 0:
+        return tw, th
+    factor = (min if aspect == Qt.KeepAspectRatio else max)(tw / width, th / height)
+    return max(1, _round(width * factor)), max(1, _round(height * factor))
+
+
+def _format_name(value):
+    return value.encode("ascii").upper() if isinstance(value, str) else (value or b"").upper()
+
+
+def _packed(rgba):
+    r, g, b, a = map(int, rgba)
+    return a << 24 | r << 16 | g << 8 | b
+
+
+def _gray(rgb):
+    r, g, b = np.moveaxis(rgb.astype(np.uint16), -1, 0)
+    return (11*r + 16*g + 5*b) // 32
+
+
+class QImage(QPaintDevice):
+    """A raster image with addressable scanlines and an explicit pixel format."""
+
+    __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
+                 "_surface", "_staged")
+
+    Format = _ImageFormat
+    (Format_Invalid, Format_Mono, Format_Indexed8, Format_RGB32, Format_ARGB32,
+     Format_ARGB32_Premultiplied, Format_RGB888, Format_RGBA8888,
+     Format_RGBA8888_Premultiplied, Format_Grayscale8) = Format
+
+    def __init__(self, *args):
+        super().__init__()
+        self._width = self._height = self._stride = 0
+        self._format = self.Format_Invalid
+        self._data = bytearray()
+        self._dpr = 1.
+        self._table = ()
+        self._surface = self._staged = None
+        if not args:
+            return
+        first = args[0]
+        if len(args) == 1 and isinstance(first, QImage):
+            self._replace(first)
+        elif isinstance(first, (str, os.PathLike)):
+            self.load(*args)
+        elif isinstance(first, QSize):
+            self._allocate(first.width(), first.height(), args[1])
+        elif len(args) == 3:
+            self._allocate(*args)
+        elif len(args) in (4, 5):
+            pixels, width, height, *rest = args
+            stride = rest[0] if len(rest) == 2 else None
+            self._allocate(width, height, rest[-1], stride, pixels)
+        else:
+            raise TypeError("expected a size, an image, a filename or a pixel buffer")
+
+    def _allocate(self, width, height, format, stride=None, pixels=None):
+        try:
+            format = self.Format(format)
+        except ValueError:
+            return
+        if width <= 0 or height <= 0 or format not in _DEPTH:
+            return
+        minimum = (width * _DEPTH[format] + 7) // 8
+        if stride is None:
+            stride = (minimum + 3) & ~3
+        if stride < minimum:
+            return
+        if pixels is None:
+            data = bytearray(stride * height)
+        else:
+            view = memoryview(pixels).cast("B")
+            full = stride * height
+            if len(view) < stride * (height-1) + minimum:
+                return
+            if view.readonly or len(view) < full:
+                data = bytearray(full)
+                data[:min(len(view), full)] = view[:full]
+            else:
+                data = view[:full]
+        self._width, self._height, self._stride, self._format = width, height, stride, format
+        self._data = data
+        if format == self.Format_Mono:
+            self._table = (0xFF000000, 0xFFFFFFFF)
+        if format == self.Format_RGB32 and pixels is None:
+            self._array()[..., _FROM_NATIVE[3]] = 255
+
+    def _replace(self, image, *, share=False):
+        image._sync_staged()
+        self._width, self._height = image._width, image._height
+        self._format, self._stride, self._dpr = image._format, image._stride, image._dpr
+        self._table = image._table
+        self._data = image._data if share else bytearray(image._data)
+
+    def width(self):
+        """Return the width in pixels."""
+        return self._width
+
+    def height(self):
+        """Return the height in pixels."""
+        return self._height
+
+    def size(self):
+        """Return the image dimensions."""
+        return QSize(self._width, self._height)
+
+    def rect(self):
+        """Return the pixel bounds of the image."""
+        return QRect(0, 0, self._width, self._height)
+
+    def format(self):
+        """Return the format of the pixel buffer."""
+        return self._format
+
+    def depth(self):
+        """Return the number of bits per pixel."""
+        return _DEPTH.get(self._format, 0)
+
+    def bytesPerLine(self):
+        """Return the row stride, including padding."""
+        return self._stride
+
+    def sizeInBytes(self):
+        """Return the size of the full image buffer."""
+        return len(self._data)
+
+    byteCount = sizeInBytes
+
+    def bits(self):
+        """Return a writable view of the full pixel buffer."""
+        self._sync_staged()
+        return memoryview(self._data)
+
+    def constBits(self):
+        """Return a read-only view of the full pixel buffer."""
+        return self.bits().toreadonly()
+
+    def scanLine(self, y):
+        """Return a writable view of one row, including its padding."""
+        return self.bits()[y*self._stride:(y+1)*self._stride]
+
+    def constScanLine(self, y):
+        """Return a read-only view of one row."""
+        return self.scanLine(y).toreadonly()
+
+    def devicePixelRatio(self):
+        """Return the image's physical pixels per logical unit."""
+        return self._dpr
+
+    def setDevicePixelRatio(self, ratio):
+        """Set the physical-to-logical pixel ratio."""
+        if math.isfinite(ratio) and ratio > 0:
+            self._dpr = float(ratio)
+
+    def isNull(self):
+        """Return whether this image has no allocated pixels."""
+        return not self._width
+
+    def hasAlphaChannel(self):
+        """Return whether the format or colour table can store alpha."""
+        return self._format in _ALPHA or any(color >> 24 != 255 for color in self._table)
+
+    def _array(self):
+        if self.depth() < 8:
+            return np.ndarray((self._height, (self._width + 7) // 8), np.uint8, self._data,
+                              strides=(self._stride, 1))
+        channels = self.depth() // 8
+        return np.ndarray((self._height, self._width, channels), np.uint8, self._data,
+                          strides=(self._stride, channels, 1))
+
+    def _indexes(self):
+        if self._format == self.Format_Mono:
+            return np.unpackbits(self._array(), axis=1)[:, :self._width]
+        return self._array()[..., 0]
+
+    def _rgba(self, *, straight=True):
+        self._sync_staged()
+        data = self._array()
+        if self._format in _INDEXED:
+            table = np.zeros((256, 4), np.uint8)
+            table[:len(self._table)] = np.array([QColor.fromRgba(c).getRgb() for c in self._table],
+                                                dtype=np.uint8).reshape(-1, 4)
+            return table[self._indexes()]
+        if self._format in _NATIVE:
+            result = data[..., _FROM_NATIVE].copy()
+        elif self.depth() != 32:
+            result = np.empty((*data.shape[:2], 4), np.uint8)
+            result[..., :3] = data
+            result[..., 3] = 255
+        else:
+            result = data.copy()
+        if self._format == self.Format_RGB32:
+            result[..., 3] = 255
+        if straight and self._format in _PREMUL:
+            alpha = result[..., 3:4].astype(np.uint16)
+            rgb = result[..., :3].astype(np.uint16)
+            result[..., :3] = np.minimum(255, (rgb * 255 + alpha//2) // np.maximum(1, alpha))
+            result[..., :3] *= alpha != 0
+        return result
+
+    def _write_rgba(self, rgba):
+        data = self._array()
+        if self._format in _INDEXED:
+            self._write_indexed(rgba)
+            return
+        if self._format == self.Format_Grayscale8:
+            data[..., 0] = _gray(rgba[..., :3])
+            return
+        if self._format == self.Format_RGB888:
+            data[...] = rgba[..., :3]
+            return
+        data[...] = rgba[..., _NATIVE_ORDER] if self._format in _NATIVE else rgba
+        alpha_index = _FROM_NATIVE[3] if self._format in _NATIVE else 3
+        if self._format == self.Format_RGB32:
+            data[..., alpha_index] = 255
+        elif self._format in _PREMUL:
+            alpha = rgba[..., 3:4].astype(np.uint16)
+            rgb = (rgba[..., :3].astype(np.uint16) * alpha + 127) // 255
+            for index, channel in enumerate(_FROM_NATIVE[:3] if self._format in _NATIVE else (0, 1, 2)):
+                data[..., channel] = rgb[..., index]
+
+    def _write_indexed(self, rgba):
+        colors, indexes = np.unique(rgba.reshape(-1, 4), axis=0, return_inverse=True)
+        if len(colors) > (2 if self._format == self.Format_Mono else 256):
+            if self._format == self.Format_Mono:
+                colors = np.array([[0, 0, 0, 255], [255, 255, 255, 255]], np.uint8)
+                indexes = _gray(rgba[..., :3]) >= 128
+            else:
+                # A uniform 3:3:2 RGB cube gives stable palette indices.
+                r, g, b = np.moveaxis(rgba[..., :3], -1, 0)
+                indexes = (r & 224) | ((g & 224) >> 3) | (b >> 6)
+                colors = np.array([((n >> 5)*255//7, ((n >> 2) & 7)*255//7,
+                                    (n & 3)*85, 255) for n in range(256)], np.uint8)
+        self._table = tuple(map(_packed, colors))
+        indexes = indexes.reshape(self._height, self._width)
+        data = self._array()
+        if self._format == self.Format_Mono:
+            data[...] = np.packbits(indexes, axis=1)
+        else:
+            data[..., 0] = indexes
+
+    def colorTable(self):
+        """Return the ARGB palette of an indexed image."""
+        return list(self._table)
+
+    def setColorTable(self, colors):
+        """Replace the packed ARGB palette of an indexed image."""
+        if self._format in _INDEXED:
+            limit = 2 if self._format == self.Format_Mono else 256
+            self._table = tuple(int(color) & 0xFFFFFFFF for color in colors)[:limit]
+
+    def colorCount(self):
+        """Return the number of colours in the image's palette."""
+        return len(self._table)
+
+    def color(self, index):
+        """Return the packed ARGB value of one palette entry."""
+        return self._table[index]
+
+    def setColor(self, index, value):
+        """Change one palette value, extending the palette if necessary."""
+        limit = 2 if self._format == self.Format_Mono else 256
+        if self._format in _INDEXED and 0 <= index < limit:
+            colors = list(self._table)
+            colors.extend([0] * (index + 1 - len(colors)))
+            colors[index] = value
+            self.setColorTable(colors)
+
+    def valid(self, *args):
+        """Return whether a point lies within the image bounds."""
+        x, y = _coordinates(args)
+        return 0 <= x < self._width and 0 <= y < self._height
+
+    def pixelIndex(self, *args):
+        """Read the palette index of a pixel in an indexed image."""
+        x, y = _coordinates(args)
+        if self._format not in _INDEXED or not self.valid(x, y):
+            return -1
+        offset = y * self._stride
+        if self._format == self.Format_Mono:
+            return (self._data[offset + x//8] >> (7 - x%8)) & 1
+        return self._data[offset + x]
+
+    def pixel(self, *args):
+        """Read packed ARGB channels as stored by the image format."""
+        x, y = _coordinates(args)
+        if not self.valid(x, y):
+            return 0x3039
+        self._sync_staged()
+        if self._format in _INDEXED:
+            index = self.pixelIndex(x, y)
+            return self._table[index] if index < len(self._table) else 0
+        count = self.depth() // 8
+        offset = y * self._stride + x * count
+        value = self._data[offset:offset + count]
+        if self._format in _NATIVE:
+            pixel = int.from_bytes(value, sys.byteorder)
+            return pixel | 0xFF000000 if self._format == self.Format_RGB32 else pixel
+        if count == 4:
+            return _packed(value)
+        if count == 1:
+            return _packed((value[0], value[0], value[0], 255))
+        return _packed((*value, 255))
+
+    def pixelColor(self, *args):
+        """Read a pixel as a straight-alpha colour."""
+        if not self.valid(*args):
+            return QColor()
+        rgba = self.pixel(*args)
+        color = QColor.fromRgba(rgba)
+        if self._format in _PREMUL:
+            r, g, b, a = color.getRgb()
+            return QColor(*(min(255, (c*255 + a//2)//a) for c in (r, g, b)), a) if a else QColor(Qt.transparent)
+        return color
+
+    def _pixel_bytes(self, value):
+        r, g, b, a = ((value >> shift) & 255 for shift in (16, 8, 0, 24))
+        if self._format in _NATIVE:
+            if self._format == self.Format_RGB32:
+                value |= 0xFF000000
+            return (value & 0xFFFFFFFF).to_bytes(4, sys.byteorder)
+        if self._format == self.Format_Grayscale8:
+            return bytes(((r*11 + g*16 + b*5)//32,))
+        if self._format == self.Format_RGB888:
+            return bytes((r, g, b))
+        return bytes((r, g, b, a))
+
+    def setPixel(self, *args):
+        """Write packed ARGB channels or a palette index."""
+        x, y = _coordinates(args[:-1])
+        value = args[-1]
+        if not self.valid(x, y):
+            return
+        self._sync_staged()
+        offset = y * self._stride
+        if self._format == self.Format_Mono:
+            mask = 1 << (7 - x % 8)
+            index = offset + x//8
+            self._data[index] = (self._data[index] & ~mask) | (mask if value & 1 else 0)
+        elif self._format == self.Format_Indexed8:
+            self._data[offset+x] = value & 255
+        else:
+            raw = self._pixel_bytes(value)
+            offset += len(raw)*x
+            self._data[offset:offset+len(raw)] = raw
+        self._refresh_staged()
+
+    def _raw_color(self, color):
+        r, g, b, a = color.getRgb()
+        if self._format in _PREMUL:
+            return _packed((*((c*a + 127)//255 for c in (r, g, b)), a))
+        return color.rgba()
+
+    def setPixelColor(self, *args):
+        """Write a colour, converting to the format's storage layout."""
+        if self._format not in _INDEXED:
+            self.setPixel(*args[:-1], self._raw_color(QColor(args[-1])))
+
+    def fill(self, color):
+        """Fill every pixel with a colour or a format-native integer."""
+        if self.isNull():
+            return
+        is_color = isinstance(color, (QColor, Qt.GlobalColor))
+        value = self._raw_color(QColor(color)) if is_color else color
+        data = self._array()
+        if self._format == self.Format_Mono:
+            data[...] = 255 if value & 1 else 0
+        elif self._format == self.Format_Indexed8:
+            data[...] = value & 255
+        elif self._format == self.Format_Grayscale8 and not is_color:
+            data[...] = value & 255
+        else:
+            data[...] = list(self._pixel_bytes(value))
+        self._refresh_staged()
+
+    def copy(self, *args):
+        """Copy the image or an area, padding outside the source with zeros."""
+        rect = (args[0] if len(args) == 1 else QRect(*args)) if args else self.rect()
+        if rect.isNull():
+            rect = self.rect()
+        if self.isNull() or rect.isEmpty():
+            return QImage()
+        self._sync_staged()
+        result = QImage(rect.size(), self._format)
+        result._dpr, result._table = self._dpr, self._table
+        area = rect.intersected(self.rect())
+        if area.isEmpty():
+            return result
+        x, y, w, h = area.getRect()
+        dx, dy = x - rect.x(), y - rect.y()
+        if self._format == self.Format_Mono:
+            values = result._indexes().copy()
+            values[dy:dy+h, dx:dx+w] = self._indexes()[y:y+h, x:x+w]
+            result._array()[...] = np.packbits(values, axis=1)
+        else:
+            result._array()[dy:dy+h, dx:dx+w] = self._array()[y:y+h, x:x+w]
+        return result
+
+    def _skia_image(self):
+        if self.isNull():
+            return None
+        self._sync_staged()
+        if (self._format == self.Format_Grayscale8
+                or (self._format in _ALPHA and (self._format not in _NATIVE or sys.byteorder == "little"))):
+            info = self._image_info()
+            return skia.Image.MakeRasterCopy(skia.Pixmap(info, self._data, self._stride))
+        data = self._rgba()
+        alpha = skia.kUnpremul_AlphaType if self.hasAlphaChannel() else skia.kOpaque_AlphaType
+        return skia.Image.fromarray(data, skia.kRGBA_8888_ColorType, alpha, copy=True)
+
+    def _image_info(self):
+        if self._format == self.Format_Grayscale8:
+            color = skia.kGray_8_ColorType
+        elif self._format in _NATIVE:
+            color = skia.kBGRA_8888_ColorType
+        else:
+            color = skia.kRGBA_8888_ColorType
+        alpha = (skia.kPremul_AlphaType if self._format in _PREMUL
+                 else skia.kUnpremul_AlphaType if self._format in _ALPHA
+                 else skia.kOpaque_AlphaType)
+        return skia.ImageInfo.Make(self._width, self._height, color, alpha)
+
+    def _begin_paint(self):
+        if self.isNull() or self._format in _INDEXED:
+            return None
+        if self._format in (self.Format_RGB32, self.Format_RGB888) or (
+                sys.byteorder != "little" and self._format in _NATIVE):
+            if self.hasAlphaChannel():
+                color_type, alpha_type = skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType
+            else:
+                color_type, alpha_type = skia.kRGB_888x_ColorType, skia.kOpaque_AlphaType
+            info = skia.ImageInfo.Make(self._width, self._height, color_type, alpha_type)
+            self._staged = np.ascontiguousarray(self._rgba())
+            self._surface = skia.Surface.MakeRasterDirect(info, self._staged, self._width * 4)
+        else:
+            self._surface = skia.Surface.MakeRasterDirect(self._image_info(), self._data, self._stride)
+        return self._surface.getCanvas() if self._surface else None
+
+    def _sync_staged(self):
+        if self._staged is not None:
+            self._write_rgba(self._staged)
+
+    def _refresh_staged(self):
+        if self._staged is not None:
+            staged, self._staged = self._staged, None
+            try:
+                staged[...] = self._rgba()
+            finally:
+                self._staged = staged
+
+    def _end_paint(self):
+        self._sync_staged()
+        self._surface = self._staged = None
+
+    @classmethod
+    def _from_rgba(cls, rgba, format, dpr=1.):
+        height, width = rgba.shape[:2]
+        result = cls(width, height, format)
+        result._dpr = dpr
+        if not result.isNull():
+            result._write_rgba(rgba)
+        return result
+
+    def convertToFormat(self, format, flags=0):
+        """Return a copy with pixels converted to the requested format."""
+        if self.isNull():
+            return QImage()
+        if format == self._format:
+            return QImage(self)
+        return self._from_rgba(self._rgba(), format, self._dpr)
+
+    def scaled(self, *args, aspectRatioMode=Qt.IgnoreAspectRatio, transformMode=Qt.FastTransformation):
+        """Resize to a target size with optional aspect and sampling modes."""
+        if isinstance(args[0], QSize):
+            size, *modes = args
+        else:
+            size, modes = QSize(*args[:2]), args[2:]
+        aspect = modes[0] if modes else aspectRatioMode
+        sampling = modes[1] if len(modes) > 1 else transformMode
+        w, h = _scaled_size(self._width, self._height, size, aspect)
+        if self.isNull() or w <= 0 or h <= 0:
+            return QImage()
+        if (w, h) == (self._width, self._height):
+            return QImage(self)
+        image = self._skia_image().resize(w, h, _sampling(sampling))
+        rgba = image.toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
+        return self._from_rgba(rgba, self._format, self._dpr)
+
+    def scaledToWidth(self, width, mode=Qt.FastTransformation):
+        """Resize to the given width while preserving aspect ratio."""
+        height = max(1, _round(self._height * width / self._width)) if not self.isNull() else 0
+        return self.scaled(width, height, Qt.IgnoreAspectRatio, mode)
+
+    def scaledToHeight(self, height, mode=Qt.FastTransformation):
+        """Resize to the given height while preserving aspect ratio."""
+        width = max(1, _round(self._width * height / self._height)) if not self.isNull() else 0
+        return self.scaled(width, height, Qt.IgnoreAspectRatio, mode)
+
+    def mirrored(self, horizontal=False, vertical=True):
+        """Return an image flipped horizontally, vertically, or both."""
+        if self.isNull():
+            return QImage()
+        result = QImage(self)
+        rows, cols = slice(None, None, -1 if vertical else 1), slice(None, None, -1 if horizontal else 1)
+        if self._format == self.Format_Mono:
+            result._array()[...] = np.packbits(self._indexes()[rows, cols], axis=1)
+        else:
+            result._array()[...] = self._array()[rows, cols]
+        return result
+
+    def load(self, filename, format=None):
+        """Read an image from a file, clearing this image if decoding fails."""
+        if self.paintingActive():
+            return False
+        try:
+            with open(filename, "rb") as file:
+                return self.loadFromData(file.read(), format)
+        except OSError:
+            self._replace(QImage(), share=True)
+            return False
+
+    def loadFromData(self, data, format=None):
+        """Decode encoded image data and return whether it succeeded."""
+        if self.paintingActive():
+            return False
+        result = QImage()
+        try:
+            name = _format_name(format)
+            codec = skia.Codec.MakeFromData(data)
+            if codec is not None and (not name or name in _encoded_names(codec.getEncodedFormat())):
+                w, h = codec.dimensions()
+                rgba = np.empty((h, w, 4), np.uint8)
+                info = skia.ImageInfo.Make(w, h, skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType)
+                if codec.getPixels(info, rgba, w*4) == skia.Codec.kSuccess:
+                    result = self._from_rgba(rgba, _decoded_format(data, codec, rgba))
+        except (RuntimeError, ValueError, TypeError, OverflowError):
+            pass
+        self._replace(result, share=True)
+        return not self.isNull()
+
+    @classmethod
+    def fromData(cls, data, format=None):
+        """Create an image from encoded data."""
+        result = cls()
+        result.loadFromData(data, format)
+        return result
+
+    def save(self, destination, format=None, quality=-1):
+        """Encode the image to a filename or a binary file-like object."""
+        if self.isNull():
+            return False
+        try:
+            is_file = hasattr(destination, "write")
+            name = _format_name(format)
+            if not name and not is_file:
+                name = _format_name(os.path.splitext(os.fspath(destination))[1][1:])
+            if name == b"BMP":
+                data = self._bmp_data()
+            elif name in _ENCODERS:
+                default_quality = 75 if name in (b"JPEG", b"JPG") else 100
+                encoded = self._skia_image().encodeToData(
+                    _ENCODERS[name], default_quality if quality < 0 else min(100, quality))
+                if encoded is None:
+                    return False
+                data = bytes(encoded)
+            else:
+                return False
+            if is_file:
+                return destination.write(data) in (None, len(data))
+            with open(destination, "wb") as file:
+                return file.write(data) == len(data)
+        except (OSError, RuntimeError, ValueError, TypeError):
+            return False
+
+    def _bmp_data(self):
+        stride = (self._width * 3 + 3) & ~3
+        rows = np.zeros((self._height, stride), np.uint8)
+        rows[:, :self._width * 3] = self._rgba()[::-1, :, 2::-1].reshape(self._height, -1)
+        size = stride * self._height
+        header = struct.pack("<2sIHHIIIIHHIIiiII", b"BM", 54 + size, 0, 0, 54,
+                             40, self._width, self._height, 1, 24, 0, size, 0, 0, 0, 0)
+        return header + rows.tobytes()
+
+
+def _coordinates(args):
+    return (args[0].x(), args[0].y()) if len(args) == 1 else tuple(args)
+
+
+def _encoded_names(format):
+    names = {skia.kPNG: (b"PNG",), skia.kJPEG: (b"JPEG", b"JPG"), skia.kWEBP: (b"WEBP",),
+             skia.kBMP: (b"BMP",), skia.kGIF: (b"GIF",)}
+    return names.get(format, ())
+
+
+def _decoded_format(data, codec, rgba):
+    header = bytes(memoryview(data)[:32])
+    kind = codec.getEncodedFormat()
+    if kind == skia.kPNG and len(header) >= 26:
+        depth, color_type = header[24:26]
+        if color_type == 3:
+            return _F.Format_Mono if depth == 1 else _F.Format_Indexed8
+        if color_type == 0 and np.all(rgba[..., 3] == 255):
+            return _F.Format_Mono if depth == 1 else _F.Format_Grayscale8
+    if kind == skia.kGIF:
+        return _F.Format_Indexed8
+    if kind == skia.kBMP and len(header) >= 30:
+        dib = int.from_bytes(header[14:18], "little")
+        offset = 24 if dib == 12 else 28
+        depth = int.from_bytes(header[offset:offset+2], "little")
+        if depth <= 8:
+            return _F.Format_Mono if depth == 1 else _F.Format_Indexed8
+    return _F.Format_RGB32 if np.all(rgba[..., 3] == 255) else _F.Format_ARGB32
+
+
+class QPixmap(QPaintDevice):
+    """A raster paint device intended for repeated drawing."""
+
+    __slots__ = ("_image",)
+
+    def __init__(self, *args):
+        super().__init__()
+        if not args:
+            self._image = QImage()
+        elif isinstance(args[0], QPixmap):
+            self._image = QImage(args[0]._image)
+        elif isinstance(args[0], (str, os.PathLike)):
+            self._image = QImage(*args)
+        else:
+            self._image = QImage(*args, QImage.Format_ARGB32_Premultiplied)
+
+    @classmethod
+    def fromImage(cls, image, flags=0):
+        """Create a pixmap from an image."""
+        result = cls()
+        result._image = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+        return result
+
+    def toImage(self):
+        """Return an independent copy of the underlying image."""
+        return QImage(self._image)
+
+    def width(self):
+        """Return the width in pixels."""
+        return self._image.width()
+
+    def height(self):
+        """Return the height in pixels."""
+        return self._image.height()
+
+    def size(self):
+        """Return the width and height in pixels."""
+        return self._image.size()
+
+    def rect(self):
+        """Return the pixel bounds of the pixmap."""
+        return self._image.rect()
+
+    def depth(self):
+        """Return the number of bits per pixel."""
+        return self._image.depth()
+
+    def isNull(self):
+        """Return whether this pixmap has any pixels."""
+        return self._image.isNull()
+
+    def hasAlphaChannel(self):
+        """Return whether the pixmap's surface can store alpha."""
+        return self._image.hasAlphaChannel()
+
+    def devicePixelRatio(self):
+        """Return the ratio of physical pixels to logical units."""
+        return self._image.devicePixelRatio()
+
+    def setDevicePixelRatio(self, ratio):
+        """Set the ratio of physical pixels to logical units."""
+        self._image.setDevicePixelRatio(ratio)
+
+    def fill(self, color=Qt.white):
+        """Fill the entire pixmap with a colour."""
+        self._image.fill(color)
+
+    def copy(self, *args):
+        """Return a copy of the pixmap or an area of it."""
+        return type(self).fromImage(self._image.copy(*args))
+
+    def scaled(self, *args, **kwargs):
+        """Resize the pixmap to the target dimensions."""
+        return type(self).fromImage(self._image.scaled(*args, **kwargs))
+
+    def scaledToWidth(self, width, mode=Qt.FastTransformation):
+        """Resize to a width while preserving aspect ratio."""
+        return type(self).fromImage(self._image.scaledToWidth(width, mode))
+
+    def scaledToHeight(self, height, mode=Qt.FastTransformation):
+        """Resize to a height while preserving aspect ratio."""
+        return type(self).fromImage(self._image.scaledToHeight(height, mode))
+
+    def load(self, filename, format=None, flags=0):
+        """Load a pixmap from an image file."""
+        return False if self.paintingActive() else self._image.load(filename, format)
+
+    def loadFromData(self, data, format=None, flags=0):
+        """Decode a pixmap from encoded bytes."""
+        return False if self.paintingActive() else self._image.loadFromData(data, format)
+
+    def save(self, destination, format=None, quality=-1):
+        """Encode the pixmap to a filename or binary stream."""
+        return self._image.save(destination, format, quality)
+
+    def _skia_image(self):
+        return self._image._skia_image()
+
+    def _begin_paint(self):
+        return self._image._begin_paint()
+
+    def _end_paint(self):
+        self._image._end_paint()
+
+
+class QBitmap(QPixmap):
+    """A minimal one-bit pixmap."""
+
+    __slots__ = ()
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        if not self.isNull():
+            self._image = self._image.convertToFormat(QImage.Format_Mono)
+
+    @classmethod
+    def fromImage(cls, image, flags=0):
+        """Create a one-bit bitmap from an image."""
+        result = cls()
+        result._image = image.convertToFormat(QImage.Format_Mono)
+        return result
+
+    def clear(self):
+        """Reset every bitmap pixel to colour zero."""
+        self._image.fill(0)
+
+    def fill(self, color=Qt.color0):
+        """Fill the bitmap with colour zero or colour one."""
+        self._image.fill(int(QColor(color).lightness() < 128))
