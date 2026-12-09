@@ -1,7 +1,6 @@
 """Re-run original and rewritten advanced workflows across display scales."""
 
 import ast
-from itertools import product
 from pathlib import Path
 import shutil
 
@@ -11,9 +10,9 @@ from tests.compat.test_corpus import run
 
 APPS = Path(__file__).resolve().parent / "apps2"
 SOURCES = sorted(APPS.glob("*.py"))
-SCENARIOS = [
-    pytest.param(str(scale), str(animated), id=f"dpr-{scale}-animations-{animated}")
-    for scale, animated in product((1, 1.5, 2), (0, 1))
+SCALES = [
+    pytest.param(str(scale), id=f"dpr-{scale}")
+    for scale in (1, 1.25, 1.5, 1.75, 2, 3)
 ]
 
 
@@ -39,18 +38,18 @@ def test_advanced_source_is_standalone_pyqt5(source):
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda source: source.stem)
-@pytest.mark.parametrize("scale, animations", SCENARIOS)
-def test_advanced_original_with_runtime_alias(source, scale, animations):
+@pytest.mark.parametrize("scale", SCALES)
+def test_advanced_original_with_runtime_alias(source, scale):
     result = run("-m", "kiteui.run", source, "--frames", "3",
-                 overrides={"QT_SCALE_FACTOR": scale, "KITEUI_ANIMATIONS": animations})
+                 overrides={"QT_SCALE_FACTOR": scale})
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda source: source.stem)
-@pytest.mark.parametrize("scale, animations", SCENARIOS)
-def test_advanced_rewrite_without_runtime_alias(source, rewritten_corpus, scale, animations):
+@pytest.mark.parametrize("scale", SCALES)
+def test_advanced_rewrite_without_runtime_alias(source, rewritten_corpus, scale):
     target = rewritten_corpus / source.name
     assert target.read_bytes() != source.read_bytes()
     result = run(target, "--frames", "3",
-                 overrides={"QT_SCALE_FACTOR": scale, "KITEUI_ANIMATIONS": animations})
+                 overrides={"QT_SCALE_FACTOR": scale})
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr

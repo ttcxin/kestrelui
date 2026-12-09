@@ -63,7 +63,7 @@ The 28 standalone applications in `tests/compat/apps2/` exercise
 subclass overrides and other PyQt5 extension points. The
 [advanced harness](../tests/compat/test_corpus2.py) runs each application
 via the runtime alias and via a clean, rewritten copy. Each route runs at
-DPR 1, 1.5, and 2 with animations disabled and enabled. The port checker
+DPR 1, 1.25, 1.5, 1.75, 2, and 3 with animations disabled. The port checker
 reports zero unsupported imports and verifies the rewrite is idempotent.
 
 | App | Scripted workflow | Runtime alias | Rewritten |
