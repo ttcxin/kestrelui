@@ -10,14 +10,14 @@ os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 os.environ["KITEUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, QRectF, Qt, delete
+from kiteui.core import QDate, QDateTime, QLocale, QPoint, QRect, QRectF, QTime, Qt, delete
 from kiteui.gui import QFont, QImage, QPainter, QStandardItem, QStandardItemModel
 from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
 from kiteui.gui.tokens import tokenColor
 from kiteui.test import QTest, offscreen
 from kiteui.widgets import (
-    QColumnView, QFileIconProvider, QLabel, QMdiArea, QPlainTextEdit, QUndoCommand, QUndoStack,
-    QUndoView, QWidget,
+    QCalendarWidget, QColumnView, QDateEdit, QDateTimeEdit, QFileIconProvider, QLabel, QMdiArea,
+    QPlainTextEdit, QTimeEdit, QUndoCommand, QUndoStack, QUndoView, QWidget,
 )
 
 
@@ -27,6 +27,11 @@ STATES = {
     "QMdiArea": ("Rest", "Tabbed", "Maximized", "Minimized", "Empty", "RTL"),
     "QMdiSubWindow": ("Active", "Inactive", "Button hover", "Button pressed", "System menu", "Long title", "Disabled"),
     "QColumnView": ("Rest", "Hover", "Pressed", "Focused", "Disabled", "Preview", "RTL", "Long title", "Empty"),
+    "QDateEdit": ("Rest", "Year focus", "Month focus", "Day focus", "Read-only", "Disabled", "Popup", "RTL"),
+    "QTimeEdit": ("Rest", "Hour focus", "Minute focus", "Second focus", "Read-only", "Disabled", "AM/PM"),
+    "QDateTimeEdit": ("Rest", "Date focus", "Time focus", "Read-only", "Disabled", "Popup", "RTL"),
+    "QCalendarWidget": ("Rest", "Today ring", "Selected day", "Disabled days", "Grid", "Navigation hover",
+                        "Navigation pressed", "Keyboard focus", "RTL"),
 }
 
 
@@ -110,36 +115,93 @@ def _columns(host, state):
     return view, target, QPoint(44, 40)
 
 
+def _date_input(host, name, state):
+    cls, value, pattern = {
+        "QDateEdit": (QDateEdit, QDate(2025, 3, 15), "yyyy-MM-dd"),
+        "QTimeEdit": (QTimeEdit, QTime(20, 35, 12), "HH:mm:ss"),
+        "QDateTimeEdit": (QDateTimeEdit, QDateTime(QDate(2025, 3, 15), QTime(20, 35)), "yyyy-MM-dd HH:mm"),
+    }[name]
+    widget = cls(value, host)
+    widget.setDisplayFormat("h:mm AP" if state == "AM/PM" else pattern)
+    widget.setCalendarPopup(state == "Popup")
+    widget.setReadOnly(state == "Read-only")
+    widget.setGeometry(8, 8, max(156, widget.sizeHint().width()), 32)
+    return widget, widget, QPoint()
+
+
+def _calendar(host, state):
+    widget = QCalendarWidget(host)
+    widget.setLocale(QLocale("en_GB"))
+    today = QDate.currentDate()
+    target = today.addDays(4 if today.day() + 4 <= today.daysInMonth() else -4)
+    if state == "Today ring":
+        widget.setSelectedDate(target)
+        widget.setSelectionMode(widget.NoSelection)
+    elif state == "Rest":
+        widget.setSelectedDate(QDate(2025, 3, 1))
+        widget.setSelectionMode(widget.NoSelection)
+    else:
+        widget.setSelectedDate(target)
+    if state == "Disabled days":
+        widget.setDateRange(target.addDays(-3), target.addDays(4))
+    elif state == "Grid":
+        widget.setGridVisible(True)
+    widget.setGeometry(QRect(QPoint(6, 6), widget.sizeHint()))
+    return widget, widget._next, widget._next.rect().center()
+
+
 def _capture(app, name, state):
     host = QWidget()
     app.setQuitOnLastWindowClosed(False)
-    host.resize(478, 224)
+    host.resize(478, 282)
     if state == "RTL":
         host.setLayoutDirection(Qt.RightToLeft)
     if name == "QUndoView":
         widget, target, point = _history(host, state)
     elif name in ("QMdiArea", "QMdiSubWindow"):
         widget, target, point = _mdi(host, state, name == "QMdiSubWindow")
-    else:
+    elif name == "QColumnView":
         widget, target, point = _columns(host, state)
+    elif name == "QCalendarWidget":
+        widget, target, point = _calendar(host, state)
+    else:
+        widget, target, point = _date_input(host, name, state)
     widget.setDisabled(state == "Disabled")
     host.show()
     app.processEvents()
-    if state in ("Hover", "Button hover"):
+    if state in ("Hover", "Button hover", "Navigation hover"):
         QTest.mouseMove(target, point)
-    elif state in ("Pressed", "Button pressed"):
+    elif state in ("Pressed", "Button pressed", "Navigation pressed"):
         QTest.mousePress(target, Qt.LeftButton, pos=point)
     elif state == "Focused":
         target.setFocus()
         QTest.keyClick(target, Qt.Key_Down)
     elif state == "System menu":
         QTest.mouseClick(target, Qt.LeftButton, pos=point)
+    elif state == "Popup":
+        widget.setFocus()
+        QTest.keyClick(widget, Qt.Key_F4)
+    elif state.endswith(" focus") and name != "QCalendarWidget":
+        widget.setFocus()
+        steps = {"Year focus": 0, "Month focus": 1, "Day focus": 2, "Hour focus": 0,
+                 "Minute focus": 1, "Second focus": 2, "Date focus": 2, "Time focus": 3}[state]
+        QTest.keyClick(widget, Qt.Key_Home)
+        for _ in range(steps):
+            QTest.keyClick(widget, Qt.Key_Right)
+    elif state == "Keyboard focus":
+        widget.setFocus()
+        QTest.keyClick(widget, Qt.Key_Right)
     app.processEvents()
     popup = app.activePopupWidget()
-    image = popup.grab() if popup is not None else widget.grab()
+    if popup is not None:
+        image = popup.grab()
+    elif name in ("QDateEdit", "QTimeEdit", "QDateTimeEdit"):
+        image = host.grab(widget.geometry().adjusted(-4, -4, 4, 4))
+    else:
+        image = widget.grab()
     if popup is not None:
         popup.hide()
-    if state in ("Pressed", "Button pressed"):
+    if state in ("Pressed", "Button pressed", "Navigation pressed"):
         QTest.mouseRelease(target, Qt.LeftButton, pos=point + QPoint(1, 0))
     host.close()
     delete(host)
@@ -195,7 +257,7 @@ def main():
                     links = []
                     for state in captures:
                         capture = _capture(app, name, state)
-                        filename = f"{name.lower()}_{state.lower().replace(' ', '_')}.png"
+                        filename = f"{name.lower()}_{state.lower().replace(' ', '_').replace('/', '_')}.png"
                         if not capture.save(str(directory / filename)):
                             raise RuntimeError(f"could not save {filename}")
                         images[name, state] = capture

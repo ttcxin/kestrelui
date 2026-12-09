@@ -122,8 +122,10 @@ from .wizard import QWizard, QWizardPage
 # --- end p7_widgets_a exports ---
 
 # --- p7_widgets_b exports ---
+from .calendarwidget import QCalendarWidget
 from .columnview import QColumnView
 from .datawidgetmapper import QDataWidgetMapper
+from .datetimeedit import QDateEdit, QDateTimeEdit, QTimeEdit
 from .fileiconprovider import QFileIconProvider
 from .itemeditorfactory import QItemEditorCreatorBase, QItemEditorFactory, QStandardItemEditorCreator
 from .itemhelpers import QTableWidgetSelectionRange, QTreeWidgetItemIterator

@@ -286,6 +286,18 @@ Both reuse the standard list row treatment. The undo history starts with an init
 the clean position with an icon. The column browser uses 200 px columns by default, a 1 px `divider` between
 columns, and 10 px trailing chevrons for items with children.
 
+### Date and time editors (`QDateTimeEdit`, `QDateEdit`, `QTimeEdit`)
+Date and time editors share spin-box geometry and tokens. The inline text selection follows the current
+section. A calendar popup replaces the stepper with a trailing 24 px button carrying the 10 px
+down chevron. The popup uses a 1 px outline on SDL.
+
+### Calendar (`QCalendarWidget`)
+The preferred month grid uses 32 px square cells. The selected day uses a radius-6 `accent` fill and
+`on-accent` text. Today has a 1 px `accent` ring. Adjacent-month dates use `text-secondary` at 45%
+opacity, and dates outside the range use `text-disabled`. Weekends follow the same day styling.
+The navigation bar uses `window` with a 1 px `divider` below the month and year controls. Optional
+ISO week numbers and weekday names use secondary text.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

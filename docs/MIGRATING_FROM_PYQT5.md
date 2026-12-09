@@ -139,6 +139,10 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - MDI documents run inside the scroll-area viewport. System menu Move and Size use arrows,
   Shift for larger steps, Enter to accept, and Escape to cancel. Kite uses a flat internal frame.
 - Text editors keep their existing undo history. Use `QUndoStack` for commands supplied by your application.
+- Date and time controls follow Kite's `QLocale` catalog and Gregorian calendar. Year menus offer the
+  displayed year and nearby years. PageUp and PageDown move the selected day by a month.
+- `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
+  can also establish a fixed offset or IANA zone.
 
 ## Text, painting, and model/view
 

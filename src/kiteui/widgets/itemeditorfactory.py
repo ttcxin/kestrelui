@@ -1,9 +1,12 @@
 """Typed editor factories and shared widget-property access."""
 
-from kiteui.core import Property
+from datetime import date, datetime, time
+
+from kiteui.core import Property, QDate, QDateTime, QTime
 
 from .checkbox import QCheckBox
 from .combobox import QComboBox
+from .datetimeedit import QDateEdit, QDateTimeEdit, QTimeEdit
 from .lineedit import QLineEdit
 from .plaintextedit import QPlainTextEdit
 from .spinbox import QDoubleSpinBox, QSpinBox
@@ -99,12 +102,16 @@ class QItemEditorFactory:
     """Map Python types or Qt metatype IDs to editor creators."""
 
     _default = None
-    _types = {1: bool, 2: int, 3: int, 4: int, 5: int, 6: float, 10: str, 38: float}
+    _types = {1: bool, 2: int, 3: int, 4: int, 5: int, 6: float, 10: str, 14: QDate, 15: QTime,
+              16: QDateTime, 38: float, date: QDate, time: QTime, datetime: QDateTime}
     _builtins = {
         bool: (_boolean_editor, b"currentIndex"),
         int: (_integer_editor, b"value"),
         float: (_float_editor, b"value"),
         str: (QLineEdit, b"text"),
+        QDate: (QDateEdit, b"date"),
+        QTime: (QTimeEdit, b"time"),
+        QDateTime: (QDateTimeEdit, b"dateTime"),
     }
 
     def __init__(self):

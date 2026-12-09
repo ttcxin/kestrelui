@@ -391,7 +391,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QApplication` | partial | Kite event dispatcher and platform integration. |
 | `QBoxLayout` | implemented |  |
 | `QButtonGroup` | implemented |  |
-| `QCalendarWidget` | missing |  |
+| `QCalendarWidget` | partial | Locale-aware Gregorian month grid, date ranges, ISO weeks and date formatting. |
 | `QCheckBox` | implemented |  |
 | `QColorDialog` | partial | Kite-drawn choosers with common options. |
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
@@ -400,8 +400,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QCommonStyle` | partial | Kite style primitives, metrics and options. |
 | `QCompleter` | implemented |  |
 | `QDataWidgetMapper` | partial | Record navigation, user-property mappings, delegates and submit policies. |
-| `QDateEdit` | missing |  |
-| `QDateTimeEdit` | missing |  |
+| `QDateEdit` | implemented | Section-based date editing, locale formats and a calendar popup. |
+| `QDateTimeEdit` | partial | Date and time sections, bounded values, time specifications and a calendar popup. |
 | `QDesktopWidget` | implemented | Legacy screen and work-area queries backed by platform screens. |
 | `QDial` | implemented |  |
 | `QDialog` | implemented |  |
@@ -412,7 +412,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
 | `QFileDialog` | partial | Kite-drawn choosers with common options. |
 | `QFileIconProvider` | partial | Kite vector icons and local file type descriptions. |
-| `QFileSystemModel` | partial | Lazy synchronous listing refreshed by polling loaded directories. |
+| `QFileSystemModel` | partial | Lazy synchronous listing, directory polling and pluggable icon provider. |
 | `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
 | `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
 | `QFontDialog` | partial | Kite-drawn choosers with common options. |
@@ -557,7 +557,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTapGesture` | missing |  |
 | `QTextBrowser` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
 | `QTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
-| `QTimeEdit` | missing |  |
+| `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
