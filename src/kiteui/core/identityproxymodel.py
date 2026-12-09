@@ -197,18 +197,22 @@ class _ProxyModel(QAbstractItemModel):
         return column >= 0 and child >= 0 and self._source.moveColumns(parent, column, count, dest, child)
 
 
-class QIdentityProxyModel(_ProxyModel):
-    """Forward source cells and signals without changing their coordinates."""
+class _CoordinateProxyModel(_ProxyModel):
 
     def _connect_source(self):
         for axis in ("Rows", "Columns"):
+            proxy_axis = self._proxy_axis(axis)
             for action, suffix in (("Insert", "Inserted"), ("Remove", "Removed"), ("Move", "Moved")):
-                begin = getattr(self, f"begin{action}{axis}")
-                end = getattr(self, f"end{action}{axis}")
+                begin = getattr(self, f"begin{action}{proxy_axis}")
+                end = getattr(self, f"end{action}{proxy_axis}")
                 self._connect(axis.lower() + "AboutToBe" + suffix, partial(self._map_signal_parents, begin))
                 self._connect(axis.lower() + suffix, end)
         self._connect("layoutAboutToBeChanged", self._layout_start)
         self._connect("layoutChanged", self._layout_end)
+
+    @staticmethod
+    def _proxy_axis(axis):
+        return axis
 
     def _map_signal_parents(self, begin, *args):
         begin(*(self.mapFromSource(value) if isinstance(value, QModelIndex) else value for value in args))
@@ -228,19 +232,22 @@ class QIdentityProxyModel(_ProxyModel):
         """Translate a proxy index to the source model."""
         if proxyIndex.isValid() and proxyIndex.model() is self and self._source is not None:
             index = QModelIndex(proxyIndex)
-            return self._source.createIndex(index.row(), index.column(), index._token)
+            row, column = self._coordinates(index.row(), index.column())
+            return self._source.createIndex(row, column, index._token)
         return QModelIndex()
 
     def mapFromSource(self, sourceIndex):
         """Translate a source index to the proxy model."""
         if sourceIndex.isValid() and sourceIndex.model() is self._source:
             index = QModelIndex(sourceIndex)
-            return self.createIndex(index.row(), index.column(), index._token)
+            row, column = self._coordinates(index.row(), index.column())
+            return self.createIndex(row, column, index._token)
         return QModelIndex()
 
     def index(self, row, column, parent=_ROOT):
         """Return the index matching the source cell at these coordinates."""
         if self._source is not None and (not parent.isValid() or parent.model() is self):
+            row, column = self._coordinates(row, column)
             return self.mapFromSource(self._source.index(row, column, self.mapToSource(parent)))
         return QModelIndex()
 
@@ -255,6 +262,14 @@ class QIdentityProxyModel(_ProxyModel):
         if self._source is not None and (not parent.isValid() or parent.model() is self):
             return self._source.columnCount(self.mapToSource(parent))
         return 0
+
+    @staticmethod
+    def _coordinates(row, column):
+        return row, column
+
+
+class QIdentityProxyModel(_CoordinateProxyModel):
+    """Forward source cells and signals without changing their coordinates."""
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Ask the source model to sort itself."""

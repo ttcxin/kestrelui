@@ -25,9 +25,22 @@ class PlatformEventDispatcher(AbstractEventDispatcher):
         self._app = ref(app)
         self._platform = app._platform
         self._pending = deque()
+        self._native_activity = False
+        install = getattr(self._platform, "_set_native_event_filter", None)
+        if install is not None:
+            install(self._filter_native)
+
+    def _filter_native(self, event_type, address):
+        app = self._app()
+        dispatcher = app._thread_data._public_dispatcher if app is not None else None
+        if dispatcher is not None and not dispatcher._deleted and dispatcher._filter_native(event_type, address):
+            self._native_activity = True
+            return True
+        return False
 
     def processNative(self, timeout):
         """Wait for native events and deliver the drained batch."""
+        self._native_activity = False
         events = [event for event in self._platform.waitEvents(0 if self._pending else timeout)
                   if not isinstance(event, WakeUpEvent)]
         app = self._app()
@@ -35,7 +48,7 @@ class PlatformEventDispatcher(AbstractEventDispatcher):
         pending = bool(self._pending)
         if pending and app is not None and not app._deleted:
             app._handle_raw_batch(self._pending)
-        return pending
+        return pending or self._native_activity
 
     def wakeUp(self):
         """Interrupt a wait for native events."""

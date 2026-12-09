@@ -150,6 +150,11 @@ class SdlPlatform(PlatformIntegration):
         if self._closed:
             raise RuntimeError("SDL2 platform has shut down")
 
+    _native_event_filter = None
+
+    def _set_native_event_filter(self, callback):
+        self._native_event_filter = callback
+
     def waitEvents(self, timeout: float | None) -> list[RawEvent]:
         """Wait for native input and return all pending translated events."""
         if self._closed:
@@ -168,9 +173,17 @@ class SdlPlatform(PlatformIntegration):
             if not lib.SDL_WaitEventTimeout(C.byref(event), milliseconds):
                 return events
             while True:
-                raw = self._translate(event, resize_sizes)
-                if raw is not None:
-                    events.append(raw)
+                if (self._native_event_filter is not None and event.type != self._wake_event
+                        and self._native_event_filter(b"sdl2", C.addressof(event))):
+                    if event.type in _DROP_PHASES:
+                        lib.SDL_free(event.drop.file)
+                    elif event.type == sdl.SDL_TEXTEDITING_EXT:
+                        lib.SDL_free(event.editExt.text)
+                    events.append(WakeUpEvent())
+                else:
+                    raw = self._translate(event, resize_sizes)
+                    if raw is not None:
+                        events.append(raw)
                 if not lib.SDL_PollEvent(C.byref(event)):
                     break
             if events or (deadline is not None and monotonic() >= deadline):

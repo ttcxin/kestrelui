@@ -83,6 +83,29 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   `%{category}`. Category rules are supplied in process through
   `QLoggingCategory.setFilterRules()`.
 
+- State machines use the Kite event loop. Signal transitions accept bound signals with overload selection, or a sender and a byte signature such as `b"changed(int)"`. Object event transitions match a snapshot of the delivered Python event and leave its regular delivery in place.
+- State charts support targetless, internal, and external transitions. A nested transition exits states from the leaves inward, runs its action, and enters states from the common ancestor outward. For example, starting at `outer / inner / a`, going to `outside`, then targeting `outer / inner / b`, produces this trace
+
+  1. Enter outer
+  2. Enter inner
+  3. Enter a
+  4. Exit a
+  5. Exit inner
+  6. Exit outer
+  7. Run the outgoing transition action
+  8. Enter outside
+  9. Exit outside
+  10. Enter outer
+  11. Enter inner
+  12. Enter b
+
+- Property animations match assignments by target and property name. A transition can use an animation group or the machine's default animations. `propertiesAssigned` waits for the matching animations. Keep animation objects alive while the chart uses them.
+- `QSocketNotifier` accepts a Python socket or descriptor number, including a POSIX pipe. It emits the integer descriptor in the notifier's affinity thread. A notifier leaves the descriptor open. Disable the notifier before closing or replacing the descriptor.
+- Native event filters are available on the SDL2 backend. They receive `eventType == b"sdl2"` and the integer address of a borrowed `SDL_Event` union for the duration of the callback. Inspect the union's numeric type to identify the SDL event. Returning true, or a tuple whose first item is true, consumes the event. The offscreen platform delivers synthetic events through the regular QObject event path.
+- The public event dispatcher exposes event processing, wakeup, interrupt, and socket and native-filter registration. Kite's event loop continues to own timer scheduling.
+
+- `QCalendar` converts Gregorian, Julian, Milankovic, arithmetic Jalali, and Islamic Civil dates using `dateFromParts` and `partsFromDate`. `QDate(year, month, day, calendar)` converts to the same Gregorian-backed date value. Month and weekday labels use Kite's locale table. Jalali month labels use English transliteration, and Islamic Civil labels support Arabic and English.
+
 ## Windows, focus, and widgets
 
 - SDL2 provides ordinary window opacity where the video driver supports
@@ -211,6 +234,9 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QTreeWidgetItemIterator` supports built-in item flags and follows live sibling order.
   Recreate an iterator if its current item is removed.
 
+- `QConcatenateTablesProxyModel` works with flat sources. The narrowest source determines the visible width. At a shared column position, a single source can change its cell data independently of the others. A source add or remove that changes both dimensions resets the proxy.
+- `QTransposeProxyModel` exchanges table axes, including tree parent coordinates, header orientation, and structural notifications.
+
 ## Settings and files
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
@@ -246,6 +272,9 @@ filesystem watcher.
 
 - `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
   local entry metadata and file extensions.
+
+- `QLibrary.resolve(symbol)` returns a ctypes function-pointer object wrapping the exported address, with ctypes' default integer result and no argument prototype. Use the Kite overload `library.resolve(symbol, restype, argtypes)` for native calls with a declared signature, such as `library.resolve("cos", ctypes.c_double, [ctypes.c_double])`. Explicit unload releases this loader's native handle, so do not call old pointers after that. The operating system controls unloading across handles.
+- `QPluginLoader` imports a Python module from a file path. Its `instance()` invokes and caches that module's `kite_plugin_instance()` result. Static instances are empty and native Qt plugin binaries require a Python replacement.
 
 ## Unsupported modules
 
