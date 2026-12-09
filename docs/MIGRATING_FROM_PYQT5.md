@@ -68,12 +68,12 @@ installed.
   Python reference lifetime once the pool releases it. Pool and process waits
   block the calling thread. A process wait on its owning thread can deliver its
   pending process notifications without pumping other GUI events.
-- `QTranslator` loads Qt Linguist TS XML and Kite JSON. JSON maps context
-  names to source strings and translations, with lists for plural forms and
-  an optional top-level `_language` tag. Load the `.ts` directly. Running
-  `lrelease` is unnecessary because binary `.qm` catalogs are unsupported.
-  Integer plural selection covers a subset of locale rules. Installing or
-  removing a catalog delivers `LanguageChange` to existing widgets.
+- `QTranslator` loads Qt Linguist TS XML, binary QM catalogs that retain
+  source and context, and Kite JSON. JSON maps contexts to messages and
+  supports a top-level `_language` tag. Integer plurals use KiteUI's
+  locale rules for all three formats. Catalog dependencies, compressed
+  records without source or context, and QM plural bytecode are outside
+  this subset. Installing or removing a catalog delivers `LanguageChange`.
 - `QByteArray` accepts bytes, bytearray and other byte arrays. Encode text
   explicitly before constructing one. Keep a byte array or URL stable while
   it is used as a dictionary key or set member.
@@ -140,6 +140,10 @@ installed.
 ## Windows, focus, and widgets
 
 - A top-level widget's `windowHandle()` returns its `QWindow` after native creation. The handle shares geometry, title, and the underlying surface with the widget. Client and frame geometry coincide. Window states and opacity depend on backend support. Native lowering is available offscreen. The resize base and increment are stored sizing hints. SDL receives non-empty window icons.
+- `QWidget.nativeEvent` is unavailable. Use ordinary widget events for
+  portable interaction or an application native event filter for SDL events.
+- The in-process offscreen backend accepts a positive `QT_SCALE_FACTOR`
+  at startup. SDL2 obtains the device pixel ratio from its display backend.
 - `QSurfaceFormat` stores requested preferences. KiteUI renders with Skia raster surfaces, so OpenGL version, profile, buffer sizes, samples, and swap settings do not configure an OpenGL context.
 - `QWidget.createWindowContainer()` composes a `QRasterWindow` into the parent paint pass and forwards ordinary input. The embedded window has no native ID. Native foreign windows, OpenGL containers, and native reparenting are outside this API.
 - On macOS an SDL startup `SDL_DROPFILE` without a window becomes a `QFileOpenEvent`. SDL supplies the payload and the application bundle controls file associations. Before SDL 2.0.5 there are no drop phase or window-target fields for distinguishing window drops, so there is no independent Apple open-document event path. Without a startup `SDL_DROPFILE`, older SDL releases never deliver this event.
@@ -187,6 +191,10 @@ installed.
   lexical symlink paths. The colour dialog previews its HSV and alpha
   edits with Kite sliders and swatches. The
   font chooser maps installed style names to weight and slant.
+  `DontUseNativeDialog` can be set explicitly, and the family filters
+  classify fonts using `QFontDatabase`.
+- Reusable `QInputDialog` instances support text, integer and decimal
+  modes. The static helpers also cover password, multiline and list input.
 
 - `QWizard` uses Kite chrome for all style preferences. Toolkit-specific
   banner and watermark pixmaps are outside the supported subset. Call

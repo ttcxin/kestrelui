@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from math import isfinite
 
 from .base import PlatformIntegration
 
@@ -13,7 +14,11 @@ def createPlatform(name: str | None = None) -> PlatformIntegration:
     if selected == "offscreen":
         from .offscreen import OffscreenPlatform
 
-        return OffscreenPlatform()
+        try:
+            scale = float(os.environ.get("QT_SCALE_FACTOR", ""))
+        except ValueError:
+            return OffscreenPlatform()
+        return OffscreenPlatform(dpr=scale) if isfinite(scale) and scale > 0 else OffscreenPlatform()
     if selected == "sdl2":
         from .sdl2.backend import SdlPlatform
 

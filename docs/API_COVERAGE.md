@@ -168,7 +168,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
 | `QTimer` | partial | Timer types share the monotonic timer scheduler. |
 | `QTimerEvent` | implemented |  |
-| `QTranslator` | partial | Qt Linguist TS and Kite JSON catalogs with plural lookup. |
+| `QTranslator` | partial | Qt Linguist TS, source-retaining QM, and Kite JSON catalogs with locale plural lookup. |
 | `QTransposeProxyModel` | implemented | Transposed indices, headers, layout hints, and row and column operations. |
 | `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
 | `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
@@ -456,7 +456,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QFileSystemModel` | partial | Lazy synchronous listing, directory polling and pluggable icon provider. |
 | `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
 | `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
-| `QFontDialog` | partial | Kite-drawn choosers with common options. |
+| `QFontDialog` | partial | Kite-drawn chooser with button visibility and font family filters. |
 | `QFormLayout` | implemented |  |
 | `QFrame` | partial | Kite windowing, painting, focus and local style sheets. See the migration guide. |
 | `QGesture` | implemented | Gesture state, hot spot and cancellation policy |
@@ -503,8 +503,8 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QGridLayout` | implemented |  |
 | `QGroupBox` | implemented |  |
 | `QHBoxLayout` | implemented |  |
-| `QHeaderView` | partial | Versioned Kite state format. |
-| `QInputDialog` | implemented |  |
+| `QHeaderView` | partial | Custom section painting with versioned Kite state. |
+| `QInputDialog` | partial | Reusable text and numeric modes, plus static multiline and list prompts. |
 | `QItemDelegate` | implemented |  |
 | `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
 | `QItemEditorFactory` | partial | Per-type editor registration and shared defaults for common value types. |

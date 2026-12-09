@@ -244,7 +244,10 @@ class QCommonStyle(QStyle):
     def hitTestComplexControl(self, control, option, pos, widget=None):
         """Test the active subcontrol rectangles supplied by the style."""
         if option is not None:
-            for part in self.SubControl(option.subControls):
+            parts = tuple(self.SubControl(option.subControls))
+            if control == self.CC_Slider and self.SC_SliderHandle in parts:
+                parts = (self.SC_SliderHandle, *(part for part in parts if part != self.SC_SliderHandle))
+            for part in parts:
                 if self.proxy().subControlRect(control, option, part, widget).contains(pos):
                     return part
         return self.SC_None

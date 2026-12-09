@@ -613,17 +613,68 @@ class QHeaderView(QAbstractItemView):
             self.viewport().update()
         return QAbstractItemView.viewportEvent(self, event)
 
-    def _paint_header(self, event):
-        option = QStyleOptionHeader()
+    def initStyleOption(self, option):
+        """Populate the common style fields for this header's sections."""
         option.initFrom(self)
         option.orientation = self._orientation
-        enabled = option.state & QStyle.State_Enabled
+
+    def paintSection(self, painter, rect, logicalIndex):
+        """Paint a visible section using its model data and view state."""
+        if not rect.isValid() or not 0 <= logicalIndex < self.count():
+            return
+        option = QStyleOptionHeader()
+        self.initStyleOption(option)
+        option.rect = rect
+        logical = logicalIndex
+        slot = self.visualIndex(logical)
+        geometry = self._section_geometry()
+        straight = self._orientation == Qt.Horizontal
+        first_visible = geometry.slot(0)
+        last_visible = geometry.slot(geometry.visible(geometry.count) - 1)
+        option.section = logical
+        text = self._model.headerData(logical, self._orientation)
+        option.text = "" if text is None else str(text)
+        icon = self._model.headerData(logical, self._orientation, Qt.DecorationRole)
+        option.icon = icon if isinstance(icon, QIcon) else QIcon()
+        align = self._model.headerData(logical, self._orientation, Qt.TextAlignmentRole)
+        option.textAlignment = Qt.AlignLeft if align is None else Qt.AlignmentFlag(align)
+        option.sortIndicator = option.SortIndicator.None_
+        if self._indicator_shown and logical == self._sort_section:
+            option.sortIndicator = (option.SortIndicator.SortUp if self._sort_order == Qt.AscendingOrder
+                                    else option.SortIndicator.SortDown)
+        option.position = (option.SectionPosition.OnlyOneSection if first_visible == last_visible else
+                           option.SectionPosition.Beginning if slot == first_visible else
+                           option.SectionPosition.End if slot == last_visible else
+                           option.SectionPosition.Middle)
+        option.selectedPosition = option.SelectedPosition.NotAdjacent
+        option.state &= QStyle.State_Enabled
+        if self._model.headerData(logical, self._orientation, Qt.CheckStateRole) == Qt.Checked:
+            option.state |= QStyle.State_On
+        if self._hot == logical:
+            option.state |= QStyle.State_MouseOver
+        if self._down == logical:
+            option.state |= QStyle.State_Sunken
+        view = self.parentWidget()
+        selection = view.selectionModel() if isinstance(view, QAbstractItemView) else None
+        if self._highlight and selection is not None:
+            intersects = selection.columnIntersectsSelection if straight else selection.rowIntersectsSelection
+            if intersects(logical, self.rootIndex()):
+                option.state |= QStyle.State_Selected
+            visible = geometry.visible(slot)
+            previous = (slot != first_visible and
+                        intersects(self.logicalIndex(geometry.slot(visible - 1)), self.rootIndex()))
+            following = (slot != last_visible and
+                         intersects(self.logicalIndex(geometry.slot(visible + 1)), self.rootIndex()))
+            option.selectedPosition = option.SelectedPosition(int(following) + 2 * int(previous))
+        self.style().drawControl(QStyle.CE_Header, option, painter, self)
+
+    def _paint_header(self, event):
+        option = QStyleOptionHeader()
+        self.initStyleOption(option)
         straight = self._orientation == Qt.Horizontal
         viewport = self.viewport()
         rect = viewport.rect()
         geometry = self._section_geometry()
-        first_visible = geometry.slot(0)
-        last_visible = geometry.slot(geometry.visible(geometry.count) - 1)
         with QPainter(viewport) as painter:
             option.rect = event.rect()
             self.style().drawControl(QStyle.CE_HeaderEmptyArea, option, painter, self)
@@ -641,42 +692,7 @@ class QHeaderView(QAbstractItemView):
                         logical = self.logicalIndex(slot)
                         option.rect = (self._rtl_rect(QRect(start, 0, size, rect.height()), rect.width())
                                        if straight else QRect(0, start, rect.width(), size))
-                        option.section = logical
-                        text = self._model.headerData(logical, self._orientation)
-                        option.text = "" if text is None else str(text)
-                        icon = self._model.headerData(logical, self._orientation, Qt.DecorationRole)
-                        option.icon = icon if isinstance(icon, QIcon) else QIcon()
-                        align = self._model.headerData(logical, self._orientation, Qt.TextAlignmentRole)
-                        option.textAlignment = Qt.AlignLeft if align is None else Qt.AlignmentFlag(align)
-                        option.sortIndicator = option.SortIndicator.None_
-                        if self._indicator_shown and logical == self._sort_section:
-                            option.sortIndicator = (option.SortIndicator.SortUp if self._sort_order == Qt.AscendingOrder
-                                                    else option.SortIndicator.SortDown)
-                        option.position = (option.SectionPosition.OnlyOneSection if first_visible == last_visible else
-                                           option.SectionPosition.Beginning if slot == first_visible else
-                                           option.SectionPosition.End if slot == last_visible else
-                                           option.SectionPosition.Middle)
-                        option.selectedPosition = option.SelectedPosition.NotAdjacent
-                        option.state = enabled
-                        if self._model.headerData(logical, self._orientation, Qt.CheckStateRole) == Qt.Checked:
-                            option.state |= QStyle.State_On
-                        if self._hot == logical:
-                            option.state |= QStyle.State_MouseOver
-                        if self._down == logical:
-                            option.state |= QStyle.State_Sunken
-                        view = self.parentWidget()
-                        selection = view.selectionModel() if isinstance(view, QAbstractItemView) else None
-                        if self._highlight and selection is not None:
-                            intersects = selection.columnIntersectsSelection if straight else selection.rowIntersectsSelection
-                            if intersects(logical, self.rootIndex()):
-                                option.state |= QStyle.State_Selected
-                            visible = geometry.visible(slot)
-                            previous = (slot != first_visible and
-                                        intersects(self.logicalIndex(geometry.slot(visible - 1)), self.rootIndex()))
-                            following = (slot != last_visible and
-                                         intersects(self.logicalIndex(geometry.slot(visible + 1)), self.rootIndex()))
-                            option.selectedPosition = option.SelectedPosition(int(following) + 2 * int(previous))
-                        self.style().drawControl(QStyle.CE_Header, option, painter, self)
+                        self.paintSection(painter, option.rect, logical)
                     slot += 1
             if straight:
                 option.rect = rect

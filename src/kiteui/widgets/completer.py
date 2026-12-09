@@ -94,8 +94,9 @@ class _CompletionPopup(QListView):
             delta = {Qt.Key_Down: 1, Qt.Key_Up: -1, Qt.Key_PageDown: step, Qt.Key_PageUp: -step}[key]
             completer._step(delta)
         elif key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab, Qt.Key_Backtab):
-            if completer._highlight >= 0:
-                completer._accept_row(completer._highlight)
+            index = self.currentIndex()
+            if index.isValid():
+                completer._accept_row(index.row())
             else:
                 self.hide()
                 if editor is not None:
@@ -375,9 +376,7 @@ class QCompleter(QObject):
         else:
             popup.setGeometry(geometry)
             popup.show()
-        popup.clearSelection()
-        popup.selectionModel().clearCurrentIndex()
-        self._highlight = -1
+        self._highlight = popup.currentIndex().row()
 
     def _editor_edited(self, text):
         if self._widget is None or self._widget.isReadOnly() or self._widget.echoMode() != self._widget.Normal:
@@ -435,8 +434,10 @@ class QCompleter(QObject):
         self._activate(index, text)
 
     def _activate(self, index, text):
+        from .lineedit import QLineEdit
+
         editor = self._widget
-        if editor is not None and hasattr(editor, "setText"):
+        if isinstance(editor, QLineEdit):
             editor.setText(text)
         self._inline_prefix = None
         self.activated[str].emit(text)

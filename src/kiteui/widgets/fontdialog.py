@@ -1,5 +1,7 @@
 """Kite chooser for installed fonts, styles and point sizes."""
 
+from enum import IntFlag
+
 from kiteui.core import Qt, Signal
 from kiteui.gui import QFont, QFontDatabase
 
@@ -34,6 +36,19 @@ def _slant(style):
 class QFontDialog(QDialog):
     """Choose an installed family, a style and a point size."""
 
+    class FontDialogOption(IntFlag):
+        """Configure dialog buttons and available families."""
+
+        NoButtons = 0x01
+        DontUseNativeDialog = 0x02
+        ScalableFonts = 0x04
+        NonScalableFonts = 0x08
+        MonospacedFonts = 0x10
+        ProportionalFonts = 0x20
+
+    FontDialogOptions = FontDialogOption
+    locals().update(FontDialogOption.__members__)
+
     currentFontChanged = Signal(QFont)
     fontSelected = Signal(QFont)
     _sizes = (6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72)
@@ -47,7 +62,9 @@ class QFontDialog(QDialog):
         self._selected = QFont()
         self._initial = QFont(initial if initial is not None else self.font())
         self._updating = False
-        self._all_families = QFontDatabase.families()
+        self._options = self.FontDialogOption(0)
+        self._installed_families = QFontDatabase.families()
+        self._all_families = self._installed_families
         layout = QVBoxLayout(self)
         lists = QHBoxLayout()
         layout.addLayout(lists, 1)
@@ -73,6 +90,7 @@ class QFontDialog(QDialog):
         buttons.rejected.connect(self.reject)
         buttons.button(QDialogButtonBox.Ok).setDefault(True)
         layout.addWidget(buttons)
+        self._buttons = buttons
 
         self._filter.textChanged.connect(self._filter_families)
         self._filter.returnPressed.connect(self.accept)
@@ -83,6 +101,39 @@ class QFontDialog(QDialog):
         self._size.lineEdit().returnPressed.connect(self.accept)
         self.setCurrentFont(self._initial)
         self.resize(530, 350)
+
+    def options(self):
+        """Return the current font dialog options."""
+        return self._options
+
+    def setOptions(self, options):
+        """Update the button visibility and family filters."""
+        options = self.FontDialogOption(options)
+        changed = self._options ^ options
+        self._options = options
+        if changed & self.NoButtons:
+            self._buttons.setVisible(not self.testOption(self.NoButtons))
+        filters = (self.ScalableFonts | self.NonScalableFonts |
+                   self.MonospacedFonts | self.ProportionalFonts)
+        if changed & filters:
+            self._all_families = [
+                family for family in self._installed_families
+                if self._accept_family(family, self.ScalableFonts, self.NonScalableFonts, QFontDatabase.isScalable)
+                and self._accept_family(family, self.MonospacedFonts, self.ProportionalFonts, QFontDatabase.isFixedPitch)
+            ]
+            self._filter_families(self._filter.text())
+
+    def _accept_family(self, family, matching, other, predicate):
+        mode = self._options & (matching | other)
+        return mode not in (matching, other) or predicate(family) == (mode == matching)
+
+    def setOption(self, option, on=True):
+        """Set or clear an individual font dialog option."""
+        self.setOptions(self._options | option if on else self._options & ~option)
+
+    def testOption(self, option):
+        """Return whether the given option is enabled."""
+        return bool(self._options & option)
 
     def _make_list(self, layout, text, name, editor, stretch):
         column = QVBoxLayout()
@@ -174,7 +225,8 @@ class QFontDialog(QDialog):
             self._filter.clear()
             self._filter.blockSignals(old)
         family = font.family()
-        self._replace_families(self._all_families or [family], family)
+        families = self._all_families if self._installed_families else [family]
+        self._replace_families(families, family)
         item = self._family.currentItem()
         if item is not None:
             self._set_styles(item.text(), font)

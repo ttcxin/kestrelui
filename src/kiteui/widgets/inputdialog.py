@@ -1,6 +1,8 @@
 """Single-value dialogs built from standard editors."""
 
-from kiteui.core import QEvent, Qt
+from enum import IntEnum
+
+from kiteui.core import QEvent, Qt, Signal
 
 from .abstractspinbox import QAbstractSpinBox
 from .combobox import QComboBox
@@ -16,12 +18,27 @@ from .spinbox import QDoubleSpinBox, QSpinBox
 class QInputDialog(QDialog):
     """Prompt for a text, numeric, or list value using a standard editor."""
 
+    class InputMode(IntEnum):
+        """Select the type of value to collect."""
+
+        TextInput, IntInput, DoubleInput = range(3)
+
+    TextInput, IntInput, DoubleInput = InputMode
+    textValueChanged = Signal(str)
+    textValueSelected = Signal(str)
+    intValueChanged = Signal(int)
+    intValueSelected = Signal(int)
+    doubleValueChanged = Signal(float)
+    doubleValueSelected = Signal(float)
+
     def __init__(self, parent=None, flags=Qt.WindowType(0)):
         super().__init__(parent, flags)
         self._root = QVBoxLayout(self)
         self._label = QLabel(self)
         self._root.addWidget(self._label)
         self._editor = None
+        self._mode = self.TextInput
+        self._mode_editors = {}
         self._buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, self)
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
@@ -36,11 +53,70 @@ class QInputDialog(QDialog):
         """Return the prompt displayed above the editor."""
         return self._label.text()
 
+    def inputMode(self):
+        """Return the type of input currently displayed."""
+        return self._mode
+
+    def setInputMode(self, mode):
+        """Switch editors while retaining the value previously entered in each."""
+        self._mode = self.InputMode(mode)
+        self._set_editor(self._editor_for(self._mode))
+
+    def _editor_for(self, mode):
+        if mode not in self._mode_editors:
+            editor_type, signal, changed = {
+                self.TextInput: (QLineEdit, "textChanged", self.textValueChanged),
+                self.IntInput: (QSpinBox, "valueChanged", self.intValueChanged),
+                self.DoubleInput: (QDoubleSpinBox, "valueChanged", self.doubleValueChanged),
+            }[mode]
+            editor = self._mode_editors[mode] = editor_type(self)
+            editor.hide()
+            getattr(editor, signal).connect(changed)
+        return self._mode_editors[mode]
+
+    def textValue(self):
+        """Return the retained text entry."""
+        return self._editor_for(self.TextInput).text()
+
+    def setTextValue(self, text):
+        """Set the retained text entry."""
+        self._editor_for(self.TextInput).setText(text)
+
+    def intValue(self):
+        """Return the retained integer entry."""
+        return self._editor_for(self.IntInput).value()
+
+    def setIntValue(self, value):
+        """Set the retained integer entry within its range."""
+        self._editor_for(self.IntInput).setValue(value)
+
+    def setIntRange(self, minimum, maximum):
+        """Set the accepted integer bounds."""
+        self._editor_for(self.IntInput).setRange(minimum, maximum)
+
+    def doubleValue(self):
+        """Return the retained decimal entry."""
+        return self._editor_for(self.DoubleInput).value()
+
+    def setDoubleValue(self, value):
+        """Set the retained decimal entry within its range."""
+        self._editor_for(self.DoubleInput).setValue(value)
+
+    def setDoubleRange(self, minimum, maximum):
+        """Set the accepted decimal bounds."""
+        self._editor_for(self.DoubleInput).setRange(minimum, maximum)
+
     def _set_editor(self, editor):
+        if editor is self._editor:
+            return
+        if self._editor is not None:
+            self._root.removeWidget(self._editor)
+            self._editor.hide()
         self._editor = editor
         editor.setMinimumWidth(220)
         self._label.setBuddy(editor)
         self._root.insertWidget(1, editor)
+        editor.show()
         if isinstance(editor, QPlainTextEdit):
             editor.installEventFilter(self)
         if isinstance(editor, QAbstractSpinBox):
@@ -50,6 +126,8 @@ class QInputDialog(QDialog):
 
     def showEvent(self, event):
         """Focus the editor and select an initial text or numeric value."""
+        if self._editor is None:
+            self.setInputMode(self._mode)
         editor = self._editor
         if editor is not None:
             editor.setFocus()
@@ -137,4 +215,11 @@ class QInputDialog(QDialog):
         """Commit a numeric editor's pending value before finishing."""
         if isinstance(self._editor, QAbstractSpinBox):
             self._editor.interpretText()
+        if self._editor is not None and self._editor is self._mode_editors.get(self._mode):
+            getter, selected = {
+                self.TextInput: (self.textValue, self.textValueSelected),
+                self.IntInput: (self.intValue, self.intValueSelected),
+                self.DoubleInput: (self.doubleValue, self.doubleValueSelected),
+            }[self._mode]
+            selected.emit(getter())
         super().accept()

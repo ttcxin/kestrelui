@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QModelIndex, QPersistentModelIndex, QRect, QTimer, Qt
+from kiteui.core import QAbstractItemModel, QModelIndex, QPersistentModelIndex, QRect, QTimer, Qt
 from kiteui.core.abstractitemmodel import _path
 from kiteui.gui import QDrag, QDragMoveEvent
 
@@ -165,6 +165,7 @@ class _ViewDragDrop:
                      and action == Qt.MoveAction)
         if self.dragDropMode() == self.InternalMove and (not move_rows or event.source() is not self):
             return None
+        move_rows = move_rows and type(model).moveRows is not QAbstractItemModel.moveRows
         position, rect, row, column, parent = self._drop_location(point)
         if move_rows and row < 0:
             row, column, parent = parent.row(), 0, parent.parent()
@@ -178,7 +179,7 @@ class _ViewDragDrop:
                 return None
         elif not model.canDropMimeData(event.mimeData(), action, row, column, parent):
             return None
-        return position, rect, row, column, parent, drag if move_rows else None
+        return position, rect, row, column, parent, drag, move_rows
 
     def _drop_point(self, event):
         if getattr(event, "_receiver", None) is self.viewport():
@@ -215,12 +216,23 @@ class _ViewDragDrop:
         if offer is None:
             event.ignore()
             return
-        _, _, row, column, parent, drag = offer
-        if drag is not None:
+        _, _, row, column, parent, drag, move_rows = offer
+        if move_rows:
             accepted = self._move_drop_rows(drag._item_rows, row, parent)
             drag._rows_moved = accepted
         else:
-            accepted = self._model.dropMimeData(event.mimeData(), event.proposedAction(), row, column, parent)
+            drop = self._model.dropMimeData
+            if drag is not None and getattr(drag, "_item_model", None) is self._model:
+                # A custom MIME handler may move the original rows in place.
+                # In that case startDrag must not remove them a second time.
+                moved = self._model.rowsMoved
+                connection = moved.connect(lambda: setattr(drag, "_rows_moved", True))
+                try:
+                    accepted = drop(event.mimeData(), event.proposedAction(), row, column, parent)
+                finally:
+                    moved.disconnect(connection)
+            else:
+                accepted = drop(event.mimeData(), event.proposedAction(), row, column, parent)
         if accepted:
             event.acceptProposedAction()
         else:

@@ -1,4 +1,4 @@
-"""Runtime catalogs for Qt Linguist TS and Kite JSON translations."""
+"""Runtime catalogs for Qt Linguist TS and QM, and Kite JSON."""
 
 import json
 import os
@@ -75,6 +75,54 @@ def _json_catalog(data):
     return language if isinstance(language, str) else "", messages
 
 
+_QM_MAGIC = bytes.fromhex("3cb86418caef9c95cd211cbf60a1bddd")
+
+
+def _qm_field(data, offset):
+    if offset + 5 > len(data):
+        raise ValueError("truncated QM field header")
+    size = int.from_bytes(data[offset + 1:offset + 5], "big")
+    start = offset + 5
+    end = start + size
+    if end > len(data):
+        raise ValueError("truncated QM field")
+    return data[offset], data[start:end], end
+
+
+def _qm_catalog(data):
+    # The hash section identifies complete messages by byte offset. Catalogs
+    # retaining context and source can use the same lookup as TS and JSON.
+    sections = {}
+    offset = len(_QM_MAGIC)
+    while offset < len(data) and data[offset]:
+        tag, field, offset = _qm_field(data, offset)
+        sections[tag] = field
+    hashes = sections.get(0x42, b"")
+    records = sections.get(0x69, b"")
+    if len(hashes) % 8:
+        raise ValueError("invalid QM hash table")
+    messages = {}
+    for index in range(4, len(hashes), 8):
+        cursor = int.from_bytes(hashes[index:index + 4], "big")
+        forms = []
+        names = {}
+        while cursor < len(records) and records[cursor] != 1:
+            tag, field, cursor = _qm_field(records, cursor)
+            if tag == 3:
+                forms.append(field.decode("utf-16-be"))
+            elif tag in (6, 7, 8):
+                names[tag] = field.rstrip(b"\0").decode("utf-8")
+            else:
+                raise ValueError("unsupported QM message field")
+        if cursor >= len(records):
+            raise ValueError("missing QM message terminator")
+        if 6 not in names or 7 not in names:
+            raise ValueError("QM message has no source or context")
+        if forms:
+            messages[names[7], names[6], names.get(8, "")] = forms
+    return sections.get(0xA7, b"").decode("utf-8"), messages
+
+
 def _locale_name(path):
     suffix = os.path.splitext(os.path.basename(path))[0]
     match = re.search(r"(?:^|_)([a-z]{2,3}(?:[_-][A-Z]{2})?)$", suffix)
@@ -82,7 +130,7 @@ def _locale_name(path):
 
 
 class QTranslator(QObject):
-    """Load text-based translation catalogs and look up individual messages."""
+    """Load translation catalogs and look up individual messages."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -151,7 +199,9 @@ class QTranslator(QObject):
             else:
                 with open(path, "rb") as file:
                     data = file.read()
-            if data.lstrip().startswith(b"{") or path.lower().endswith(".json"):
+            if data.startswith(_QM_MAGIC):
+                language, messages = _qm_catalog(data)
+            elif data.lstrip().startswith(b"{") or path.lower().endswith(".json"):
                 language, messages = _json_catalog(data)
             else:
                 language, messages = _ts_catalog(data)

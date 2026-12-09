@@ -458,6 +458,10 @@ class QAbstractItemModel(QObject):
         """Check the action, destination geometry, and item data format."""
         if action == Qt.IgnoreAction:
             return True
+        if (type(self).dropMimeData is not QAbstractItemModel.dropMimeData
+                and action & self.supportedDropActions()
+                and any(kind != ITEM_DATA and data.hasFormat(kind) for kind in self.mimeTypes())):
+            return True
         plan = self._mime_drop_plan(data, action, row, column, parent)
         return plan is not None and plan[5] <= self.columnCount(plan[3])
 

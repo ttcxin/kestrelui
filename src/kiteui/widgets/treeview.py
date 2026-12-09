@@ -460,6 +460,9 @@ class QTreeView(QAbstractItemView):
 
     def _navigation_index(self, key, modifiers):
         index = self.currentIndex()
+        if index.isValid() and self._expandable and key in (Qt.Key_Plus, Qt.Key_Minus):
+            self.setExpanded(index, key == Qt.Key_Plus)
+            return index
         if index.isValid() and key in (Qt.Key_Left, Qt.Key_Right):
             forward = (key == Qt.Key_Right) != (self.layoutDirection() == Qt.RightToLeft)
             branch = self._branch_index(index)
