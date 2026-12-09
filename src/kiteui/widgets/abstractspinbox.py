@@ -50,6 +50,7 @@ class QAbstractSpinBox(QWidget):
         StepUpEnabled = 1
         StepDownEnabled = 2
 
+    StepEnabledFlag = StepEnabled
     StepNone, StepUpEnabled, StepDownEnabled = (StepEnabled.StepNone, *StepEnabled)
 
     class StepType(IntEnum):

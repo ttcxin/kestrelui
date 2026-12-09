@@ -248,3 +248,9 @@ def __getattr__(name):
 def __dir__():
     """List core exports, including deferred CBOR names."""
     return sorted(set(globals()) | _CBOR)
+
+
+# --- p13_eco exports ---
+from .resource import qRegisterResourceData, qUnregisterResourceData
+
+__all__ += ["qRegisterResourceData", "qUnregisterResourceData"]

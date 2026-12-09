@@ -118,6 +118,27 @@ def _take(items, count=None):
     return list(items) if count is None else list(items)[:max(0, count)]
 
 
+@dataclass(slots=True)
+class _PixmapFragment:
+    """Target center, source rectangle and transform for one pixmap fragment."""
+
+    x: float = 0
+    y: float = 0
+    sourceLeft: float = 0
+    sourceTop: float = 0
+    width: float = 0
+    height: float = 0
+    scaleX: float = 1
+    scaleY: float = 1
+    rotation: float = 0
+    opacity: float = 1
+
+    @staticmethod
+    def create(pos, sourceRect, scaleX=1., scaleY=1., rotation=0., opacity=1.):
+        """Build a fragment from its center, source rectangle and optional transform."""
+        return _PixmapFragment(pos.x(), pos.y(), *sourceRect.getRect(), scaleX, scaleY, rotation, opacity)
+
+
 class QPainter:
     """Draw with a saved pen, brush, transform, clip and composition state."""
 
@@ -126,6 +147,7 @@ class QPainter:
 
     RenderHint = RenderHints = _RenderHint
     CompositionMode = _CompositionMode
+    PixmapFragment = _PixmapFragment
     Antialiasing = _RenderHint.Antialiasing
     TextAntialiasing = _RenderHint.TextAntialiasing
     SmoothPixmapTransform = _RenderHint.SmoothPixmapTransform
@@ -887,6 +909,23 @@ class QPainter:
     def drawPixmap(self, *args):
         """Draw a pixmap at a point or scale a source rectangle to a target."""
         self._draw_image(*self._image_args(args))
+
+    def drawPixmapFragments(self, fragments, pixmap, hints=0):
+        """Draw fragments of a pixmap with independent transforms and opacity."""
+        if not self.isActive():
+            return
+        for fragment in fragments:
+            self.save()
+            try:
+                self.translate(fragment.x, fragment.y)
+                self.rotate(fragment.rotation)
+                self.scale(fragment.scaleX, fragment.scaleY)
+                self.setOpacity(self.opacity() * fragment.opacity)
+                width, height = fragment.width, fragment.height
+                source = QRectF(fragment.sourceLeft, fragment.sourceTop, width, height)
+                self.drawPixmap(QRectF(-width / 2, -height / 2, width, height), pixmap, source)
+            finally:
+                self.restore()
 
     def drawTiledPixmap(self, *args):
         """Fill a rectangle with a repeated pixmap at an optional source offset."""

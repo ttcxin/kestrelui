@@ -1,7 +1,7 @@
 """An item-based tree supporting per-column data and branch ownership."""
 
-from kiteui.core import QModelIndex, QPoint, Qt, Signal
-from kiteui.gui import QIcon, QStandardItemModel
+from kiteui.core import QModelIndex, QPoint, QSize, Qt, Signal
+from kiteui.gui import QFont, QIcon, QStandardItemModel
 
 from ._views_items import _Cell, _WidgetItem
 from .treeview import QTreeView
@@ -79,6 +79,33 @@ class QTreeWidgetItem(_WidgetItem):
     def setToolTip(self, column, tip):
         """Set the tooltip of a cell in the row."""
         self.setData(column, Qt.ToolTipRole, str(tip))
+
+    def font(self, column):
+        """Return a copy of the font assigned to this column."""
+        return QFont(self.data(column, Qt.FontRole) or QFont())
+
+    def setFont(self, column, font):
+        """Set the font used to render this column."""
+        self.setData(column, Qt.FontRole, QFont(font))
+
+    def sizeHint(self, column):
+        """Return the explicit size hint for this column."""
+        return QSize(self.data(column, Qt.SizeHintRole) or QSize())
+
+    def setSizeHint(self, column, size):
+        """Set the preferred dimensions of this column's cell."""
+        self.setData(column, Qt.SizeHintRole, QSize(size))
+
+    def isFirstColumnSpanned(self):
+        """Return whether the row's first column spans the whole row."""
+        widget = self.treeWidget()
+        return widget is not None and widget.isFirstColumnSpanned(self._cell.row(), self._cell.index().parent())
+
+    def setFirstColumnSpanned(self, span):
+        """Set whether the first column covers the row in the attached view."""
+        widget = self.treeWidget()
+        if widget is not None:
+            widget.setFirstColumnSpanned(self._cell.row(), self._cell.index().parent(), span)
 
     def checkState(self, column):
         """Return the check state of a cell in the row."""

@@ -12,7 +12,6 @@ from ._values import UnsupportedValue, Values, boolean, flags, symbol, text
 Qt = C.Qt
 _LOG = logging.getLogger("kiteui.uic")
 _MIGRATION = {
-    "QOpenGLWidget": "replace it with a QWidget painted with QPainter",
     "QWebEngineView": "use QTextBrowser for static rich text or open the page externally",
     "QWebView": "use QTextBrowser for static rich text or open the page externally",
     "QAxWidget": "replace the ActiveX control with a native KiteUI widget",

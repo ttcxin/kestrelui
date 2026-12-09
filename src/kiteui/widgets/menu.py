@@ -129,7 +129,7 @@ class QMenu(QWidget):
 
     def isEmpty(self):
         """Return whether any action can be presented."""
-        return not any(action.isVisible() for action in self._actions)
+        return not any(action.isVisible() for action in self._widget_actions)
 
     def activeAction(self):
         """Return the highlighted action."""
@@ -137,7 +137,7 @@ class QMenu(QWidget):
 
     def setActiveAction(self, action):
         """Highlight an action and scroll it into view when necessary."""
-        if action is not None and (action not in self._actions or not self._selectable(action)):
+        if action is not None and (action not in self._widget_actions or not self._selectable(action)):
             return
         if action is self._active:
             return
@@ -324,7 +324,7 @@ class QMenu(QWidget):
         rows, starts = [], []
         clean = []
         pending = None
-        for action in self._actions:
+        for action in self._widget_actions:
             if not action.isVisible():
                 continue
             if self._collapse and action.isSeparator() and not action.text():
@@ -532,7 +532,7 @@ class QMenu(QWidget):
         if self._active is not None:
             status_tip(self, "")
         self._active = self._pressed = None
-        for action in self._actions:
+        for action in self._widget_actions:
             discard_item_feedback(self, action)
         if self._loop is not None:
             self._loop.quit()
@@ -576,7 +576,7 @@ class QMenu(QWidget):
         action.trigger()
 
     def _move_selection(self, step):
-        rows = [action for action in self._actions if self._selectable(action)]
+        rows = [action for action in self._widget_actions if self._selectable(action)]
         if rows:
             index = rows.index(self._active) if self._active in rows else (-1 if step > 0 else 0)
             self.setActiveAction(rows[(index + step) % len(rows)])
@@ -612,7 +612,7 @@ class QMenu(QWidget):
             self._bar._step(1 if key == forward else -1, opening=True)
         else:
             letter = self._mnemonic_key(event)
-            action = next((item for item in self._actions if letter and self._selectable(item)
+            action = next((item for item in self._widget_actions if letter and self._selectable(item)
                            and mnemonic(item.text()) == letter), None)
             if action is None:
                 event.ignore()

@@ -94,6 +94,7 @@ class FontSpec:
     kerning: bool = True
     letter_spacing_factor: float = 1.0
     oblique: bool = False
+    style_name: str = ""
 
     def __post_init__(self):
         if not isfinite(self.pixel_size) or self.pixel_size <= 0:
@@ -151,7 +152,12 @@ class FontResolver:
                 cls._instance = instance
             return cls._instance
 
-    def _named(self, family, weight, italic, stretch, oblique=False):
+    def _named(self, family, weight, italic, stretch, oblique=False, style_name=""):
+        if style_name:
+            style_set = self._manager.matchFamily(family)
+            for index in range(style_set.count()):
+                if style_set.getStyle(index)[1].casefold() == style_name.casefold():
+                    return style_set.createTypeface(index)
         system_face = self._system_named(family, weight, italic, stretch, oblique)
         matches = self._application_faces.get(family.casefold(), ())
         if matches:
@@ -174,9 +180,9 @@ class FontResolver:
             return self._manager.matchFamilyStyle(family, _style(weight, italic, stretch, oblique))
 
     @lru_cache(maxsize=512)
-    def _primary(self, families, weight, italic, stretch, region, oblique):
+    def _primary(self, families, weight, italic, stretch, region, oblique, style_name=""):
         for family in (*families, *_families(region)):
-            if face := self._named(family, weight, italic, stretch, oblique):
+            if face := self._named(family, weight, italic, stretch, oblique, style_name):
                 return face
         with self._lock:
             return self._manager.legacyMakeTypeface("", _style(weight, italic, stretch, oblique)) or skia.Typeface.MakeEmpty()
@@ -185,7 +191,8 @@ class FontResolver:
         """Return the first available typeface for the font request."""
         with self._lock:
             return self._primary(
-                spec.families, spec.weight, spec.italic, spec.stretch, _region(locale or defaultLocale()), spec.oblique
+                spec.families, spec.weight, spec.italic, spec.stretch, _region(locale or defaultLocale()),
+                spec.oblique, spec.style_name
             )
 
     def fallback(self, spec: FontSpec, codepoint: int, locale: str | None = None) -> skia.Typeface:
@@ -196,7 +203,8 @@ class FontResolver:
         """Choose a single face for an extended grapheme cluster."""
         with self._lock:
             return self._cluster(
-                spec.families, spec.weight, spec.italic, spec.stretch, cluster, locale or defaultLocale(), spec.oblique
+                spec.families, spec.weight, spec.italic, spec.stretch, cluster, locale or defaultLocale(),
+                spec.oblique, spec.style_name
             )
 
     def _fonts_changed(self):
@@ -237,9 +245,9 @@ class FontResolver:
             return tuple(entry for faces in self._application_faces.values() for entry in faces)
 
     @lru_cache(maxsize=8192)
-    def _cluster(self, families, weight, italic, stretch, cluster, locale, oblique):
+    def _cluster(self, families, weight, italic, stretch, cluster, locale, oblique, style_name=""):
         region = _region(locale)
-        primary = self._primary(families, weight, italic, stretch, region, oblique)
+        primary = self._primary(families, weight, italic, stretch, region, oblique, style_name)
         points = tuple(
             0xFFFD if 0xD800 <= cp <= 0xDFFF else cp
             for cp in map(ord, cluster) if not _IGNORABLE(cp)

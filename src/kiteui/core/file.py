@@ -135,7 +135,7 @@ class QFileDevice(QIODevice):
             if isinstance(self._file, io.BytesIO):
                 return len(self._file.getbuffer())
             name = self.fileName()
-            return QResource(name).size() if name.startswith(":/") else os.path.getsize(name)
+            return QResource(name).size() if name.startswith(":") else os.path.getsize(name)
         except OSError:
             return 0
 
@@ -175,7 +175,7 @@ class QFileDevice(QIODevice):
     def permissions(self):
         """Return filesystem permissions for the instance or supplied path."""
         path = self.fileName() if isinstance(self, QFileDevice) else os.fsdecode(self)
-        if path.startswith(":/"):
+        if path.startswith(":"):
             return (QFileDevice.ReadOwner | QFileDevice.ReadUser | QFileDevice.ReadGroup
                     | QFileDevice.ReadOther) if QResource(path).isValid() else QFileDevice.Permission(0)
         try:
@@ -225,7 +225,7 @@ class QFile(QFileDevice):
             return False
         self.unsetError()
         try:
-            if self._filename.startswith(":/"):
+            if self._filename.startswith(":"):
                 if mode & self.WriteOnly:
                     raise PermissionError("resources are read-only")
                 self._file = io.BytesIO(QResource._read(self._filename))
@@ -281,7 +281,7 @@ class QFile(QFileDevice):
     def exists(self):
         """Return whether the instance path or supplied path exists."""
         path = self.fileName() if isinstance(self, QFile) else os.fsdecode(self)
-        return QResource(path).isValid() if path.startswith(":/") else os.path.exists(path)
+        return QResource(path).isValid() if path.startswith(":") else os.path.exists(path)
 
     def remove(self):
         """Close and remove the instance file, or remove the supplied path."""
@@ -322,7 +322,7 @@ class QFile(QFileDevice):
                 with open(newName, "xb") as output:
                     try:
                         shutil.copyfileobj(source._file, output)
-                        if not path.startswith(":/"):
+                        if not path.startswith(":"):
                             shutil.copymode(path, newName)
                     except OSError:
                         output.close()
@@ -419,7 +419,7 @@ class QSaveFile(QFileDevice, _PathCleanup):
         self.unsetError()
         self._target = os.path.realpath(self._filename)
         try:
-            if not self._filename or self._filename.startswith(":/") or os.path.isdir(self._target):
+            if not self._filename or self._filename.startswith(":") or os.path.isdir(self._target):
                 raise OSError("invalid save destination")
             fd, path = tempfile.mkstemp(prefix=".kite-save-", dir=os.path.dirname(self._target))
             self._cleanup_state[0] = path

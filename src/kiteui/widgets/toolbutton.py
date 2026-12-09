@@ -121,7 +121,7 @@ class QToolButton(QAbstractButton):
         old_changed = getattr(old, "changed", None)
         if old_changed is not None:
             old_changed.disconnect(self._sync_action)
-        if old in self._actions:
+        if old in self._widget_actions:
             self.removeAction(old)
         self._action = action
         if action is not None and hasattr(action, "_associate"):

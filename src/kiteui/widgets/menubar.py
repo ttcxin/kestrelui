@@ -76,7 +76,7 @@ class QMenuBar(QWidget):
         """Highlight an available title and open its menu."""
         if action is None:
             self._close()
-        elif action in self._actions and action.isEnabled() and not action.isSeparator():
+        elif action in self._widget_actions and action.isEnabled() and not action.isSeparator():
             self._select(action, opening=True)
 
     def setCornerWidget(self, widget, corner=Qt.TopRightCorner):
@@ -144,7 +144,7 @@ class QMenuBar(QWidget):
         self._request_update()
 
     def _step(self, direction, *, opening):
-        actions = [act for act in self._actions if act.isEnabled() and not act.isSeparator()]
+        actions = [act for act in self._widget_actions if act.isEnabled() and not act.isSeparator()]
         if actions:
             index = actions.index(self._active) if self._active in actions else (-1 if direction > 0 else 0)
             self._select(actions[(index + direction) % len(actions)], opening=opening)
@@ -169,7 +169,7 @@ class QMenuBar(QWidget):
         matching = None
         if event.modifiers() & Qt.AltModifier and 32 <= key < 0x01000000:
             letter = chr(key).casefold()
-            matching = next((act for act in self._actions if act.isEnabled() and not act.isSeparator()
+            matching = next((act for act in self._widget_actions if act.isEnabled() and not act.isSeparator()
                              and mnemonic(act.text()) == letter), None)
         if kind == QEvent.ShortcutOverride:
             if matching is not None:
@@ -273,7 +273,7 @@ class QMenuBar(QWidget):
             gap = self._qss_layout_spacing(0)
         else:
             top, bottom, gap = 0, 0, 0
-        for action in self._actions:
+        for action in self._widget_actions:
             if action.isVisible():
                 length = (8 if action.isSeparator() else 20 + metrics.size(Qt.TextHideMnemonic, action.text()).width()
                           + (20 if not action.icon().isNull() else 0))

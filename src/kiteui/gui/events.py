@@ -316,6 +316,14 @@ class QEnterEvent(QEvent):
         """Return the position relative to the receiver."""
         return QPointF(self._local)
 
+    def pos(self):
+        """Return the local pointer position rounded to a logical pixel."""
+        return self._local.toPoint()
+
+    def globalPos(self):
+        """Return the screen position rounded to a logical pixel."""
+        return self._screen.toPoint()
+
     def windowPos(self):
         """Return the position relative to the window."""
         return QPointF(self._window)

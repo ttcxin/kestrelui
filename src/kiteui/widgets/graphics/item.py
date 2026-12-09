@@ -115,6 +115,19 @@ class QGraphicsItem:
         """Return the item's containing scene."""
         return self._scene
 
+    def window(self):
+        """Return the nearest ancestor graphics widget with the Window flag."""
+        from .layouts import QGraphicsWidget
+
+        if isinstance(self, QObject):
+            self._check_alive()
+        item = self
+        while item is not None:
+            if isinstance(item, QGraphicsWidget) and type(item).windowFlags(item) & Qt.Window:
+                return item
+            item = QGraphicsItem.parentItem(item)
+        return None
+
     def parentItem(self):
         """Return the item that supplies the parent coordinate system."""
         return self._parent_item
@@ -431,6 +444,13 @@ class QGraphicsItem:
         """Map scene geometry to local coordinates."""
         return _mapped(self._scene_inverse()[0], value, args)
 
+    def itemTransform(self, other):
+        """Return the transform to another item and whether it is available."""
+        if other is None:
+            return QTransform(), False
+        inverse, ok = other._scene_inverse()
+        return (self._scene_matrix() * inverse, True) if ok else (QTransform(), False)
+
     def mapToItem(self, item, value, *args):
         """Map local geometry to another item, or to the scene for None."""
         matrix = self._scene_matrix()
@@ -548,9 +568,9 @@ class QGraphicsItem:
                 self._invalidate_stacking()
             if (old ^ self._flags) & self.ItemIgnoresTransformations:
                 self._invalidate_transform()
-            if not self._flags & self.ItemIsSelectable:
+            if old & ~self._flags & self.ItemIsSelectable:
                 self.setSelected(False)
-            if not self._flags & self.ItemIsFocusable:
+            if old & ~self._flags & self.ItemIsFocusable:
                 self.clearFocus()
             self._repaint_subtree()
 
@@ -963,10 +983,12 @@ class _ItemProperty(pyqtProperty):
     """Publish Qt metadata while preserving PyQt's callable item getters."""
 
     def __get__(self, instance, owner=None):
-        return self if instance is None else self.fget.__get__(instance, owner)
+        if instance is None:
+            return self
+        return instance.__dict__.get(self.fget.__name__, self.fget.__get__(instance, owner))
 
     def __set__(self, instance, value):
-        getattr(instance, self.fset.__name__)(value)
+        instance.__dict__[self.fget.__name__] = value
 
 
 class QGraphicsObject(QObject, QGraphicsItem):
@@ -993,9 +1015,22 @@ class QGraphicsObject(QObject, QGraphicsItem):
 
     def property(self, name):
         """Read a declared graphics item property or a QObject property."""
-        value = super().property(name)
         name = name.decode() if isinstance(name, bytes) else name
-        return value() if isinstance(getattr(type(self), name, None), _ItemProperty) else value
+        descriptor = getattr(type(self), name, None)
+        if isinstance(descriptor, _ItemProperty):
+            self._check_alive()
+            return descriptor.fget(self)
+        return super().property(name)
+
+    def setProperty(self, name, value):
+        """Write item metadata without replacing a Python instance attribute."""
+        name = name.decode() if isinstance(name, bytes) else name
+        descriptor = getattr(type(self), name, None)
+        if isinstance(descriptor, _ItemProperty):
+            self._check_alive()
+            descriptor.fset(self, value)
+            return True
+        return super().setProperty(name, value)
 
     def _destroy(self):
         if self._deleted or self._destroying:

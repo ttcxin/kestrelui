@@ -63,6 +63,7 @@ class PlatformEventDispatcher(AbstractEventDispatcher):
 class QGuiApplication(QCoreApplication):
     """Own the GUI platform, screens, and shared GUI settings."""
 
+    paletteChanged = Signal(QPalette)
     screenAdded = Signal(object)
     screenRemoved = Signal(object)
     lastWindowClosed = Signal()
@@ -117,7 +118,7 @@ class QGuiApplication(QCoreApplication):
         for info in self._platform.screens():
             if previous[info.name]:
                 screen = previous[info.name].popleft()
-                screen._info = info
+                screen._replace_info(info)
             else:
                 screen = QScreen(info, self)
                 added.append(screen)
@@ -293,6 +294,8 @@ class QGuiApplication(QCoreApplication):
         style = getattr(app, "_style", None)
         polished = style.polish(palette) if style is not None else None
         app._palette = polished if polished is not None else palette
+        if app._palette != old:
+            app.paletteChanged.emit(QPalette(app._palette))
         app._appearance_changed(old, app._palette, "palette")
 
     def _appearance_changed(self, old, new, kind):

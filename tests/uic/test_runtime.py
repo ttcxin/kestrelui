@@ -204,7 +204,6 @@ def test_container_add_page_method(setup_form):
 
 
 @pytest.mark.parametrize("klass,hint", [("QMadeUpControl", "customwidgets"),
-                                      ("QOpenGLWidget", "QPainter"),
                                       ("QWebEngineView", "QTextBrowser")])
 def test_unavailable_widget_errors(app, klass, hint):
     with pytest.raises(TypeError, match=rf"{klass}.*{hint}"):
@@ -336,3 +335,9 @@ def test_port_scanner_knows_designer_module_and_members(tmp_path, capsys):
     assert "from kiteui import uic" in output
     assert "from kiteui.uic import loadUiType" in output
     assert output.split("Unsupported names:")[1].strip() == "PyQt5.uic.imaginaryCompiler"
+
+
+def test_opengl_widget_form_loads_raster_placeholder(app):
+    widget = uic.loadUi(_xml('<widget class="QOpenGLWidget" name="preview"/>')).preview
+    assert not widget.isValid()
+    assert widget.context() is None

@@ -6,7 +6,7 @@ from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
 from kiteui.core.regularexpression import QRegularExpression, QRegularExpressionMatch
-from kiteui.core import QObject, Signal
+from kiteui.core import QLocale, QObject, Signal
 from kiteui.core.regexp import QRegExp
 
 
@@ -25,6 +25,17 @@ class QValidator(QObject):
     Acceptable = State.Acceptable
 
     changed = Signal()
+
+    def locale(self):
+        """Return a copy of the locale used to validate numbers."""
+        return QLocale(self.__dict__.get("_validator_locale", "C"))
+
+    def setLocale(self, locale):
+        """Set the locale used to validate numbers and notify attached editors."""
+        locale = QLocale(locale)
+        if locale != self.locale():
+            self._validator_locale = locale
+            self.changed.emit()
 
     def validate(self, input, pos):
         """Return a validation state, the text, and the cursor position."""
@@ -181,7 +192,13 @@ class QDoubleValidator(QValidator):
         """Classify numeric text and partial input such as an incomplete exponent."""
         scientific = self._notation == self.ScientificNotation
         pattern = _SCIENTIFIC_NUMBER if scientific else _STANDARD_NUMBER
-        match = pattern.fullmatch(input)
+        text = input
+        locale = self.__dict__.get("_validator_locale")
+        if locale is not None and (decimal := locale.decimalPoint()) != ".":
+            if "." in text:
+                return self.Invalid, input, pos
+            text = text.replace(decimal, ".")
+        match = pattern.fullmatch(text)
         if match is None or not _sign_allowed(input, self._bottom, self._top):
             return self.Invalid, input, pos
         whole = match["whole"]
@@ -194,7 +211,7 @@ class QDoubleValidator(QValidator):
         if exponent in ("", "+", "-"):
             return self.Intermediate, input, pos
 
-        value = float(input)
+        value = float(text)
         if math.isfinite(value) and self._bottom <= value <= self._top:
             return self.Acceptable, input, pos
         if not scientific:

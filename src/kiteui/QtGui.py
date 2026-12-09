@@ -239,3 +239,9 @@ from .gui.accessible import *
 from .gui.accessible import __all__ as _accessible_exports
 
 __all__ += _accessible_exports
+
+
+# --- p13_eco exports ---
+from .gui import qRgb, qRgba
+
+__all__ += ["qRgb", "qRgba"]

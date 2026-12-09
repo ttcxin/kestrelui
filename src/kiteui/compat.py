@@ -43,6 +43,8 @@ class _AliasFinder(importlib.abc.MetaPathFinder):
         self.loaded = {}
 
     def find_spec(self, fullname, path=None, target=None):
+        if fullname == "sip" and "PyQt5" in self.roots:
+            return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kiteui.sip"))
         root, dot, submodule = fullname.partition(".")
         if root not in self.roots:
             return None
@@ -74,8 +76,11 @@ def install(names=("PyQt5",), qtpy=True):
     if not roots:
         return
     with _lock:
+        checked_roots = roots | {"PyQt5"}
+        if "PyQt5" in roots:
+            checked_roots.add("sip")
         for name, module in tuple(sys.modules.items()):
-            if name.partition(".")[0] not in roots | {"PyQt5"}:
+            if name.partition(".")[0] not in checked_roots:
                 continue
             if name not in _finder.loaded or _finder.loaded[name] is not module:
                 raise RuntimeError(
@@ -85,6 +90,7 @@ def install(names=("PyQt5",), qtpy=True):
         if not _finder.roots:
             from . import QtCore
 
+            QtCore.QLibraryInfo._compat_version = QT_COMPAT_VERSION
             QtCore.QT_VERSION_STR = QT_COMPAT_VERSION
             QtCore.QT_VERSION = (5 << 16) | (15 << 8) | 2
             sys.meta_path.insert(0, _finder)
@@ -110,5 +116,6 @@ def uninstall():
                 delattr(package, child)
         _finder.loaded.clear()
         _finder.roots.clear()
+        QtCore.QLibraryInfo._compat_version = None
         QtCore.QT_VERSION_STR = __version__
         QtCore.QT_VERSION = QT_VERSION

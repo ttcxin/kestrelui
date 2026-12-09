@@ -276,13 +276,13 @@ class QMetaProperty:
 
     def read(self, obj):
         """Read the property's value from obj."""
-        return self._descriptor.__get__(obj) if self.isReadable() else None
+        return self._descriptor.fget(obj) if self.isReadable() else None
 
     def write(self, obj, value):
         """Write a value and return whether the property is writable."""
         if not self.isWritable():
             return False
-        self._descriptor.__set__(obj, value)
+        self._descriptor.fset(obj, value)
         return True
 
     def reset(self, obj):

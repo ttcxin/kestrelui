@@ -10,6 +10,7 @@ import struct
 import sys
 import sysconfig
 from functools import total_ordering
+from pathlib import Path
 import uuid
 
 from kiteui import __version__
@@ -534,10 +535,48 @@ del _class, _enums, _enum, _name, _member
 class QLibraryInfo:
     """Metadata about the installed KiteUI library."""
 
+    _compat_version = None
+
+    class LibraryLocation(IntEnum):
+        """Named installation locations from the Qt 5 API."""
+
+        PrefixPath = 0
+        DocumentationPath = 1
+        HeadersPath = 2
+        LibrariesPath = 3
+        LibraryExecutablesPath = 4
+        BinariesPath = 5
+        PluginsPath = 6
+        ImportsPath = 7
+        Qml2ImportsPath = 8
+        ArchDataPath = 9
+        DataPath = 10
+        TranslationsPath = 11
+        ExamplesPath = 12
+        TestsPath = 13
+        SettingsPath = 100
+
+    @staticmethod
+    def location(loc):
+        """Return a KiteUI installation path, or an empty string for absent locations."""
+        loc = QLibraryInfo.LibraryLocation(loc)
+        if loc == QLibraryInfo.PrefixPath:
+            return sys.prefix
+        if loc == QLibraryInfo.BinariesPath:
+            return sysconfig.get_path("scripts")
+        if loc in (QLibraryInfo.DataPath, QLibraryInfo.LibrariesPath):
+            return str(Path(__file__).resolve().parents[1])
+        return ""
+
     @staticmethod
     def version():
-        """Return KiteUI's package version as version segments."""
-        return QVersionNumber.fromString(__version__)[0]
+        """Return the native or active compatibility version as segments."""
+        return QVersionNumber.fromString(QLibraryInfo._compat_version or __version__)[0]
+
+
+for _name, _location in QLibraryInfo.LibraryLocation.__members__.items():
+    setattr(QLibraryInfo, _name, _location)
+del _name, _location
 
 
 _major, _minor, _micro = (QLibraryInfo.version().segmentAt(i) for i in range(3))

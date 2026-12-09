@@ -167,6 +167,7 @@ class QSplitter(QFrame):
         super().__init__(parent)
         self._orientation = Qt.Orientation(orientation)
         self._panes = []
+        self._pending_panes = {}
         self._collapsible = self._opaque = True
         self._handle_width = -1
         self._laying_panes = False
@@ -202,6 +203,7 @@ class QSplitter(QFrame):
             self._validate_pane(widget)
             hidden = widget.isHidden() and widget.testAttribute(Qt.WA_WState_ExplicitShowHide)
             widget.setParent(self)
+            self._pending_panes.pop(widget, None)
             handle = self.createHandle()
             handle.hide()
             pane = _Pane(widget, handle)
@@ -232,13 +234,22 @@ class QSplitter(QFrame):
         pane.widget = widget
         old.setParent(None)
         widget.setParent(self)
+        self._pending_panes.pop(widget, None)
         widget.setVisible(shown)
         widget.installEventFilter(self)
         self._refresh(force=True)
         return old
 
+    def _adopt_pending_panes(self):
+        if self._pending_panes:
+            panes, self._pending_panes = self._pending_panes, {}
+            for widget in panes:
+                if not widget._deleted and QWidget.parentWidget(widget) is self:
+                    self.addWidget(widget)
+
     def count(self):
         """Return the number of panes."""
+        self._adopt_pending_panes()
         return len(self._panes)
 
     def widget(self, index):
@@ -329,6 +340,7 @@ class QSplitter(QFrame):
         previous = self._laying_panes
         self._laying_panes = True
         try:
+            self._adopt_pending_panes()
             pane.widget._set_visible(show, explicit=False)
         finally:
             self._laying_panes = previous
@@ -571,6 +583,7 @@ class QSplitter(QFrame):
         return True
 
     def _hint(self, minimum):
+        self._adopt_pending_panes()
         ids = self._pane_ids()
         hints = []
         for i in ids:
@@ -620,9 +633,16 @@ class QSplitter(QFrame):
         return super().eventFilter(watched, event)
 
     def childEvent(self, event):
-        """Remove the associated handle when a pane is detached."""
-        if event.removed() and hasattr(self, "_panes") and not self._destroying:
-            child = event.child()
+        """Adopt directly parented panes and remove handles for detached panes."""
+        child = event.child()
+        pending = self.__dict__.get("_pending_panes")
+        if (event.added() and pending is not None and isinstance(child, QWidget)
+                and not isinstance(child, (QSplitterHandle, _SplitPreview))
+                and not QWidget.isWindow(child)):
+            pending[child] = None
+            self._layoutChanged()
+        if event.removed() and pending is not None and not self._destroying:
+            pending.pop(child, None)
             index = self.indexOf(child)
             if index >= 0 and self._panes[index].widget is child:
                 pane = self._panes.pop(index)

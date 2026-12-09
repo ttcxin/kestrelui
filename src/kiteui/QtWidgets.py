@@ -212,6 +212,9 @@ __all__ += [
 # --- p11_a11y exports ---
 __all__ += ["QAccessibleWidget"]
 
+# --- p13_eco exports ---
+__all__ += ["QOpenGLWidget"]
+
 _EXPORTS = frozenset(__all__)
 
 

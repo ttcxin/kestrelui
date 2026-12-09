@@ -127,8 +127,7 @@ class _WidgetPaint:
         self._request_update()
 
     def _request_update(self, *args):
-        # Designer forms can expose a child named update on a widget.
-        type(self).update(self, *args)
+        self._queue_damage(args)
 
     def update(self, *args):
         """Queue a repaint of the specified local damage, or the entire widget."""

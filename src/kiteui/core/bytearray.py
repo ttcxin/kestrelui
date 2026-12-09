@@ -62,6 +62,20 @@ class QByteArray:
         self._data = bytearray(raw)
         self._null = data is None or isinstance(data, QByteArray) and data.isNull()
 
+    def __buffer__(self, flags):
+        """Expose writable byte storage to the Python 3.12 buffer protocol."""
+        return memoryview(self._data)
+
+    def resize(self, size):
+        """Change the byte count, zero-filling newly allocated bytes."""
+        if size < 0:
+            raise ValueError("negative byte-array size")
+        if size < len(self):
+            del self._data[size:]
+        elif size > len(self):
+            self._data.extend(bytes(size - len(self)))
+            self._null = False
+
     def __bytes__(self):
         return bytes(self._data)
 

@@ -74,18 +74,24 @@ class QTransform:
         """Return whether the matrix has an inverse."""
         return abs(self.determinant()) > 1e-12
 
+    def adjoint(self):
+        """Return the adjugate of this matrix."""
+        a, b, c, d, e, f, g, h, i = self._matrix
+        adjugate = (e*i-f*h, c*h-b*i, b*f-c*e,
+                    f*g-d*i, a*i-c*g, c*d-a*f,
+                    d*h-e*g, b*g-a*h, a*e-b*d)
+        return QTransform(*adjugate)
+
     def inverted(self):
         """Return the inverse and a success flag."""
         det = self.determinant()
         if abs(det) <= 1e-12:
             return QTransform(), False
-        a, b, c, d, e, f, g, h, i = self._matrix
-        adjugate = (e*i-f*h, c*h-b*i, b*f-c*e,
-                    f*g-d*i, a*i-c*g, c*d-a*f,
-                    d*h-e*g, b*g-a*h, a*e-b*d)
-        return QTransform(*(value / det for value in adjugate)), True
+        return QTransform(*(value / det for value in self.adjoint()._matrix)), True
 
     def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return QTransform(*(value * other for value in self._matrix))
         if not isinstance(other, QTransform):
             return NotImplemented
         left, right = self._matrix, other._matrix

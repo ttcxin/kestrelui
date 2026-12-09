@@ -46,7 +46,7 @@ def test_cli_scans_nested_files_without_running_them(tmp_path):
     nested = tmp_path / "nested"
     nested.mkdir()
     (nested / "alpha.py").write_text(
-        "from PyQt5.QtWidgets import (\n    QApplication,\n    QCalendarWidget,\n    QScroller,\n    QOpenGLWidget,\n)\n"
+        "from PyQt5.QtWidgets import (\n    QApplication,\n    QCalendarWidget,\n    QScroller,\n    QWebEngineView,\n)\n"
         "raise RuntimeError('never run this')\n", encoding="utf-8",
     )
     (tmp_path / "beta.py").write_bytes(
@@ -57,10 +57,10 @@ def test_cli_scans_nested_files_without_running_them(tmp_path):
         capture_output=True, text=True, timeout=10, env=os.environ,
     )
     assert result.returncode == 0, result.stderr
-    assert "from kiteui.QtWidgets import QApplication, QCalendarWidget, QScroller, QOpenGLWidget" in result.stdout
+    assert "from kiteui.QtWidgets import QApplication, QCalendarWidget, QScroller, QWebEngineView" in result.stdout
     assert "from kiteui import QtCore" in result.stdout
     assert result.stdout.split("Unsupported names:\n")[1].splitlines() == [
-        "  PyQt5.QtWidgets.QOpenGLWidget",
+        "  PyQt5.QtWidgets.QWebEngineView",
     ]
 
 

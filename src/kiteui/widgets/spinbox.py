@@ -10,10 +10,13 @@ from kiteui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
+from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .abstractspinbox import QAbstractSpinBox
 
 
-class _NumericSpinBox(QAbstractSpinBox):
+class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
+    _property_readers = {"value": None}
+
     _minimum_default = 0
     _maximum_default = 99
 

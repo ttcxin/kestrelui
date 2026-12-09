@@ -89,7 +89,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._cursor = QCursor()
         self._grab_cursor = False
         self._context_policy = Qt.DefaultContextMenu
-        self._actions = []
+        self._widget_actions = []
         self._direction = Qt.LayoutDirectionAuto
         app._widgets[self] = None
         if parent is not None:
@@ -1430,9 +1430,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
         if before is action:
             return
-        if action in self._actions:
+        if action in self._widget_actions:
             self.removeAction(action)
-        self._actions.insert(self._actions.index(before) if before in self._actions else len(self._actions), action)
+        self._widget_actions.insert(self._widget_actions.index(before) if before in self._widget_actions else len(self._widget_actions), action)
         if hasattr(action, "_associate"):
             action._associate(self)
         self._send(QActionEvent(QEvent.ActionAdded, action, before))
@@ -1441,15 +1441,15 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Remove the widget's association with an action."""
         from kiteui.gui.events import QActionEvent
 
-        if action in self._actions:
-            self._actions.remove(action)
+        if action in self._widget_actions:
+            self._widget_actions.remove(action)
             if hasattr(action, "_dissociate"):
                 action._dissociate(self)
             self._send(QActionEvent(QEvent.ActionRemoved, action))
 
     def actions(self):
         """Return the actions in insertion order."""
-        return self._actions.copy()
+        return self._widget_actions.copy()
 
     def setContextMenuPolicy(self, policy):
         """Set how the widget handles context-menu requests."""

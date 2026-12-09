@@ -84,7 +84,7 @@ class QObject:
         self._event_filters = []
         self._signals_blocked = False
         self._signal_connections = {}
-        self._incoming_connections = set()
+        self.__dict__.setdefault("_incoming_connections", set())
         self._thread_data = _current_data()
         self._parked = False
         if parent is not None:

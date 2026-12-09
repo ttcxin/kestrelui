@@ -85,7 +85,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QJsonParseError` | partial | Syntax classification with a UTF-8 byte offset. |
 | `QJsonValue` | partial | Typed JSON values with plain Python conversion. |
 | `QLibrary` | partial | Host library probing and loading, plus ctypes symbol resolution and Python-call signatures. |
-| `QLibraryInfo` | partial | Version reports KiteUI's package version. |
+| `QLibraryInfo` | partial | Installation locations and active Qt compatibility version. |
 | `QLine` | implemented |  |
 | `QLineF` | implemented |  |
 | `QLocale` | partial | Built-in formatting and parsing data for 17 locales including C. |
@@ -130,7 +130,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QRegularExpression` | partial | Translates a subset of PCRE2, with diagnostics in original pattern coordinates. |
 | `QRegularExpressionMatch` | partial | Captures from translated PCRE2 patterns, with code-point offsets. |
 | `QRegularExpressionMatchIterator` | partial | Lookahead and iteration over translated PCRE2 matches, with code-point offsets. |
-| `QResource` | partial | Kite binary bundles, ZIP and directory mounts, and generated Python collections. |
+| `QResource` | partial | Kite bundles, ZIP and directory mounts, and Qt 5 generated Python resources. |
 | `QRunnable` | implemented | Runnable subclassing and callable factories. |
 | `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
 | `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
@@ -327,7 +327,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPaintEngineState` | partial | Read-only painter snapshots passed to custom callbacks. |
 | `QPaintEvent` | implemented |  |
 | `QPainter` | partial | Skia raster drawing and a subset of paint operations. |
-| `QPainterPath` | partial | Vector and raster geometry built on Skia. |
+| `QPainterPath` | partial | Skia geometry and Qt 5 stream extraction. |
 | `QPainterPathStroker` | partial | Vector and raster geometry built on Skia. |
 | `QPalette` | implemented |  |
 | `QPdfWriter` | implemented | Skia vector PDF pages, font resources, page layout, DPI, and title/creator. |
@@ -335,12 +335,12 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPicture` | partial | Skia command recording, replay and versioned Kite serialization. |
 | `QPictureIO` | partial | Compatibility placeholder for obsolete handlers. |
 | `QPixelFormat` | partial | Channel layout information for supported QImage formats. |
-| `QPixmap` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
+| `QPixmap` | partial | Raster formats, bitmap masks and DPR-aware SVG loading. |
 | `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
 | `QPlatformSurfaceEvent` | implemented | Native window surface lifecycle |
 | `QPointingDeviceUniqueId` | partial | Numeric ID value type |
 | `QPolygon` | implemented |  |
-| `QPolygonF` | implemented |  |
+| `QPolygonF` | implemented | Writable contiguous vertex buffers. |
 | `QQuaternion` | implemented | Rotations, conversions and interpolation. |
 | `QRadialGradient` | implemented |  |
 | `QRasterWindow` | implemented | QPainter raster window |
@@ -350,7 +350,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QRegularExpressionValidator` | partial | Validates complete matches and prefixes of supported PCRE2 patterns. |
 | `QResizeEvent` | implemented |  |
 | `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
-| `QScreen` | partial | Platform screen geometry, DPR, refresh rate and name. |
+| `QScreen` | partial | Platform screen geometry, DPR, DPI notifications, refresh rate and name. |
 | `QScrollEvent` | implemented | Content position, overshoot and sequence state |
 | `QScrollPrepareEvent` | implemented | Scroll viewport and content-range negotiation |
 | `QSessionManager` | partial | Placeholder API with inert session signals. |
@@ -545,7 +545,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QMenuBar` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
 | `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
-| `QOpenGLWidget` | missing | Not planned for 0.1. |
+| `QOpenGLWidget` | partial | Unavailable context and raster fallback when used as a graphics viewport. |
 | `QPanGesture` | implemented | Touch translation and acceleration |
 | `QPinchGesture` | implemented | Pinch scale, rotation and center |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
@@ -567,7 +567,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QSpacerItem` | implemented |  |
 | `QSpinBox` | partial | Locale-independent number entry. |
 | `QSplashScreen` | implemented | Frameless pixmap and status text with show-triggered dismissal. |
-| `QSplitter` | partial | Versioned Kite state format. |
+| `QSplitter` | partial | Directly parented panes and versioned Kite state format. |
 | `QSplitterHandle` | implemented |  |
 | `QStackedLayout` | implemented |  |
 | `QStackedWidget` | implemented |  |
@@ -624,7 +624,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QToolTip` | implemented |  |
 | `QTreeView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
-| `QTreeWidgetItem` | implemented |  |
+| `QTreeWidgetItem` | implemented | Per-column font and sizing, and row spanning on attached items. |
 | `QTreeWidgetItemIterator` | partial | Filtered pre-order traversal, signed stepping and Python iteration. |
 | `QUndoCommand` | implemented | Reversible commands, macros, merging and obsolescence. |
 | `QUndoGroup` | implemented | Active stack selection, signal forwarding and shared actions. |

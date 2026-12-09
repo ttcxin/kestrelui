@@ -39,3 +39,6 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kite palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
 | [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
 | [Widgets tour](widgets_tour.py) | Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |
+
+The [ecosystem showcase](../docs/ECOSYSTEM.md) uses its own test environment
+for Matplotlib, pyqtgraph, QDarkStyle and QtAwesome.

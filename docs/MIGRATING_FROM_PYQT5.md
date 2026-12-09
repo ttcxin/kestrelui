@@ -13,11 +13,10 @@ bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
 points still accept `exec_()`. `PYQT_VERSION_STR` equals
 `kiteui.__version__`, including the `rc1` suffix in `0.1.0rc1`, even
-when the runtime alias is active. The packed `PYQT_VERSION` and
-`QLibraryInfo.version()` carry the numeric components `0.1.0`. With direct imports, `QT_VERSION_STR`, the packed
-`QT_VERSION`, and `qVersion()` also report the KiteUI release number. The
-[runtime alias](#runtime-alias) changes those three Qt version queries while
-installed.
+when the runtime alias is active. The packed `PYQT_VERSION` carries the numeric
+components `0.1.0`. Without the [runtime alias](#runtime-alias),
+`QT_VERSION_STR`, `QT_VERSION`, `qVersion()`, and
+`QLibraryInfo.version()` also report the KiteUI version.
 
 ## Core behavior
 
@@ -46,9 +45,11 @@ installed.
   of a collected parent remains usable with `parent() == None`. Posted
   events and queued signal calls retain receivers until delivery or removal.
   Shown top-level widgets are retained by the application.
-- `from kiteui import sip` gives `isdeleted` and an immediate `delete`
-  helper. Deletion must happen on the object's affinity thread.
-  `wrapinstance` and `unwrapinstance` raise `NotImplementedError`.
+- `from kiteui import sip` gives `isdeleted` and immediate `delete`.
+  Deletion must happen on the object's affinity thread.
+  `voidptr` exposes contiguous byte storage and an address for consumers
+  such as `QImage`. Keep the source alive when passing a raw integer
+  address. `wrapinstance` and `unwrapinstance` raise `NotImplementedError`.
 - Signal connections inspect slot arity up front. Slot exceptions go to
   `sys.excepthook` and remaining slots still run. Same-thread blocking
   queued calls raise `RuntimeError`, and duplicate unique connections
@@ -356,6 +357,14 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 ## Text, painting, and model/view
 
+- `QPainterPath` can read Qt 5 path records from `QDataStream`. The
+  renderer stores geometry at Skia precision. Writable `QPolygonF.data()`
+  buffers retain their allocation if a later resize replaces it.
+- `QDoubleValidator` follows an explicitly set locale's decimal separator.
+  Grouping and non-ASCII digits remain outside its validation subset.
+- `QGraphicsObject` properties such as `scale` remain animatable when an
+  application subclass uses the same name for its own Python attribute.
+
 - `QColorSpace` supports RGB matrix profiles understood by Skia. `QImage.setColorSpace` assigns the profile, while `convertToColorSpace` converts pixels if both profiles are valid. `QColorTransform.map` uses the same 8-bit conversion path.
 - `QIcon(QIconEngine)` renders custom icons at logical sizes and device pixel ratios. Engines that override `pixmap()` receive physical sizes when the default `scaledPixmap()` adapts them for high DPI.
 - `QPicture` saves a versioned Kite format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
@@ -490,6 +499,10 @@ See the [theme switcher](../examples/theme_switcher.py), the
   heuristic. Dictionary segmentation is outside this subset.
 
 ## Settings and files
+
+- Qt 5 compiled Python resource data supports formats 1 and 2 with raw
+  or zlib-compressed files and language-neutral entries. `QFile` can
+  read these resources with either `:/path` or `:path`.
 
 - `QFileSelector` works with local files and mounted resources. It also tries a language-only locale token such as `+de/` after `+de_DE/` and before platform selectors.
 - `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
@@ -642,6 +655,10 @@ window, a compiled dialog, and packed resources in the same application.
 
 ## Unsupported modules
 
+- `QOpenGLWidget` can be imported and constructed for compatibility.
+  Its context is unavailable. `QGraphicsView` uses a plain raster
+  viewport if an application requests an OpenGL viewport.
+
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QPicture recording and
 OpenGL widgets are unavailable. Code written for a Qt binary ABI or
@@ -699,19 +716,20 @@ from PyQt5.QtWidgets import QApplication, QWidget
 ```
 
 - `install()` registers PyQt5 and qtpy by default. Pass `qtpy=False` to
-  omit qtpy. With `names=("PySide2",)`, PySide2 imports are best effort
-  and include the QtCore `Signal`, `Slot`, `Property`, and `qVersion()`
+  use the separately installed QtPy package under `QT_API=pyqt5`.
+  With `names=("PySide2",)`, PySide2 imports are best effort and include
+  the QtCore `Signal`, `Slot`, `Property`, and `qVersion()`
   names. The qtpy alias supplies module imports and minimal backend
-  metadata. Projects using qtpy's binding selection or third-party
-  integrations need separate verification.
+  metadata. See the [ecosystem report](ECOSYSTEM.md) for tested integrations.
 - Imported submodules are the same objects available as `kiteui.*`.
   While the alias is installed, `QtCore.QT_VERSION_STR` and `qVersion()`
   advertise the Qt **compatibility target** `5.15.2`. `QtCore.QT_VERSION`
-  corresponds to that target. Treat `PYQT_VERSION_STR` and
+  and `QLibraryInfo.version()` correspond to that target. Treat `PYQT_VERSION_STR` and
   `PYQT_VERSION` as KiteUI version information.
-- Install at process startup. An already imported PyQt5 package or
-  submodule raises `RuntimeError`. An already imported PySide2 or qtpy
-  module also raises when you request that name. `kiteui.compat.uninstall()`
+- The PyQt5 alias also supplies the legacy top-level `sip` import.
+- Install at process startup. An already imported PyQt5 package,
+  submodule or top-level SIP module raises `RuntimeError`. An already
+  imported PySide2 or qtpy module also raises when you request that name. `kiteui.compat.uninstall()`
   removes the alias import hook and its registrations. Existing references
   still point to the KiteUI objects they obtained.
 - KiteUI's alias is MIT-licensed. It contains no PyQt5 code, only import
