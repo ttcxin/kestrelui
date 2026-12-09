@@ -1,0 +1,299 @@
+"""Rich text editing and formatting on top of the paragraph viewport."""
+
+from enum import IntEnum, IntFlag
+
+from kiteui.core import Qt, Signal
+from kiteui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
+
+from .plaintextedit import QPlainTextEdit
+from .widget import QWidget
+
+
+class _RichSelectionMime:
+    def __init__(self, fragment):
+        self._fragment = fragment
+
+    def text(self):
+        """Return plain text for clipboard consumers."""
+        return self._fragment.toPlainText()
+
+    def html(self):
+        """Return formatted HTML for rich text consumers."""
+        return self._fragment.toHtml()
+
+    def hasText(self):
+        """Return whether text is available."""
+        return bool(self.text())
+
+    def hasHtml(self):
+        """Return whether HTML is available."""
+        return not self._fragment.isEmpty()
+
+    def formats(self):
+        """Return the available media types."""
+        return ["text/plain", "text/html"] if self.hasHtml() else []
+
+    def hasFormat(self, name):
+        """Return whether the given media type is available."""
+        return name in self.formats()
+
+    def data(self, name):
+        """Return the UTF-8 bytes for an available media type."""
+        if not self.hasFormat(name):
+            return b""
+        return (self.html() if name == "text/html" else self.text()).encode()
+
+
+class QTextEdit(QPlainTextEdit):
+    """Edit HTML, Markdown and plain paragraphs using shared cursor semantics."""
+
+    class LineWrapMode(IntEnum):
+        """Set the editor's available line width."""
+
+        NoWrap, WidgetWidth, FixedPixelWidth, FixedColumnWidth = range(4)
+
+    NoWrap, WidgetWidth, FixedPixelWidth, FixedColumnWidth = LineWrapMode
+
+    class AutoFormattingFlag(IntFlag):
+        """Flags reserved for automatic format transformations."""
+
+        AutoNone = 0
+        AutoBulletList = 1
+        AutoAll = 0xffffffff
+
+    AutoFormatting = AutoFormattingFlag
+    AutoNone = AutoFormattingFlag.AutoNone
+    AutoBulletList = AutoFormattingFlag.AutoBulletList
+    AutoAll = AutoFormattingFlag.AutoAll
+
+    class ExtraSelection:
+        """A cursor and display format for an additional highlighted range."""
+
+        def __init__(self, cursor=None, format=None):
+            self.cursor = QTextCursor(cursor)
+            self.format = QTextCharFormat(format)
+
+    currentCharFormatChanged = Signal(QTextCharFormat)
+
+    def __init__(self, text="", parent=None):
+        if text is None or isinstance(text, QWidget):
+            parent, text = text, ""
+        self._last_char_format = QTextCharFormat()
+        self._accept_rich = True
+        self._auto_format = self.AutoNone
+        super().__init__(parent=parent)
+        if text:
+            self.setHtml(text)
+
+    def setHtml(self, html):
+        """Replace all text with a parsed HTML document."""
+        self._preedit = ""
+        self._doc.setHtml(html)
+        self._reset_view()
+
+    def toHtml(self):
+        """Return the document's HTML serialization."""
+        return self._doc.toHtml()
+
+    def setMarkdown(self, markdown, features=None):
+        """Replace all text with a parsed Markdown document."""
+        self._preedit = ""
+        self._doc.setMarkdown(markdown, features)
+        self._reset_view()
+
+    def toMarkdown(self, features=None):
+        """Return the document's Markdown serialization."""
+        return self._doc.toMarkdown(features)
+
+    def setText(self, text):
+        """Replace content with HTML or plain text according to its syntax."""
+        if Qt.mightBeRichText(text):
+            self.setHtml(text)
+        else:
+            self.setPlainText(text)
+
+    def append(self, text):
+        """Append a paragraph, detecting rich text when markup is present."""
+        fragment = (QTextDocumentFragment.fromHtml(text) if Qt.mightBeRichText(text)
+                    else QTextDocumentFragment.fromPlainText(text))
+        self._append(fragment)
+
+    def insertHtml(self, html):
+        """Insert the supported HTML subset at the current cursor."""
+        self._execute(self._cursor.insertHtml, html)
+
+    def acceptRichText(self):
+        """Return whether pasted HTML retains formatting."""
+        return self._accept_rich
+
+    def setAcceptRichText(self, accept):
+        """Choose whether HTML MIME data is accepted during paste."""
+        self._accept_rich = bool(accept)
+
+    def createMimeDataFromSelection(self):
+        """Create a clipboard payload with plain text and HTML."""
+        return _RichSelectionMime(self._cursor.selection())
+
+    def copy(self):
+        """Copy the selection to the clipboard with its rich formatting."""
+        if not self._cursor.hasSelection():
+            return
+        mime = self.createMimeDataFromSelection()
+        self._app.clipboard().setMimeData(mime)
+
+    def canInsertFromMimeData(self, source):
+        """Return whether the payload contains an accepted representation."""
+        return bool(source.hasText() or self._accept_rich and getattr(source, "hasHtml", lambda: False)())
+
+    def insertFromMimeData(self, source):
+        """Insert accepted HTML or fall back to the plain-text representation."""
+        if self._accept_rich and getattr(source, "hasHtml", lambda: False)():
+            self.insertHtml(source.html())
+        else:
+            super().insertFromMimeData(source)
+
+    def currentCharFormat(self):
+        """Return the selection or typing format at the caret."""
+        return self._cursor.charFormat()
+
+    def _sync_format(self):
+        fmt = self.currentCharFormat()
+        if fmt != self._last_char_format:
+            self._last_char_format = QTextCharFormat(fmt)
+            self.currentCharFormatChanged.emit(fmt)
+
+    def setCurrentCharFormat(self, format):
+        """Replace the selection's character format or future insertion format."""
+        self._execute(self._cursor.setCharFormat, format)
+
+    def mergeCurrentCharFormat(self, modifier):
+        """Merge properties into the selection or future insertion format."""
+        self._execute(self._cursor.mergeCharFormat, modifier)
+
+    def _set_font_property(self, setter, value):
+        fmt = QTextCharFormat()
+        getattr(fmt, setter)(value)
+        self.mergeCurrentCharFormat(fmt)
+
+    def setFontWeight(self, weight):
+        """Change the font weight of the current format."""
+        self._set_font_property("setFontWeight", weight)
+
+    def fontWeight(self):
+        """Return the font weight of the current format."""
+        return self.currentCharFormat().fontWeight()
+
+    def setFontItalic(self, italic):
+        """Change the italic flag of the current format."""
+        self._set_font_property("setFontItalic", italic)
+
+    def fontItalic(self):
+        """Return whether the current format is italic."""
+        return self.currentCharFormat().fontItalic()
+
+    def setFontUnderline(self, underline):
+        """Change the underline flag of the current format."""
+        self._set_font_property("setFontUnderline", underline)
+
+    def fontUnderline(self):
+        """Return whether the current format is underlined."""
+        return self.currentCharFormat().fontUnderline()
+
+    def setFontPointSize(self, size):
+        """Change the font size in points."""
+        if size > 0:
+            self._set_font_property("setFontPointSize", size)
+
+    def fontPointSize(self):
+        """Return the explicit font size in points."""
+        return self.currentCharFormat().fontPointSize()
+
+    def setFontFamily(self, family):
+        """Change the current font family."""
+        self._set_font_property("setFontFamily", family)
+
+    def fontFamily(self):
+        """Return the current font family."""
+        return self.currentCharFormat().fontFamily() or self._doc.defaultFont().family()
+
+    def currentFont(self):
+        """Return the resolved font at the caret."""
+        return self.currentCharFormat()._font(self._doc.defaultFont())
+
+    def setCurrentFont(self, font):
+        """Change the current format to use the supplied font properties."""
+        self._set_font_property("setFont", QFont(font))
+
+    def setTextColor(self, color):
+        """Change the current foreground color."""
+        self._set_font_property("setForeground", QColor(color))
+
+    def textColor(self):
+        """Return the current foreground color."""
+        from kiteui.gui import QPalette
+
+        fmt = self.currentCharFormat()
+        return fmt.foreground().color() if fmt.hasProperty(fmt.ForegroundBrush) else self.palette().color(QPalette.Text)
+
+    def setTextBackgroundColor(self, color):
+        """Change the current character background color."""
+        self._set_font_property("setBackground", QColor(color))
+
+    def textBackgroundColor(self):
+        """Return the current character background color."""
+        return self.currentCharFormat().background().color()
+
+    def setAlignment(self, alignment):
+        """Set the alignment on the selected paragraphs."""
+        from kiteui.gui import QTextBlockFormat
+
+        fmt = QTextBlockFormat()
+        fmt.setAlignment(alignment)
+        self._execute(self._cursor.mergeBlockFormat, fmt)
+
+    def alignment(self):
+        """Return the current paragraph alignment."""
+        return self._cursor.blockFormat().alignment()
+
+    def setLineWrapColumnOrWidth(self, value):
+        """Set the width used by fixed pixel or fixed column wrapping."""
+        width = max(0, int(value))
+        if width != self._fixed_width:
+            self._fixed_width = width
+            self._layout_changed()
+
+    def lineWrapColumnOrWidth(self):
+        """Return the configured fixed width or column count."""
+        return self._fixed_width
+
+    def setAutoFormatting(self, flags):
+        """Store the automatic-formatting flags."""
+        self._auto_format = self.AutoFormatting(flags)
+
+    def autoFormatting(self):
+        """Return the stored automatic-formatting flags."""
+        return self._auto_format
+
+    def anchorAt(self, pos):
+        """Return the hyperlink at a viewport position."""
+        return self._link_at(pos)
+
+    def _link_at(self, point):
+        x = point.x() - self._horizontal_pad() + self.horizontalScrollBar().value()
+        for record, geometry, y in self._visible_rows():
+            if not y <= point.y() < y + geometry.height:
+                continue
+            for run in record.data.runs:
+                href = run.format.anchorHref() if run.format.isAnchor() else ""
+                if href and any(
+                    left <= x - geometry.left < left + width
+                    and top <= point.y() - y - geometry.top < top + height
+                    for left, top, width, height in geometry.engine.selectionRects(run.start, run.end)
+                ):
+                    return href
+            break
+        return ""
+
+    def loadResource(self, type, name):
+        """Look up a registered or document-provided resource."""
+        return self._doc.resource(type, name)

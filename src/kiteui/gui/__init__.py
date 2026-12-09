@@ -50,3 +50,17 @@ __all__ += ["QClipboard", "QCursor", "QDesktopServices", "QGuiApplication", "QIn
 from .validator import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator
 
 __all__ += ["QDoubleValidator", "QIntValidator", "QRegularExpression", "QRegularExpressionValidator", "QValidator"]
+
+# --- p5_text exports ---
+from .textblock import QTextBlock, QTextBlockUserData, QTextFragment
+from .textcursor import QTextCursor, QTextDocumentFragment
+from .textdocument import QTextDocument
+from .textdocumentlayout import QTextDocumentLayout
+from .textformat import QTextBlockFormat, QTextCharFormat, QTextFormat
+from .syntaxhighlighter import QSyntaxHighlighter
+
+__all__ += [
+    "QSyntaxHighlighter", "QTextBlock", "QTextBlockFormat", "QTextBlockUserData",
+    "QTextCharFormat", "QTextCursor", "QTextDocument", "QTextDocumentFragment",
+    "QTextDocumentLayout", "QTextFormat", "QTextFragment",
+]
