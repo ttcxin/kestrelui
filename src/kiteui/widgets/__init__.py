@@ -29,3 +29,19 @@ from .combobox import QComboBox
 from .lineedit import QLineEdit
 from .spinbox import QDoubleSpinBox, QSpinBox
 # --- end p4-inputs exports ---
+
+# --- p4-ranges exports ---
+from .abstractslider import QAbstractSlider
+from .abstractscrollarea import QAbstractScrollArea
+from .dial import QDial
+from .groupbox import QGroupBox
+from .progressbar import QProgressBar
+from .scrollarea import QScrollArea
+from .scrollbar import QScrollBar
+from .slider import QSlider
+from .splitter import QSplitter, QSplitterHandle
+from .stackedwidget import QStackedWidget
+from .tabbar import QTabBar
+from .tabwidget import QTabWidget
+from .style.kite import _ranges, _tabs, _groupbox, _splitter
+# --- end p4-ranges exports ---
