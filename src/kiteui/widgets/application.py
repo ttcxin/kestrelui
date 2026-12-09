@@ -4,10 +4,15 @@ from weakref import WeakKeyDictionary
 
 from kiteui.core import QEvent, Qt, Signal
 from kiteui.gui import QGuiApplication
-from kiteui.platform.base import QuitRequestedEvent, WindowEvent, WindowEventKind as Kind
+from kiteui.platform.base import (
+    MouseButtonEvent, MouseMoveEvent, QuitRequestedEvent, WheelEvent, WindowEvent,
+    WindowEventKind as Kind,
+)
+
+from ._input import _MouseRouter
 
 
-class QApplication(QGuiApplication):
+class QApplication(_MouseRouter, QGuiApplication):
     """Run a widget application and manage its windows."""
 
     focusChanged = Signal(object, object)
@@ -19,6 +24,7 @@ class QApplication(QGuiApplication):
         self._style = None
         self._style_sheet = ""
         self._effects = set()
+        self._init_mouse()
 
     @staticmethod
     def allWidgets():
@@ -120,6 +126,10 @@ class QApplication(QGuiApplication):
             window = self._windows.get(event.window_id)
             if window is not None and not window._deleted:
                 self._window_event(window, event)
+        elif isinstance(event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
+            window = self._windows.get(event.window_id)
+            if window is not None and window._visible:
+                self._mouse_event(window, event)
         elif isinstance(event, QuitRequestedEvent):
             self.closeAllWindows()
             if not self._shown_windows:
@@ -152,6 +162,18 @@ class QApplication(QGuiApplication):
                 self.sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
                 self.sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
             window.update()
+        elif kind is Kind.LEAVE and self._hover_chain and self._hover_chain[0] is window:
+            if not (self._mouse_grabber or self._implicit_grabber):
+                self._transition_hover(None, self._hover_pos)
+        elif kind is Kind.ENTER and window._visible:
+            if not (self._mouse_grabber or self._implicit_grabber):
+                from kiteui.core import QPointF
+
+                _, x, y = self._platform.mouseButtonsAndPosition()
+                position = QPointF(x, y)
+                local = window.mapFromGlobal(position)
+                if 0 <= local.x() < window.width() and 0 <= local.y() < window.height():
+                    self._transition_hover(window.childAt(local) or window, position, local)
         elif kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED):
             window.update()
 

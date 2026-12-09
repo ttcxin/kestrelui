@@ -1,10 +1,11 @@
 """The widget tree, window lifecycle, geometry, and layout host."""
 
 from kiteui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
+from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.platform.base import WindowFlags, WindowKind
 
+from ._input import _WidgetMouse
 from ._paint import _WidgetPaint
 from .application import QApplication
 from .layout import QLayout, QSizePolicy
@@ -12,7 +13,7 @@ from .layout import QLayout, QSizePolicy
 _MAX_SIZE = 16777215
 
 
-class QWidget(_WidgetPaint, QObject, QPaintDevice):
+class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
     """A lightweight rectangular GUI object or a native top-level window."""
 
     windowTitleChanged = Signal(str)
@@ -64,6 +65,8 @@ class QWidget(_WidgetPaint, QObject, QPaintDevice):
         self._style_override = None
         self._tooltip = self._status_tip = self._whats_this = ""
         self._tooltip_duration = -1
+        self._cursor = QCursor()
+        self._grab_cursor = False
         self._context_policy = Qt.DefaultContextMenu
         self._actions = []
         self._direction = Qt.LayoutDirectionAuto
@@ -584,6 +587,8 @@ class QWidget(_WidgetPaint, QObject, QPaintDevice):
             self._visibility_lost()
 
     def _visibility_lost(self):
+        self.releaseMouse()
+        self._app._mouse_widget_lost(self)
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
             parent.update(self.geometry())
@@ -1221,6 +1226,10 @@ class QWidget(_WidgetPaint, QObject, QPaintDevice):
 
 
 _WIDGET_EVENTS = {
+    QEvent.MouseButtonPress: "mousePressEvent", QEvent.MouseButtonRelease: "mouseReleaseEvent",
+    QEvent.MouseButtonDblClick: "mouseDoubleClickEvent", QEvent.MouseMove: "mouseMoveEvent",
+    QEvent.Wheel: "wheelEvent", QEvent.Enter: "enterEvent", QEvent.Leave: "leaveEvent",
+    QEvent.ContextMenu: "contextMenuEvent",
     QEvent.Paint: "paintEvent", QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,

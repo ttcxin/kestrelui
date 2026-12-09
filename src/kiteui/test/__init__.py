@@ -47,3 +47,8 @@ def grabWindow(widget):
     window = widget.windowHandle()
     frame = window.grab() if isinstance(window, OffscreenWindow) else None
     return _snapshot_image(frame, window.devicePixelRatio()) if frame is not None else QImage()
+
+
+from .qtest import QTest
+
+__all__ = ["QTest", "grabWindow", "offscreen"]
