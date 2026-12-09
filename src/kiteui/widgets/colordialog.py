@@ -3,8 +3,7 @@
 from enum import IntFlag
 
 from kiteui.core import Qt, Signal
-from kiteui.gui import QColor, QPainter, QPalette
-from kiteui.gui.tokens import tokenColor
+from kiteui.gui import QColor, QPainter
 
 from .dialog import QDialog
 from .dialogbuttonbox import QDialogButtonBox
@@ -77,7 +76,8 @@ class _Swatch(QPushButton):
 
     def setColor(self, color):
         self.color = QColor(color)
-        self.setToolTip(color.name(QColor.HexArgb) if color.isValid() else "Empty")
+        form = QColor.HexRgb if color.alpha() == 255 else QColor.HexArgb
+        self.setToolTip(color.name(form) if color.isValid() else "Empty")
         self.update()
 
     def paintEvent(self, event):
@@ -88,6 +88,19 @@ class _Swatch(QPushButton):
             option.state |= QStyle.State_Sunken
         with QPainter(self) as painter:
             self.style().drawPrimitive(PE_ColorSwatch, option, painter, self)
+
+
+class _ColorSlider(QSlider):
+    def __init__(self, parent, track):
+        super().__init__(Qt.Horizontal, parent)
+        self._track = track
+        self.trackColor = QColor()
+
+    def initStyleOption(self, option):
+        """Describe the colour track alongside the normal slider handle."""
+        super().initStyleOption(option)
+        option.colorTrack = self._track
+        option.trackColor = self.trackColor
 
 
 class QColorDialog(QDialog):
@@ -107,8 +120,10 @@ class QColorDialog(QDialog):
     colorSelected = Signal(QColor)
 
     _custom = [QColor() for _ in range(8)]
-    _tokens = ("text", "text-secondary", "accent", "danger", "warning", "success",
-               "accent-hover", "accent-pressed")
+    _basic_colors = (
+        ("#242331", "#da3446", "#e88b27", "#d8b51d", "#34a853", "#18a69d", "#287ce0", "#9b4bda"),
+        ("#ffffff", "#f7bcc3", "#fad8b2", "#f6e8a9", "#bde9c7", "#b4e9e5", "#bfdaf8", "#e1c8f5"),
+    )
 
     def __init__(self, initial=None, parent=None):
         if isinstance(initial, QWidget):
@@ -130,7 +145,7 @@ class QColorDialog(QDialog):
         self._square = _ColorSquare(self)
         self._square.changed.connect(self._square_changed)
         controls.addWidget(self._square, 1)
-        self._hue = QSlider(Qt.Horizontal, self)
+        self._hue = _ColorSlider(self, "hue")
         self._hue.setObjectName("hueSlider")
         self._hue.setRange(0, 359)
         self._hue.valueChanged.connect(self._hue_changed)
@@ -140,7 +155,7 @@ class QColorDialog(QDialog):
         hue.addWidget(hue_label)
         hue.addWidget(self._hue, 1)
         controls.addLayout(hue)
-        self._alpha = QSlider(Qt.Horizontal, self)
+        self._alpha = _ColorSlider(self, "alpha")
         self._alpha.setObjectName("alphaSlider")
         self._alpha.setRange(0, 255)
         self._alpha.valueChanged.connect(lambda value: self._channels[3].setValue(value))
@@ -207,11 +222,11 @@ class QColorDialog(QDialog):
         chips = QGridLayout()
         palette.addLayout(chips)
         palette.addStretch(1)
-        dark_first = self.palette().color(QPalette.Window).lightness() < 128
-        for row, dark in enumerate((dark_first, not dark_first)):
-            for column, token in enumerate(self._tokens):
+        for row, colors in enumerate(self._basic_colors):
+            for column, color in enumerate(colors):
                 chip = _Swatch(self)
-                chip.setColor(tokenColor(token, dark))
+                chip.setObjectName(f"basicColor{row * len(colors) + column}")
+                chip.setColor(QColor(color))
                 chip.clicked.connect(lambda checked, chip=chip: self.setCurrentColor(chip.color))
                 chips.addWidget(chip, row, column)
         custom = QHBoxLayout()
@@ -283,6 +298,11 @@ class QColorDialog(QDialog):
         self._square.hue, self._square.saturation, self._square.value = self._hue_value, s, v
         self._square.update()
         self._preview.setColor(color)
+        opaque = QColor(color)
+        opaque.setAlpha(255)
+        if opaque != self._alpha.trackColor:
+            self._alpha.trackColor = opaque
+            self._alpha.update()
         for control, value in zip((self._hue, self._alpha, *self._channels),
                                   (self._hue_value, alpha, *color.getRgb())):
             old = control.blockSignals(True)

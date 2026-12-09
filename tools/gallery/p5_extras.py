@@ -24,7 +24,7 @@ DESTINATION = Path("tmp/gallery/p5_extras")
 STATES = {
     "File chooser": ("list", "detail", "hover", "pressed", "focused", "type-popup", "disabled",
                      "read-only", "rtl", "long-text", "directory", "save", "placeholder", "invalid"),
-    "Colour chooser": ("rest", "hover", "pressed", "focused", "alpha", "disabled", "invalid", "rtl"),
+    "Colour chooser": ("rest", "hover", "pressed", "focused", "alpha", "alpha-rtl", "disabled", "invalid", "rtl"),
     "Font chooser": ("rest", "focused", "disabled", "rtl", "filtered", "placeholder", "selected"),
     "Editor context menu": ("rest", "hover", "pressed", "read-only", "link"),
     "Multiline prompt": ("rest", "focused", "rtl"),
@@ -77,16 +77,22 @@ def _dialog(app, control, state, folder):
         entry.setPlaceholderText("File name")
     elif control == "Colour chooser":
         widget = QColorDialog(QColor("#336699"))
-        if state == "alpha":
+        if state.startswith("alpha"):
             widget.setOption(widget.ShowAlphaChannel)
             widget.setCurrentColor(QColor("#80488bb6"))
         entry = widget.findChild(QLineEdit, "hexEdit")
     else:
         widget = QFontDialog(QFont("DejaVu Sans", 18))
         entry = widget.findChild(QLineEdit, "familyFilter")
-    if state == "rtl":
+    if state in ("rtl", "alpha-rtl"):
         widget.setLayoutDirection(Qt.RightToLeft)
     _show(app, widget)
+    if control == "File chooser":
+        location = widget.findChild(QLineEdit, "lookInEdit")
+        path_width = location.fontMetrics().horizontalAdvance(location.text()) + 18
+        if path_width > location.width():
+            widget.resize(widget.width() + path_width - location.width(), widget.height())
+            app.processEvents()
     box = widget.findChild(QDialogButtonBox)
     button = next(button for button in box.buttons() if button is not box.button(box.Cancel))
     if state == "disabled":
@@ -192,11 +198,11 @@ def _capture(app, control, state, folder):
 
 
 def _save(image, path):
-    if image.isNull() or not image.save(str(DESTINATION / path), "PNG"):
+    if image.isNull() or not image.save(str(path), "PNG"):
         raise RuntimeError(f"Could not save {path}")
 
 
-def _render(theme, dpr, palette, folder):
+def _render(theme, dpr, palette, folder, destination=DESTINATION):
     suffix = f"{theme}_{dpr}x"
     all_states = tuple(dict.fromkeys(state for states in STATES.values() for state in states))
     label_width, cell_width, row_height = 146, 188, 150
@@ -218,7 +224,7 @@ def _render(theme, dpr, palette, folder):
             for state in states:
                 image = _capture(app, control, state, folder)
                 path = f"{suffix}_{control.lower().replace(' ', '_')}_{state.replace(' ', '_')}.png"
-                _save(image, path)
+                _save(image, destination / path)
                 captures[control, state] = path
                 scale = min(1 / dpr, (cell_width - 12) / image.width(), (row_height - 12) / image.height())
                 x = label_width + all_states.index(state) * cell_width
@@ -228,8 +234,18 @@ def _render(theme, dpr, palette, folder):
                 else:
                     painter.drawPixmap(target, image)
     sheet_path = f"sheet_{suffix}.png"
-    _save(sheet, sheet_path)
+    _save(sheet, destination / sheet_path)
     return sheet_path, captures
+
+
+def _fixture(folder):
+    folder.mkdir()
+    (folder / "Artwork").mkdir()
+    (folder / "Reference").mkdir()
+    for filename in ("sample.png", "colour-study.jpg", "project-notes.txt", "research.png",
+                     "A very long file name that demonstrates elision in the name column.png"):
+        (folder / filename).write_bytes(b"a" * 2876)
+    return folder
 
 
 def main():
@@ -237,13 +253,7 @@ def main():
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sections = []
     with TemporaryDirectory(prefix="kite-gallery-") as temporary:
-        folder = Path(temporary) / "Sample documents"
-        folder.mkdir()
-        (folder / "Artwork").mkdir()
-        (folder / "Reference").mkdir()
-        for filename in ("sample.png", "colour-study.jpg", "project-notes.txt", "research.png",
-                         "A very long file name that demonstrates elision in the name column.png"):
-            (folder / filename).write_bytes(b"a" * 2876)
+        folder = _fixture(Path(temporary).resolve() / "Sample documents")
         for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
             for dpr in (1, 2):
                 sheet, captures = _render(theme, dpr, palette, folder)

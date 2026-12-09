@@ -90,6 +90,7 @@ class QTabBar(QWidget):
     tabBarDoubleClicked = Signal(int)
     tabMoved = Signal(int, int)
     _kite_focus_control = QStyle.CE_TabBarTab
+    _honor_tab_shape = False
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -374,9 +375,22 @@ class QTabBar(QWidget):
         return self._shape
 
     def setShape(self, shape):
-        """Store the requested shape using Kite's north presentation."""
-        self._shape = self.Shape(shape)
-        self._changed()
+        """Set the requested tab shape."""
+        shape = self.Shape(shape)
+        if shape != self._shape:
+            self._shape = shape
+            self._changed()
+
+    def _vertical_strip(self):
+        return self._honor_tab_shape and self._shape in (self.RoundedWest, self.RoundedEast)
+
+    def _strip_size(self, length):
+        return QSize(_TAB_HEIGHT, length) if self._vertical_strip() else QSize(length, _TAB_HEIGHT)
+
+    def _visual_tab_rect(self, rect):
+        if self._vertical_strip() and not rect.isEmpty():
+            return QRect(self.width() - rect.bottom() - 1, rect.x(), rect.height(), rect.width())
+        return rect
 
     def _tab_font(self):
         font = QFont(self.font())
@@ -394,12 +408,12 @@ class QTabBar(QWidget):
 
     def sizeHint(self):
         """Return the preferred strip size before overflow."""
-        return QSize(sum(self._natural_widths()), _TAB_HEIGHT)
+        return self._strip_size(sum(self._natural_widths()))
 
     def minimumSizeHint(self):
         """Return a strip size that preserves navigation in a narrow slot."""
         natural = sum(self._natural_widths())
-        return QSize(min(natural, 2 * _SCROLL_BUTTON_WIDTH + 36), _TAB_HEIGHT)
+        return self._strip_size(min(natural, 2 * _SCROLL_BUTTON_WIDTH + 36))
 
     def _changed(self):
         self._layout_tabs()
@@ -408,7 +422,8 @@ class QTabBar(QWidget):
 
     def _layout_tabs(self):
         widths = self._natural_widths()
-        full = max(0, self.width())
+        vertical = self._vertical_strip()
+        full, breadth = (self.height(), self.width()) if vertical else (self.width(), self.height())
         overflow = self._scroll_buttons and sum(widths) > full and full > 2 * _SCROLL_BUTTON_WIDTH
         available = full - 2 * _SCROLL_BUTTON_WIDTH if overflow else full
         if widths and self._elide != Qt.ElideNone:
@@ -428,7 +443,7 @@ class QTabBar(QWidget):
         self._total_width = sum(widths)
         self._offset = max(0, min(self._offset if overflow else 0, self._total_width - available))
         rtl = self.layoutDirection() == Qt.RightToLeft
-        self._clip = QRect(full - available if rtl else 0, 0, available, self.height())
+        self._clip = QRect(full - available if rtl else 0, 0, available, breadth)
         x = 0
         sizes = iter(widths)
         for tab in self._tabs:
@@ -436,11 +451,11 @@ class QTabBar(QWidget):
                 tab.rect = QRect()
                 continue
             width = next(sizes)
-            tab.rect = QRect(x, 0, width, self.height())
+            tab.rect = QRect(x, 0, width, breadth)
             x += width
         for offset, button in enumerate((self._left, self._right)):
             x = (0 if rtl else available) + offset * _SCROLL_BUTTON_WIDTH
-            button.setGeometry(x, 0, _SCROLL_BUTTON_WIDTH, self.height())
+            button.setGeometry(self._visual_tab_rect(QRect(x, 0, _SCROLL_BUTTON_WIDTH, breadth)))
             if button.isHidden() == overflow:
                 button.setVisible(overflow)
         backward, forward = (self._right, self._left) if rtl else (self._left, self._right)
@@ -474,6 +489,9 @@ class QTabBar(QWidget):
 
     def tabRect(self, index):
         """Return the tab's rectangle in strip coordinates."""
+        return self._visual_tab_rect(self._logical_tab_rect(index))
+
+    def _logical_tab_rect(self, index):
         tab = self._tab(index)
         if tab is None or not tab.visible:
             return QRect()
@@ -482,7 +500,7 @@ class QTabBar(QWidget):
 
     def tabAt(self, position):
         """Return the index of the tab under a strip-local point."""
-        if not self._clip.contains(position):
+        if not self._visual_tab_rect(self._clip).contains(position):
             return -1
         return next((i for i in range(self.count()) if self.tabRect(i).contains(position)), -1)
 
@@ -615,9 +633,10 @@ class QTabBar(QWidget):
         super().leaveEvent(event)
 
     def keyPressEvent(self, event):
-        """Select another tab with the horizontal arrows."""
-        if event.key() in (Qt.Key_Left, Qt.Key_Right):
-            forward = (event.key() == Qt.Key_Right) ^ (self.layoutDirection() == Qt.RightToLeft)
+        """Select another tab with the arrows along the strip."""
+        first, last = (Qt.Key_Up, Qt.Key_Down) if self._vertical_strip() else (Qt.Key_Left, Qt.Key_Right)
+        if event.key() in (first, last):
+            forward = (event.key() == last) ^ (self.layoutDirection() == Qt.RightToLeft)
             self._cycle(1 if forward else -1, False)
             event.accept()
         else:
@@ -668,17 +687,25 @@ class QTabBar(QWidget):
     def paintEvent(self, event):
         """Draw the strip baseline and the visible tabs through the style."""
         with QStylePainter(self) as painter:
+            vertical = self._vertical_strip()
+            if vertical:
+                painter.translate(self.width(), 0)
+                painter.rotate(90)
             if self._draw_base:
                 base = QStyleOptionTabBarBase()
                 base.initFrom(self)
                 base.documentMode = self._document
                 base.shape = self._shape
+                if vertical:
+                    base.rect = QRect(0, 0, self.height(), self.width())
                 painter.drawPrimitive(QStyle.PE_FrameTabBarBase, base)
             painter.setClipRect(self._clip, Qt.IntersectClip)
             for index in range(self.count()):
-                if self.tabRect(index).intersects(self._clip):
+                rect = self._logical_tab_rect(index)
+                if rect.intersects(self._clip):
                     option = QStyleOptionTab()
                     self.initStyleOption(option, index)
+                    option.rect = rect
                     painter.drawControl(QStyle.CE_TabBarTab, option)
 
 

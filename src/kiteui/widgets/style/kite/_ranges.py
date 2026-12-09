@@ -13,6 +13,7 @@ from ..option import QStyleOptionSlider
 from . import (register_complex_control, register_control, register_focus_path, register_pixel_metric,
                register_sub_control)
 from ._base import _constant, _dark_palette, focus_ring_path
+from ._extras import PE_ColorSliderTrack
 
 
 def _opacity(color, alpha):
@@ -72,6 +73,8 @@ def _slider_part(style, option, part, widget):
     if part == QStyle.SC_SliderGroove:
         rect = option.rect
         if option.orientation == Qt.Horizontal:
+            if getattr(option, "colorTrack", None):
+                return QRect(rect.x() + 9, handle.y() + 6, max(0, rect.width() - 18), 6)
             return QRect(rect.x() + 9, handle.y() + 7, max(0, rect.width() - 18), 4)
         return QRect(handle.x() + 7, rect.y() + 9, 4, max(0, rect.height() - 18))
     if part == QStyle.SC_SliderTickmarks:
@@ -143,7 +146,12 @@ def _slider(style, option, painter, widget):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     if option.subControls & QStyle.SC_SliderGroove:
-        _pill_segment(painter, groove, 2, _token(option, "surface-sunken"), segment, accent)
+        if getattr(option, "colorTrack", None):
+            track = QStyleOptionSlider(option)
+            track.rect = groove
+            style.proxy().drawPrimitive(PE_ColorSliderTrack, track, painter, widget)
+        else:
+            _pill_segment(painter, groove, 2, _token(option, "surface-sunken"), segment, accent)
     if option.subControls & QStyle.SC_SliderTickmarks:
         _ticks(style, option, painter, groove, handle)
     if option.subControls & QStyle.SC_SliderHandle and not handle.isEmpty():

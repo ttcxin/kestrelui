@@ -14,8 +14,8 @@ from kiteui.gui import QImage, QPainter, QPalette, QPixmap, kiteDarkPalette, kit
 from kiteui.test import QTest, offscreen
 from kiteui.widgets import (
     QActionGroup, QDialog, QDialogButtonBox, QDockWidget, QInputDialog,
-    QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QStyle, QToolBar, QVBoxLayout,
-    QWidget, QWidgetAction,
+    QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QShortcut, QStyle, QTabWidget,
+    QToolBar, QVBoxLayout, QWidget, QWidgetAction,
 )
 
 DESTINATION = Path("tmp/gallery/p5_app")
@@ -28,11 +28,11 @@ STATES = {
     "QToolBar": ("rest", "hover", "pressed", "focused", "disabled", "checked", "icon", "overflow", "rtl"),
     "QStatusBar": ("rest", "message", "long-text", "rtl"),
     "QSizeGrip": ("rest", "pressed", "rtl"),
-    "QMainWindow": ("rest", "submenu", "tabs", "overflow", "rtl"),
+    "QMainWindow": ("rest", "submenu", "tabs", "tabs-north", "tabs-west", "tabs-east", "dock-drag", "overflow", "rtl"),
     "QDockWidget": ("rest", "hover", "pressed", "tabs", "long-text", "rtl"),
     "QDialog": ("rest", "focused", "default", "rtl"),
     "QDialogButtonBox": ("rest", "hover", "pressed", "focused", "disabled", "default", "rtl"),
-    "QMessageBox": ("rest", "information", "warning", "critical", "question", "details", "rtl"),
+    "QMessageBox": ("rest", "after-tab", "shortcut", "information", "warning", "critical", "question", "details", "rtl"),
     "QInputDialog": ("rest", "focused", "password", "invalid", "item", "placeholder", "rtl"),
 }
 COLUMNS = tuple(dict.fromkeys(state for states in STATES.values() for state in states))
@@ -151,15 +151,20 @@ def _window(app, name, state):
         count = 8 if narrow else 1
         for index in range(count):
             toolbar.addAction(f"Tool {index + 1}" if narrow else "Inspect")
+        if name == "QToolBar" and state == "focused":
+            toolbar.addWidget(QPushButton("Custom"))
         dock = QDockWidget("Document" if state != "long-text" else "Document properties and formatting options")
         dock.setWidget(QLabel("Document properties"))
         if name in ("QMainWindow", "QDockWidget"):
             window.addDockWidget(Qt.RightDockWidgetArea, dock)
-        if state == "tabs":
+        if state.startswith("tabs"):
             other = QDockWidget("Notes")
             other.setWidget(QLabel("Outline"))
             window.addDockWidget(Qt.RightDockWidgetArea, other)
             window.tabifyDockWidget(dock, other)
+            window.resizeDocks([dock], [176], Qt.Horizontal)
+            if "-" in state:
+                window.setTabPosition(Qt.RightDockWidgetArea, getattr(QTabWidget, state.split("-")[1].title()))
         status = window.statusBar()
         status.addPermanentWidget(QLabel("UTF-8"))
         status.addWidget(QLabel("Line 1"))
@@ -196,7 +201,7 @@ def _window(app, name, state):
                 QTest.mousePress(button)
             elif state == "focused":
                 QTest.keyClick(window, Qt.Key_Tab)
-                if not button.hasFocus():
+                if not isinstance(window.focusWidget(), QPushButton):
                     QTest.keyClick(window, Qt.Key_Tab)
             return toolbar.grab()
         if name == "QDockWidget":
@@ -211,6 +216,14 @@ def _window(app, name, state):
             QTest.keyClick(file, Qt.Key_Down)
             QTest.keyClick(file, Qt.Key_Right)
             return _combine((window, file, recent))
+        if state == "dock-drag":
+            start = QPoint(document.geometry().right() + 1, document.geometry().center().y())
+            QTest.mouseMove(window, start)
+            QTest.mousePress(window, pos=start)
+            QTest.mouseMove(window, start - QPoint(40, 0))
+            result = window.grab()
+            QTest.mouseRelease(window, pos=start - QPoint(40, 0))
+            return result
         return window.grab()
     finally:
         delete(window)
@@ -287,8 +300,18 @@ def _dialogs(app, stage, name, state):
         if state == "rtl":
             dialog.setLayoutDirection(Qt.RightToLeft)
             dialog.setText("حفظ المستند الحالي؟")
-        dialog.show()
+        if state == "shortcut":
+            shortcut = QShortcut("Ctrl+D", stage)
+            shortcut.activated.connect(dialog.show)
+            QTest.keyClick(stage, Qt.Key_Tab)
+            QTest.keyClick(stage, Qt.Key_D, Qt.ControlModifier)
+        elif state in ("rest", "after-tab"):
+            QTimer.singleShot(0, dialog.show)
+        else:
+            dialog.show()
         app.processEvents()
+        if state == "after-tab":
+            QTest.keyClick(dialog, Qt.Key_Tab)
         if state == "details":
             QTest.mouseClick(dialog._details_button)
         return dialog.grab()
@@ -341,7 +364,7 @@ def _capture(app, name, state):
         app.processEvents()
 
 
-def _render(theme, dpr, palette):
+def _render(theme, dpr, palette, destination=DESTINATION):
     captures = {}
     suffix = f"{theme}_{dpr}x"
     label_width, cell_width = 146, 288
@@ -356,7 +379,7 @@ def _render(theme, dpr, palette):
                 if pixmap is None or pixmap.isNull():
                     raise RuntimeError(f"No capture for {name} {state}")
                 path = f"{suffix}_{name}_{state}.png"
-                if not pixmap.save(str(DESTINATION / path), "PNG"):
+                if not pixmap.save(str(destination / path), "PNG"):
                     raise RuntimeError(f"Could not save {path}")
                 captures[name, state] = path
                 row[state] = pixmap
@@ -389,7 +412,7 @@ def _render(theme, dpr, palette):
                         painter.drawPixmap(QRect(QPoint(x, y), size), pixmap)
                 y += row_heights[name]
         path = f"sheet_{suffix}.png"
-        if not sheet.save(str(DESTINATION / path), "PNG"):
+        if not sheet.save(str(destination / path), "PNG"):
             raise RuntimeError(f"Could not save {path}")
     return path, captures
 

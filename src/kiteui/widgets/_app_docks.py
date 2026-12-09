@@ -2,9 +2,78 @@
 
 from dataclasses import dataclass, field
 
-from kiteui.core import QRect, Qt
+from kiteui.core import QEvent, QRect, Qt
+from kiteui.gui import QPainter
 
 from ._app_support import oriented
+from .style import QStyleOption
+from .style.kite._mainwindow import DOCK_DIVIDER
+from .tabbar import QTabBar
+from .tabwidget import QTabWidget
+from .widget import QWidget
+
+
+class DockTabBar(QTabBar):
+    """A document tab strip that follows the dock area's configured edge."""
+
+    _honor_tab_shape = True
+
+
+class DockDivider(QWidget):
+    """Resize a dock area from its boundary with the central region."""
+
+    def __init__(self, owner, area, axis):
+        super().__init__(owner)
+        self._area = area
+        self._axis = axis
+        self._anchor = None
+        self.extent = 0
+        self.setCursor(Qt.SplitHCursor if axis == Qt.Horizontal else Qt.SplitVCursor)
+
+    def _coordinate(self, event):
+        point = event.globalPos()
+        return point.x() if self._axis == Qt.Horizontal else point.y()
+
+    def mousePressEvent(self, event):
+        """Remember the pointer and dock size at the start of a drag."""
+        if event.button() != Qt.LeftButton:
+            return super().mousePressEvent(event)
+        self._anchor = self._coordinate(event), self.extent
+        event.accept()
+
+    def mouseMoveEvent(self, event):
+        """Resize from the original pointer position despite handle movement."""
+        if self._anchor is None:
+            return super().mouseMoveEvent(event)
+        start, extent = self._anchor
+        delta = self._coordinate(event) - start
+        if self._area in (Qt.RightDockWidgetArea, Qt.BottomDockWidgetArea):
+            delta = -delta
+        owner = self.parentWidget()
+        owner._dock_sizes[self._area] = max(1, extent + delta)
+        owner._arrange()
+        event.accept()
+
+    def mouseReleaseEvent(self, event):
+        """Finish the current resize gesture."""
+        if event.button() != Qt.LeftButton or self._anchor is None:
+            return super().mouseReleaseEvent(event)
+        self._anchor = None
+        event.accept()
+
+    def event(self, event):
+        """Clear the drag when the handle disappears or loses its grab."""
+        if event.type() in (QEvent.Hide, QEvent.UngrabMouse):
+            self._anchor = None
+        return super().event(event)
+
+    def paintEvent(self, event):
+        """Draw the divider inside the resize hit area."""
+        option = QStyleOption()
+        option.initFrom(self)
+        option.orientation = self._axis
+        with QPainter(self) as painter:
+            self.style().drawPrimitive(DOCK_DIVIDER, option, painter, self)
 
 
 @dataclass(eq=False)
@@ -36,11 +105,20 @@ class DockTabs:
             self.current = visible[0] if visible else None
         if len(visible) > 1:
             bar = owner._dock_tab_bar(self, visible)
-            height = min(34, rect.height())
-            bar.setGeometry(rect.x(), rect.y(), rect.width(), height)
+            position = owner.tabPosition(owner.dockWidgetArea(self.current))
+            bar.setShape(QTabBar.Shape(position))
+            if position in (QTabWidget.North, QTabWidget.South):
+                height = min(bar.sizeHint().height(), rect.height())
+                y = rect.y() if position == QTabWidget.North else rect.bottom() + 1 - height
+                bar.setGeometry(rect.x(), y, rect.width(), height)
+                rect = rect.adjusted(0, height, 0, 0) if position == QTabWidget.North else rect.adjusted(0, 0, 0, -height)
+            else:
+                width = min(bar.sizeHint().width(), rect.width())
+                x = rect.x() if position == QTabWidget.West else rect.right() + 1 - width
+                bar.setGeometry(x, rect.y(), width, rect.height())
+                rect = rect.adjusted(width, 0, 0, 0) if position == QTabWidget.West else rect.adjusted(0, 0, -width, 0)
             if bar.isHidden():
                 bar.show()
-            rect = rect.adjusted(0, height, 0, 0)
         elif self.bar is not None:
             self.bar.hide()
         for dock in self.docks:

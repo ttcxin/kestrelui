@@ -5,12 +5,12 @@ import json
 from kiteui.core import QEvent, QRect, QSize, Qt, Signal
 
 from . import _app_docks
-from ._app_docks import DockSplit, DockTabs
+from ._app_docks import DockDivider, DockSplit, DockTabBar, DockTabs
 from .dockwidget import QDockWidget
 from .menu import QMenu
 from .menubar import QMenuBar
 from .statusbar import QStatusBar
-from .tabbar import QTabBar
+from .tabwidget import QTabWidget
 from .toolbar import QToolBar
 from .widget import QWidget
 
@@ -34,6 +34,8 @@ class QMainWindow(QWidget):
         self._docks = {area: None for area in _EDGES}
         self._dock_sizes = {}
         self._dock_areas = {}
+        self._dock_dividers = {}
+        self._dock_tab_positions = dict.fromkeys(_EDGES, QTabWidget.South)
         self._bar_keys = {}
         self._dock_keys = {}
         self._next_key = 0
@@ -291,6 +293,18 @@ class QMainWindow(QWidget):
         """Return the dock's assigned area."""
         return Qt.DockWidgetArea(self._dock_areas.get(dock, 0))
 
+    def tabPosition(self, area):
+        """Return the tab strip's edge for a dock area."""
+        return self._dock_tab_positions.get(area, QTabWidget.South)
+
+    def setTabPosition(self, areas, position):
+        """Place tab strips along the given edge in each selected dock area."""
+        position = QTabWidget.TabPosition(position)
+        for area in _EDGES:
+            if areas & area:
+                self._dock_tab_positions[area] = position
+        self._arrange()
+
     def _dock_visibility_changed(self, dock):
         if dock not in self._dock_areas:
             return False
@@ -302,7 +316,8 @@ class QMainWindow(QWidget):
 
     def _dock_tab_bar(self, leaf, visible):
         if leaf.bar is None:
-            leaf.bar = QTabBar(self)
+            leaf.bar = DockTabBar(self)
+            leaf.bar.setDocumentMode(True)
             leaf.bar.setUsesScrollButtons(False)
             leaf.bar.setElideMode(Qt.ElideRight)
 
@@ -458,15 +473,29 @@ class QMainWindow(QWidget):
                 rect = self._place_strips(area, rect)
             for area in (4, 8, 1, 2):
                 root = self._docks[area]
+                handle = self._dock_dividers.get(area)
                 if root is None:
+                    if handle is not None:
+                        handle.hide()
                     continue
+                used, gap = QRect(), QRect()
                 if root.visible():
                     axis = Qt.Vertical if area in _HORIZONTAL else Qt.Horizontal
                     available = rect.height() if area in _HORIZONTAL else rect.width()
                     requested = self._dock_sizes.get(area, max(96, root.prompt_size(axis)))
-                    used, rect = _take_edge(rect, area, min(requested, available // 2))
-                else:
-                    used = QRect()
+                    extent = min(requested, available // 2)
+                    used, rect = _take_edge(rect, area, extent)
+                    if extent and available - extent > 4:
+                        gap, rect = _take_edge(rect, area, 4)
+                if not gap.isEmpty():
+                    if handle is None:
+                        handle = self._dock_dividers[area] = DockDivider(self, area, axis)
+                    handle.extent = extent
+                    _put(handle, gap)
+                    if handle.isHidden():
+                        handle.show()
+                elif handle is not None:
+                    handle.hide()
                 root.place(self, used)
             if self._central is not None:
                 _put(self._central, rect)
