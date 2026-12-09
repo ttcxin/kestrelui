@@ -45,3 +45,7 @@ from .screen import QScreen
 
 __all__ += ["QClipboard", "QCursor", "QGuiApplication", "QInputMethod", "QKeySequence", "QScreen"]
 # --- end guiapplication exports ---
+
+from .validator import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator
+
+__all__ += ["QDoubleValidator", "QIntValidator", "QRegularExpression", "QRegularExpressionValidator", "QValidator"]

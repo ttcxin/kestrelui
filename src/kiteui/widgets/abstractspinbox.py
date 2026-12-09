@@ -1,0 +1,405 @@
+"""Editor, focus handling, and step controls shared by spin boxes."""
+
+from enum import IntEnum, IntFlag
+
+from kiteui.core import QEvent, QSize, QTimer, Qt, Signal
+from kiteui.gui import QPainter, QValidator
+
+from .layout import QSizePolicy
+from .lineedit import QLineEdit
+from .style import QStyle, QStyleOptionSpinBox
+from .widget import QWidget
+
+
+class _EditorValidator(QValidator):
+    def validate(self, input, pos):
+        """Delegate validation to the control's virtual method."""
+        return self.parent().validate(input, pos)
+
+    def fixup(self, input):
+        """Delegate correction to the control's virtual method."""
+        return self.parent().fixup(input)
+
+
+class QAbstractSpinBox(QWidget):
+    """Provide an editable field with keyboard, wheel and button stepping."""
+
+    class ButtonSymbols(IntEnum):
+        """Select the appearance of the spin buttons."""
+
+        UpDownArrows = 0
+        PlusMinus = 1
+        NoButtons = 2
+
+    UpDownArrows, PlusMinus, NoButtons = ButtonSymbols
+
+    class CorrectionMode(IntEnum):
+        """Choose how intermediate text is corrected when editing ends."""
+
+        CorrectToPreviousValue = 0
+        CorrectToNearestValue = 1
+
+    CorrectToPreviousValue, CorrectToNearestValue = CorrectionMode
+
+    class StepEnabled(IntFlag):
+        """Report which directions can step from the current value."""
+
+        StepNone = 0
+        StepUpEnabled = 1
+        StepDownEnabled = 2
+
+    StepNone, StepUpEnabled, StepDownEnabled = (StepEnabled.StepNone, *StepEnabled)
+
+    class StepType(IntEnum):
+        """Choose a constant or magnitude-dependent step."""
+
+        DefaultStepType = 0
+        AdaptiveDecimalStepType = 1
+
+    DefaultStepType, AdaptiveDecimalStepType = StepType
+
+    editingFinished = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._editor = None
+        self._validator_adapter = _EditorValidator(self)
+        self._wrapping = self._read_only = self._accelerated = False
+        self._keyboard_tracking = self._spin_frame = True
+        self._button_symbols = self.UpDownArrows
+        self._correction_mode = self.CorrectToPreviousValue
+        self._special_text = ""
+        self._wheel_delta = 0
+        self._held_step = self._repeat_count = 0
+        self._hover_part = QStyle.SC_None
+        self._repeat = QTimer(self)
+        self._repeat.timeout.connect(self._repeat_step)
+        self.setFocusPolicy(Qt.WheelFocus)
+        self.setMouseTracking(True)
+        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        self.setLineEdit(QLineEdit(self))
+
+    def lineEdit(self):
+        """Return the owned text editor."""
+        return self._editor
+
+    def setLineEdit(self, edit):
+        """Install a replacement editor and let it receive focus."""
+        if not isinstance(edit, QLineEdit):
+            raise TypeError("setLineEdit expects a QLineEdit")
+        old = self._editor
+        if old is edit:
+            return
+        if old is not None:
+            old.removeEventFilter(self)
+            old.textEdited.disconnect(self._editor_edited)
+            old.hide()
+            old.deleteLater()
+        self._editor = edit
+        edit.setParent(self)
+        edit._embedded = edit._tabular = True
+        edit.setReadOnly(self._read_only)
+        edit.setValidator(self._validator_adapter)
+        edit.installEventFilter(self)
+        edit.textEdited.connect(self._editor_edited)
+        self.setFocusProxy(edit)
+        self._position_editor()
+        edit.show()
+        self._sync_editor()
+
+    def text(self):
+        """Return the currently displayed field text."""
+        return self._editor.text()
+
+    def selectAll(self):
+        """Select the editable part of the field."""
+        self._editor.selectAll()
+
+    def clear(self):
+        """Clear the field for a new entry."""
+        self._editor.setText("")
+
+    def wrapping(self):
+        """Return whether stepping wraps at the ends of the range."""
+        return self._wrapping
+
+    def setWrapping(self, wrapping):
+        """Enable or disable wrapping."""
+        self._wrapping = bool(wrapping)
+        self.update()
+
+    def isReadOnly(self):
+        """Return whether editing and stepping are disabled."""
+        return self._read_only
+
+    def setReadOnly(self, readOnly):
+        """Enable or disable editing and stepping."""
+        self._read_only = bool(readOnly)
+        self._editor.setReadOnly(readOnly)
+        if readOnly:
+            self._stop_repeat()
+        self.update()
+
+    def buttonSymbols(self):
+        """Return the current spin-button presentation."""
+        return self._button_symbols
+
+    def setButtonSymbols(self, symbols):
+        """Select arrows, the plus/minus alias, or hidden buttons."""
+        self._button_symbols = self.ButtonSymbols(symbols)
+        self._stop_repeat()
+        self._position_editor()
+        self.updateGeometry()
+        self.update()
+
+    def isAccelerated(self):
+        """Return whether a held button speeds up."""
+        return self._accelerated
+
+    def setAccelerated(self, accelerated):
+        """Allow press auto-repeat to accelerate."""
+        self._accelerated = bool(accelerated)
+
+    def keyboardTracking(self):
+        """Return whether complete typed values apply immediately."""
+        return self._keyboard_tracking
+
+    def setKeyboardTracking(self, enable):
+        """Choose whether typing updates the value before finishing."""
+        self._keyboard_tracking = bool(enable)
+
+    def correctionMode(self):
+        """Return the pending-text correction mode."""
+        return self._correction_mode
+
+    def setCorrectionMode(self, mode):
+        """Choose how to recover from an incomplete entry."""
+        self._correction_mode = self.CorrectionMode(mode)
+
+    def specialValueText(self):
+        """Return the alternative display text for the minimum value."""
+        return self._special_text
+
+    def setSpecialValueText(self, text):
+        """Set or remove an alternative display for the minimum value."""
+        self._special_text = str(text)
+        self._sync_editor()
+        self.updateGeometry()
+
+    def hasFrame(self):
+        """Return whether the spin frame is drawn."""
+        return self._spin_frame
+
+    def setFrame(self, frame):
+        """Show or hide the spin frame."""
+        self._spin_frame = bool(frame)
+        self.update()
+
+    def hasAcceptableInput(self):
+        """Return whether the field currently validates."""
+        return self._editor.hasAcceptableInput()
+
+    def validate(self, input, pos):
+        """Classify the field text and optionally normalize it."""
+        return QValidator.Acceptable, input, pos
+
+    def fixup(self, input):
+        """Return corrected text when a pending entry needs repair."""
+        return input
+
+    def interpretText(self):
+        """Apply the current entry using this control's correction mode."""
+        self._interpret()
+
+    def stepEnabled(self):
+        """Return the directions this control can step."""
+        return self.StepNone
+
+    def stepBy(self, steps):
+        """Apply signed steps to the current value in a subclass."""
+
+    def stepUp(self):
+        """Advance one step."""
+        self.stepBy(1)
+
+    def stepDown(self):
+        """Retreat one step."""
+        self.stepBy(-1)
+
+    def _sync_editor(self):
+        pass
+
+    def _interpret(self):
+        pass
+
+    def _editor_edited(self, text):
+        self.update()
+
+    def _finish_editor(self):
+        self._interpret()
+        self.editingFinished.emit()
+
+    def _handle_key(self, event, override=False):
+        direction = {Qt.Key_Up: 1, Qt.Key_Down: -1, Qt.Key_PageUp: 10, Qt.Key_PageDown: -10}.get(event.key())
+        if direction is None and event.key() not in (Qt.Key_Return, Qt.Key_Enter):
+            return False
+        if not override:
+            if direction is None:
+                self._finish_editor()
+            elif not self._read_only:
+                self.stepBy(direction)
+        event.accept()
+        return True
+
+    def eventFilter(self, watched, event):
+        """Route finishing and step keys from the owned editor."""
+        if watched is self._editor:
+            kind = event.type()
+            if kind in (QEvent.ShortcutOverride, QEvent.KeyPress):
+                return self._handle_key(event, kind == QEvent.ShortcutOverride)
+            if kind == QEvent.FocusOut and event.reason() != Qt.PopupFocusReason:
+                self._finish_editor()
+            if kind in (QEvent.FocusIn, QEvent.FocusOut, QEvent.Enter, QEvent.Leave, QEvent.DynamicPropertyChange):
+                self.update()
+        return False
+
+    def keyPressEvent(self, event):
+        """Handle step keys delivered directly to the spin box."""
+        if not self._handle_key(event):
+            event.ignore()
+
+    def wheelEvent(self, event):
+        """Accumulate wheel notches and step, with Ctrl for ten steps."""
+        delta = event.angleDelta().y()
+        if self._read_only or not delta:
+            event.ignore()
+            return
+        self._wheel_delta += delta
+        steps = int(self._wheel_delta / 120)
+        self._wheel_delta -= 120 * steps
+        if steps:
+            self.stepBy(steps * (10 if event.modifiers() & Qt.ControlModifier else 1))
+        event.accept()
+
+    def initStyleOption(self, option):
+        """Populate a spin style option from the field and step state."""
+        option.initFrom(self)
+        option.frame = self._spin_frame
+        option.buttonSymbols = self._button_symbols
+        option.stepEnabled = self.stepEnabled()
+        option.activeSubControls = self._hover_part
+        option.invalid = bool(self.property("invalid") or self._editor.property("invalid") or self._editor._invalid)
+        if self._editor.hasFocus():
+            option.state |= QStyle.State_HasFocus
+
+    def _style_option(self):
+        option = QStyleOptionSpinBox()
+        self.initStyleOption(option)
+        return option
+
+    def _part_at(self, point):
+        option = self._style_option()
+        for part in (QStyle.SC_SpinBoxUp, QStyle.SC_SpinBoxDown):
+            if self.style().subControlRect(QStyle.CC_SpinBox, option, part, self).contains(point):
+                return part
+        return QStyle.SC_None
+
+    def _position_editor(self):
+        edit_field = self.style().subControlRect(QStyle.CC_SpinBox, self._style_option(),
+                                                 QStyle.SC_SpinBoxEditField, self)
+        self._editor.setGeometry(edit_field)
+
+    def mousePressEvent(self, event):
+        """Step once on press and arm press auto-repeat."""
+        part = self._part_at(event.pos())
+        if event.button() != Qt.LeftButton or not part:
+            event.ignore()
+            return
+        self._hover_part = part
+        if self.stepEnabled() & int(part) and not self._read_only:
+            self._held_step = 1 if part == QStyle.SC_SpinBoxUp else -1
+            self._repeat_count = 0
+            self.stepBy(self._held_step)
+            self._repeat.start(300)
+        self.update()
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        """Treat a second button click as another spin press."""
+        self.mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        """Track the active step button while the pointer moves."""
+        part = self._part_at(event.pos())
+        if part != self._hover_part:
+            self._hover_part = part
+            self.update()
+        if self._held_step:
+            expected = QStyle.SC_SpinBoxUp if self._held_step > 0 else QStyle.SC_SpinBoxDown
+            if part == expected and not self._repeat.isActive():
+                self._repeat.start(300)
+            elif part != expected:
+                self._repeat.stop()
+        event.accept()
+
+    def _repeat_step(self):
+        if not self.isEnabled() or not self._held_step:
+            self._stop_repeat()
+            return
+        self.stepBy(self._held_step)
+        self._repeat_count += 1
+        self._repeat.start(max(30, 100 - self._repeat_count * 5) if self._accelerated else 100)
+
+    def _stop_repeat(self):
+        self._repeat.stop()
+        self._held_step = 0
+
+    def mouseReleaseEvent(self, event):
+        """Stop step auto-repeat on release."""
+        if event.button() == Qt.LeftButton:
+            self._stop_repeat()
+            self.update()
+            event.accept()
+        else:
+            event.ignore()
+
+    def leaveEvent(self, event):
+        """Clear the spin-button hover state."""
+        self._hover_part = QStyle.SC_None
+        self.update()
+
+    def hideEvent(self, event):
+        """Stop any repeat when the control hides."""
+        self._stop_repeat()
+
+    def resizeEvent(self, event):
+        """Fit the editor beside the step buttons."""
+        self._position_editor()
+
+    def changeEvent(self, event):
+        """Update field geometry when the style or layout direction changes."""
+        if event.type() in (QEvent.LayoutDirectionChange, QEvent.StyleChange):
+            self._position_editor()
+        if not self.isEnabled():
+            self._stop_repeat()
+        self.update()
+
+    def paintEvent(self, event):
+        """Draw the spin panel and step buttons."""
+        with QPainter(self) as painter:
+            self.style().drawComplexControl(QStyle.CC_SpinBox, self._style_option(), painter, self)
+
+    def minimumSizeHint(self):
+        """Return the minimum useful field and button size."""
+        editor = self._editor.minimumSizeHint()
+        return QSize(editor.width() + self._button_width(), editor.height())
+
+    def sizeHint(self):
+        """Return a comfortable size for the editable value."""
+        hint = self.minimumSizeHint()
+        return QSize(max(hint.width(), 80), hint.height())
+
+    def _button_width(self):
+        option = self._style_option()
+        field = self.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, self)
+        return max(0, self.width() - field.width())
