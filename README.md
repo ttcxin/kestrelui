@@ -24,12 +24,13 @@ your operating system and Python architecture.
 | OS | SDL2 installation |
 | --- | --- |
 | Linux | Install your distribution's SDL2 runtime. For example, use `sudo apt install libsdl2-2.0-0` on Debian/Ubuntu, or `sudo dnf install SDL2` on Fedora. |
-| macOS | Install the SDL2 runtime, for example with `brew install sdl2`. Set `KITEUI_SDL2_LIBRARY` to the absolute dylib path if automatic discovery fails. |
-| Windows | Place the SDL2 runtime for your architecture on the DLL search path, or set `KITEUI_SDL2_LIBRARY` to the absolute path to `SDL2.dll`. |
+| macOS | Use `brew install sdl2-compat`. For a custom prefix, set `KITEUI_SDL2_LIBRARY` to `$(brew --prefix sdl2-compat)/lib/libSDL2.dylib`. |
+| Windows | Extract the SDL2 runtime for your Python architecture and set `KITEUI_SDL2_LIBRARY` to the absolute path to `SDL2.dll`. |
 
 `KITEUI_PLATFORM=offscreen` selects the in-process test backend. Set
 `KITEUI_SDL2_LIBRARY` to override desktop library discovery. Install the Linux
 accessibility extra from a checkout with `python -m pip install '.[a11y]'`.
+See the [platform guide](docs/PLATFORMS.md) for the full search order and platform behavior.
 
 ## Quick start
 

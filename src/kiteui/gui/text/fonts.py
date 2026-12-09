@@ -12,7 +12,8 @@ from ._data import segmentation as _data
 from ._properties import _lookup
 
 _WINDOWS = ("Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic")
-_MAC = (".AppleSystemUIFont", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo")
+_MAC = (".AppleSystemUIFont", ".SF NS Text", "SF Pro Text", "Helvetica Neue",
+        "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo")
 _LINUX = ("Inter", "Noto Sans", "Cantarell", "DejaVu Sans", "Noto Sans CJK SC")
 _CJK = {
     "SC": ("Microsoft YaHei UI", "PingFang SC"),
@@ -20,7 +21,11 @@ _CJK = {
     "JP": ("Yu Gothic UI", "Hiragino Sans"),
     "KR": ("Malgun Gothic", "Apple SD Gothic Neo"),
 }
-_EMOJI = ("Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji")
+_EMOJI = {
+    "win32": ("Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji"),
+    "darwin": ("Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji"),
+    "linux": ("Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji"),
+}
 _HINTING = {
     "none": skia.FontHinting.kNone,
     "slight": skia.FontHinting.kSlight,
@@ -59,11 +64,11 @@ def _region(locale):
 
 
 @lru_cache(maxsize=16)
-def _families(region):
-    if sys.platform == "win32":
+def _families(region, platform):
+    if platform == "win32":
         base, common, native = _WINDOWS, 2, 0
-    elif sys.platform == "darwin":
-        base, common, native = _MAC, 1, 1
+    elif platform == "darwin":
+        base, common, native = _MAC, 4, 1
     else:
         base, common, native = _LINUX, 4, None
     preferred = f"Noto Sans CJK {region}" if native is None else _CJK[region][native]
@@ -72,7 +77,7 @@ def _families(region):
 
 def defaultFontFamilies() -> tuple[str, ...]:
     """Return the platform's UI family list in application locale order."""
-    return _families(_region(defaultLocale()))
+    return _families(_region(defaultLocale()), sys.platform)
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,7 +180,7 @@ class FontResolver:
 
     @lru_cache(maxsize=512)
     def _primary(self, families, weight, italic, stretch, region, oblique):
-        for family in (*families, *_families(region)):
+        for family in (*families, *_families(region, sys.platform)):
             if face := self._named(family, weight, italic, stretch, oblique):
                 return face
         with self._lock:
@@ -254,7 +259,7 @@ class FontResolver:
             "\ufe0f" in cluster or "\u20e3" in cluster or any(map(_EMOJI_PRESENTATION, points))
         )
         if emoji:
-            for family in _EMOJI:
+            for family in _EMOJI.get(sys.platform, _EMOJI["linux"]):
                 face = self._named(family, weight, italic, stretch, oblique)
                 if covers(face):
                     return face

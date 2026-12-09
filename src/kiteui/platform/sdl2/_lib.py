@@ -14,6 +14,21 @@ from ._bindings import SDL_version, bind
 MIN_VERSION = (2, 24, 0)
 
 
+def _mac_libraries():
+    yield find_library("SDL2")
+    yield "libSDL2-2.0.0.dylib"
+    yield "libSDL2.dylib"
+    for prefix in ("/opt/homebrew", "/usr/local"):
+        for formula in ("sdl2-compat", "sdl2"):
+            yield f"{prefix}/opt/{formula}/lib/libSDL2.dylib"
+        yield f"{prefix}/lib/libSDL2.dylib"
+    executable = Path(sys.executable)
+    if executable.parent.name == "MacOS" and executable.parent.parent.name == "Contents":
+        yield str(executable.parent.parent / "Frameworks" / "SDL2.framework" / "SDL2")
+    for folder in (Path.home() / "Library/Frameworks", Path("/Library/Frameworks")):
+        yield str(folder / "SDL2.framework" / "SDL2")
+
+
 def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
     """Load SDL and return its bound library and version tuple."""
     if sys.platform == "win32":
@@ -41,7 +56,10 @@ def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
     if library is None and bundled.is_file():
         library = _try_library(str(bundled))
     if library is None:
-        library = _try_library(find_library(lookup)) or _try_library(default)
+        candidates = _mac_libraries() if sys.platform == "darwin" else (find_library(lookup), default)
+        for candidate in candidates:
+            if (library := _try_library(candidate)) is not None:
+                break
     if library is None:
         raise RuntimeError(
             "Could not load SDL2. Install SDL 2.24 or newer or set KITEUI_SDL2_LIBRARY "

@@ -19,6 +19,7 @@ class QCoreApplication(QObject):
     _closing = False
     _name = None
     _organization = ""
+    _organization_domain = ""
     _version = ""
 
     aboutToQuit = Signal()
@@ -77,6 +78,16 @@ class QCoreApplication(QObject):
     def organizationName():
         """Return the organization name."""
         return QCoreApplication._organization
+
+    @staticmethod
+    def setOrganizationDomain(domain):
+        """Set the Internet domain used to identify the organization."""
+        QCoreApplication._organization_domain = str(domain)
+
+    @staticmethod
+    def organizationDomain():
+        """Return the Internet domain used for native application preferences."""
+        return QCoreApplication._organization_domain
 
     @staticmethod
     def setApplicationVersion(version):

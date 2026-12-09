@@ -494,11 +494,11 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - `QFileSelector` works with local files and mounted resources. It also tries a language-only locale token such as `+de/` after `+de_DE/` and before platform selectors.
 - `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
 
-`QSettings.NativeFormat` uses JSON on each platform. INI files support
-grouping and escaping, with Kite-specific typed values. Review existing
-settings before reuse. The full Qt QVariant INI codec and system and
-organization fallback chain are unavailable. Updates merge in one process
-and use atomic replacement. Independent writers can race.
+- `QSettings.NativeFormat` selects the Windows registry, macOS plist files, or Linux INI files. On first sync with changes it migrates existing organization-scoped Kite JSON if a native store does not exist. Explicit NativeFormat `.json` files retain their encoding. On Windows, `setPath()` enables a file-backed override.
+- Settings updates merge in one process. File backends use atomic replacement. The supported QVariant subset uses Kite's encodings, and the Qt fallback chain and macOS global preference synchronization are unavailable. Independent file writers can race.
+- `QStandardPaths` uses Windows profile environment variables and conventional profile subdirectories. It uses home-relative Library folders and standard bundle resources on macOS. See the [platform guide](PLATFORMS.md).
+- Windows `QProcess.terminate()` sends a close request to the child's top-level windows and its earliest running thread. Console processes without a message handler can be stopped with `kill()`.
+
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
 operations. File timestamps are Python datetimes.

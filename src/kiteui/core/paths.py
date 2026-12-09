@@ -3,14 +3,35 @@
 from enum import IntEnum, IntFlag
 from fnmatch import fnmatchcase
 import os
+from os import path as _path
 from pathlib import Path
 import shutil
 import stat
 import sys
+import tempfile
 
 from .application import QCoreApplication
 from .datetime import QDateTime
-from .settings import _config_dir
+
+
+def _clean_path(path, path_module):
+    if not path:
+        return ""
+    normalized = path_module.normpath(path).replace(path_module.sep, "/")
+    # POSIX permits // to name a separate namespace. Qt's local POSIX paths
+    # use a single root. On Windows // is the network-share prefix.
+    return "/" + normalized.lstrip("/") if path_module.sep == "/" and normalized.startswith("//") else normalized
+
+
+def _same_path(left, right, path_module, platform):
+    if path_module.normcase(left) == path_module.normcase(right):
+        return True
+    if platform == "darwin" and left.casefold() == right.casefold():
+        try:
+            return path_module.samefile(left, right)
+        except OSError:
+            pass
+    return False
 
 
 class QDir:
@@ -70,15 +91,15 @@ class QDir:
 
     def absolutePath(self):
         """Return the absolute directory path."""
-        return self.cleanPath(os.path.abspath(self._path))
+        return self.cleanPath(_path.abspath(self._path))
 
     def filePath(self, fileName):
         """Resolve a name relative to this directory, preserving relative paths."""
-        return self.cleanPath(os.path.join(self._path, fileName))
+        return self.cleanPath(_path.join(self._path, fileName))
 
     def absoluteFilePath(self, fileName):
         """Resolve a name to an absolute path in this directory."""
-        return self.cleanPath(os.path.abspath(self.filePath(fileName)))
+        return self.cleanPath(_path.abspath(self.filePath(fileName)))
 
     def exists(self, name=None):
         """Test this directory or a named entry inside it."""
@@ -104,12 +125,12 @@ class QDir:
     def cleanPath(path):
         """Normalize redundant separators and dot segments without resolving symlinks."""
         path = os.fspath(path)
-        return os.path.normpath(path).replace(os.sep, "/") if path else ""
+        return _clean_path(path, _path)
 
     @staticmethod
     def separator():
         """Return the operating system's directory separator."""
-        return os.sep
+        return _path.sep
 
     @staticmethod
     def homePath():
@@ -158,11 +179,11 @@ class QFileInfo:
         elif isinstance(path, QDir):
             self._path = path.filePath(file)
         else:
-            self._path = os.fspath(path)
+            self._path = os.fspath(path).replace(_path.sep, "/")
 
     def fileName(self):
         """Return the final component of the file path."""
-        return os.path.basename(self._path)
+        return _path.basename(self._path)
 
     def baseName(self):
         """Return the name up to the first dot."""
@@ -183,11 +204,11 @@ class QFileInfo:
 
     def absoluteFilePath(self):
         """Return an absolute file path without following symlinks."""
-        return QDir.cleanPath(os.path.abspath(self._path)) if self._path else ""
+        return QDir.cleanPath(_path.abspath(self._path)) if self._path else ""
 
     def path(self):
         """Return the containing directory path."""
-        return QDir.cleanPath(os.path.dirname(self._path) or ".")
+        return QDir.cleanPath(_path.dirname(self._path) or ".")
 
     def dir(self):
         """Return a directory object for the containing directory."""
@@ -264,7 +285,7 @@ def _entries(path, filters):
     except OSError:
         return []
     if filters & (QDir.Dirs | QDir.AllDirs):
-        result.extend((name, QFileInfo(os.path.join(path, name))) for name in dots)
+        result.extend((name, QFileInfo(_path.join(path, name))) for name in dots)
     return result
 
 
@@ -308,82 +329,143 @@ class QStandardPaths:
     @classmethod
     def writableLocation(cls, type):
         """Return the platform's preferred writable path for a location."""
-        import tempfile
-
-        location = cls.StandardLocation(type)
-        home = Path.home()
-        app = Path(QCoreApplication.organizationName()) / QCoreApplication.applicationName()
-        config = _config_dir()
-        data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
-        cache = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
-        if sys.platform == "win32":
-            data = config
-            local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
-            cache = local / "Cache"
-        elif sys.platform == "darwin":
-            data = home / "Library" / "Application Support"
-            local = data
-            cache = home / "Library" / "Caches"
-        else:
-            local = data
-        user = {
-            cls.DesktopLocation: ("DESKTOP", "Desktop"),
-            cls.DocumentsLocation: ("DOCUMENTS", "Documents"),
-            cls.MusicLocation: ("MUSIC", "Music"),
-            cls.MoviesLocation: ("VIDEOS", "Movies" if sys.platform == "darwin" else "Videos"),
-            cls.PicturesLocation: ("PICTURES", "Pictures"),
-            cls.DownloadLocation: ("DOWNLOAD", "Downloads"),
-        }
-        if location in user:
-            variable, name = user[location]
-            if sys.platform not in ("win32", "darwin"):
-                variable = f"XDG_{variable}_DIR"
-                try:
-                    for line in (config / "user-dirs.dirs").read_text(encoding="utf-8").splitlines():
-                        key, _, value = line.partition("=")
-                        if key.strip() == variable:
-                            value = value.strip().strip('"').replace("${HOME}", str(home)).replace("$HOME", str(home))
-                            if os.path.isabs(value):
-                                return QDir.cleanPath(value)
-                except (OSError, UnicodeError):
-                    pass
-            return QDir.cleanPath(home / name)
-        paths = {
-            cls.HomeLocation: home,
-            cls.TempLocation: tempfile.gettempdir(),
-            cls.ConfigLocation: config,
-            cls.GenericConfigLocation: config,
-            cls.AppConfigLocation: config / app,
-            cls.AppDataLocation: data / app,
-            cls.AppLocalDataLocation: local / app,
-            cls.GenericDataLocation: data,
-            cls.CacheLocation: cache / app,
-            cls.GenericCacheLocation: cache,
-            cls.RuntimeLocation: os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(),
-            cls.FontsLocation: home / "Library" / "Fonts" if sys.platform == "darwin" else data / "fonts",
-            cls.ApplicationsLocation: home / "Applications" if sys.platform == "darwin" else data / "applications",
-        }
-        return QDir.cleanPath(paths[location])
+        paths = cls._locations(type)
+        return paths[0] if paths else ""
 
     @classmethod
     def standardLocations(cls, type):
         """Return the writable location followed by known shared locations."""
-        paths = [cls.writableLocation(type)]
-        if sys.platform not in ("win32", "darwin"):
-            app = Path(QCoreApplication.organizationName()) / QCoreApplication.applicationName()
-            if type in (cls.ConfigLocation, cls.GenericConfigLocation, cls.AppConfigLocation):
-                directories = os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg"
-                suffix = app if type == cls.AppConfigLocation else Path()
-            elif type in (cls.GenericDataLocation, cls.AppDataLocation, cls.AppLocalDataLocation,
-                        cls.ApplicationsLocation, cls.FontsLocation):
-                directories = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-                suffix = {cls.ApplicationsLocation: Path("applications"), cls.FontsLocation: Path("fonts"),
-                          cls.GenericDataLocation: Path()}.get(type, app)
-            else:
-                directories, suffix = "", Path()
-            paths.extend(QDir.cleanPath(Path(directory) / suffix) for directory in directories.split(os.pathsep)
-                         if os.path.isabs(directory))
-        return list(dict.fromkeys(paths))
+        return cls._locations(type, include_shared=True)
+
+    @classmethod
+    def _locations(cls, type, include_shared=False):
+        name = sys.platform
+        env = os.environ
+        location = cls.StandardLocation(type)
+        join = _path.join
+        home = env.get("USERPROFILE") if name == "win32" else env.get("HOME")
+        home = home or str(Path.home())
+        app = join(QCoreApplication.organizationName(), QCoreApplication.applicationName())
+        temp = tempfile.gettempdir()
+        user = {
+            cls.DesktopLocation: ("DESKTOP", "Desktop"),
+            cls.DocumentsLocation: ("DOCUMENTS", "Documents"),
+            cls.MusicLocation: ("MUSIC", "Music"),
+            cls.MoviesLocation: ("VIDEOS", "Movies" if name == "darwin" else "Videos"),
+            cls.PicturesLocation: ("PICTURES", "Pictures"),
+            cls.DownloadLocation: ("DOWNLOAD", "Downloads"),
+        }
+
+        def absolute_env(variable, fallback):
+            value = env.get(variable, "")
+            return value if _path.isabs(value) else fallback
+
+        if name == "win32":
+            roaming = absolute_env("APPDATA", join(home, "AppData", "Roaming"))
+            local = absolute_env("LOCALAPPDATA", join(home, "AppData", "Local"))
+            system = absolute_env("PROGRAMDATA", join(_path.splitdrive(home)[0] + "/", "ProgramData"))
+            root = absolute_env("SystemRoot", join(_path.splitdrive(home)[0] + "/", "Windows"))
+            temp = absolute_env("TEMP", absolute_env("TMP", join(local, "Temp")))
+            config, data, runtime = local, local, home
+            cache = join(local, "cache")
+            app_cache = join(local, app, "cache")
+            fonts = join(root, "Fonts") if include_shared else ""
+            applications = join(roaming, "Microsoft", "Windows", "Start Menu", "Programs")
+            appdir = _path.dirname(sys.executable)
+            data_paths = [system, appdir, join(appdir, "data")]
+            shared = {
+                cls.GenericDataLocation: data_paths,
+                cls.AppDataLocation: [join(system, app), *data_paths[1:], join(appdir, "data", app)],
+                cls.AppLocalDataLocation: [join(system, app), *data_paths[1:], join(appdir, "data", app)],
+                cls.ConfigLocation: [join(system, app)],
+                cls.AppConfigLocation: [join(system, app)],
+                cls.GenericConfigLocation: [system],
+            }
+        elif name == "darwin":
+            library = join(home, "Library")
+            config = join(library, "Preferences")
+            data = roaming = local = runtime = join(library, "Application Support")
+            cache = join(library, "Caches")
+            app_cache = join(cache, app)
+            fonts, applications = join(library, "Fonts"), join(home, "Applications")
+            appdir = _path.dirname(sys.executable)
+            parts = appdir.split("/")
+            resources = []
+            if parts[-2:] == ["Contents", "MacOS"] and len(parts) >= 3 and parts[-3].lower().endswith(".app"):
+                resources.append(join(_path.dirname(appdir), "Resources"))
+            shared_app_data = [join("/Library/Application Support", app), *resources]
+            shared = {
+                cls.FontsLocation: ["/Library/Fonts", "/System/Library/Fonts"],
+                cls.ApplicationsLocation: ["/Applications"],
+                cls.ConfigLocation: ["/Library/Preferences"],
+                cls.GenericConfigLocation: ["/Library/Preferences"],
+                cls.AppConfigLocation: [join("/Library/Preferences", app)],
+                cls.GenericDataLocation: ["/Library/Application Support"],
+                cls.AppDataLocation: shared_app_data,
+                cls.AppLocalDataLocation: shared_app_data,
+                cls.CacheLocation: [join("/Library/Caches", app)],
+                cls.GenericCacheLocation: ["/Library/Caches", "/System/Library/Caches"],
+            }
+        else:
+            config = absolute_env("XDG_CONFIG_HOME", join(home, ".config"))
+            data = roaming = local = absolute_env("XDG_DATA_HOME", join(home, ".local", "share"))
+            cache = absolute_env("XDG_CACHE_HOME", join(home, ".cache"))
+            runtime = absolute_env("XDG_RUNTIME_DIR", temp)
+            app_cache = join(cache, app)
+            fonts, applications = join(data, "fonts"), join(data, "applications")
+            config_dirs = (env.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(_path.pathsep)
+            data_dirs = (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(_path.pathsep)
+            shared = {}
+            for kind, dirs, suffix in (
+                (cls.ConfigLocation, config_dirs, ""),
+                (cls.GenericConfigLocation, config_dirs, ""),
+                (cls.AppConfigLocation, config_dirs, app),
+                (cls.GenericDataLocation, data_dirs, ""),
+                (cls.AppDataLocation, data_dirs, app),
+                (cls.AppLocalDataLocation, data_dirs, app),
+                (cls.ApplicationsLocation, data_dirs, "applications"),
+                (cls.FontsLocation, data_dirs, "fonts"),
+            ):
+                shared[kind] = [join(path, suffix) for path in dirs if _path.isabs(path)]
+
+        if location in user:
+            variable, folder = user[location]
+            result = join(home, folder)
+            if name not in ("win32", "darwin"):
+                try:
+                    lines = Path(config, "user-dirs.dirs").read_text(encoding="utf-8").splitlines()
+                    for line in lines:
+                        key, _, value = line.partition("=")
+                        if key.strip() == f"XDG_{variable}_DIR":
+                            value = value.strip().strip('"').replace("${HOME}", home).replace("$HOME", home)
+                            if _path.isabs(value):
+                                result = value
+                                break
+                except (OSError, UnicodeError):
+                    pass
+        else:
+            result = {
+                cls.HomeLocation: home,
+                cls.TempLocation: temp,
+                cls.ConfigLocation: join(config, app) if name == "win32" else config,
+                cls.GenericConfigLocation: config,
+                cls.AppConfigLocation: join(config, app),
+                cls.AppDataLocation: join(roaming, app),
+                cls.AppLocalDataLocation: join(local, app),
+                cls.GenericDataLocation: data,
+                cls.CacheLocation: app_cache,
+                cls.GenericCacheLocation: cache,
+                cls.RuntimeLocation: runtime,
+                cls.FontsLocation: fonts,
+                cls.ApplicationsLocation: applications,
+            }[location]
+        paths = [result, *shared.get(location, ())] if include_shared else [result]
+        unique = {}
+        for path in paths:
+            if path:
+                path = _clean_path(path, _path)
+                unique.setdefault(_path.normcase(path), path)
+        return list(unique.values())
 
     @classmethod
     def locate(cls, type, fileName, options=LocateFile):
@@ -395,11 +477,11 @@ class QStandardPaths:
     def locateAll(cls, type, fileName, options=LocateFile):
         """Return every matching file or directory in standard locations."""
         test = os.path.isdir if options & cls.LocateDirectory else os.path.isfile
-        candidates = (os.path.join(path, fileName) for path in cls.standardLocations(type))
+        candidates = (_path.join(path, fileName) for path in cls.standardLocations(type))
         return [QDir.cleanPath(path) for path in candidates if test(path)]
 
     @staticmethod
     def findExecutable(executableName, paths=()):
         """Find an executable on the supplied search path or the process PATH."""
         path = shutil.which(executableName, path=os.pathsep.join(map(os.fspath, paths)) if paths else None)
-        return QDir.cleanPath(os.path.abspath(path)) if path else ""
+        return QDir.cleanPath(_path.abspath(path)) if path else ""

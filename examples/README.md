@@ -24,6 +24,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Mdi editor](mdi_editor.py) | Explore multiple documents and a shared history of document renames. | [View](../docs/screenshots/examples/mdi_editor.png) |
 | [Media viewer](media_viewer.py) | Play a GIF beside an SVG preview and export the current frame. | [View](../docs/screenshots/examples/media_viewer.png) |
 | [Platform demo](platform_demo.py) | Run an interactive demonstration of KiteUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |
+| [Platform readiness](platform_readiness.py) | Browse a platform folder, inspect its file URL, and save the selection. | [View](../docs/screenshots/examples/platform_readiness.png) |
 | [Polished widgets](polished_widgets.py) | Browse an accordion, edit document drafts, and choose a highlight colour. | [View](../docs/screenshots/examples/polished_widgets.png) |
 | [Print preview](print_preview.py) | Edit a document, preview its pages, print it, or save a PDF. | [View](../docs/screenshots/examples/print_preview.png) |
 | [Calculator](pyqt5_style/calculator.py) | A four-function calculator with a number pad and keyboard shortcuts. | [View](../docs/screenshots/examples/pyqt5_style/calculator.png) |

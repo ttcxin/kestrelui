@@ -78,7 +78,7 @@ def test_channels_and_exit_status(mode, exit_code, capfd):
 
 def test_read_channel_retains_peeked_bytes():
     process = QProcess()
-    process.start(sys.executable, ["-c", "import sys; print('out'); print('err', file=sys.stderr)"])
+    process.start(sys.executable, ["-c", "import os; os.write(1,b'out\\n'); os.write(2,b'err\\n')"])
     assert process.waitForFinished(5000)
     assert bytes(process.peek(1)) == b"o"
     process.setReadChannel(process.StandardError)
@@ -107,6 +107,10 @@ def test_process_is_reaped(gui_app, method):
         finished = []
         process.finished.connect(lambda *args: finished.append(args))
         getattr(process, method)()
+        if os.name == "nt" and method == "terminate":
+            # A console child has no window to receive WM_CLOSE.
+            assert not process.waitForFinished(50)
+            process.kill()
         _until(gui_app, lambda: bool(finished))
         assert finished[0][1] == QProcess.CrashExit
     if os.name != "nt":

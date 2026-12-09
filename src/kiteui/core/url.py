@@ -3,6 +3,7 @@
 from enum import IntEnum, IntFlag
 from ipaddress import IPv6Address
 import os
+from os import path as _path
 from pathlib import Path
 import re
 from urllib.parse import quote, unquote
@@ -354,8 +355,12 @@ class QUrl:
         result = QUrl()
         if not path:
             return result
-        if re.match(r"^[A-Za-z]:[/\\]", path) or path.startswith(("\\\\", "//")) or os.name == "nt":
+        if re.match(r"^[A-Za-z]:[/\\]", path) or path.startswith(("\\\\", "//")) or _path.sep == "\\":
             path = path.replace("\\", "/")
+            if path[:8].upper() == "//?/UNC/":
+                path = "//" + path[8:]
+            elif re.match(r"^//\?/[A-Za-z]:/", path):
+                path = path[4:]
         result.setScheme("file")
         if path.startswith("//") and not path.startswith("///"):
             host, sep, rest = path[2:].partition("/")

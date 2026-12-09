@@ -352,7 +352,10 @@ class SdlPlatform(PlatformIntegration):
             raise ValueError("Window dimensions must be positive")
         native_flags = sdl.SDL_WINDOW_HIDDEN | sdl.SDL_WINDOW_ALLOW_HIGHDPI
         if kind in _POPUP_FLAGS:
-            native_flags |= _POPUP_FLAGS[kind]
+            # Homebrew's SDL2 compatibility library uses SDL3 popups with
+            # parent-relative positions. Kite controls popup geometry itself.
+            if sys.platform != "darwin":
+                native_flags |= _POPUP_FLAGS[kind]
             flags |= (
                 WindowFlags.FRAMELESS | WindowFlags.SKIP_TASKBAR | WindowFlags.STAYS_ON_TOP
             )
@@ -390,7 +393,7 @@ class SdlPlatform(PlatformIntegration):
 
     def supportsPrimarySelection(self):
         """Return whether this SDL library exposes primary-selection text."""
-        return all(hasattr(self._sdl, name) for name in
+        return sys.platform not in ("win32", "darwin") and all(hasattr(self._sdl, name) for name in
                    ("SDL_GetPrimarySelectionText", "SDL_SetPrimarySelectionText"))
 
     def primarySelectionText(self):
@@ -667,8 +670,8 @@ class SdlWindow(PlatformWindow):
 
     def devicePixelRatio(self) -> float:
         """Calculate the scale from drawable pixels and logical width."""
-        w, _, pw, _ = self._backing_geometry()
-        return pw / w
+        w, h, pw, ph = self._backing_geometry()
+        return pw / w if w and pw else ph / h if h and ph else 1.0
 
     def backingStore(self) -> skia.Surface:
         """Return the current physical-pixel raster surface."""

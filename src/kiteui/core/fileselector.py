@@ -3,6 +3,7 @@
 from functools import lru_cache
 import os
 import platform
+import posixpath
 import sys
 
 from .locale import QLocale
@@ -66,24 +67,27 @@ class QFileSelector(QObject):
                 result.setPath(QUrl.fromLocalFile(selected).path() if local else selected[1:])
             return result
         path = os.fspath(filePath)
-        is_resource = path.startswith(":/")
+        is_resource = path.startswith((":/", ":\\"))
+        if is_resource:
+            path = path.replace("\\", "/")
+        paths = posixpath if is_resource else os.path
         exists = (lambda name: QResource(name).isValid()) if is_resource else os.path.isfile
         is_dir = QResource._is_directory if is_resource else os.path.isdir
         if not exists(path):
             return path
-        directory, basename = os.path.split(path)
+        directory, basename = paths.split(path)
         selectors = tuple(token for token in self.allSelectors()
                           if token and token not in (".", "..") and "/" not in token and "\\" not in token)
 
         def find(folder, remaining):
             for index, token in enumerate(remaining):
-                child = os.path.join(folder, "+" + token)
+                child = paths.join(folder, "+" + token)
                 if not is_dir(child):
                     continue
                 match = find(child, remaining[:index] + remaining[index + 1:])
                 if match is not None:
                     return match
-            candidate = os.path.join(folder, basename)
+            candidate = paths.join(folder, basename)
             return candidate if exists(candidate) else None
 
         return find(directory, selectors) or path

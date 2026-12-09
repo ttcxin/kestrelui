@@ -356,7 +356,7 @@ def test_file_dialog_constructor_shows_absolute_directory(app, tmp_path, monkeyp
     dialog = QFileDialog(directory=directory)
     _show(app, dialog)
     path_bar = dialog.findChild(QLineEdit, "lookInEdit")
-    assert path_bar.text() == dialog.directory().absolutePath() == str(expected)
+    assert path_bar.text() == dialog.directory().absolutePath() == expected.as_posix()
 
 
 @pytest.mark.parametrize("as_qdir", [False, True])
@@ -370,7 +370,7 @@ def test_set_directory_uses_working_directory_and_refreshes_same_path(app, tmp_p
     path = QDir("target") if as_qdir else "target/."
     dialog.setDirectory(path)
     path_bar = dialog.findChild(QLineEdit, "lookInEdit")
-    assert path_bar.text() == str(target)
+    assert path_bar.text() == target.as_posix()
     path_bar.setText("target/.")
     dialog.setDirectory(path)
-    assert path_bar.text() == str(target)
+    assert path_bar.text() == target.as_posix()

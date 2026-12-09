@@ -2,9 +2,13 @@
 
 from enum import IntEnum, IntFlag
 import os
+from os import path as _path
+import sys
 import re
 
-from kiteui.core import QDir, QEvent, QFileInfo, QStandardPaths, QStringListModel, Qt, Signal
+from kiteui.core import QDir, QEvent, QFileInfo, QStandardPaths, QStorageInfo, QStringListModel, Qt, Signal
+
+from kiteui.core.paths import _same_path
 
 from .combobox import QComboBox
 from .completer import QCompleter
@@ -201,8 +205,13 @@ class QFileDialog(QDialog):
         )
         places = [(label, QStandardPaths.writableLocation(location), glyph)
                   for label, location, glyph in locations]
-        root = os.path.abspath(os.sep)
-        places.append(("Computer", root, "computer"))
+        drives = QStorageInfo.mountedVolumes() if sys.platform == "win32" else []
+        if drives:
+            for drive in drives:
+                path = QDir.cleanPath(drive.rootPath())
+                places.append((path, path, "computer"))
+        else:
+            places.append(("Computer", os.path.abspath(os.sep), "computer"))
         for label, path, glyph in places:
             if os.path.isdir(path):
                 item = QListWidgetItem(file_glyph_icon(glyph, self.palette()), label, self._places)
@@ -228,8 +237,8 @@ class QFileDialog(QDialog):
         self._navigate(path)
 
     def _resolve(self, path):
-        path = os.path.expanduser(os.fspath(path))
-        return QDir.cleanPath(os.path.abspath(os.path.join(self._model.rootPath() or os.getcwd(), path)))
+        path = _path.expanduser(os.fspath(path))
+        return QDir.cleanPath(_path.abspath(_path.join(self._model.rootPath() or os.getcwd(), path)))
 
     def _enter(self, path):
         if self._navigate(path):
@@ -239,8 +248,8 @@ class QFileDialog(QDialog):
         path = QDir.cleanPath(os.path.abspath(path))
         if not os.path.isdir(path):
             return False
-        if path == self._model.rootPath():
-            self._location.setText(path)
+        if _same_path(path, self._model.rootPath(), _path, sys.platform):
+            self._location.setText(self._model.rootPath())
             self._location.setProperty("invalid", False)
             return False
         self._changing_directory = True
@@ -264,7 +273,7 @@ class QFileDialog(QDialog):
         self._up.setEnabled(os.path.dirname(path) != path)
         for row in range(self._places.count()):
             item = self._places.item(row)
-            if item.data(Qt.UserRole) == path:
+            if _same_path(item.data(Qt.UserRole), path, _path, sys.platform):
                 self._places.setCurrentItem(item)
                 break
         else:
@@ -302,8 +311,8 @@ class QFileDialog(QDialog):
 
     def _update_completion(self, text):
         path = self._resolve(text)
-        parent = path if text.endswith(("/", os.sep)) else os.path.dirname(path)
-        raw_prefix = text[:max(text.rfind("/"), text.rfind(os.sep)) + 1]
+        parent = path if text.endswith(("/", _path.sep)) else _path.dirname(path)
+        raw_prefix = text[:max(text.rfind("/"), text.rfind(_path.sep)) + 1]
         dirs = QDir(parent).entryList([], QDir.Dirs | QDir.NoDotAndDotDot)
         self._completion_source.setStringList([raw_prefix + name for name in dirs])
 
