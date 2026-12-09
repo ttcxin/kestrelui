@@ -391,3 +391,14 @@ __all__ += [
     "QGraphicsSceneDragDropEvent", "QGraphicsSceneHelpEvent", "QGraphicsTransform", "QPanGesture",
     "QPinchGesture", "QScroller", "QScrollerProperties", "QSwipeGesture", "QTapAndHoldGesture", "QTapGesture",
 ]
+
+# --- p9_misc exports ---
+from .widgets import (
+    QDirModel, QMacCocoaViewContainer, QStyleHintReturn, QStyleHintReturnMask,
+    QStyleHintReturnVariant, QStyleOptionTabV4, QStyleOptionToolBox,
+)
+
+__all__ += [
+    "QDirModel", "QMacCocoaViewContainer", "QStyleHintReturn", "QStyleHintReturnMask",
+    "QStyleHintReturnVariant", "QStyleOptionTabV4", "QStyleOptionToolBox",
+]

@@ -10,7 +10,7 @@ from kiteui.port import main
 
 
 @pytest.mark.parametrize("source,expected", [
-    ("from PyQt5.QtCore import QTimer, QUrl as URL, QCborStreamReader as Cbor", {"PyQt5.QtCore.QCborStreamReader"}),
+    ("from PyQt5.QtCore import QTimer, QUrl as URL, QCborStreamReader as Cbor", set()),
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", set()),
     ("import PyQt5.QtWidgets as W; W.QCalendarWidget(); W.QWidget()", set()),
     ("import PyQt5.QtWidgets as W; W.QScroller(); W.QWidget()", set()),
@@ -21,11 +21,14 @@ from kiteui.port import main
     ("from PyQt5 import sip; sip.wrapinstance(0, type)", {"PyQt5.sip.wrapinstance"}),
     ("from PyQt5.QtGui import QAction", {"PyQt5.QtGui.QAction"}),
     ("from PyQt5.QtWidgets import QAction", set()),
-    ("import os, PyQt5.QtGui as G; G.QMovie(); G.QPicture()", {"PyQt5.QtGui.QPicture"}),
+    ("import os, PyQt5.QtGui as G; G.QMovie(); G.QPicture()", set()),
     ("from PyQt5.QtCore import Qt; Qt.AlignLeft", set()),
     ("from PyQt5.QtCore import QTimer as Timer; Timer.singleShot(1, None)", set()),
     ("from somewhere.PyQt5 import QUrl; print('from PyQt5 import QtCore')", set()),
-    ("from PyQt5.QtCore import QCborStreamWriter; from PyQt5.QtCore import QCborStreamWriter", {"PyQt5.QtCore.QCborStreamWriter"}),
+    ("from PyQt5.QtCore import QCborStreamWriter; from PyQt5.QtCore import QCborStreamWriter", set()),
+    ("import PyQt5.QtGui as G; G.QOpenGLShader(); G.QPicture()", {"PyQt5.QtGui.QOpenGLShader"}),
+    ("from PyQt5.QtGui import QOpenGLContext; from PyQt5.QtGui import QOpenGLContext",
+     {"PyQt5.QtGui.QOpenGLContext"}),
     ("from PyQt5.QtWidgets import *; QCalendarWidget(); QWidget()", set()),
     ("from PyQt5.QtWidgets import *; QScroller(); QWidget()", set()),
     ("from PyQt5.QtWidgets import *; QCustomWidget = QWidget; QCustomWidget()", set()),

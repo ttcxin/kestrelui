@@ -2,6 +2,7 @@
 
 from functools import partial
 
+from .variant import _unwrap_variant
 from .abstractitemmodel import QAbstractItemModel, QModelIndex, QPersistentModelIndex, _ROOT
 from .qt import Qt
 from .signals import Signal
@@ -71,7 +72,7 @@ class _ProxyModel(QAbstractItemModel):
     def setData(self, index, value, role=Qt.EditRole):
         """Write a role to the corresponding source cell."""
         source = self.mapToSource(index)
-        return source.isValid() and self._source.setData(source, value, role)
+        return source.isValid() and self._source.setData(source, _unwrap_variant(value), role)
 
     def itemData(self, index):
         """Return the source cell's role data."""

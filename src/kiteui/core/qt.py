@@ -289,3 +289,6 @@ _install("DateFormat", dict(TextDate=0, ISODate=1, SystemLocaleDate=2, LocalDate
                            DefaultLocaleShortDate=6, DefaultLocaleLongDate=7,
                            RFC2822Date=8, ISODateWithMs=9))
 _enum("DayOfWeek", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday", start=1)
+
+_enum("NativeGestureType", "BeginNativeGesture EndNativeGesture PanNativeGesture "
+      "ZoomNativeGesture SmartZoomNativeGesture RotateNativeGesture SwipeNativeGesture")

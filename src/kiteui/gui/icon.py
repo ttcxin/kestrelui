@@ -6,7 +6,7 @@ from enum import IntEnum
 
 import numpy as np
 
-from kiteui.core import QSize, Qt
+from kiteui.core import QRect, QSize, Qt
 from kiteui.core.geometry import _round
 
 from .image import QImage, QPixmap, _gray
@@ -15,7 +15,7 @@ from .image import QImage, QPixmap, _gray
 class QIcon:
     """A collection of pixmaps indexed by display mode and state."""
 
-    __slots__ = ("_entries", "_name")
+    __slots__ = ("_entries", "_name", "_engine")
 
     class Mode(IntEnum):
         """Identify the interaction mode of an icon."""
@@ -33,11 +33,17 @@ class QIcon:
     _themes = {}
 
     def __init__(self, source=None):
+        from .iconengine import QIconEngine
+
         self._entries = {}
+        self._engine = None
         self._name = ""
         if isinstance(source, QIcon):
             self._entries = {key: entries.copy() for key, entries in source._entries.items()}
             self._name = source._name
+            self._engine = source._engine.clone() if source._engine is not None else None
+        elif isinstance(source, QIconEngine):
+            self._engine = source
         elif isinstance(source, QPixmap):
             self.addPixmap(source)
         elif source is not None:
@@ -45,11 +51,11 @@ class QIcon:
 
     def isNull(self):
         """Return whether the icon has any usable pixmaps."""
-        return not self._entries
+        return self._engine.isNull() if self._engine is not None else not self._entries
 
     def name(self):
         """Return the theme name for a theme-provided icon."""
-        return self._name
+        return self._engine.iconName() if self._engine is not None else self._name
 
     def _add(self, pixmap, size, mode, state):
         if pixmap.isNull():
@@ -63,11 +69,17 @@ class QIcon:
 
     def addPixmap(self, pixmap, mode=Normal, state=Off):
         """Add or replace a pixmap variant for its size and DPR."""
-        self._add(pixmap, QSize(), mode, state)
+        if self._engine is not None:
+            self._engine.addPixmap(pixmap, mode, state)
+        else:
+            self._add(pixmap, QSize(), mode, state)
 
     def addFile(self, filename, size=None, mode=Normal, state=Off):
         """Load a file and any adjacent high-DPI variants for this icon."""
         filename = os.fspath(filename)
+        if self._engine is not None:
+            self._engine.addFile(filename, size or QSize(), mode, state)
+            return
         stem, suffix = os.path.splitext(filename)
         if suffix.lower() == ".svg":
             from .svg import QSvgRenderer
@@ -94,6 +106,8 @@ class QIcon:
 
     def availableSizes(self, mode=Normal, state=Off):
         """Return the distinct logical sizes stored for a mode and state."""
+        if self._engine is not None:
+            return self._engine.availableSizes(mode, state)
         entries = self._entries.get((mode, state), {})
         return [QSize(w, h) for w, h in dict.fromkeys((w, h) for w, h, _ in entries)]
 
@@ -136,6 +150,8 @@ class QIcon:
             first = rest.pop(0)
         if isinstance(first, QSize):
             size = first
+            if rest and isinstance(rest[0], float):
+                ratio = rest.pop(0)
         elif rest and type(rest[0]) is int:
             size = QSize(first, rest.pop(0))
         else:
@@ -148,6 +164,10 @@ class QIcon:
             raise TypeError("too many icon pixmap arguments")
         if size.isEmpty() or self.isNull():
             return QPixmap()
+        if self._engine is not None:
+            ratio = float(ratio or 1.)
+            return (self._engine.pixmap(size, mode, state) if ratio == 1.
+                    else self._engine.scaledPixmap(size, mode, state, ratio))
         pixmap, actual_mode = self._best(size, mode, state, ratio or 1.)
         if not isinstance(pixmap, QPixmap):
             natural = pixmap.defaultSize()
@@ -171,11 +191,33 @@ class QIcon:
 
     def actualSize(self, size, mode=Normal, state=Off):
         """Return the logical dimensions of the selected rendition."""
+        if self._engine is not None:
+            return self._engine.actualSize(size, mode, state)
         pixmap = self.pixmap(size, mode, state)
         if pixmap.isNull():
             return QSize()
         ratio = pixmap.devicePixelRatio()
         return QSize(_round(pixmap.width()/ratio), _round(pixmap.height()/ratio))
+
+    def paint(self, painter, *args, alignment=Qt.AlignCenter, mode=Normal, state=Off):
+        """Paint an icon aligned within a rectangle or x, y, width and height."""
+        if isinstance(args[0], QRect):
+            rect, *options = args
+        else:
+            rect, options = QRect(*args[:4]), args[4:]
+        alignment, mode, state = (*options, *(alignment, mode, state)[len(options):])
+        if rect.isEmpty() or self.isNull():
+            return
+        size = self.actualSize(rect.size(), mode, state)
+        dx, dy = rect.width() - size.width(), rect.height() - size.height()
+        x = rect.x() + (dx if alignment & Qt.AlignRight else dx // 2 if alignment & Qt.AlignHCenter else 0)
+        y = rect.y() + (dy if alignment & Qt.AlignBottom else dy // 2 if alignment & Qt.AlignVCenter else 0)
+        target = QRect(x, y, size.width(), size.height())
+        if self._engine is not None:
+            self._engine.paint(painter, target, mode, state)
+        else:
+            pixmap = self.pixmap(size, mode, state, devicePixelRatio=painter.device().devicePixelRatio())
+            painter.drawPixmap(target, pixmap)
 
     @classmethod
     def registerTheme(cls, icons):

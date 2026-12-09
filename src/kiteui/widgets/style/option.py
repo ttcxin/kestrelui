@@ -242,7 +242,7 @@ class QStyleOptionTab(QStyleOption):
     _defaults = dict(shape=0, text="", icon=QIcon, iconSize=QSize, row=0,
                      position=TabPosition.Beginning, selectedPosition=SelectedPosition.NotAdjacent,
                      cornerWidgets=CornerWidget.NoCornerWidgets, features=TabFeature.None_,
-                     leftButtonSize=QSize, rightButtonSize=QSize, documentMode=False)
+                     leftButtonSize=QSize, rightButtonSize=QSize, documentMode=False, tabIndex=-1)
 
 
 class QStyleOptionTabWidgetFrame(QStyleOption):
@@ -435,3 +435,26 @@ for _cls, _types in (
     for _type in _types:
         for _name, _value in _type.__members__.items():
             setattr(_cls, _name, _value)
+
+
+class QStyleOptionToolBox(QStyleOption):
+    """Describe an accordion tab's label, icon, and page order."""
+
+    class TabPosition(IntEnum):
+        """Location of this tab in the accordion."""
+
+        Beginning, Middle, End, OnlyOneTab = range(4)
+
+    class SelectedPosition(IntEnum):
+        """Whether the next or previous tab is selected."""
+
+        NotAdjacent, NextIsSelected, PreviousIsSelected = range(3)
+
+    locals().update(TabPosition.__members__)
+    locals().update(SelectedPosition.__members__)
+    Type = _OptionType.SO_ToolBox
+    Version = 2
+    _defaults = dict(text="", icon=QIcon, position=Beginning, selectedPosition=NotAdjacent)
+
+
+QStyleOptionTabV4 = QStyleOptionTab

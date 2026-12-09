@@ -5,6 +5,7 @@ import re
 from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
+from kiteui.core.regularexpression import QRegularExpression, QRegularExpressionMatch
 from kiteui.core import QObject, Signal
 from kiteui.core.regexp import QRegExp
 
@@ -201,104 +202,6 @@ class QDoubleValidator(QValidator):
             if math.isfinite(limit) and len(whole) > len(str(int(max(0, limit)))):
                 return self.Invalid, input, pos
         return self.Intermediate, input, pos
-
-
-class QRegularExpressionMatch:
-    """The result of searching for a regular expression in text."""
-
-    __slots__ = ("_match",)
-
-    def __init__(self, match=None):
-        self._match = match
-
-    def hasMatch(self):
-        """Return whether the search matched the pattern."""
-        return self._match is not None
-
-    def captured(self, group=0):
-        """Return the capture by index or name, or an empty string if absent."""
-        if self._match is None:
-            return ""
-        try:
-            return self._match.group(group) or ""
-        except IndexError:
-            return ""
-
-
-class QRegularExpression:
-    """A Python regular expression with flags matching the supported Qt options."""
-
-    __slots__ = ("_pattern", "_options", "_compiled")
-
-    class PatternOption(IntFlag):
-        """Options controlling matching throughout the pattern."""
-
-        NoPatternOption = 0
-        CaseInsensitiveOption = 1
-        DotMatchesEverythingOption = 2
-        MultilineOption = 4
-
-    PatternOptions = PatternOption
-    NoPatternOption = PatternOption.NoPatternOption
-    CaseInsensitiveOption = PatternOption.CaseInsensitiveOption
-    DotMatchesEverythingOption = PatternOption.DotMatchesEverythingOption
-    MultilineOption = PatternOption.MultilineOption
-    # Short names also describe the supported options.
-    CaseInsensitive = CaseInsensitiveOption
-    MultiLine = MultilineOption
-    DotMatchesEverything = DotMatchesEverythingOption
-
-    def __init__(self, pattern="", options=PatternOption.NoPatternOption):
-        if isinstance(pattern, QRegularExpression):
-            options = pattern.patternOptions()
-            pattern = pattern.pattern()
-        self._pattern = pattern
-        self._options = self.PatternOption(options)
-        self._compile()
-
-    def _compile(self):
-        flags = re.NOFLAG
-        for option, flag in ((self.CaseInsensitiveOption, re.IGNORECASE),
-                             (self.MultilineOption, re.MULTILINE),
-                             (self.DotMatchesEverythingOption, re.DOTALL)):
-            if self._options & option:
-                flags |= flag
-        try:
-            self._compiled = re.compile(self._pattern, flags)
-        except (re.error, OverflowError, RecursionError):
-            self._compiled = None
-
-    def pattern(self):
-        """Return the expression text."""
-        return self._pattern
-
-    def setPattern(self, pattern):
-        """Replace and compile the expression text."""
-        self._pattern = pattern
-        self._compile()
-
-    def patternOptions(self):
-        """Return the active pattern options."""
-        return self._options
-
-    def setPatternOptions(self, options):
-        """Replace the matching options and compile the expression."""
-        self._options = self.PatternOption(options)
-        self._compile()
-
-    def isValid(self):
-        """Return whether the pattern compiled successfully."""
-        return self._compiled is not None
-
-    def match(self, subject, offset=0):
-        """Search for the first match at or after the given offset."""
-        matched = None if self._compiled is None else self._compiled.search(subject, offset)
-        return QRegularExpressionMatch(matched)
-
-    def __eq__(self, other):
-        if not isinstance(other, QRegularExpression):
-            return NotImplemented
-        return (self._pattern, self._options) == (other._pattern, other._options)
 
 
 def _prefix_pattern(compiled):

@@ -5,6 +5,7 @@ import struct
 from datetime import date, datetime, time
 from enum import IntEnum
 
+from .variant import QVariant
 from .bitarray import QBitArray
 from .buffer import QBuffer
 from .bytearray import QByteArray
@@ -467,15 +468,22 @@ class QDataStream:
 
         if self._variant_depth >= 64:
             raise ValueError("variant lists are nested too deeply")
+        value = value.value() if isinstance(value, QVariant) else value
         type_id, suffix = _variant_writer(value, QColor)
         self.writeUInt32(type_id)
         self.writeBool(value is None)
-        if suffix == "QVariantList":
+        if suffix in ("QVariantList", "QVariantMap"):
             self._variant_depth += 1
             try:
                 self.writeUInt32(len(value))
-                for item in value:
-                    self.writeQVariant(item)
+                if suffix == "QVariantMap":
+                    for key, item in sorted(value.items(), key=lambda pair: pair[0].encode("utf-16-be", "surrogatepass"),
+                                            reverse=True):
+                        self.writeQString(key)
+                        self.writeQVariant(item)
+                else:
+                    for item in value:
+                        self.writeQVariant(item)
             finally:
                 self._variant_depth -= 1
         elif suffix:
@@ -487,13 +495,16 @@ class QDataStream:
         self.readBool()
         if type_id == 0 or self._status != self.Ok:
             return None
-        if type_id == 9:
+        if type_id in (8, 9):
             if self._variant_depth >= 64:
                 self.setStatus(self.ReadCorruptData)
                 return None
             self._variant_depth += 1
             try:
-                item = self._read_list(self.readQVariant)
+                if type_id == 8:
+                    item = dict(self._read_list(lambda: (self.readQString(), self.readQVariant())))
+                else:
+                    item = self._read_list(self.readQVariant)
             finally:
                 self._variant_depth -= 1
         elif type_id in _VARIANT_SUFFIX:
@@ -554,6 +565,8 @@ def _variant_writer(value, color_type):
             if low <= value < high:
                 return kind, _VARIANT_SUFFIX[kind]
         raise OverflowError("integer does not fit in a Qt variant")
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        return 8, "QVariantMap"
     if isinstance(value, (list, tuple)):
         return (11, "QStringList") if all(isinstance(item, str) for item in value) else (9, "QVariantList")
     type_id = 67 if isinstance(value, color_type) else _VARIANT_TYPES.get(type(value))

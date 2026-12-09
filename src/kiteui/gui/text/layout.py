@@ -223,6 +223,8 @@ class _PlacedRun:
     shape: ShapedRun | None
     style: TextSpan | None
     width: float
+    source_start: int
+    rtl: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -497,12 +499,12 @@ def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mappi
             advances, bounds = (_tab_advance(pen - origin, tab_width, part.tab_field),), (0, 1)
             metrics = primary if part.style is None else FontResolver().metrics(part.style.font)
             if part.style is not None:
-                runs.append(_PlacedRun(pen, None, part.style, advances[0]))
+                runs.append(_PlacedRun(pen, None, part.style, advances[0], index(part.start), rtl_run))
         else:
             advances, bounds = shape.advances, shape.boundaries
             metrics = shape.metrics
             if shape.glyphs or part.style is not None:
-                runs.append(_PlacedRun(pen, shape, part.style, shape.width))
+                runs.append(_PlacedRun(pen, shape, part.style, shape.width, index(part.start), rtl_run))
         ascent, descent, leading = (
             max(ascent, metrics.ascent), max(descent, metrics.descent), max(leading, metrics.leading)
         )

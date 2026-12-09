@@ -10,6 +10,7 @@ from .geometry import QSize
 from .object import QObject
 from .qt import Qt
 from .signals import Signal, _BoundSignal
+from .variant import _unwrap_variant
 
 
 class QModelIndex:
@@ -74,7 +75,7 @@ class QModelIndex:
 
     def data(self, role=Qt.DisplayRole):
         """Read a role from this cell."""
-        return self._model.data(self, role) if self.isValid() else None
+        return _unwrap_variant(self._model.data(self, role)) if self.isValid() else None
 
     def flags(self):
         """Read the cell's item flags."""
@@ -417,7 +418,7 @@ class QAbstractItemModel(QObject):
 
     def setItemData(self, index, roles):
         """Set each supplied role and report whether all were accepted."""
-        return all([self.setData(index, value, role) for role, value in roles.items()])
+        return all([self.setData(index, _unwrap_variant(value), role) for role, value in roles.items()])
 
     def mimeTypes(self):
         """Return the stored MIME formats."""

@@ -18,6 +18,25 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 
 ## Core behavior
 
+- `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
+- `QRegularExpression` translates PCRE2 named groups and backreferences, literal spans,
+  character escapes, Unicode 16 general categories and scripts, POSIX classes, and
+  inline or scoped `i`, `m`, `s`, and `x` options to Python's regex engine.
+  Atomic groups and possessive quantifiers use Python 3.11 semantics.
+- Branch-reset groups, recursion and subroutine calls, conditionals on names or
+  assertions, callouts, the `\G` anchor, and other PCRE2 verbs or inline options
+  produce invalid expressions. Leading `(*UTF)` and `(*UCP)` are accepted as
+  no-ops. Shorthand classes such as `\d` and `\w` use Python's Unicode rules,
+  and POSIX classes use ASCII ranges with Python case folding.
+- Python's fixed-width lookbehind and backreference restrictions apply, including
+  the limit of 99 for numeric references. Compilation diagnostics identify the
+  original pattern with UTF-16 offsets. Engine errors that lack a source
+  position use the first lookbehind or the end of the pattern.
+- `QRegularExpression.globalMatch` and match results use code-point offsets.
+  Partial matching approximates the Qt modes for supported regex constructs.
+- `QMessageLogger` formats string messages and sends source metadata through the normal handler. It has no C++ stream-style message builder.
+- `QCborValue` preserves input bytes on ordinary encoding. Use `toCbor(canonical=True)` for RFC 8949 deterministic encoding. Stream readers buffer device input, may need `reparse()` after more bytes arrive, and accept nested values up to the parser's depth limit. JSON output converts bytes to text and loses non-JSON distinctions such as tags.
+
 - QObject garbage collection clears weak links without running user code.
   `destroyed` and ownership cascades happen through explicit deletion,
   `deleteLater()`, or destruction of an owning parent. A referenced child
@@ -125,6 +144,11 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - Touch devices are discovered when SDL first reports a finger. Their contact limit is the highest observed simultaneous count. SDL touch-mouse emulation is suppressed, and an unhandled touch can produce mouse events with the Qt synthesis source. SDL trackpad pinch falls back to the driver's incremental distance and angle where individual fingers are unavailable.
 - Built-in gestures and custom recognizers use touch input. SDL multi-gesture fallback uses a short inactivity timeout to end a pinch. Graphics item grabs route touch gestures through the viewport of the starting contact. Handle item tooltips through scene help or use `QGraphicsItem.setToolTip()`.
 - Kinetic scrolling uses the toolkit animation clock. Grabbing an item view switches its scroll bars to pixel units. Scroll receivers receive clamped origins and separate overshoot distances. Standard scroll areas keep their content clipped at the boundary. Advanced click-through and accelerated-flick settings are stored preferences.
+- `QIconDragEvent`, `QTabletEvent` and `QNativeGestureEvent` can be constructed explicitly. The SDL backend in this release does not generate window-icon drags, tablet events or native gesture events.
+- `QApplication.commitDataRequest` and `saveStateRequest` are available as signals. Native session management and `QSessionManager` instances are unavailable.
+- `QOffscreenSurface` stores requested attributes and stays invalid. `QMacCocoaViewContainer` raises on every platform because the SDL backend cannot embed an NSView.
+- `QWinEventNotifier` polls a Windows waitable handle in its owning event loop and raises on other platforms.
+- The toolbox dispatches `CE_ToolBoxTab` with `QStyleOptionToolBox`. Kite style hints return a rounded tooltip mask and rectangular rubber-band and window-frame regions.
 
 - SDL2 provides ordinary window opacity where the video driver supports
   it. Per-pixel transparent top-level windows are unavailable, so popups
@@ -246,6 +270,12 @@ See the [themed profile form](../examples/style_sheets.py) and the
 [property reference](https://doc.qt.io/archives/qt-5.15/stylesheet-reference.html).
 
 ## Text, painting, and model/view
+
+- `QColorSpace` supports RGB matrix profiles understood by Skia. `QImage.setColorSpace` assigns the profile, while `convertToColorSpace` converts pixels if both profiles are valid. `QColorTransform.map` uses the same 8-bit conversion path.
+- `QIcon(QIconEngine)` renders custom icons at logical sizes and device pixel ratios. Engines that override `pixmap()` receive physical sizes when the default `scaledPixmap()` adapts them for high DPI.
+- `QPicture` saves a versioned Kite format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
+- `QPaintDevice.paintEngine()` identifies the backend and exposes feature flags. Custom engines receive text and pixmap operations with painter state snapshots. Other painter primitives use the native Skia path.
+- `QImage.pixelFormat()` describes Kite's raster formats. `QRawFont` exposes resolved face metrics and glyph outlines, grayscale glyph coverage and HarfBuzz tables. Raw glyph kerning uses HarfBuzz when nominal characters map back to the same glyph IDs and uses the typeface’s kerning pairs otherwise. `QTextLayout.glyphRuns()` uses the same shaped glyphs as the painter.
 
 - Text offsets use Python Unicode code points. Caret movement and selection
   follow grapheme and bidi boundaries. Ligature carets divide the shaped
@@ -375,6 +405,9 @@ See the [themed profile form](../examples/style_sheets.py) and the
   heuristic. Dictionary segmentation is outside this subset.
 
 ## Settings and files
+
+- `QFileSelector` works with local files and mounted resources. It also tries a language-only locale token such as `+de/` after `+de_DE/` and before platform selectors.
+- `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
 grouping and escaping, with Kite-specific typed values. Review existing

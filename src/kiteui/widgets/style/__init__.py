@@ -25,3 +25,13 @@ __all__ = [
     "QStyleOptionTabBarBase", "QStyleOptionTabWidgetFrame", "QStyleOptionTitleBar",
     "QStyleOptionToolBar", "QStyleOptionToolButton", "QStyleOptionViewItem",
 ]
+
+# --- p9_misc exports ---
+from .hintreturn import QStyleHintReturn, QStyleHintReturnMask, QStyleHintReturnVariant
+from .option import QStyleOptionTabV4, QStyleOptionToolBox
+from .kite import _p9_misc
+
+__all__ += [
+    "QStyleHintReturn", "QStyleHintReturnMask", "QStyleHintReturnVariant",
+    "QStyleOptionTabV4", "QStyleOptionToolBox",
+]

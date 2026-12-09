@@ -15,7 +15,9 @@ from .color import QColor
 from .font import QFont, QFontInfo
 from .fontmetrics import QFontMetrics, _box, _box_rect, _vertical_offset
 from .image import _sampling
-from .paintdevice import _SkiaCanvasDevice
+from .paintdevice import QPaintDevice, _SkiaCanvasDevice
+from .paintengine import QPaintEngineState, QTextItem
+from .text.layout import TextLayout
 from .path import QPainterPath
 from .pen import QPen
 from .region import QRegion
@@ -120,7 +122,7 @@ class QPainter:
     """Draw with a saved pen, brush, transform, clip and composition state."""
 
     __slots__ = ("_device", "_canvas", "_state", "_stack", "_dpr", "_base_matrix",
-                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache", "__weakref__")
+                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache", "_custom_engine", "__weakref__")
 
     RenderHint = RenderHints = _RenderHint
     CompositionMode = _CompositionMode
@@ -132,7 +134,7 @@ class QPainter:
     LosslessImageRendering = _RenderHint.LosslessImageRendering
 
     def __init__(self, device=None):
-        self._device = self._canvas = None
+        self._device = self._canvas = self._custom_engine = None
         self._stack = []
         self._dpr = 1.
         self._base_matrix = self._matrix = skia.Matrix.I()
@@ -157,7 +159,26 @@ class QPainter:
         """Activate this painter on an available raster paint device."""
         if self.isActive() or device is None or device.paintingActive():
             return False
-        canvas = device._begin_paint()
+        if isinstance(device, QPaintDevice) and type(device).paintEngine is not QPaintDevice.paintEngine:
+            engine = device.paintEngine()
+            if engine is None or engine.isActive():
+                return False
+            previous = engine.paintDevice()
+            engine.setPaintDevice(device)
+            try:
+                started = engine.begin(device)
+            except BaseException:
+                engine.setPaintDevice(previous)
+                raise
+            if not started:
+                engine.setPaintDevice(previous)
+                return False
+            self._custom_engine = engine
+            engine._painter = self
+            engine.setActive(True)
+            canvas = skia.Canvas()
+        else:
+            canvas = device._begin_paint()
         if canvas is None:
             device._end_paint()
             return False
@@ -184,6 +205,9 @@ class QPainter:
             canvas.setMatrix(self._matrix)
         self._identity_matrix = self._matrix.isIdentity()
         device._painting = True
+        engine = getattr(device, "_engine", None)
+        if engine is not None:
+            engine._painter = self
         return True
 
     def end(self):
@@ -194,15 +218,32 @@ class QPainter:
         device = self._device
         self._canvas = self._device = None
         self._stack.clear()
+        engine, self._custom_engine = self._custom_engine, None
         try:
+            if engine is not None:
+                return bool(engine.end())
             device._end_paint()
+            return True
         finally:
+            if engine is not None:
+                engine._painter = None
+                engine.setActive(False)
+            native_engine = getattr(device, "_engine", None)
+            if native_engine is not None:
+                native_engine._painter = None
             device._painting = False
-        return True
 
     def isActive(self):
         """Return whether this painter currently has a device."""
         return self._canvas is not None
+
+    def paintEngine(self):
+        """Return the engine currently targeted by this painter."""
+        if self._device is None:
+            return None
+        engine = self._device.paintEngine()
+        engine._painter = self
+        return engine
 
     def device(self):
         """Return the current paint device, if any."""
@@ -815,6 +856,13 @@ class QPainter:
             ratio = image.devicePixelRatio()
             target = QRectF(target.x(), target.y(), src.width()/ratio, src.height()/ratio)
         if not src.isEmpty() and not target.isEmpty():
+            if self._custom_engine is not None:
+                from .image import QPixmap
+
+                pixmap = image if isinstance(image, QPixmap) else QPixmap.fromImage(image)
+                self._custom_engine.updateState(QPaintEngineState(self))
+                self._custom_engine.drawPixmap(QRectF(target), pixmap, src)
+                return
             raster = image._skia_image()
             self._canvas.drawImageRect(raster, _sk_rect(src), _sk_rect(target),
                                        _sampling(self._sampling_mode()), self._image_paint())
@@ -858,6 +906,45 @@ class QPainter:
         shader = pixmap._skia_image().makeShader(tile, tile, _sampling(self._sampling_mode()), matrix._skia())
         paint = self._configure_paint(skia.Paint(), 0xFFFFFFFF, shader)
         self._canvas.drawRect(_sk_rect(rect), paint)
+
+    def drawPicture(self, *args):
+        """Draw a recorded picture with its origin at the supplied point."""
+        if not self.isActive():
+            return
+        if len(args) == 2:
+            point, picture = args
+            x, y = point.x(), point.y()
+        else:
+            x, y, picture = args
+        self.save()
+        try:
+            self.translate(x, y)
+            picture.play(self)
+        finally:
+            self.restore()
+
+    def drawGlyphRun(self, position, glyphRun):
+        """Draw resolved glyphs at the origin plus each stored position."""
+        state = self._state
+        if not self.isActive() or state.pen._style == Qt.NoPen:
+            return
+        blob = glyphRun._blob()
+        if blob is None:
+            return
+        paint = self._configure_paint(skia.Paint(), state.pen.color().rgba())
+        paint.setAntiAlias(True)
+        x, y = position.x(), position.y()
+        self._canvas.drawTextBlob(blob, x, y, paint)
+        if glyphRun.overline() or glyphRun.underline() or glyphRun.strikeOut():
+            from dataclasses import replace
+
+            spec = replace(glyphRun._font._spec, underline=glyphRun.underline(),
+                           strikeout=glyphRun.strikeOut(), overline=glyphRun.overline())
+            bounds = glyphRun.boundingRect()
+            if not bounds.isEmpty():
+                TextLayout._draw_decorations(self._canvas, spec, glyphRun._font._metrics(),
+                                             paint, x + bounds.x(), y + glyphRun._positions[0].y(),
+                                             bounds.width())
 
     def drawText(self, *args, boundingRect=None):
         """Draw plain text at a point baseline or in an aligned rectangle.
@@ -916,6 +1003,19 @@ class QPainter:
     def _draw_text_box(self, box, x, y, clip=None):
         state = self._state
         if self._canvas is not None and state.pen._style != Qt.NoPen:
+            if self._custom_engine is not None:
+                self._custom_engine.updateState(QPaintEngineState(self))
+                spec = state.font._spec()
+                decoration = ((QTextItem.Overline if spec.overline else 0)
+                              | (QTextItem.Underline if spec.underline else 0)
+                              | (QTextItem.StrikeOut if spec.strikeout else 0))
+                for line in box.layout._data.lines:
+                    info = line.info
+                    flags = decoration | (QTextItem.RightToLeft if info.is_rtl else 0)
+                    item = QTextItem(box.layout.text[info.start:info.end], state.font,
+                                     info.width, info.ascent, info.descent, flags)
+                    self._custom_engine.drawTextItem(QPointF(x + info.x, y + info.baseline), item)
+                return
             box.layout.draw(
                 self._canvas, x, y, state.pen._brush._color._skia(), clip=clip,
                 opacity=state.opacity, blend_mode=_BLEND[state.blend], underlines=box.underlines,

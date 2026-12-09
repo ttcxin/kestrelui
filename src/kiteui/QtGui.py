@@ -219,3 +219,17 @@ __all__ += [
     "QPlatformSurfaceEvent", "QPointingDeviceUniqueId", "QRasterWindow", "QScrollEvent",
     "QScrollPrepareEvent", "QSurface", "QSurfaceFormat", "QTouchDevice", "QTouchEvent", "QWindow",
 ]
+
+# --- p9_misc exports ---
+from .gui import (
+    QColorSpace, QColorTransform, QGlyphRun, QIconDragEvent, QIconEngine,
+    QNativeGestureEvent, QOffscreenSurface, QPaintEngine, QPaintEngineState,
+    QPicture, QPictureIO, QPixelFormat, QRawFont, QSessionManager, QTabletEvent, QTextItem,
+)
+
+__all__ += [
+    "QColorSpace", "QColorTransform", "QGlyphRun", "QIconDragEvent", "QIconEngine",
+    "QNativeGestureEvent", "QOffscreenSurface", "QPaintEngine", "QPaintEngineState",
+    "QPicture", "QPictureIO", "QPixelFormat", "QRawFont", "QSessionManager", "QTabletEvent",
+    "QTextItem",
+]

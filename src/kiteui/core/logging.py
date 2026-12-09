@@ -133,7 +133,7 @@ def qSetMessagePattern(pattern):
         _pattern = str(pattern)
 
 
-def _emit(type, message, category):
+def _emit(type, message, category, location=None):
     if isinstance(message, QLoggingCategory):
         message, category = category, message
     if not isinstance(category, QLoggingCategory):
@@ -141,16 +141,18 @@ def _emit(type, message, category):
     if not category.isEnabled(type):
         return
     message = str(message)
-    source = inspect.currentframe().f_back.f_back
-    context = QMessageLogContext(source.f_code.co_filename, source.f_lineno,
-                                 source.f_code.co_name, category.categoryName())
+    if location is None:
+        source = inspect.currentframe().f_back.f_back
+        location = (source.f_code.co_filename, source.f_lineno, source.f_code.co_name)
+    context = QMessageLogContext(*location, category.categoryName())
     with _lock:
         handler, pattern = _handler, _pattern
     if handler is not None:
         handler(type, context, message)
     else:
-        pieces = {"type": _LEVELS[type][0], "message": message, "category": context.category}
-        print(re.sub(r"%\{(type|message|category)\}", lambda match: pieces[match[1]], pattern), file=sys.stderr)
+        pieces = {"type": _LEVELS[type][0], "message": message, "category": context.category,
+                  "file": context.file or "", "line": str(context.line), "function": context.function or ""}
+        print(re.sub(r"%\{(type|message|category|file|line|function)\}", lambda match: pieces[match[1]], pattern), file=sys.stderr)
 
 
 def qDebug(message, category=None):
@@ -179,3 +181,40 @@ def qFatal(message, category=None):
         _emit(QtFatalMsg, message, category)
     finally:
         os.abort()
+
+
+class QMessageLogger:
+    """Issue messages that carry caller-supplied source and category metadata."""
+
+    def __init__(self, file=None, line=0, function=None, category="default"):
+        self._source = file, int(line), function
+        self._category = category
+
+    def _log(self, type_, message, args):
+        category = self._category
+        if isinstance(message, QLoggingCategory):
+            category, message, *args = message, *args
+        _emit(type_, message % tuple(args) if args else message, category, self._source)
+
+    def debug(self, message, *args):
+        """Log at debug severity."""
+        self._log(QtDebugMsg, message, args)
+
+    def info(self, message, *args):
+        """Log at informational severity."""
+        self._log(QtInfoMsg, message, args)
+
+    def warning(self, message, *args):
+        """Log at warning severity."""
+        self._log(QtWarningMsg, message, args)
+
+    def critical(self, message, *args):
+        """Log at critical severity."""
+        self._log(QtCriticalMsg, message, args)
+
+    def fatal(self, message, *args):
+        """Log at fatal severity and terminate the process."""
+        try:
+            self._log(QtFatalMsg, message, args)
+        finally:
+            os.abort()

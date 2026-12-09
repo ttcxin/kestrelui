@@ -193,3 +193,11 @@ from .gestures import (
 from .graphics.events import QGraphicsSceneDragDropEvent, QGraphicsSceneHelpEvent
 from .graphics.transforms import QGraphicsRotation, QGraphicsScale, QGraphicsTransform
 from .scroller import QScroller, QScrollerProperties
+
+# --- p9_misc exports ---
+from .dirmodel import QDirModel
+from .maccompat import QMacCocoaViewContainer
+from .style import (
+    QStyleHintReturn, QStyleHintReturnMask, QStyleHintReturnVariant,
+    QStyleOptionTabV4, QStyleOptionToolBox,
+)

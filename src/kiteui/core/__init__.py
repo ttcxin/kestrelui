@@ -212,3 +212,23 @@ __all__ += [
     "QXmlStreamReader",
     "QXmlStreamWriter",
 ]
+
+# --- p9_misc exports ---
+from .cbor import (
+    QCborArray, QCborError, QCborKnownTags, QCborMap, QCborNegativeInteger,
+    QCborParserError, QCborSimpleType, QCborTag, QCborValue,
+)
+from .cborstream import QCborStreamReader, QCborStreamWriter
+from .fileselector import QFileSelector
+from .logging import QMessageLogger
+from .regularexpression import QRegularExpression, QRegularExpressionMatch, QRegularExpressionMatchIterator
+from .socketnotifier import QWinEventNotifier
+from .variant import QMetaType, QVariant
+
+__all__ += [
+    "QCborArray", "QCborError", "QCborKnownTags", "QCborMap", "QCborNegativeInteger",
+    "QCborParserError", "QCborSimpleType", "QCborStreamReader", "QCborStreamWriter",
+    "QCborTag", "QCborValue", "QFileSelector", "QMessageLogger", "QMetaType",
+    "QRegularExpression", "QRegularExpressionMatch", "QRegularExpressionMatchIterator",
+    "QVariant", "QWinEventNotifier",
+]

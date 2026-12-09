@@ -12,6 +12,7 @@ from threading import RLock
 from urllib.parse import quote, unquote
 
 from .application import QCoreApplication
+from .variant import _unwrap_variant
 
 
 def _key(parts):
@@ -227,7 +228,7 @@ class QSettings:
 
     def value(self, key, defaultValue=None, type=None):
         """Look up a value and optionally convert it to the requested type."""
-        value = self._values.get(self._full_key(key), defaultValue)
+        value = _unwrap_variant(self._values.get(self._full_key(key), defaultValue))
         if value is None or type is None:
             return deepcopy(value)
         if type is bool and isinstance(value, str):
@@ -242,7 +243,7 @@ class QSettings:
         """Set a value under the current group."""
         full = self._full_key(key)
         if full:
-            value = deepcopy(value)
+            value = deepcopy(_unwrap_variant(value))
             self._values[full] = value
             self._pending.append(("set", full, value))
 

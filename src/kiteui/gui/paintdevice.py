@@ -6,10 +6,20 @@ import math
 class QPaintDevice:
     """Base class for targets that can supply a canvas to a painter."""
 
-    __slots__ = ("_painting",)
+    __slots__ = ("_painting", "_engine")
+    _engine_type = 10
 
     def __init__(self):
         self._painting = False
+        self._engine = None
+
+    def paintEngine(self):
+        """Return the backend engine associated with the paint device."""
+        from .paintengine import _KitePaintEngine
+
+        if self._engine is None:
+            self._engine = _KitePaintEngine(self, self._engine_type)
+        return self._engine
 
     def paintingActive(self):
         """Return whether a painter currently owns the device."""

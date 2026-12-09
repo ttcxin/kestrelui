@@ -214,3 +214,53 @@ class QSocketNotifier(QObject):
         if not self._deleted and not self._destroying:
             self.setEnabled(False)
         super()._destroy()
+
+
+class QWinEventNotifier(QObject):
+    """Watch a Windows waitable handle through the application event loop."""
+
+    activated = Signal(object)
+
+    def __init__(self, hEvent=None, parent=None):
+        import sys
+
+        if sys.platform != "win32":
+            raise NotImplementedError("QWinEventNotifier requires Windows")
+        from ctypes import c_uint32, c_void_p, windll
+        from .timer import QTimer
+
+        if isinstance(hEvent, QObject):
+            parent, hEvent = hEvent, None
+        super().__init__(parent)
+        self._handle = hEvent
+        self._wait = windll.kernel32.WaitForSingleObject
+        self._wait.argtypes = [c_void_p, c_uint32]
+        self._timer = QTimer(self)
+        self._timer.setInterval(10)
+        self._timer.timeout.connect(self._poll)
+        self.setEnabled(hEvent is not None)
+
+    def _poll(self):
+        address = getattr(self._handle, "value", self._handle)
+        if address is not None and self._wait(int(address), 0) == 0:
+            self.activated.emit(self._handle)
+
+    def handle(self):
+        """Return the Windows handle monitored by this notifier."""
+        return self._handle
+
+    def setHandle(self, hEvent):
+        """Replace the handle, disabling the notifier until enabled again."""
+        self.setEnabled(False)
+        self._handle = hEvent
+
+    def isEnabled(self):
+        """Return whether polling is active."""
+        return self._timer.isActive()
+
+    def setEnabled(self, enable):
+        """Start or stop polling the current handle."""
+        if enable and self._handle is not None:
+            self._timer.start()
+        else:
+            self._timer.stop()

@@ -58,6 +58,26 @@ def write_ranges(output, name, values):
         output.write(")\n")
 
 
+def write_regex_tables(path, general, scripts, extensions, aliases):
+    """Generate the Unicode property data used by the core regex translator."""
+    with path.open("w", encoding="utf-8") as output:
+        output.write(HEADER)
+        write_ranges(output, "CATEGORY", general)
+        write_ranges(output, "SCRIPT", scripts)
+        output.write("\nSCRIPT_EXTENSIONS = (\n")
+        for points, names in extensions:
+            first, _, last = points.partition("..")
+            scripts = tuple(sorted(names.split()))
+            output.write(f"    (0x{first}, 0x{last or first}, {scripts!r}),\n")
+        output.write(")\n")
+        for name, values in (("CATEGORY", aliases["gc"]), ("SCRIPT", aliases["sc"])):
+            output.write(f"\n{name}_ALIASES = {{\n")
+            for alias, short in sorted(values.items()):
+                if alias != short:
+                    output.write(f"    {alias!r}: {short!r},\n")
+            output.write("}\n")
+
+
 def main():
     """Generate deterministic Python modules in the worktree."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -65,6 +85,7 @@ def main():
     parser.add_argument("--output", type=Path, default=(
         Path(__file__).resolve().parents[1] / "src/kiteui/gui/text/_data"
     ))
+    parser.add_argument("--regex-output", type=Path, help="path for the core regex tables")
     args = parser.parse_args()
     ucd, dest = args.ucd, args.output
     if f"Version {VERSION}" not in (ucd / "ReadMe.txt").read_text(encoding="utf-8"):
@@ -74,6 +95,7 @@ def main():
     aliases = {}
     for prop, short, *names in rows(ucd / "PropertyValueAliases.txt"):
         aliases.setdefault(prop, {}).update({name: short for name in (short, *names)})
+    scripts = properties(ucd / "Scripts.txt", "Zzzz", lambda fields: aliases["sc"][fields[0]])
     with (dest / "bidi.py").open("w", encoding="utf-8") as output:
         output.write(HEADER)
         write_ranges(output, "BIDI", properties(
@@ -105,9 +127,7 @@ def main():
             ucd / "emoji/emoji-data.txt", False,
             lambda fields: True if fields[0] == "Emoji_Presentation" else None,
         ))
-        write_ranges(output, "SCRIPT", properties(
-            ucd / "Scripts.txt", "Zzzz", lambda fields: aliases["sc"][fields[0]],
-        ))
+        write_ranges(output, "SCRIPT", scripts)
         write_ranges(output, "IGNORABLE", properties(
             ucd / "DerivedCoreProperties.txt", False,
             lambda fields: True if fields[0] == "Default_Ignorable_Code_Point" else None,
@@ -131,6 +151,12 @@ def main():
         write_ranges(output, "UNASSIGNED_EMOJI", [
             emoji and kind == "Cn" for emoji, kind in zip(pictographic, general)
         ])
+
+    regex_output = args.regex_output
+    if regex_output is None and args.output == parser.get_default("output"):
+        regex_output = dest.parents[2] / "core/_regex_unicode.py"
+    if regex_output is not None:
+        write_regex_tables(regex_output, general, scripts, rows(ucd / "ScriptExtensions.txt"), aliases)
 
 
 if __name__ == "__main__":

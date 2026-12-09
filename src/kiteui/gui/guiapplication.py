@@ -13,6 +13,7 @@ from .cursor import QCursor
 from .font import QFont
 from .inputmethod import QInputMethod
 from .palette import QPalette, kiteLightPalette
+from .platformcompat import QSessionManager
 from .screen import QScreen
 from .stylehints import QStyleHints
 from .touch import _route_touch
@@ -66,6 +67,8 @@ class QGuiApplication(QCoreApplication):
     screenRemoved = Signal(object)
     lastWindowClosed = Signal()
     applicationStateChanged = Signal(object)
+    commitDataRequest = Signal(QSessionManager)
+    saveStateRequest = Signal(QSessionManager)
 
     _desktop_settings_aware = True
     _display_name = None

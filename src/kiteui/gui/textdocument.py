@@ -654,21 +654,20 @@ class QTextDocument(QObject):
             if from_.document() is not self:
                 return QTextCursor()
             from_ = from_.selectionStart() if backward else from_.selectionEnd()
-        flags = 0 if options & self.FindCaseSensitively else re.IGNORECASE
+        sensitive = bool(options & self.FindCaseSensitively)
         if isinstance(expression, QRegularExpression):
-            pattern = expression.pattern()
-            if expression.patternOptions() & expression.DotMatchesEverythingOption:
-                flags |= re.DOTALL
-            if expression.patternOptions() & expression.MultilineOption:
-                flags |= re.MULTILINE
+            pattern_options = expression.patternOptions() & ~expression.CaseInsensitiveOption
+            if not sensitive:
+                pattern_options |= expression.CaseInsensitiveOption
+            if pattern_options != expression.patternOptions():
+                expression = QRegularExpression(expression.pattern(), pattern_options)
+            regex = expression._compiled
+            if regex is None:
+                return QTextCursor()
         else:
             if not expression:
                 return QTextCursor()
-            pattern = re.escape(expression)
-        try:
-            regex = re.compile(pattern, flags)
-        except (re.error, OverflowError, RecursionError):
-            return QTextCursor()
+            regex = re.compile(re.escape(expression), 0 if sensitive else re.IGNORECASE)
         start = max(0, min(self.characterCount() - 1, int(from_)))
         index, offset = self._positions.locate(start)
         blocks = range(index, -1, -1) if backward else range(index, self.blockCount())
