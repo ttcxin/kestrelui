@@ -6,6 +6,7 @@ from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
 from kiteui.core import QObject, Signal
+from kiteui.core.regexp import QRegExp
 
 
 class QValidator(QObject):
@@ -389,4 +390,36 @@ class QRegularExpressionValidator(QValidator):
         return self.Invalid, input, len(input)
 
 
-QRegExpValidator = QRegularExpressionValidator
+class QRegExpValidator(QValidator):
+    """Validate text using a legacy QRegExp and accept viable prefixes."""
+
+    regExpChanged = Signal(QRegExp)
+
+    def __init__(self, rx=None, parent=None):
+        if isinstance(rx, QObject):
+            rx, parent = None, rx
+        super().__init__(parent)
+        self._regexp = QRegExp() if rx is None else QRegExp(rx)
+        self._prefix = _prefix_pattern(self._regexp._compiled)
+
+    def regExp(self):
+        """Return a copy of the validation expression."""
+        return QRegExp(self._regexp)
+
+    def setRegExp(self, rx):
+        """Replace the validation expression and notify observers."""
+        if rx != self._regexp:
+            self._regexp = QRegExp(rx)
+            self._prefix = _prefix_pattern(self._regexp._compiled)
+            self.regExpChanged.emit(self.regExp())
+            self.changed.emit()
+
+    def validate(self, input, pos):
+        """Classify input as a full match, a viable prefix, or invalid."""
+        compiled = self._regexp._compiled
+        if compiled is not None:
+            if self._regexp.isEmpty() or compiled.fullmatch(input):
+                return self.Acceptable, input, pos
+            if not input or (self._prefix is not None and self._prefix.fullmatch(input)):
+                return self.Intermediate, input, pos
+        return self.Invalid, input, len(input)

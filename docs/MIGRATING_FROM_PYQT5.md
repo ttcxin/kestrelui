@@ -62,7 +62,7 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   Constructing a skipped DST wall time yields an invalid date-time. Repeated
   wall times select the first occurrence unless an epoch or folded Python
   datetime specifies the second.
-- `QLocale` ships a fixed table for C and 15 language-region pairs. Locale
+- `QLocale` ships a fixed table for C and 16 language-region pairs. Locale
   names outside the table fall back to a supported locale for that language
   or to C. Egyptian Arabic formats with ASCII digits and Arabic separators
   and accepts Arabic-Indic digits when parsing. Locale date patterns and
@@ -82,6 +82,16 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - Message pattern substitution supports `%{type}`, `%{message}` and
   `%{category}`. Category rules are supplied in process through
   `QLoggingCategory.setFilterRules()`.
+- `QCryptographicHash` supports SHA-1, SHA-2, SHA-3, MD5, Keccak and BLAKE2,
+  with the same algorithms available for HMAC. MD4 operations raise
+  `ValueError`. Keccak uses a streaming Python implementation.
+- `QSharedMemory` uses Python's named segments and file locks for same-user
+  Kite processes on POSIX. Release outstanding views before detaching. A
+  segment can survive a crash. External Qt IPC key formats and Windows IPC
+  are outside this subset.
+- `QSystemSemaphore` uses a persistent, file-backed counter on POSIX.
+  `Create` resets the count. Processes using the same key must share the
+  temporary directory.
 
 ## Windows, focus, and widgets
 
@@ -211,6 +221,22 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QTreeWidgetItemIterator` supports built-in item flags and follows live sibling order.
   Recreate an iterator if its current item is removed.
 
+- `QRegExp` supports common legacy constructs, wildcards, and fixed strings.
+  `QRegExpValidator` takes a `QRegExp` and distinguishes complete matches from
+  supported prefixes. The legacy matcher uses Python alternation and capture
+  rules. XML Schema mode supports Unicode general categories and name
+  classes. Qt's nested greedy captures, Unicode character-class differences,
+  XML Schema class subtraction, and block names can change results.
+  Offsets are Python code points. Use `rx.replace(text, replacement)` with
+  backslash-number references for regex replacement.
+- `QCollator` uses Unicode decomposition and base-letter, accent and case
+  weights, with tailoring for Swedish and Spanish and standard German accent
+  ordering. Dictionary contractions and full ICU collation are outside this
+  subset.
+- `QTextBoundaryFinder` uses Unicode 16 default boundaries and Python
+  code-point offsets. Word-item flags use an alphanumeric and underscore
+  heuristic. Dictionary segmentation is outside this subset.
+
 ## Settings and files
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
@@ -230,9 +256,28 @@ operations. File timestamps are Python datetimes.
 - `QResource.registerResource` mounts a directory or ZIP at the root of the
   `:/` namespace or at a supplied prefix. `QFile`, `QImage`, `QPixmap`, and
   `QIcon` read mounted files. Qt's compiled RCC format is unsupported.
-- `QTextStream` supports Python codecs and formatted output into a byte array
-  or device. Input uses line reads and whole-stream reads. Python determines
-  number formatting and the supported codec names.
+- `QTextStream` accepts Python codec names and `QTextCodec` objects for device
+  and byte-array text. Input uses line reads and whole-stream reads.
+- `QTextCodec` offers common IANA entries backed by Python conversion tables.
+  Alias coverage and substitutions can differ. Incremental converters retain
+  incomplete sequences between chunks.
+- `QMimeDatabase` uses Kite's built-in catalog and a bounded content probe.
+  It prefers known suffixes in default mode. MIME aliases, descriptions and
+  icon hints come from the bundled entries. System and user MIME registrations
+  are outside this subset.
+- `QXmlStreamReader` uses Expat and reports token-start positions with a
+  one-based line and zero-based column. `addData()` can resume a premature
+  end. The reader retains input for character offsets. External entities are
+  skipped and the entity resolver is a stub.
+- `QXmlStreamWriter` accepts a device, byte array, or text buffer. With no
+  target, use `string()` to retrieve the output. Disable auto-formatting
+  when whitespace is significant in mixed content.
+- `QDataStream` supports Qt 5 version constants and explicit read and write
+  methods for the documented subset. Null QStrings are represented by
+  `None`. QVariant supports the listed built-in value types and lists.
+  Qt 5.0 and 5.1 date-time formats cannot preserve named zones or original UTC
+  offsets. Custom QVariant types and stream operators are outside this subset.
+  Use matching version, byte order and floating-point precision at both ends.
 - `QSaveFile` creates a temporary file in the destination directory and
   publishes it through an atomic replace on commit. A destination whose
   directory disallows temporary files cannot use a direct-write fallback.

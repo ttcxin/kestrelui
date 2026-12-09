@@ -175,8 +175,8 @@ def test_regex_validator_anchored_states(pattern, text, state):
 
 def test_regex_validator_copies_expression_and_signals():
     parent = QObject()
-    validator = QRegExpValidator(parent)
-    assert QRegExpValidator is QRegularExpressionValidator
+    validator = QRegularExpressionValidator(parent)
+    assert QRegExpValidator is not QRegularExpressionValidator
     assert validator.parent() is parent
     assert validator.validate("unrestricted", 3)[0] is QValidator.Acceptable
     expression = QRegularExpression("[a-z]{2}", QRegularExpression.CaseInsensitiveOption)

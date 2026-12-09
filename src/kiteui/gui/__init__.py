@@ -79,3 +79,8 @@ __all__ += ["QDrag", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QD
 from .pagedpaint import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
 
 __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
+
+# --- p8_core_c exports ---
+from .validator import QRegExpValidator
+
+__all__ += ["QRegExpValidator"]
