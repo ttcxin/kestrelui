@@ -206,6 +206,19 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 - **Tool bar:** 40 px tall, `window` background, holding tool buttons. Separators are 1 × 20 `divider` lines.
 - **Splitter handle:** 6 px wide with an invisible line. On hover it shows a 2-px `accent` @ 50 % line in the centre.
 
+### Document windows (`QMdiArea` / `QMdiSubWindow`)
+The workspace tints `window` by 4%, darker in the light theme and lighter in the dark theme.
+Internal windows use an 8 px radius, a 1 px `divider` outline, and a 28 px title bar.
+The active title uses semibold window text. Inactive titles and title bar glyphs use `text-secondary`.
+Title bar buttons are 24 px square with a radius of 6, and use `hover` and `pressed`.
+Maximized windows use a 24 px title strip. Minimized windows sit on the bottom shelf.
+Tabbed mode uses the document tab bar. SDL internal windows have no shadow.
+
+### Undo history and column browser (`QUndoView` / `QColumnView`)
+Both reuse the standard list row treatment. The undo history starts with an initial position and can mark
+the clean position with an icon. The column browser uses 200 px columns by default, a 1 px `divider` between
+columns, and 10 px trailing chevrons for items with children.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

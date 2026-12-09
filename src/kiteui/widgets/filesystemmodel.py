@@ -5,10 +5,8 @@ import os
 
 from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QModelIndex, Qt, Signal
 from kiteui.core.paths import _entries, _matches
-from kiteui.gui import QPalette, kiteLightPalette
 
-from .application import QApplication
-from .style.kite._extras import file_glyph_icon
+from .fileiconprovider import QFileIconProvider
 
 
 @dataclass(eq=False)
@@ -46,7 +44,7 @@ class QFileSystemModel(QAbstractItemModel):
         self._disable_nonmatches = True
         self._sort_column = 0
         self._sort_order = Qt.AscendingOrder
-        self._icons = {}
+        self._icon_provider = QFileIconProvider()
 
     def _entry(self, index):
         return index.internalPointer() if index.model() is self else None
@@ -235,30 +233,32 @@ class QFileSystemModel(QAbstractItemModel):
         return 0 if info.isDir() else info.size()
 
     def type(self, index):
-        """Describe an entry using its file suffix."""
-        info = self.fileInfo(index)
-        if info.isDir():
-            return "File Folder"
-        if not info.filePath():
-            return ""
-        suffix = info.suffix()
-        return f"{suffix.upper()} File" if suffix else "File"
+        """Describe an entry using the icon provider."""
+        return self._icon_provider.type(self.fileInfo(index))
 
     def lastModified(self, index):
         """Return a local datetime for an entry's modification time."""
         return self.fileInfo(index).lastModified()
 
+    def iconProvider(self):
+        """Return the provider used for entry icons and descriptions."""
+        return self._icon_provider
+
+    def setIconProvider(self, provider):
+        """Install a provider and refresh visible entry data."""
+        if provider is not self._icon_provider:
+            self._icon_provider = provider if provider is not None else QFileIconProvider()
+            for parent in (QModelIndex(), *(self._index(e) for e in self._entries_by_path.values())):
+                count = self.rowCount(parent)
+                if count:
+                    self.dataChanged.emit(self.index(0, 0, parent), self.index(count - 1, 3, parent),
+                                          [Qt.DecorationRole, Qt.DisplayRole])
+
     def fileIcon(self, index):
-        """Return the vector folder or file icon for an entry."""
+        """Return the icon provided for an entry."""
         if not index.isValid() or index.model() is not self:
             return None
-        app = QApplication.instance()
-        palette = app.palette() if app else kiteLightPalette()
-        name = "folder" if self.isDir(index) else "file"
-        key = name, palette.color(QPalette.Text).rgba(), palette.color(QPalette.Disabled, QPalette.Text).rgba()
-        if key not in self._icons:
-            self._icons[key] = file_glyph_icon(name, palette)
-        return self._icons[key]
+        return self._icon_provider.icon(self.fileInfo(index))
 
     def data(self, index, role=Qt.DisplayRole):
         """Return display data or file metadata for a cell."""

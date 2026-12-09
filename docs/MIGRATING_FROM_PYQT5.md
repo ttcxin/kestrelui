@@ -72,6 +72,10 @@ as KiteUI version information.
   edits with Kite sliders and swatches. The
   font chooser maps installed style names to weight and slant.
 
+- MDI documents run inside the scroll-area viewport. System menu Move and Size use arrows,
+  Shift for larger steps, Enter to accept, and Escape to cancel. Kite uses a flat internal frame.
+- Text editors keep their existing undo history. Use `QUndoStack` for commands supplied by your application.
+
 ## Text, painting, and model/view
 
 - Text offsets use Python Unicode code points. Caret movement and selection
@@ -99,6 +103,14 @@ as KiteUI version information.
   such as lookaround or backreferences have limitations. Spin boxes use
   a period as the decimal separator.
 
+- `QStandardItemEditorCreator` takes a Python widget class and an optional property name.
+  `QItemEditorFactory` accepts Python types alongside common Qt metatype numbers.
+- `QDataWidgetMapper` resolves built-in editor properties and declared Python properties by name.
+  Auto-submit also commits pending fields during mapper navigation, including programmatically changed fields.
+- `QColumnView` uses list views and supports explicit column widths and a leaf preview.
+- `QTreeWidgetItemIterator` supports built-in item flags and follows live sibling order.
+  Recreate an iterator if its current item is removed.
+
 ## Settings and files
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
@@ -111,6 +123,9 @@ and use atomic replacement. Independent writers can race.
 operations. File timestamps are Python datetimes. `QFileSystemModel`
 loads descendants on demand, caches synchronous listings, and has no
 filesystem watcher.
+
+- `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
+  local entry metadata and file extensions.
 
 ## Unsupported modules
 

@@ -102,3 +102,13 @@ from .colordialog import QColorDialog
 from .filedialog import QFileDialog
 from .filesystemmodel import QFileSystemModel
 from .fontdialog import QFontDialog
+
+# --- p7_widgets_b exports ---
+from .columnview import QColumnView
+from .datawidgetmapper import QDataWidgetMapper
+from .fileiconprovider import QFileIconProvider
+from .itemeditorfactory import QItemEditorCreatorBase, QItemEditorFactory, QStandardItemEditorCreator
+from .itemhelpers import QTableWidgetSelectionRange, QTreeWidgetItemIterator
+from .mdi import QMdiArea, QMdiSubWindow
+from .undo import QUndoCommand, QUndoGroup, QUndoStack, QUndoView
+# --- end p7_widgets_b exports ---

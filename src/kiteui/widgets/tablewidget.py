@@ -1,9 +1,10 @@
 """An item-based table backed by an in-memory cell model."""
 
-from kiteui.core import QModelIndex, QPoint, Qt, Signal
+from kiteui.core import QItemSelection, QItemSelectionModel, QModelIndex, QPoint, Qt, Signal
 from kiteui.gui import QIcon, QStandardItem, QStandardItemModel
 
 from ._views_items import _WidgetItem
+from .itemhelpers import QTableWidgetSelectionRange
 from .tableview import QTableView
 
 
@@ -255,6 +256,22 @@ class QTableWidget(QTableView):
     def clearContents(self):
         """Discard cell items and selections while keeping header labels."""
         self._clear_items(False)
+
+    def selectedRanges(self):
+        """Return the rectangular ranges in the current selection."""
+        return [QTableWidgetSelectionRange(r.top(), r.left(), r.bottom(), r.right())
+                for r in self.selectionModel().selection()]
+
+    def setRangeSelected(self, range, select):
+        """Select or deselect the cells inside a table range."""
+        top, left = max(0, range.topRow()), max(0, range.leftColumn())
+        bottom = min(self.rowCount() - 1, range.bottomRow())
+        right = min(self.columnCount() - 1, range.rightColumn())
+        if top <= bottom and left <= right:
+            model = self.model()
+            selection = QItemSelection(model.index(top, left), model.index(bottom, right))
+            decision = QItemSelectionModel.Select if select else QItemSelectionModel.Deselect
+            self.selectionModel().select(selection, decision)
 
     def clear(self):
         """Discard cell items, headers and selection while keeping dimensions."""
