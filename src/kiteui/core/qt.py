@@ -169,9 +169,14 @@ _flags("ItemFlag", NoItemFlags=0, ItemIsSelectable=1, ItemIsEditable=2, ItemIsDr
        ItemIsDropEnabled=8, ItemIsUserCheckable=16, ItemIsEnabled=32, ItemIsAutoTristate=64,
        ItemIsTristate=64, ItemNeverHasChildren=128, ItemIsUserTristate=256)
 _enum("SortOrder", "AscendingOrder DescendingOrder")
+_flags("DropAction", IgnoreAction=0, CopyAction=1, MoveAction=2, LinkAction=4,
+       ActionMask=255, TargetMoveAction=32770)
 _flags("MatchFlag", MatchExactly=0, MatchContains=1, MatchStartsWith=2, MatchEndsWith=3,
        MatchRegExp=4, MatchWildcard=5, MatchFixedString=8, MatchRegularExpression=9,
        MatchCaseSensitive=16, MatchWrap=32, MatchRecursive=64)
+Qt.ItemFlags = Qt.ItemFlag
+Qt.MatchFlags = Qt.MatchFlag
+Qt.DropActions = Qt.DropAction
 _enum("CaseSensitivity", "CaseInsensitive CaseSensitive")
 _enum("LayoutDirection", "LeftToRight RightToLeft LayoutDirectionAuto")
 _enum("AspectRatioMode", "IgnoreAspectRatio KeepAspectRatio KeepAspectRatioByExpanding")

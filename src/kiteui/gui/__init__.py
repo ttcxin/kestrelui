@@ -64,3 +64,8 @@ __all__ += [
     "QTextCharFormat", "QTextCursor", "QTextDocument", "QTextDocumentFragment",
     "QTextDocumentLayout", "QTextFormat", "QTextFragment",
 ]
+
+# --- p5_views exports ---
+from .standarditemmodel import QStandardItem, QStandardItemModel
+
+__all__ += ["QStandardItem", "QStandardItemModel"]

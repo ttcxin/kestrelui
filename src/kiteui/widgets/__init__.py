@@ -65,3 +65,17 @@ from .plaintextedit import QPlainTextEdit
 from .textedit import QTextEdit
 from .textbrowser import QTextBrowser
 # --- end p5_text exports ---
+
+# --- p5_views exports ---
+from .abstractitemview import QAbstractItemView
+from .completer import QCompleter
+from .headerview import QHeaderView
+from .itemdelegate import QAbstractItemDelegate
+from .listview import QListView
+from .listwidget import QListWidget, QListWidgetItem
+from .styleditemdelegate import QItemDelegate, QStyledItemDelegate
+from .tableview import QTableView
+from .tablewidget import QTableWidget, QTableWidgetItem
+from .treeview import QTreeView
+from .treewidget import QTreeWidget, QTreeWidgetItem
+# --- end p5_views exports ---

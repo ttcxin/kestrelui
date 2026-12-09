@@ -1,0 +1,258 @@
+"""Kite item, branch and header drawing."""
+
+from kiteui.core import QRect, Qt
+from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPalette, QPen, QPixmap
+from kiteui.gui.tokens import tokenColor
+
+from ..base import QStyle
+from ..option import QStyleOptionButton, QStyleOptionViewItem
+from . import register_control, register_primitive, register_sub_element
+from ._base import _dark_palette
+
+ITEM_VIEWPORT = QStyle.PE_CustomBase + 12
+ITEM_GRID = QStyle.PE_CustomBase + 13
+HEADER_BASELINE = QStyle.PE_CustomBase + 14
+
+
+@register_primitive(ITEM_VIEWPORT)
+def _viewport(style, option, painter, widget):
+    painter.fillRect(option.rect, option._item_colors[0])
+
+
+@register_primitive(HEADER_BASELINE)
+def _header_baseline(style, option, painter, widget):
+    rect = option.rect
+    painter.fillRect(0, rect.bottom(), rect.width(), 1, tokenColor("divider", _dark_palette(option.palette)))
+
+
+@register_control(QStyle.CE_HeaderEmptyArea)
+def _header_empty(style, option, painter, widget):
+    painter.fillRect(option.rect, option.palette.color(QPalette.Window))
+
+
+@register_sub_element(QStyle.SE_ItemViewItemCheckIndicator)
+def _check_rect(style, option, widget):
+    rect = option.rect
+    logical = QRect(rect.x() + 8, rect.y() + (rect.height() - 16) // 2, 16, 16)
+    return style.visualRect(option.direction, rect, logical)
+
+
+@register_primitive(QStyle.PE_IndicatorItemViewItemCheck)
+def _item_check(style, option, painter, widget):
+    checkbox = QStyleOptionButton()
+    checkbox.rect, checkbox.palette = option.rect, option.palette
+    checkbox.state = option.state & QStyle.State_Enabled
+    if option.checkState == Qt.Checked:
+        checkbox.state |= QStyle.State_On
+    elif option.checkState == Qt.PartiallyChecked:
+        checkbox.state |= QStyle.State_NoChange
+    painter.save()
+    style.proxy().drawControl(QStyle.CE_CheckBox, checkbox, painter, None)
+    painter.restore()
+
+
+@register_primitive(QStyle.PE_IndicatorBranch)
+def _branch(style, option, painter, widget):
+    if option.state & QStyle.State_Open:
+        glyph = "chevron-down"
+    else:
+        glyph = "chevron-left" if option.direction == Qt.RightToLeft else "chevron-right"
+    style.drawGlyph(glyph, painter, option.rect, option.palette,
+                    tokenColor("text-secondary", _dark_palette(option.palette)))
+
+
+def item_palette(option):
+    """Collect colors used repeatedly within a viewport paint."""
+    palette = option.palette
+    dark = _dark_palette(palette)
+    alternate = tokenColor("surface-sunken", dark)
+    alternate.setAlphaF(.5)
+    return (palette.color(QPalette.Base), tokenColor("accent-soft", dark),
+            tokenColor("hover", dark), alternate, palette.color(QPalette.Highlight),
+            palette.color(QPalette.Active, QPalette.Text), tokenColor("text-disabled", dark),
+            tokenColor("divider", dark))
+
+
+def item_background(painter, rect, option, *, selected, hovered, alternate, focus):
+    """Draw the cell or row background and optional focus bar."""
+    _, selection, hover, alternating, accent, _, _, _ = option._item_colors
+    if selected:
+        painter.fillRect(rect, selection)
+    elif hovered:
+        if hovered == 1:
+            painter.fillRect(rect, hover)
+        else:
+            translucent = QColor(hover)
+            translucent.setAlphaF(hovered)
+            painter.fillRect(rect, translucent)
+    elif alternate:
+        painter.fillRect(rect, alternating)
+    if focus and rect.height() > 8:
+        x = rect.right() - 1 if option.direction == Qt.RightToLeft else rect.x()
+        painter.save()
+        painter.setRenderHint(painter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(accent)
+        painter.drawRoundedRect(QRect(x, rect.y() + 4, 2, rect.height() - 8), 1, 1)
+        painter.restore()
+
+
+@register_primitive(QStyle.PE_PanelItemViewRow)
+def _row_panel(style, option, painter, widget):
+    selected, hovered, alternate, focus = option._backdrop
+    item_background(painter, option.rect, option, selected=selected, hovered=hovered,
+                    alternate=alternate, focus=focus)
+
+
+@register_control(QStyle.CE_ItemViewItem)
+def _item(style, option, painter, widget):
+    if not hasattr(option, "_item_colors"):
+        option._item_colors = item_palette(option)
+    enabled = bool(option.state & QStyle.State_Enabled)
+    selected = bool(option.state & QStyle.State_Selected)
+    hovered = bool(option.state & QStyle.State_MouseOver)
+    features = QStyleOptionViewItem.ViewItemFeature
+    rect = option.rect
+    if not getattr(option, "_row_drawn", False):
+        item_background(painter, rect, option, selected=selected, hovered=getattr(option, "_hover_amount", hovered),
+                        alternate=bool(option.features & features.Alternate),
+                        focus=selected and bool(option.state & QStyle.State_HasFocus))
+    bg = getattr(option, "backgroundBrush", None)
+    if not selected and not hovered and isinstance(bg, (QColor, QBrush)):
+        painter.fillRect(rect, bg)
+    left = 8
+    if option.features & features.HasCheckIndicator:
+        check_rect = style.proxy().subElementRect(QStyle.SE_ItemViewItemCheckIndicator, option, widget)
+        check = QStyleOptionViewItem()
+        check.rect, check.palette, check.checkState = check_rect, option.palette, option.checkState
+        check.state = option.state
+        style.proxy().drawPrimitive(QStyle.PE_IndicatorItemViewItemCheck, check, painter, widget)
+        left += 24
+    text_rect = rect.adjusted(left, 0, -8, 0)
+    stacked = getattr(option, "_icon_grid", False)
+    if option.features & features.HasDecoration:
+        icon = option.icon
+        width = min(max(0, text_rect.width()), option.decorationSize.width())
+        height = min(max(0, rect.height() - (18 if stacked else 0)), option.decorationSize.height())
+        if width and height:
+            if isinstance(icon, QIcon):
+                icon = icon.pixmap(QRect(0, 0, width, height).size(), mode=QIcon.Normal if enabled else QIcon.Disabled,
+                                   devicePixelRatio=widget.devicePixelRatio() if widget is not None else 1)
+            if isinstance(icon, QPixmap) and not icon.isNull():
+                if stacked:
+                    target = QRect(rect.center().x() - width // 2, rect.y() + max(4, (rect.height() - height - 20) // 2),
+                                   width, height)
+                    text_rect.setTop(target.bottom() + 3)
+                else:
+                    target = QRect(text_rect.x(), rect.y() + (rect.height() - height) // 2, width, height)
+                    text_rect.adjust(width + 8, 0, 0, 0)
+                painter.drawPixmap(style.visualRect(option.direction, rect, target), icon)
+    if not option.text or text_rect.width() <= 0:
+        return
+    foreground = getattr(option, "foregroundBrush", None)
+    if isinstance(foreground, QBrush):
+        foreground = foreground.color()
+    if not enabled or not isinstance(foreground, QColor):
+        foreground = option._item_colors[5 if enabled else 6]
+    painter.setPen(foreground)
+    if getattr(option, "_paint_font", None) != option.font:
+        painter.setFont(option.font)
+        option._paint_font = option.font
+    text_rect = style.visualRect(option.direction, rect, text_rect)
+    align = Qt.AlignHCenter if stacked else style.visualAlignment(option.direction, option.displayAlignment)
+    if not align & Qt.AlignVertical_Mask:
+        align |= Qt.AlignVCenter
+    if option.features & features.WrapText and rect.height() > 28:
+        painter.drawText(text_rect, int(align) | int(Qt.TextWordWrap), option.text)
+    else:
+        elided = option.fontMetrics.elidedText(option.text, option.textElideMode, text_rect.width())
+        painter.drawText(text_rect, int(align) | int(Qt.TextSingleLine), elided)
+
+
+@register_control(QStyle.CE_Header)
+def _header(style, option, painter, widget):
+    straight = option.orientation == Qt.Horizontal
+    palette = option.palette
+    dark = _dark_palette(palette)
+    rect = option.rect
+    hover = option.state & QStyle.State_MouseOver
+    pressed = option.state & QStyle.State_Sunken
+    if pressed or hover or option.state & QStyle.State_Selected:
+        painter.fillRect(rect, tokenColor("pressed" if pressed else "hover", dark))
+    divider = tokenColor("divider", dark)
+    painter.fillRect(rect.right(), rect.y(), 1, rect.height(), divider)
+    if not straight:
+        painter.fillRect(rect.x(), rect.bottom(), rect.width(), 1, divider)
+    content = rect.adjusted(8, 0, -8, 0)
+    if option.sortIndicator:
+        glyph = "chevron-up" if option.sortIndicator == option.SortIndicator.SortUp else "chevron-down"
+        arrow = QRect(content.right() - 9, rect.y() + (rect.height() - 10) // 2, 10, 10)
+        style.drawGlyph(glyph, painter, style.visualRect(option.direction, rect, arrow), palette,
+                        tokenColor("text-secondary", dark))
+        content.adjust(0, 0, -16, 0)
+    if not option.icon.isNull() and content.width() >= 16:
+        point = QRect(content.x(), rect.y() + (rect.height() - 16) // 2, 16, 16)
+        pixmap = option.icon.pixmap(point.size(), devicePixelRatio=widget.devicePixelRatio())
+        painter.drawPixmap(style.visualRect(option.direction, rect, point), pixmap)
+        content.adjust(22, 0, 0, 0)
+    if option.text and content.width() > 0:
+        font = widget.font()
+        font.setWeight(QFont.DemiBold)
+        painter.setFont(font)
+        painter.setPen(palette.color(QPalette.WindowText))
+        text = QFontMetrics(font).elidedText(option.text, Qt.ElideRight, content.width())
+        alignment = style.visualAlignment(option.direction, option.textAlignment)
+        painter.drawText(style.visualRect(option.direction, rect, content),
+                         int(alignment | Qt.AlignVCenter) | int(Qt.TextSingleLine), text)
+
+
+@register_primitive(ITEM_GRID)
+def _table_grid(style, option, painter, widget):
+    damage = option.rect
+    width = widget.viewport().width()
+    xoffset, yoffset = widget._offsets(width)
+    columns = widget._layout_columns(width)
+    first = max(0, widget._y_slot(damage.top() + yoffset, width))
+    last = min(widget._row_count() - 1, widget._y_slot(damage.bottom() + yoffset, width))
+    divider = option._item_colors[7]
+    solid = widget._grid_style == Qt.SolidLine
+    if not solid:
+        painter.setPen(QPen(divider, 1, widget._grid_style))
+    rtl = widget.layoutDirection() == Qt.RightToLeft
+    extent = max((x + cw for _, x, cw in columns), default=0)
+    if not widget._spans:
+        start, end = (width - extent + xoffset, width + xoffset) if rtl else (-xoffset, extent - xoffset)
+        bottom = widget._row_y(last + 1, width) - yoffset
+        for _, x, cw in columns:
+            line = width - x - cw + xoffset if rtl else x + cw - xoffset - 1
+            if damage.left() <= line <= damage.right():
+                if solid:
+                    painter.fillRect(line, damage.top(), 1, max(0, bottom - damage.top()), divider)
+                else:
+                    painter.drawLine(line, damage.top(), line, bottom)
+        for row in range(first, last + 1):
+            line = widget._row_y(row + 1, width) - yoffset - 1
+            if solid:
+                painter.fillRect(start, line, end - start, 1, divider)
+            else:
+                painter.drawLine(start, line, end, line)
+        return
+    for slot in range(first, last + 1):
+        row, _, _ = widget._row_info(slot)
+        for column, x, cw in columns:
+            top, left, rows, cols = widget._span_at(row, column)
+            rect = widget._rtl_rect(QRect(x - xoffset, widget._row_y(slot, width) - yoffset,
+                                       cw, widget._row_height(slot, width)), width)
+            if not rect.intersects(damage):
+                continue
+            side = rect.left() if rtl else rect.right()
+            if column == left + cols - 1:
+                if solid:
+                    painter.fillRect(side, rect.y(), 1, rect.height(), divider)
+                else:
+                    painter.drawLine(side, rect.y(), side, rect.bottom())
+            if row == top + rows - 1:
+                if solid:
+                    painter.fillRect(rect.x(), rect.bottom(), rect.width(), 1, divider)
+                else:
+                    painter.drawLine(rect.x(), rect.bottom(), rect.right(), rect.bottom())

@@ -68,6 +68,7 @@ class QComboBox(QWidget):
         self._current = -1
         self._editor = self._popup = None
         self._editor_sync = False
+        self._default_completer = None
         self._visible_items = 10
         self._max_count = 2**31 - 1
         self._insert_policy = self.InsertAtBottom
@@ -165,6 +166,7 @@ class QComboBox(QWidget):
 
     def _items_changed(self, old):
         self.hidePopup()
+        self._refresh_completions()
         if self._size_policy_combo != self.AdjustToContentsOnFirstShow or self._cached_width is None:
             self.updateGeometry()
         self._notify(old)
@@ -417,6 +419,10 @@ class QComboBox(QWidget):
         self.setFocusProxy(None)
         editor.removeEventFilter(self)
         editor.textChanged.disconnect(self._edit_changed)
+        editor.setCompleter(None)
+        if self._default_completer is not None:
+            self._default_completer.deleteLater()
+            self._default_completer = None
         self._editor = None
         editor.hide()
         editor.deleteLater()
@@ -437,6 +443,16 @@ class QComboBox(QWidget):
         self._select(self._current)
         editor.textChanged.connect(self._edit_changed)
         editor.installEventFilter(self)
+        if editor.completer() is None:
+            from .completer import QCompleter
+
+            self._default_completer = QCompleter([], editor)
+            self._default_completer.setCompletionMode(QCompleter.InlineCompletion)
+            self._default_completer.setCaseSensitivity(Qt.CaseInsensitive)
+            self._refresh_completions()
+            self.setCompleter(self._default_completer)
+        else:
+            self.setCompleter(editor.completer())
         self.setFocusProxy(editor)
         self._position_editor()
         editor.show()
@@ -444,6 +460,33 @@ class QComboBox(QWidget):
             editor.setFocus()
         self._notify(old)
         self.updateGeometry()
+
+    def completer(self):
+        """Return the completer of an editable combo."""
+        return self._editor.completer() if self._editor is not None else None
+
+    def setCompleter(self, completer):
+        """Set the completer used by the inline editor."""
+        if self._editor is None:
+            return
+        previous = self._editor.completer()
+        if previous is not None:
+            try:
+                previous.activated[str].disconnect(self._completion_activated)
+            except TypeError:
+                pass
+        self._editor.setCompleter(completer)
+        if completer is not None:
+            completer.activated[str].connect(self._completion_activated)
+
+    def _refresh_completions(self):
+        if self._default_completer is not None:
+            self._default_completer.model().setStringList(item.text for item in self._items if not item.separator)
+
+    def _completion_activated(self, text):
+        index = self.findText(text, Qt.MatchFixedString)
+        if index >= 0:
+            self._activate(index)
 
     def setValidator(self, validator):
         """Install a validator on the editable field."""

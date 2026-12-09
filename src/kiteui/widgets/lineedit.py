@@ -367,12 +367,18 @@ class QLineEdit(QWidget):
         self._move_style = Qt.CursorMoveStyle(style)
 
     def completer(self):
-        """Return the stored completion hook."""
+        """Return the completer attached to this editor."""
         return self._completer
 
     def setCompleter(self, completer):
-        """Store the completion hook for later integration."""
+        """Attach a completer to receive user edits from this field."""
+        if completer is self._completer:
+            return
+        if self._completer is not None and self._completer.widget() is self:
+            self._completer.setWidget(None)
         self._completer = completer
+        if completer is not None:
+            completer.setWidget(self)
 
     def createStandardContextMenu(self):
         """Return the context menu when menu support is available."""
@@ -409,6 +415,8 @@ class QLineEdit(QWidget):
         if selection != old_selection or selection and previous != buffer:
             self.selectionChanged.emit()
         self._refresh()
+        if user and new_text != old_text and self._completer is not None:
+            self._completer._editor_edited(new_text)
 
     def _move(self, pos, mark=False, *, anchor=None, edit_bounds=False):
         self._preedit = ""
