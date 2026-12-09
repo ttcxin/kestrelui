@@ -239,7 +239,7 @@ class QToolBar(QWidget):
             self._overflow.hide()
         self.updateGeometry()
         self._layout_strip()
-        self.update()
+        self._request_update()
         owner = self.parentWidget()
         if owner is not None and hasattr(owner, "_toolbar_contents_changed"):
             owner._toolbar_contents_changed(self)

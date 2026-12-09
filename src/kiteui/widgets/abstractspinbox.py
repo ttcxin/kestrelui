@@ -140,7 +140,7 @@ class QAbstractSpinBox(QWidget):
     def setWrapping(self, wrapping):
         """Enable or disable wrapping."""
         self._wrapping = bool(wrapping)
-        self.update()
+        self._request_update()
 
     def isReadOnly(self):
         """Return whether editing and stepping are disabled."""
@@ -152,7 +152,7 @@ class QAbstractSpinBox(QWidget):
         self._editor.setReadOnly(readOnly)
         if readOnly:
             self._stop_repeat()
-        self.update()
+        self._request_update()
 
     def buttonSymbols(self):
         """Return the current spin-button presentation."""
@@ -164,7 +164,7 @@ class QAbstractSpinBox(QWidget):
         self._stop_repeat()
         self._position_editor()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def isAccelerated(self):
         """Return whether a held button speeds up."""
@@ -207,7 +207,7 @@ class QAbstractSpinBox(QWidget):
     def setFrame(self, frame):
         """Show or hide the spin frame."""
         self._spin_frame = bool(frame)
-        self.update()
+        self._request_update()
 
     def hasAcceptableInput(self):
         """Return whether the field currently validates."""
@@ -247,7 +247,7 @@ class QAbstractSpinBox(QWidget):
         pass
 
     def _editor_edited(self, text):
-        self.update()
+        self._request_update()
 
     def _finish_editor(self):
         self._interpret()
@@ -274,13 +274,13 @@ class QAbstractSpinBox(QWidget):
             if kind == QEvent.FocusOut and event.reason() != Qt.PopupFocusReason:
                 self._finish_editor()
             if kind in (QEvent.FocusIn, QEvent.FocusOut, QEvent.Enter, QEvent.Leave, QEvent.DynamicPropertyChange):
-                self.update()
+                self._request_update()
         return False
 
     def event(self, event):
         """Refresh the frame when its validation property changes."""
         if event.type() == QEvent.DynamicPropertyChange:
-            self.update()
+            self._request_update()
         return super().event(event)
 
     def keyPressEvent(self, event):
@@ -356,7 +356,7 @@ class QAbstractSpinBox(QWidget):
             self._repeat_count = 0
             self.stepBy(self._held_step)
             self._repeat.start(300)
-        self.update()
+        self._request_update()
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
@@ -368,7 +368,7 @@ class QAbstractSpinBox(QWidget):
         part = self._part_at(event.pos())
         if part != self._hover_part:
             self._hover_part = part
-            self.update()
+            self._request_update()
         if self._held_step:
             expected = QStyle.SC_SpinBoxUp if self._held_step > 0 else QStyle.SC_SpinBoxDown
             if part == expected and not self._repeat.isActive():
@@ -393,7 +393,7 @@ class QAbstractSpinBox(QWidget):
         """Stop step auto-repeat on release."""
         if event.button() == Qt.LeftButton:
             self._stop_repeat()
-            self.update()
+            self._request_update()
             event.accept()
         else:
             event.ignore()
@@ -401,7 +401,7 @@ class QAbstractSpinBox(QWidget):
     def leaveEvent(self, event):
         """Clear the spin-button hover state."""
         self._hover_part = QStyle.SC_None
-        self.update()
+        self._request_update()
 
     def hideEvent(self, event):
         """Stop any repeat when the control hides."""
@@ -417,7 +417,7 @@ class QAbstractSpinBox(QWidget):
             self._position_editor()
         if not self.isEnabled():
             self._stop_repeat()
-        self.update()
+        self._request_update()
 
     def paintEvent(self, event):
         """Draw the spin panel and step buttons."""

@@ -48,7 +48,7 @@ class _CompletionPopup(QListView):
         self.setGeometry(rect)
         if not already:
             self._move_fade(0)
-            self.show()
+            type(self).show(self)
             self.setFocus(Qt.PopupFocusReason)
             self._fade.start()
 

@@ -144,8 +144,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._set_visible(False, explicit=False)
         members = self._remove_focus_members()
         self._destroy_native()
-        if old is not parent and old is not None and old.layout() is not None:
-            old.layout()._remove_widget(self)
+        if old is not parent and old is not None:
+            layout = type(old).layout(old)
+            if layout is not None:
+                layout._remove_widget(self)
         self._flags = flags
         self._hidden = self.isWindow() if parent is None else bool(flags & Qt.Window) or parent.isVisible()
         self._attrs.discard(Qt.WA_WState_ExplicitShowHide)
@@ -423,7 +425,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self.updateGeometry()
         self._activate_layout()
         self._send(QEvent.ContentsRectChange)
-        self.update()
+        self._request_update()
 
     def adjustSize(self):
         """Resize to the preferred content size, within the desktop bounds."""
@@ -487,8 +489,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._layout_show_pending and not self._deleted:
             self._layout_show_pending = False
             parent = self.parentWidget()
-            if parent is not None and parent.layout() is not None and _layout_contains(parent.layout(), self):
-                self._set_visible(True, explicit=False)
+            if parent is not None:
+                layout = type(parent).layout(parent)
+                if layout is not None and _layout_contains(layout, self):
+                    self._set_visible(True, explicit=False)
 
     def _layoutChanged(self):
         if not self._layout_posted and not self._deleted and not self._destroying:
@@ -498,8 +502,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _invalidate_parent_layout(self):
         parent = self.parentWidget()
-        if parent is not None and parent.layout() is not None and not self.isWindow():
-            parent.layout().invalidate()
+        if parent is not None and not self.isWindow():
+            layout = type(parent).layout(parent)
+            if layout is not None:
+                layout.invalidate()
 
     def updateGeometry(self):
         """Invalidate layout measurements affected by this widget."""
@@ -636,7 +642,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 for child in self._widget_children():
                     if not child.isHidden():
                         child._set_tree_visible(True)
-                self.update()
+                self._request_update()
         else:
             self._pending_pos, self._pending_size = self.pos(), self.size()
             for child in self._widget_children():
@@ -652,7 +658,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._app._mouse_widget_lost(self)
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
-            parent.update(self._effect_geometry(self.geometry()))
+            parent._request_update(self._effect_geometry(self.geometry()))
 
     def graphicsProxyWidget(self):
         """Return the proxy embedding this top-level widget, if any."""
@@ -893,22 +899,22 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def showMaximized(self):
         """Show the window in maximized state."""
         self.setWindowState(Qt.WindowMaximized)
-        self.show()
+        type(self).show(self)
 
     def showMinimized(self):
         """Show the window in minimized state."""
         self.setWindowState(Qt.WindowMinimized)
-        self.show()
+        type(self).show(self)
 
     def showFullScreen(self):
         """Show the window full-screen."""
         self.setWindowState(Qt.WindowFullScreen)
-        self.show()
+        type(self).show(self)
 
     def showNormal(self):
         """Show the window with its normal state."""
         self.setWindowState(Qt.WindowNoState)
-        self.show()
+        type(self).show(self)
 
     def activateWindow(self):
         """Request native activation of the containing window."""
@@ -1014,7 +1020,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             siblings.remove(self)
             siblings.insert(index, self)
         self._send(QEvent.ZOrderChange)
-        self.update()
+        self._request_update()
 
     def raise_(self):
         """Place the widget above its siblings."""
@@ -1040,7 +1046,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         for widget, old in before:
             if not widget._deleted and old != widget.isEnabled():
                 widget._send(QEvent.EnabledChange)
-                widget.update()
+                widget._request_update()
                 if not widget.isEnabled():
                     widget._visibility_lost()
 
@@ -1067,14 +1073,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._send(QEvent.FontChange if kind == "font" else QEvent.PaletteChange)
         if kind == "font":
             self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _set_appearance(self, kind, value, attr):
-        widgets = [(widget, getattr(widget, kind)()) for widget in self._subtree()]
+        widgets = [(widget, getattr(type(widget), kind)(widget)) for widget in self._subtree()]
         setattr(self, f"_{kind}_value", value)
         self._set_attr(attr, bool(value.resolve()))
         for widget, old in widgets:
-            if not widget._deleted and getattr(widget, kind)() != old:
+            if not widget._deleted and getattr(type(widget), kind)(widget) != old:
                 widget._appearance_event(kind)
 
     def locale(self):
@@ -1109,7 +1115,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if not widget._deleted and widget.locale() != locale:
                 widget._send(QEvent.LocaleChange)
                 widget.updateGeometry()
-                widget.update()
+                widget._request_update()
 
     def font(self):
         """Return this widget's font with inherited attributes resolved."""
@@ -1125,11 +1131,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def fontMetrics(self):
         """Return metrics for the resolved widget font."""
-        return QFontMetrics(self.font(), self)
+        return QFontMetrics(type(self).font(self), self)
 
     def fontInfo(self):
         """Return information about the resolved widget font."""
-        return QFontInfo(self.font())
+        return QFontInfo(type(self).font(self))
 
     def palette(self):
         """Return this widget's palette with inherited roles resolved."""
@@ -1156,7 +1162,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setForegroundRole(self, role):
         """Set the palette role for foreground content."""
         self._foreground_role = role
-        self.update()
+        self._request_update()
 
     def foregroundRole(self):
         """Return the widget's foreground palette role."""
@@ -1165,7 +1171,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setBackgroundRole(self, role):
         """Set the palette role used for background filling."""
         self._background_role = role
-        self.update()
+        self._request_update()
 
     def backgroundRole(self):
         """Return the widget's background palette role."""
@@ -1174,7 +1180,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setAutoFillBackground(self, enabled):
         """Control whether the palette brush fills the widget before painting."""
         self._auto_fill = bool(enabled)
-        self.update()
+        self._request_update()
 
     def autoFillBackground(self):
         """Return whether the widget fills its palette background."""
@@ -1260,7 +1266,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         parent = self.parentWidget()
         if parent is not None and parent._qss_context is not None and (
                 "handle" in parent._qss_context.plan.groups or "separator" in parent._qss_context.plan.groups):
-            self.update()
+            self._request_update()
 
     def _qss_rule(self, part="", states=None):
         from ._qss.computed import EMPTY
@@ -1290,7 +1296,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self.style().polish(self)
         self._send(QEvent.StyleChange)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def layoutDirection(self):
         """Return the resolved direction for laying out content."""
@@ -1314,7 +1320,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if not widget._deleted and widget.layoutDirection() != direction:
                 widget._send(QEvent.LayoutDirectionChange)
                 widget.updateGeometry()
-                widget.update()
+                widget._request_update()
 
     def unsetLayoutDirection(self):
         """Inherit the layout direction from the parent."""

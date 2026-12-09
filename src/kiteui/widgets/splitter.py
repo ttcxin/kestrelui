@@ -418,7 +418,7 @@ class QSplitter(QFrame):
         finally:
             self._laying_panes = False
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _place_panes(self, ids):
         position = 0

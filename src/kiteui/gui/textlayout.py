@@ -95,7 +95,7 @@ class QTextLayout:
             self._text = block.text()
             self._font = block.document().defaultFont()
             self._formats = tuple(_FormatRange(run.start, run.end - run.start, QTextCharFormat(run.format))
-                                  for run in block._record.data.runs)
+                                  for run in (*block._record.data.runs, *block._record.highlight))
             self._option = block.document().defaultTextOption()
             self._engine = geometry.engine
             self._lines = [QTextLine(self, i) for i in range(len(geometry.lines))]

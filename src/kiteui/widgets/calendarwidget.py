@@ -109,7 +109,7 @@ class QCalendarWidget(QWidget):
         old, self._selected = self._selected, date
         self.setCurrentPage(date.year(), date.month())
         if old != date:
-            self.update()
+            self._request_update()
             self.selectionChanged.emit()
 
     def minimumDate(self):
@@ -143,7 +143,7 @@ class QCalendarWidget(QWidget):
             else:
                 self.setCurrentPage(self._page.year(), self._page.month())
             self._sync_navigation()
-            self.update()
+            self._request_update()
 
     def firstDayOfWeek(self):
         """Return the first weekday, using the locale until explicitly set."""
@@ -160,7 +160,7 @@ class QCalendarWidget(QWidget):
     def setFirstDayOfWeek(self, dayOfWeek):
         """Set the weekday that starts each displayed week."""
         self._first_day = Qt.DayOfWeek(dayOfWeek)
-        self.update()
+        self._request_update()
 
     def horizontalHeaderFormat(self):
         """Return the weekday header format."""
@@ -170,7 +170,7 @@ class QCalendarWidget(QWidget):
         """Choose the weekday header format and visibility."""
         self._horizontal_header = self.HorizontalHeaderFormat(format)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def verticalHeaderFormat(self):
         """Return the week number header format."""
@@ -180,7 +180,7 @@ class QCalendarWidget(QWidget):
         """Show or hide the ISO week number column."""
         self._vertical_header = self.VerticalHeaderFormat(format)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def isGridVisible(self):
         """Return whether dividers are drawn between the days."""
@@ -189,7 +189,7 @@ class QCalendarWidget(QWidget):
     def setGridVisible(self, show):
         """Show or hide dividers between the days."""
         self._grid = bool(show)
-        self.update()
+        self._request_update()
 
     def selectionMode(self):
         """Return the interactive selection mode."""
@@ -198,7 +198,7 @@ class QCalendarWidget(QWidget):
     def setSelectionMode(self, mode):
         """Enable or disable interactive date selection."""
         self._selection_mode = self.SelectionMode(mode)
-        self.update()
+        self._request_update()
 
     def isNavigationBarVisible(self):
         """Return whether the month and year controls are shown."""
@@ -209,7 +209,7 @@ class QCalendarWidget(QWidget):
         self._navigation = bool(visible)
         self._sync_navigation()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def headerTextFormat(self):
         """Return the character format used in the calendar headers."""
@@ -218,7 +218,7 @@ class QCalendarWidget(QWidget):
     def setHeaderTextFormat(self, format):
         """Set the character format used in the calendar headers."""
         self._header_format = QTextCharFormat(format)
-        self.update()
+        self._request_update()
 
     def weekdayTextFormat(self, dayOfWeek):
         """Return any custom formatting for the given weekday."""
@@ -227,7 +227,7 @@ class QCalendarWidget(QWidget):
     def setWeekdayTextFormat(self, dayOfWeek, format):
         """Set the character format shared by dates of a weekday."""
         self._week_formats[Qt.DayOfWeek(dayOfWeek)] = QTextCharFormat(format)
-        self.update()
+        self._request_update()
 
     def dateTextFormat(self, date=None):
         """Return a date's format, or all explicitly configured formats."""
@@ -244,7 +244,7 @@ class QCalendarWidget(QWidget):
             self._date_formats[date] = QTextCharFormat(format)
         else:
             self._date_formats.pop(date, None)
-        self.update()
+        self._request_update()
 
     def yearShown(self):
         """Return the year of the month on screen."""
@@ -263,7 +263,7 @@ class QCalendarWidget(QWidget):
         if page != self._page:
             self._page = page
             self._sync_navigation()
-            self.update()
+            self._request_update()
             self.currentPageChanged.emit(page.year(), page.month())
 
     def showNextMonth(self):
@@ -394,7 +394,7 @@ class QCalendarWidget(QWidget):
         super().changeEvent(event)
         if event.type() in (QEvent.LocaleChange, QEvent.LayoutDirectionChange):
             self._sync_navigation()
-            self.update()
+            self._request_update()
 
     def _draw_cell(self, painter, rect, text, format, *, header=False, date=None):
         option = QStyleOption()
@@ -419,11 +419,11 @@ class QCalendarWidget(QWidget):
 
     def updateCell(self, date):
         """Schedule a repaint of the given date if it is on screen."""
-        self.update(self._day_rect(QDate(date)))
+        self._request_update(self._day_rect(QDate(date)))
 
     def updateCells(self):
         """Schedule a repaint of the entire date grid."""
-        self.update(self._grid_rect())
+        self._request_update(self._grid_rect())
 
     def paintEvent(self, event):
         """Draw weekday names, ISO week numbers and all visible days."""

@@ -30,6 +30,7 @@ from tools.docs.markup import code_html, inline, markdown
 
 DOCUMENTS = {
     "docs/MIGRATING_FROM_PYQT5.md": "migrating-from-pyqt5.html",
+    "docs/COMPAT_REPORT.md": "compatibility-report.html",
     "docs/STYLE.md": "style.html",
     "docs/DESIGN.md": "design.html",
     "docs/WIDGETS.md": "widgets.html",

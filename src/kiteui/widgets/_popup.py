@@ -103,7 +103,7 @@ class _WindowRouting:
                 for item in reversed(self._popups.copy()):
                     if not item._deleted and item._visible:
                         item._set_attr(Qt.WA_NoMouseReplay, True)
-                        if not item.close():
+                        if not type(item).close(item):
                             break
                 return None
             # Nested menus may return pointer control to a parent popup.

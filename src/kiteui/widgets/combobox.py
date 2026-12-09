@@ -257,7 +257,7 @@ class QComboBox(QWidget):
         if text != old_text:
             self.currentTextChanged.emit(text)
         self._position_editor()
-        self.update()
+        self._request_update()
 
     def currentText(self):
         """Return the inline text or the selected row's display text."""
@@ -382,7 +382,7 @@ class QComboBox(QWidget):
         self._cached_width = None
         self._position_editor()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def hasFrame(self):
         """Return whether combo chrome is drawn."""
@@ -391,7 +391,7 @@ class QComboBox(QWidget):
     def setFrame(self, frame):
         """Show or hide the combo chrome."""
         self._combo_frame = bool(frame)
-        self.update()
+        self._request_update()
 
     def isEditable(self):
         """Return whether this combo accepts free-form text."""
@@ -510,7 +510,7 @@ class QComboBox(QWidget):
         if not self._editor_sync:
             self.editTextChanged.emit(text)
             self.currentTextChanged.emit(text)
-            self.update()
+            self._request_update()
 
     def _commit_edit(self):
         text = self.currentText()
@@ -590,7 +590,7 @@ class QComboBox(QWidget):
             return
         self._reset_search()
         self._popup.open()
-        self.update()
+        self._request_update()
 
     def hidePopup(self):
         """Close the drop-down and restore the combo's focus."""
@@ -599,7 +599,7 @@ class QComboBox(QWidget):
 
     def _popup_closed(self):
         self._reset_search()
-        self.update()
+        self._request_update()
 
     def _open_key(self, event):
         return (event.key() == Qt.Key_F4 or event.key() == Qt.Key_Down and event.modifiers() & Qt.AltModifier
@@ -636,7 +636,7 @@ class QComboBox(QWidget):
         if event.type() == QEvent.ShortcutOverride and self._handle_key(event, override=True):
             return True
         if event.type() == QEvent.DynamicPropertyChange:
-            self.update()
+            self._request_update()
         return super().event(event)
 
     def eventFilter(self, watched, event):
@@ -652,7 +652,7 @@ class QComboBox(QWidget):
                     event.accept()
                     return True
             if kind in (QEvent.FocusIn, QEvent.FocusOut, QEvent.Enter, QEvent.Leave, QEvent.DynamicPropertyChange):
-                self.update()
+                self._request_update()
         return False
 
     def keyPressEvent(self, event):
@@ -718,7 +718,7 @@ class QComboBox(QWidget):
             self.updateGeometry()
         if not self.isEnabled():
             self.hidePopup()
-        self.update()
+        self._request_update()
 
     def initStyleOption(self, option):
         """Populate a combo style option from the current item and editor."""

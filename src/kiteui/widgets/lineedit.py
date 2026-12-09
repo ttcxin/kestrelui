@@ -5,7 +5,7 @@ from dataclasses import replace
 from unicodedata import bidirectional
 
 from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QCursor, QDrag, QIntValidator, QPainter, QValidator
+from kiteui.gui import QCursor, QDrag, QPainter, QValidator
 from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
 
 from ._lineedit_keys import command, printable
@@ -141,7 +141,7 @@ class QLineEdit(QWidget):
         self._password_index = None
         if self._password_timer is not None:
             self._password_timer.stop()
-        self.update()
+        self._request_update()
 
     def _reveal_password_character(self, index):
         delay = self.style().styleHint(QStyle.SH_LineEdit_PasswordMaskDelay, None, self)
@@ -164,7 +164,7 @@ class QLineEdit(QWidget):
     def setPlaceholderText(self, text):
         """Set the empty-field hint."""
         self._placeholder = str(text)
-        self.update()
+        self._request_update()
 
     def maxLength(self):
         """Return the maximum number of characters, or the mask width."""
@@ -216,7 +216,7 @@ class QLineEdit(QWidget):
     def setFrame(self, frame):
         """Show or hide the editor frame."""
         self._frame = bool(frame)
-        self.update()
+        self._request_update()
 
     def cursorPosition(self):
         """Return the logical caret position."""
@@ -365,7 +365,7 @@ class QLineEdit(QWidget):
         """Install a validator or remove validation with None."""
         self._validator = validator
         self._invalid = False
-        self.update()
+        self._request_update()
 
     def hasAcceptableInput(self):
         """Check required mask slots and the installed validator."""
@@ -527,14 +527,9 @@ class QLineEdit(QWidget):
         candidate = self._mask.strip(buffer) if self._mask else buffer
         state, adjusted, adjusted_pos = (self._validation(candidate, pos) if validate
                                           else (QValidator.Acceptable, candidate, pos))
-        # Positive values above a nonnegative upper bound cannot be completed by appending.
-        numeric_overflow = (isinstance(self._validator, QIntValidator)
-                            and self._validator.bottom() >= 0 and start == end == len(self._buffer)
-                            and state == QValidator.Intermediate and candidate.lstrip("+").isdigit()
-                            and int(candidate) > self._validator.top())
-        if state == QValidator.Invalid or numeric_overflow or rejected:
+        if state == QValidator.Invalid or rejected:
             self.inputRejected.emit()
-        if state == QValidator.Invalid or numeric_overflow or rejected and buffer == self._buffer:
+        if state == QValidator.Invalid or rejected and buffer == self._buffer:
             return
         if not self._mask:
             if adjusted != candidate:
@@ -611,7 +606,7 @@ class QLineEdit(QWidget):
                 self._replace(0, len(self._buffer), fixed, user=False)
         acceptable = self.hasAcceptableInput()
         self._invalid = self._validation(self.text(), self._cursor_pos)[0] == QValidator.Invalid
-        self.update()
+        self._request_update()
         if acceptable and (returning or self._edited_since_finish):
             self._edited_since_finish = False
             if returning:
@@ -634,11 +629,11 @@ class QLineEdit(QWidget):
         else:
             self._blink.stop()
         # Read the cursor lazily when the pending paint or platform queries it.
-        self.update()
+        self._request_update()
 
     def _blink_caret(self):
         self._caret_on = not self._caret_on
-        self.update()
+        self._request_update()
 
     def _visual(self):
         text = self.displayText().translate(_SINGLE_LINE)
@@ -706,12 +701,14 @@ class QLineEdit(QWidget):
 
     def event(self, event):
         """Reserve editor shortcuts before the application's shortcut map."""
-        if event.type() == QEvent.ShortcutOverride and (command(event) or printable(event)
-                                                        or event.key() in (Qt.Key_Return, Qt.Key_Enter)):
-            event.accept()
-            return True
+        if event.type() == QEvent.ShortcutOverride:
+            return_key = (event.key() in (Qt.Key_Return, Qt.Key_Enter)
+                          and not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            if command(event) or printable(event) or return_key:
+                event.accept()
+                return True
         if event.type() == QEvent.DynamicPropertyChange:
-            self.update()
+            self._request_update()
         return super().event(event)
 
     def _logical_rtl(self):
@@ -845,13 +842,13 @@ class QLineEdit(QWidget):
             event.ignore()
             return
         self._drop_position = self._hit(event.pos())
-        self.update()
+        self._request_update()
         event.acceptProposedAction()
 
     def dragLeaveEvent(self, event):
         """Clear the drop caret."""
         self._drop_position = None
-        self.update()
+        self._request_update()
 
     def dropEvent(self, event):
         """Insert the dragged text and relocate a moved local selection."""
@@ -893,7 +890,7 @@ class QLineEdit(QWidget):
         self._group = None
         if event.reason() != Qt.PopupFocusReason:
             self._finish(False)
-        self.update()
+        self._request_update()
 
     def inputMethodEvent(self, event):
         """Display inline composition and apply commits at their replacement range."""

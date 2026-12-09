@@ -29,7 +29,7 @@ class _Header(QPushButton):
 
     def _rotate(self, value):
         self.angle = value
-        self.update()
+        self._request_update()
 
     def set_open(self, opened):
         target = 90.0 if opened else 0.0
@@ -230,7 +230,7 @@ class QToolBox(_WidgetProperties, QFrame):
             old.header.set_open(False)
             old.widget.hide()
         page.header.set_open(True)
-        page.widget.show()
+        type(page.widget).show(page.widget)
         self.currentChanged.emit(index)
 
     def isItemEnabled(self, index):

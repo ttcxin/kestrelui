@@ -43,7 +43,7 @@ class QSplashScreen(QWidget):
         if self._splash_screen is not None:
             rect = self._splash_screen.availableGeometry()
             self.move(rect.center() - self.rect().center())
-        self.update()
+        self._request_update()
 
     def sizeHint(self):
         """Return the image's size in logical pixels."""
@@ -72,7 +72,7 @@ class QSplashScreen(QWidget):
             self._finish_widget.removeEventFilter(self)
         self._finish_widget = None
         if widget is None or widget.isVisible():
-            self.close()
+            type(self).close(self)
         else:
             self._finish_widget = widget
             widget.installEventFilter(self)

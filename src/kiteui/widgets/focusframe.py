@@ -57,7 +57,7 @@ class QFocusFrame(QWidget):
         self.setGeometry(rect.adjusted(-_MARGIN, -_MARGIN, _MARGIN, _MARGIN))
         self.setVisible(not target.isHidden())
         self.raise_()
-        self.update()
+        self._request_update()
 
     def eventFilter(self, watched, event):
         """Track geometry, stacking, and visibility changes."""

@@ -133,7 +133,7 @@ class QAbstractSlider(QWidget):
             self.sliderMoved.emit(position)
         if self._tracking and not self._action_depth:
             self.triggerAction(self.SliderMove)
-        self.update()
+        self._request_update()
 
     def setTracking(self, enable):
         """Choose whether to commit positions while dragging."""
@@ -150,7 +150,7 @@ class QAbstractSlider(QWidget):
     def setInvertedAppearance(self, invert):
         """Reverse the visual value direction."""
         self._inverted_appearance = bool(invert)
-        self.update()
+        self._request_update()
 
     def invertedControls(self):
         """Return whether relative keyboard and wheel input is reversed."""
@@ -190,11 +190,11 @@ class QAbstractSlider(QWidget):
             self.sliderReleased.emit()
             if self._position != self._value:
                 self.triggerAction(self.SliderMove)
-        self.update()
+        self._request_update()
 
     def sliderChange(self, change):
         """Refresh the presentation after a model change."""
-        self.update()
+        self._request_update()
 
     def triggerAction(self, action):
         """Prepare a move, let observers adjust it, and commit the result."""

@@ -156,7 +156,7 @@ class QLabel(_ButtonProperties, QFrame):
         self._pixmap = self._movie.currentPixmap()
         if previous != self._pixmap_size():
             self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def setNum(self, number):
         """Display an integer or a decimal number using general formatting."""
@@ -221,7 +221,7 @@ class QLabel(_ButtonProperties, QFrame):
             policy = Qt.NoFocus
         self.setFocusPolicy(policy)
         self.setMouseTracking(self._rich() and bool(flags & Qt.LinksAccessibleByMouse))
-        self.update()
+        self._request_update()
 
     def selectionStart(self):
         """Return the first selected character, or -1 without a selection."""
@@ -243,7 +243,7 @@ class QLabel(_ButtonProperties, QFrame):
             end = max(0, min(limit, start + length))
             start = max(0, min(limit, start))
             self._selection = min(start, end), max(start, end)
-            self.update()
+            self._request_update()
 
     def hasScaledContents(self):
         """Return whether a pixmap will fill the content area."""
@@ -252,7 +252,7 @@ class QLabel(_ButtonProperties, QFrame):
     def setScaledContents(self, enabled):
         """Choose whether to stretch the pixmap to the content rectangle."""
         self._scaled = bool(enabled)
-        self.update()
+        self._request_update()
 
     def _rich(self):
         return self._format == Qt.RichText or (self._format == Qt.AutoText and Qt.mightBeRichText(self._text))
@@ -278,7 +278,7 @@ class QLabel(_ButtonProperties, QFrame):
     def _invalidate_layout(self):
         self._layouts.clear()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _text_document(self):
         if self._document is None:
@@ -462,7 +462,7 @@ class QLabel(_ButtonProperties, QFrame):
                 links = self._links()
                 if links:
                     self._focused_link = len(links) - 1 if event.reason() == Qt.BacktabFocusReason else 0
-            self.update()
+            self._request_update()
         elif (kind == QEvent.KeyPress and self._interaction & Qt.LinksAccessibleByKeyboard
               and event.key() in (Qt.Key_Tab, Qt.Key_Backtab)
               and not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier)):
@@ -475,7 +475,7 @@ class QLabel(_ButtonProperties, QFrame):
                 next_link = current + (1 if forward else -1)
             if 0 <= next_link < len(links):
                 self._focused_link = next_link
-                self.update()
+                self._request_update()
                 event.accept()
                 return True
         return super().event(event)

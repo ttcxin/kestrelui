@@ -103,7 +103,7 @@ class _WidgetPaint:
         previous = self.updatesEnabled()
         self._set_attr(Qt.WA_UpdatesDisabled, not enabled)
         if enabled and not previous:
-            self.update()
+            self._request_update()
 
     def graphicsEffect(self):
         """Return the effect installed on this widget."""
@@ -124,7 +124,11 @@ class _WidgetPaint:
         return self._effect_rect(QRect(QPoint(), geometry.size())).translated(geometry.topLeft())
 
     def _effect_changed(self):
-        self.update()
+        self._request_update()
+
+    def _request_update(self, *args):
+        # Designer forms can expose a child named update on a widget.
+        type(self).update(self, *args)
 
     def update(self, *args):
         """Queue a repaint of the specified local damage, or the entire widget."""
@@ -168,15 +172,15 @@ class _WidgetPaint:
 
     def scroll(self, dx, dy, rect=None):
         """Invalidate the scrolled area."""
-        self.update() if rect is None else self.update(rect)
+        self._request_update() if rect is None else self._request_update(rect)
 
     def _geometry_changed(self, old):
         if self._visible:
             if self.isWindow():
-                self.update()
+                self._request_update()
                 self._schedule_focus_ring_update()
             else:
-                self.parentWidget().update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
+                self.parentWidget()._request_update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
                 focus = self._app._focus
                 if focus is self or (focus is not None and self.isAncestorOf(focus)):
                     self.window()._schedule_focus_ring_update()
@@ -377,9 +381,9 @@ class _WidgetPaint:
                     or self._auto_fill or Qt.WA_StyledBackground in self._attrs):
                 with QPainter(self) as painter:
                     if self._auto_fill:
-                        painter.fillRect(self.rect(), self.palette().brush(self.backgroundRole()))
+                        painter.fillRect(self.rect(), type(self).palette(self).brush(self.backgroundRole()))
                     elif self.style() is None:
-                        painter.fillRect(self.rect(), self.palette().brush(QPalette.Window))
+                        painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
                     else:
                         self._draw_style_background(painter)
             self._send(QPaintEvent(damage))
@@ -397,7 +401,7 @@ class _WidgetPaint:
         return self._paint_canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), self.font()
+        return self._paint_dpr, self.size(), type(self).font(self)
 
     def _painter_started(self, painter):
         from weakref import ref

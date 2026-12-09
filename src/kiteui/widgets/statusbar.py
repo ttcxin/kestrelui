@@ -35,7 +35,7 @@ class QStatusBar(QWidget):
         if text != self._message:
             self._message = text
             self._arrange()
-            self.update()
+            self._request_update()
             self.messageChanged.emit(text)
 
     def clearMessage(self):

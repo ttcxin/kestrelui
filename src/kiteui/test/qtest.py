@@ -14,7 +14,7 @@ from kiteui.platform.offscreen import OffscreenPlatform
 from kiteui.widgets import QApplication
 
 
-def _inject(widget, make_events, delay=-1):
+def _inject(widget, make_events, delay=-1, *, key_target=None):
     app = widget._app
     if not isinstance(app._platform, OffscreenPlatform):
         raise RuntimeError(
@@ -24,9 +24,16 @@ def _inject(widget, make_events, delay=-1):
         )
     if delay > 0:
         QTest.qWait(delay)
-    for event in make_events(widget.winId()):
-        app._platform.inject(event)
-    app.processEvents()
+    previous = getattr(app, "_test_keyboard_target", None)
+    if key_target is not None:
+        app._test_keyboard_target = key_target
+    try:
+        for event in make_events(widget.winId()):
+            app._platform.inject(event)
+        app.processEvents()
+    finally:
+        if key_target is not None:
+            app._test_keyboard_target = previous
 
 
 def _mouse(widget, button, modifier, pos, delay, sequence):
@@ -149,7 +156,11 @@ class QTest:
     Press, Release, Click, Shortcut = KeyAction
 
     @staticmethod
-    def keyEvent(action, widget, key, modifier=Qt.NoModifier, delay=-1):
+    def _inject_keys(widget, events, delay):
+        _inject(widget, events, delay)
+
+    @classmethod
+    def keyEvent(cls, action, widget, key, modifier=Qt.NoModifier, delay=-1):
         """Inject a key press, release, or press-and-release pair."""
         action = QTest.KeyAction(action)
         key, modifier, text = _test_key(key, modifier)
@@ -160,25 +171,25 @@ class QTest:
         elif action == QTest.Release:
             held &= ~bit
         widget._app._test_held_modifiers = held
-        _inject(widget, lambda wid: _key_events(wid, action, key, modifier | held, text), delay)
+        cls._inject_keys(widget, lambda wid: _key_events(wid, action, key, modifier | held, text), delay)
 
-    @staticmethod
-    def keyPress(widget, key, modifier=Qt.NoModifier, delay=-1):
+    @classmethod
+    def keyPress(cls, widget, key, modifier=Qt.NoModifier, delay=-1):
         """Inject a key press."""
-        QTest.keyEvent(QTest.Press, widget, key, modifier, delay)
+        cls.keyEvent(QTest.Press, widget, key, modifier, delay)
 
-    @staticmethod
-    def keyRelease(widget, key, modifier=Qt.NoModifier, delay=-1):
+    @classmethod
+    def keyRelease(cls, widget, key, modifier=Qt.NoModifier, delay=-1):
         """Inject a key release."""
-        QTest.keyEvent(QTest.Release, widget, key, modifier, delay)
+        cls.keyEvent(QTest.Release, widget, key, modifier, delay)
 
-    @staticmethod
-    def keyClick(widget, key, modifier=Qt.NoModifier, delay=-1):
+    @classmethod
+    def keyClick(cls, widget, key, modifier=Qt.NoModifier, delay=-1):
         """Inject a key press and release."""
-        QTest.keyEvent(QTest.Click, widget, key, modifier, delay)
+        cls.keyEvent(QTest.Click, widget, key, modifier, delay)
 
-    @staticmethod
-    def keyClicks(widget, text, modifier=Qt.NoModifier, delay=-1):
+    @classmethod
+    def keyClicks(cls, widget, text, modifier=Qt.NoModifier, delay=-1):
         """Type text with paired ASCII events and standalone Unicode commits."""
         def make_events(window_id):
             for char in text:
@@ -187,18 +198,18 @@ class QTest:
 
         if delay > 0:
             for char in text:
-                QTest.keyClick(widget, char, modifier, delay)
+                cls.keyClick(widget, char, modifier, delay)
         else:
-            _inject(widget, make_events, delay)
+            cls._inject_keys(widget, make_events, delay)
 
-    @staticmethod
-    def keySequence(widget, sequence, delay=-1):
+    @classmethod
+    def keySequence(cls, widget, sequence, delay=-1):
         """Type each chord of a key sequence."""
         sequence = QKeySequence(sequence)
         for index in range(sequence.count()):
             chord = int(sequence[index])
             mods = chord & int(Qt.KeyboardModifierMask)
-            QTest.keyClick(widget, chord & ~int(Qt.KeyboardModifierMask), mods, delay)
+            cls.keyClick(widget, chord & ~int(Qt.KeyboardModifierMask), mods, delay)
 
     @staticmethod
     def inputMethod(widget, preedit="", commit="", *, cursor=None, selection_length=0):

@@ -105,7 +105,7 @@ class QMainWindow(QWidget):
             old.deleteLater()
         if widget is not None:
             widget.setParent(self)
-            widget.show()
+            type(widget).show(widget)
         self._arrange()
 
     def _key_for(self, widget, keys):
@@ -139,7 +139,7 @@ class QMainWindow(QWidget):
             toolbar._set_button_style(self._button_style)
         if first:
             toolbar.visibilityChanged.connect(self._toolbar_visibility_changed)
-            toolbar.show()
+            type(toolbar).show(toolbar)
         self._arrange()
 
     def _detach_toolbar(self, toolbar):

@@ -50,7 +50,7 @@ class QPushButton(QAbstractButton):
         dialog = self._dialog()
         if dialog is not None:
             dialog._set_main_default(self, enabled)
-        self.update()
+        self._request_update()
 
     def _dialog(self):
         window = self.window()
@@ -66,7 +66,7 @@ class QPushButton(QAbstractButton):
         dialog = self._dialog()
         if dialog is not None:
             dialog._focus_changed(self, self)
-        self.update()
+        self._request_update()
 
     def showEvent(self, event):
         """Register an explicitly default button when it enters a dialog."""

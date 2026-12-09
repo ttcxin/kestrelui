@@ -68,7 +68,7 @@ class QAbstractScrollArea(QFrame):
         self.setFocusPolicy(policy)
         self.setupViewport(widget)
         self._layout_viewport()
-        widget.show()
+        type(widget).show(widget)
         from .scroller import QScroller
         scroller = QScroller._scrollers.get(self)
         if scroller is not None and scroller._input_widget is old:
@@ -287,7 +287,7 @@ class QAbstractScrollArea(QFrame):
         self.scrollContentsBy(old_x - x, old_y - y)
         if self._qss_context is not None and (rule := self._qss_rule()).get("background-image") and (
                 rule.get("background-attachment", "scroll") == "scroll"):
-            self.update()
+            self._request_update()
 
     def _position_content(self):
         pass
