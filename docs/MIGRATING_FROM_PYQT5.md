@@ -252,6 +252,8 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   The tree branch states are has-children, has-siblings and adjoins-item.
   Per-item, tab and branch state inputs are available to the subcontrol matcher
   and are consumed by the corresponding renderer.
+  Chained states after a subcontrol also accept double colons, as in
+  `QHeaderView::section::horizontal::first`.
 - Box properties include margins, padding, per-side border widths, colors and
   styles, corner radii, and nine-slice `border-image` with stretch, repeat
   and round. Background properties include color, image, repeat, position,
@@ -273,6 +275,13 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   `left` and `right` alignment is physical in RTL. Unspecified parts use
   Kite geometry and rendering. Nonzero negative margins can extend the
   painted slider handle or let adjacent tabs overlap.
+- A spin box, date/time editor or editable combo paints the input panel for
+  its frameless child editor. Apply background and border rules to the
+  container. Text, selection and padding rules still apply to its line edit.
+- Dock buttons use the title box as their positioning reference. When button
+  positions collide, Kite keeps the close button anchored and moves the
+  float button beside it. Button images take precedence over
+  `titlebar-close-icon` and `titlebar-normal-icon` fallback artwork.
 - `QTabBar.tabRect()` returns the layout rectangle. `tabAt()`, hover,
   tooltips and close clicks follow the painted tab order when margins
   overlap, with the selected tab on top. Query

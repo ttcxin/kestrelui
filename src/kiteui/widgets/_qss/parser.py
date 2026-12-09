@@ -151,6 +151,10 @@ class _Selectors:
                 if not subcontrol and self.take(":"):
                     subcontrol = self.name().lower()
                 else:
+                    # Qt also accepts double colons before states following
+                    # the first (and only) subcontrol name.
+                    if subcontrol:
+                        self.take(":")
                     negate = self.take("!")
                     states.append((self.name().lower(), negate))
             else:

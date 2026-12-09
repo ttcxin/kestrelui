@@ -112,8 +112,9 @@ class QAbstractSpinBox(QWidget):
             old.hide()
             old.deleteLater()
         self._editor = edit
-        edit.setParent(self)
         edit._embedded = edit._tabular = True
+        QLineEdit.setFrame(edit, False)
+        edit.setParent(self)
         edit.setReadOnly(self._read_only)
         edit.setValidator(self._validator_adapter)
         edit.setContextMenuPolicy(Qt.NoContextMenu)
