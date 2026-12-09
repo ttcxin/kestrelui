@@ -1,11 +1,10 @@
 """Exercise the desktop dialogs and filesystem model through public entry points."""
 
-from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from kiteui.core import QDir, QModelIndex, QPersistentModelIndex, QPoint, QSize, Qt, QTimer
+from kiteui.core import QDateTime, QDir, QModelIndex, QPersistentModelIndex, QPoint, QSize, Qt, QTimer
 from kiteui.gui import QColor, QFont, QFontDatabase, QIcon
 from kiteui.test import QSignalSpy, QTest
 from kiteui.widgets import (
@@ -129,7 +128,8 @@ def test_model_details_and_lazy_children(app, files):
     assert model.fileInfo(nested).fileName() == "nested.txt"
     assert model.size(nested) == 6
     assert model.size(sub) == 0
-    assert isinstance(model.lastModified(nested), datetime)
+    assert isinstance(model.lastModified(nested), QDateTime)
+    assert model.lastModified(nested).isValid()
     assert nested.data(model.FilePathRole) == str(files / "sub" / "nested.txt")
     for index in (sub, nested):
         icon = index.data(Qt.DecorationRole)

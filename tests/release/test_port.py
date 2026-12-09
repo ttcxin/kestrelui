@@ -10,10 +10,10 @@ from kiteui.port import main
 
 
 @pytest.mark.parametrize("source,expected", [
-    ("from PyQt5.QtCore import QTimer, QUrl as URL", {"PyQt5.QtCore.QUrl"}),
+    ("from PyQt5.QtCore import QTimer, QUrl as URL, QTextCodec as Codec", {"PyQt5.QtCore.QTextCodec"}),
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", {"PyQt5.QtGui.QMovie"}),
     ("import PyQt5.QtWidgets as W; W.QWizard(); W.QWidget()", {"PyQt5.QtWidgets.QWizard"}),
-    ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", {"PyQt5.QtCore.QTime"}),
+    ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", set()),
     ("import PyQt5 as qt; qt.QtWidgets.QGraphicsView()", {"PyQt5.QtWidgets.QGraphicsView"}),
     ("from PyQt5.QtNetwork import QTcpSocket", {"PyQt5.QtNetwork.QTcpSocket"}),
     ("from PyQt5 import sip; sip.isdeleted(None)", set()),
@@ -24,7 +24,7 @@ from kiteui.port import main
     ("from PyQt5.QtCore import Qt; Qt.AlignLeft", set()),
     ("from PyQt5.QtCore import QTimer as Timer; Timer.singleShot(1, None)", set()),
     ("from somewhere.PyQt5 import QUrl; print('from PyQt5 import QtCore')", set()),
-    ("from PyQt5.QtCore import QUrl; from PyQt5.QtCore import QUrl", {"PyQt5.QtCore.QUrl"}),
+    ("from PyQt5.QtCore import QTextCodec; from PyQt5.QtCore import QTextCodec", {"PyQt5.QtCore.QTextCodec"}),
     ("from PyQt5.QtWidgets import *; QCalendarWidget(); QWidget()", {"PyQt5.QtWidgets.QCalendarWidget"}),
     ("from PyQt5.QtWidgets import *; QCustomWidget = QWidget; QCustomWidget()", set()),
 ])
@@ -55,7 +55,7 @@ def test_cli_scans_nested_files_without_running_them(tmp_path):
     assert "from kiteui.QtWidgets import QApplication, QCalendarWidget" in result.stdout
     assert "from kiteui import QtCore" in result.stdout
     assert result.stdout.split("Unsupported names:\n")[1].splitlines() == [
-        "  PyQt5.QtCore.QUrl", "  PyQt5.QtWidgets.QCalendarWidget",
+        "  PyQt5.QtWidgets.QCalendarWidget",
     ]
 
 

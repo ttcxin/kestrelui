@@ -56,3 +56,26 @@ from .paths import QDir, QFileInfo, QStandardPaths
 from .settings import QSettings
 
 __all__ += ["QDir", "QFileInfo", "QSettings", "QStandardPaths"]
+
+# --- p7_core_a exports ---
+from .bytearray import QByteArray
+from .commandline import QCommandLineOption, QCommandLineParser
+from .datetime import QDate, QDateTime, QTime, QTimeZone
+from .json import QJsonDocument, QJsonParseError, QJsonValue
+from .locale import QLocale
+from .logging import (
+    QLoggingCategory, QMessageLogContext, QtCriticalMsg, QtDebugMsg, QtFatalMsg,
+    QtInfoMsg, QtMsgType, QtSystemMsg, QtWarningMsg, qCritical, qDebug, qFatal,
+    qInfo, qInstallMessageHandler, qSetMessagePattern, qWarning,
+)
+from .systemvalues import QLibraryInfo, QOperatingSystemVersion, QRandomGenerator, QSysInfo, QT_VERSION, QUuid, QVersionNumber
+from .url import QUrl, QUrlQuery
+
+__all__ += [
+    "QByteArray", "QCommandLineOption", "QCommandLineParser", "QDate", "QDateTime",
+    "QJsonDocument", "QJsonParseError", "QJsonValue", "QLibraryInfo", "QLocale", "QLoggingCategory",
+    "QMessageLogContext", "QOperatingSystemVersion", "QRandomGenerator", "QSysInfo", "QT_VERSION",
+    "QTime", "QTimeZone", "QUrl", "QUrlQuery", "QUuid", "QVersionNumber", "QtCriticalMsg",
+    "QtDebugMsg", "QtFatalMsg", "QtInfoMsg", "QtMsgType", "QtSystemMsg", "QtWarningMsg", "qCritical",
+    "qDebug", "qFatal", "qInfo", "qInstallMessageHandler", "qSetMessagePattern", "qWarning",
+]

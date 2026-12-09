@@ -13,7 +13,8 @@ bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
 points still accept `exec_()`. `QT_VERSION_STR`, `PYQT_VERSION_STR`,
 and `qVersion()` all return the KiteUI release number. Use those values
-as KiteUI version information.
+as KiteUI version information. `QT_VERSION` packs the same version and
+`QLibraryInfo.version()` returns it as a `QVersionNumber`.
 
 ## Core behavior
 
@@ -37,6 +38,36 @@ as KiteUI version information.
 - `QRectF` uses half-open point bounds. Weighted box and grid stretches
   share the stretched allocation in proportion to weight with each size
   hint as its lower bound.
+
+- `QByteArray` accepts bytes, bytearray and other byte arrays. Encode text
+  explicitly before constructing one. Keep a byte array or URL stable while
+  it is used as a dictionary key or set member.
+- `QDate` supports proleptic Gregorian Julian days, including BCE dates.
+  `toPyDate()` returns None outside Python's date range. `QDateTime` uses
+  Python's years 1 through 9999. Named zones use the host zoneinfo database.
+  Constructing a skipped DST wall time yields an invalid date-time. Repeated
+  wall times select the first occurrence unless an epoch or folded Python
+  datetime specifies the second.
+- `QLocale` ships a fixed table for C and 15 language-region pairs. Locale
+  names outside the table fall back to a supported locale for that language
+  or to C. Egyptian Arabic formats with ASCII digits and Arabic separators
+  and accepts Arabic-Indic digits when parsing. Locale date patterns and
+  translated labels can vary from the data in a given Qt release.
+- `QUrl` uses Python's IDNA codec and a subset of Qt's component formatting.
+  File URLs accept Windows drives and UNC names on every host and return
+  forward-slash paths. Desktop URL dispatch uses Python's webbrowser module.
+- `QJsonDocument.fromJson(data, error)` populates an optional
+  `QJsonParseError` with a UTF-8 byte offset. Classification and the exact
+  error position follow Python's decoder and can differ from Qt. Object
+  and array accessors wrap values, and `toVariant()` returns plain containers.
+- `QRandomGenerator(seed)` reproduces sequences within KiteUI using Python's
+  generator. Seeded streams can differ from Qt's. The shared generator is
+  available as `QRandomGenerator.global_()`.
+- `QCommandLineParser.process()` reports errors, help and version with
+  `SystemExit`. Use `parse()` to inspect errors without terminating.
+- Message pattern substitution supports `%{type}`, `%{message}` and
+  `%{category}`. Category rules are supplied in process through
+  `QLoggingCategory.setFilterRules()`.
 
 ## Windows, focus, and widgets
 
@@ -96,8 +127,9 @@ as KiteUI version information.
   use Kite's fixed metrics. Complex proxy moves can issue layout changes
   with remapped persistent indexes.
 - Regular expression APIs use Python `re`. Partial matches for constructs
-  such as lookaround or backreferences have limitations. Spin boxes use
-  a period as the decimal separator.
+  such as lookaround or backreferences have limitations. Spin boxes use the
+  widget locale for decimal input and output. `setGroupSeparatorShown(True)`
+  enables grouped display for decimal values.
 
 ## Settings and files
 
@@ -108,7 +140,8 @@ organization fallback chain are unavailable. Updates merge in one process
 and use atomic replacement. Independent writers can race.
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
-operations. File timestamps are Python datetimes. `QFileSystemModel`
+operations. `QFileInfo.lastModified()` and `QFileSystemModel.lastModified()`
+return `QDateTime`. Call `toPyDateTime()` for a Python datetime. `QFileSystemModel`
 loads descendants on demand, caches synchronous listings, and has no
 filesystem watcher.
 

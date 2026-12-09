@@ -66,6 +66,7 @@ class QAbstractSpinBox(QWidget):
         self._validator_adapter = _EditorValidator(self)
         self._wrapping = self._read_only = self._accelerated = False
         self._keyboard_tracking = self._spin_frame = True
+        self._group_separator_visible = False
         self._button_symbols = self.UpDownArrows
         self._correction_mode = self.CorrectToPreviousValue
         self._special_text = ""
@@ -78,6 +79,18 @@ class QAbstractSpinBox(QWidget):
         self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
         self.setLineEdit(QLineEdit(self))
+
+    def isGroupSeparatorShown(self):
+        """Return whether formatted values show digit grouping."""
+        return self._group_separator_visible
+
+    def setGroupSeparatorShown(self, shown):
+        """Set whether formatted values show digit grouping."""
+        shown = bool(shown)
+        if shown != self._group_separator_visible:
+            self._group_separator_visible = shown
+            self._sync_editor()
+            self.updateGeometry()
 
     def lineEdit(self):
         """Return the owned text editor."""
