@@ -100,6 +100,7 @@ class QAbstractSpinBox(QWidget):
         edit._embedded = edit._tabular = True
         edit.setReadOnly(self._read_only)
         edit.setValidator(self._validator_adapter)
+        edit.setContextMenuPolicy(Qt.NoContextMenu)
         edit.installEventFilter(self)
         edit.textEdited.connect(self._editor_edited)
         self.setFocusProxy(edit)
@@ -273,6 +274,17 @@ class QAbstractSpinBox(QWidget):
         """Handle step keys delivered directly to the spin box."""
         if not self._handle_key(event):
             event.ignore()
+
+    def contextMenuEvent(self, event):
+        """Show the editor's commands with numeric step actions."""
+        menu = self._editor.createStandardContextMenu()
+        menu.addSeparator()
+        enabled = self.stepEnabled()
+        menu.addAction("Step &Up", self.stepUp).setEnabled(bool(enabled & self.StepUpEnabled))
+        menu.addAction("Step &Down", self.stepDown).setEnabled(bool(enabled & self.StepDownEnabled))
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(event.globalPos())
+        event.accept()
 
     def wheelEvent(self, event):
         """Accumulate wheel notches and step, with Ctrl for ten steps."""

@@ -106,7 +106,14 @@ class _WindowRouting:
                         if not item.close():
                             break
                 return None
+            # Nested menus may return pointer control to a parent popup.
+            parent_menu = getattr(popup, "_parent_menu", None)
             window = popup
+            while parent_menu is not None and not _contains(window, window.mapFromGlobal(global_pos)):
+                if _contains(parent_menu, parent_menu.mapFromGlobal(global_pos)):
+                    window = parent_menu
+                    break
+                parent_menu = parent_menu._parent_menu
         blocked = self._blocking_window(window)
         if blocked is not None:
             if press:

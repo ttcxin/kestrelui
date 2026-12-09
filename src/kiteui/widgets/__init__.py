@@ -79,3 +79,20 @@ from .tablewidget import QTableWidget, QTableWidgetItem
 from .treeview import QTreeView
 from .treewidget import QTreeWidget, QTreeWidgetItem
 # --- end p5_views exports ---
+
+# --- p5_app exports ---
+from .action import QAction
+from .actiongroup import QActionGroup
+from .widgetaction import QWidgetAction
+from .menu import QMenu
+from .menubar import QMenuBar
+from .toolbar import QToolBar
+from .statusbar import QStatusBar
+from .mainwindow import QMainWindow
+from .dockwidget import QDockWidget
+from .dialog import QDialog
+from .dialogbuttonbox import QDialogButtonBox
+from .messagebox import QMessageBox
+from .inputdialog import QInputDialog
+from .sizegrip import QSizeGrip
+# --- end p5_app exports ---
