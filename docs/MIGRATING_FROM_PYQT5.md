@@ -194,7 +194,11 @@ installed.
   `DontUseNativeDialog` can be set explicitly, and the family filters
   classify fonts using `QFontDatabase`.
 - Reusable `QInputDialog` instances support text, integer and decimal
-  modes. The static helpers also cover password, multiline and list input.
+  modes. Setting a value activates its mode. KiteUI also activates the
+  corresponding mode when setting numeric bounds, precision or step size,
+  combo box items, or the text echo mode. PyQt5 5.15 keeps the current mode
+  for those configuration setters. The static helpers also cover password,
+  multiline and list input.
 
 - `QWizard` uses Kite chrome for all style preferences. Toolkit-specific
   banner and watermark pixmaps are outside the supported subset. Call

@@ -159,7 +159,7 @@ def test_reusable_input_dialog_signals_follow_active_mode(mode, value, accept):
         values = []
         signal.connect(values.append)
         getattr(dialog, f"set{mode}Value")(value)
-        dialog.setInputMode(getattr(QInputDialog, f"{mode}Input"))
+        assert dialog.inputMode() == getattr(QInputDialog, f"{mode}Input")
         dialog.show()
         app.processEvents()
         (dialog.accept if accept else dialog.reject)()

@@ -6,8 +6,8 @@ from kiteui.core import QPoint, Qt, QTimer
 from kiteui.gui import keysequence
 from kiteui.test import QSignalSpy, QTest
 from kiteui.widgets import (
-    QCheckBox, QDialog, QDialogButtonBox, QInputDialog, QLineEdit, QMessageBox, QPushButton,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QInputDialog, QLineEdit,
+    QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 
@@ -230,3 +230,64 @@ def test_input_dialog_results(app, kind, accept):
 
     QTimer.singleShot(0, drive)
     assert method(parent, "Test", "&Value", *args) == (value if accept else initial, accept)
+
+
+@pytest.mark.parametrize(
+    "setter,args,kind,editor_type,properties,selected",
+    [
+        ("setIntValue", (12,), "Int", QSpinBox, {"value": 12}, 12),
+        ("setIntRange", (10, 30), "Int", QSpinBox, {"minimum": 10, "maximum": 30}, 10),
+        ("setIntMinimum", (10,), "Int", QSpinBox, {"minimum": 10}, 10),
+        ("setIntMaximum", (-10,), "Int", QSpinBox, {"maximum": -10}, -10),
+        ("setIntStep", (4,), "Int", QSpinBox, {"singleStep": 4}, 0),
+        ("setDoubleValue", (3.5,), "Double", QDoubleSpinBox, {"value": 3.5}, 3.5),
+        ("setDoubleRange", (1.25, 8.75), "Double", QDoubleSpinBox,
+         {"minimum": 1.25, "maximum": 8.75}, 1.25),
+        ("setDoubleMinimum", (1.25,), "Double", QDoubleSpinBox, {"minimum": 1.25}, 1.25),
+        ("setDoubleMaximum", (-1.25,), "Double", QDoubleSpinBox, {"maximum": -1.25}, -1.25),
+        ("setDoubleDecimals", (3,), "Double", QDoubleSpinBox, {"decimals": 3}, 0.0),
+        ("setDoubleStep", (0.25,), "Double", QDoubleSpinBox, {"singleStep": 0.25}, 0.0),
+        ("setTextValue", ("entry",), "Text", QLineEdit, {"text": "entry"}, "entry"),
+        ("setComboBoxItems", (["first", "second"],), "Text", QComboBox, {"count": 2}, "first"),
+        ("setTextEchoMode", (QLineEdit.Password,), "Text", QLineEdit,
+         {"echoMode": QLineEdit.Password}, ""),
+    ],
+)
+def test_input_dialog_setter_activates_mode(app, setter, args, kind, editor_type, properties, selected):
+    dialog = QInputDialog()
+    if kind == "Text":
+        dialog.setIntValue(12)
+    selections = {
+        "Text": QSignalSpy(dialog.textValueSelected),
+        "Int": QSignalSpy(dialog.intValueSelected),
+        "Double": QSignalSpy(dialog.doubleValueSelected),
+    }
+    getattr(dialog, setter)(*args)
+    assert dialog.inputMode() == getattr(QInputDialog, kind + "Input")
+    dialog.show()
+    editor = next(child for child in dialog.findChildren(editor_type) if child.isVisible())
+    for property_name, expected in properties.items():
+        assert getattr(editor, property_name)() == expected
+    QTest.mouseClick(dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Ok))
+    assert dialog.result() == QDialog.Accepted
+    for signal_kind, spy in selections.items():
+        assert list(spy) == ([[selected]] if signal_kind == kind else [])
+
+
+def test_input_dialog_reuses_text_when_switching_between_combo_and_line_edit(app):
+    dialog = QInputDialog()
+    dialog.setTextValue("second")
+    changes = QSignalSpy(dialog.textValueChanged)
+    dialog.show()
+    app.processEvents()
+    dialog.setComboBoxItems(["first", "second"])
+    combo = dialog.findChild(QComboBox)
+    assert combo.hasFocus()
+    assert combo.currentText() == "second"
+    dialog.setTextValue("first")
+    dialog.setComboBoxItems([])
+    line_edit = dialog.findChild(QLineEdit)
+    assert line_edit.hasFocus()
+    assert line_edit.text() == "first"
+    assert combo.isHidden()
+    assert list(changes) == [["first"]]

@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, Qt, Signal
+from kiteui.core import QEvent, QSignalBlocker, Qt, Signal
 
 from .abstractspinbox import QAbstractSpinBox
 from .combobox import QComboBox
@@ -39,6 +39,7 @@ class QInputDialog(QDialog):
         self._editor = None
         self._mode = self.TextInput
         self._mode_editors = {}
+        self._combo = None
         self._buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, self)
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
@@ -59,10 +60,17 @@ class QInputDialog(QDialog):
 
     def setInputMode(self, mode):
         """Switch editors while retaining the value previously entered in each."""
+        self._activate_mode(mode)
+
+    def _activate_mode(self, mode):
         self._mode = self.InputMode(mode)
-        self._set_editor(self._editor_for(self._mode))
+        editor = self._editor_for(self._mode)
+        self._set_editor(editor)
+        return editor
 
     def _editor_for(self, mode):
+        if mode == self.TextInput and self._combo is not None and self._combo.count():
+            return self._combo
         if mode not in self._mode_editors:
             editor_type, signal, changed = {
                 self.TextInput: (QLineEdit, "textChanged", self.textValueChanged),
@@ -76,39 +84,97 @@ class QInputDialog(QDialog):
 
     def textValue(self):
         """Return the retained text entry."""
-        return self._editor_for(self.TextInput).text()
+        editor = self._editor_for(self.TextInput)
+        return editor.currentText() if editor is self._combo else editor.text()
 
     def setTextValue(self, text):
-        """Set the retained text entry."""
-        self._editor_for(self.TextInput).setText(text)
+        """Switch to text input and set the entry."""
+        editor = self._activate_mode(self.TextInput)
+        if editor is self._combo:
+            editor.setCurrentText(text)
+        else:
+            editor.setText(text)
+
+    def setTextEchoMode(self, mode):
+        """Switch to text input and configure how the line edit displays text."""
+        self._activate_mode(self.TextInput)
+        self._mode_editors[self.TextInput].setEchoMode(mode)
+
+    def setComboBoxItems(self, items):
+        """Switch to text input and offer the given choices in a combo box."""
+        previous_text = QInputDialog.textValue(self)
+        if self._combo is None:
+            self._combo = QComboBox(self)
+            self._combo.hide()
+            self._combo.currentTextChanged.connect(self.textValueChanged)
+        combo = self._combo
+        with QSignalBlocker(combo):
+            combo.clear()
+            combo.addItems(items)
+            combo.setCurrentText(previous_text)
+        editor = self._activate_mode(self.TextInput)
+        if editor is not combo:
+            with QSignalBlocker(editor):
+                editor.setText(previous_text)
+        elif combo.currentText() != previous_text:
+            self.textValueChanged.emit(combo.currentText())
 
     def intValue(self):
         """Return the retained integer entry."""
         return self._editor_for(self.IntInput).value()
 
     def setIntValue(self, value):
-        """Set the retained integer entry within its range."""
-        self._editor_for(self.IntInput).setValue(value)
+        """Switch to integer input and set the value within its range."""
+        self._activate_mode(self.IntInput).setValue(value)
 
     def setIntRange(self, minimum, maximum):
-        """Set the accepted integer bounds."""
-        self._editor_for(self.IntInput).setRange(minimum, maximum)
+        """Switch to integer input and set both bounds."""
+        self._activate_mode(self.IntInput).setRange(minimum, maximum)
+
+    def setIntMinimum(self, minimum):
+        """Switch to integer input and set the lower bound."""
+        self._activate_mode(self.IntInput).setMinimum(minimum)
+
+    def setIntMaximum(self, maximum):
+        """Switch to integer input and set the upper bound."""
+        self._activate_mode(self.IntInput).setMaximum(maximum)
+
+    def setIntStep(self, step):
+        """Switch to integer input and set the increment."""
+        self._activate_mode(self.IntInput).setSingleStep(step)
 
     def doubleValue(self):
         """Return the retained decimal entry."""
         return self._editor_for(self.DoubleInput).value()
 
     def setDoubleValue(self, value):
-        """Set the retained decimal entry within its range."""
-        self._editor_for(self.DoubleInput).setValue(value)
+        """Switch to decimal input and set the value within its range."""
+        self._activate_mode(self.DoubleInput).setValue(value)
 
     def setDoubleRange(self, minimum, maximum):
-        """Set the accepted decimal bounds."""
-        self._editor_for(self.DoubleInput).setRange(minimum, maximum)
+        """Switch to decimal input and set both bounds."""
+        self._activate_mode(self.DoubleInput).setRange(minimum, maximum)
+
+    def setDoubleMinimum(self, minimum):
+        """Switch to decimal input and set the lower bound."""
+        self._activate_mode(self.DoubleInput).setMinimum(minimum)
+
+    def setDoubleMaximum(self, maximum):
+        """Switch to decimal input and set the upper bound."""
+        self._activate_mode(self.DoubleInput).setMaximum(maximum)
+
+    def setDoubleDecimals(self, decimals):
+        """Switch to decimal input and set the number of fractional digits."""
+        self._activate_mode(self.DoubleInput).setDecimals(decimals)
+
+    def setDoubleStep(self, step):
+        """Switch to decimal input and set the increment."""
+        self._activate_mode(self.DoubleInput).setSingleStep(step)
 
     def _set_editor(self, editor):
         if editor is self._editor:
             return
+        transfer_focus = self._editor is not None and self._editor.hasFocus()
         if self._editor is not None:
             self._root.removeWidget(self._editor)
             self._editor.hide()
@@ -123,6 +189,8 @@ class QInputDialog(QDialog):
             editor.lineEdit().installEventFilter(self)
         if isinstance(editor, QComboBox) and editor.isEditable():
             editor.lineEdit().installEventFilter(self)
+        if transfer_focus:
+            editor.setFocus()
 
     def showEvent(self, event):
         """Focus the editor and select an initial text or numeric value."""
@@ -215,11 +283,13 @@ class QInputDialog(QDialog):
         """Commit a numeric editor's pending value before finishing."""
         if isinstance(self._editor, QAbstractSpinBox):
             self._editor.interpretText()
-        if self._editor is not None and self._editor is self._mode_editors.get(self._mode):
+        if self._editor is not None and (
+            self._editor is self._combo or self._editor is self._mode_editors.get(self._mode)
+        ):
             getter, selected = {
-                self.TextInput: (self.textValue, self.textValueSelected),
-                self.IntInput: (self.intValue, self.intValueSelected),
-                self.DoubleInput: (self.doubleValue, self.doubleValueSelected),
+                self.TextInput: (QInputDialog.textValue, self.textValueSelected),
+                self.IntInput: (QInputDialog.intValue, self.intValueSelected),
+                self.DoubleInput: (QInputDialog.doubleValue, self.doubleValueSelected),
             }[self._mode]
-            selected.emit(getter())
+            selected.emit(getter(self))
         super().accept()

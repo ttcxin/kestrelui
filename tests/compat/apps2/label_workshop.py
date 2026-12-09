@@ -62,7 +62,6 @@ def exercise(window):
     assert window.sample.text() == "Freight only"
     window.title_dialog.setIntRange(1, 50)
     window.title_dialog.setIntValue(10)
-    window.title_dialog.setInputMode(QInputDialog.IntInput)
     batches = []
     window.title_dialog.intValueSelected.connect(batches.append)
     QTest.mouseClick(window.title_button, Qt.LeftButton)
