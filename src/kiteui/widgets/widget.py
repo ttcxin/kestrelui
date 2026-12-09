@@ -207,7 +207,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         self._geometry = rect
         if self._platform_window is not None and not native:
-            self._platform_window.setGeometry(rect.x(), rect.y(), rect.width(), rect.height())
+            self._platform_window.setGeometry(rect.x(), rect.y(), max(1, rect.width()), max(1, rect.height()))
         if rect.size() != old.size():
             self._activate_layout()
         if rect.topLeft() != old.topLeft():
@@ -1003,8 +1003,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def font(self):
         """Return this widget's font with inherited attributes resolved."""
-        parent = self.parentWidget()
-        return self._font_value.resolve(parent.font() if parent else self._app.font())
+        return self._resolved_appearance("font", self._app._font)
 
     def setFont(self, font):
         """Set the explicit font attributes for this widget."""
@@ -1020,10 +1019,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def palette(self):
         """Return this widget's palette with inherited roles resolved."""
-        parent = self.parentWidget()
-        palette = self._palette_value.resolve(parent.palette() if parent else self._app.palette())
+        palette = self._resolved_appearance("palette", self._app._palette)
         palette.setCurrentColorGroup(QPalette.Active if self.isEnabled() else QPalette.Disabled)
         return palette
+
+    def _resolved_appearance(self, kind, base):
+        parent = self.parentWidget()
+        inherited = parent._resolved_appearance(kind, base) if parent else base
+        return getattr(self, f"_{kind}_value").resolve(inherited)
 
     def setPalette(self, palette):
         """Set the explicit palette roles for this widget."""
@@ -1079,6 +1082,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if attribute == Qt.WA_WState_Hidden:
             return self.isHidden()
         return attribute in self._attrs
+
+    def _draw_style_background(self, painter):
+        from .style import QStyle, QStyleOption
+
+        option = QStyleOption()
+        option.initFrom(self)
+        self.style().drawPrimitive(QStyle.PE_Widget, option, painter, self)
 
     def style(self):
         """Return the widget's explicit style or the current application style."""
@@ -1253,6 +1263,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if not self._deleted and not self._destroying:
             if self._visible:
                 self._set_visible(False, explicit=False)
+            style = self.style()
+            if self._polished and style is not None and not style._deleted:
+                style.unpolish(self)
             self._remove_focus_members()
             self._destroy_native()
             self._app._widgets.pop(self, None)

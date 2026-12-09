@@ -65,6 +65,7 @@ class QGuiApplication(QCoreApplication):
             self._quit_on_last = True
             self._font = QFont()
             self._palette = kiteLightPalette()
+            self._palette_explicit = False
             self._clipboard = QClipboard(self)
             self._input_method = QInputMethod(self)
             self._sync_screens()
@@ -226,8 +227,12 @@ class QGuiApplication(QCoreApplication):
         """Replace the application palette."""
         app = QGuiApplication.instance()
         old = app._palette
-        app._palette = QPalette(palette)
-        app._appearance_changed(old, palette, "palette")
+        app._palette_explicit = True
+        palette = QPalette(palette)
+        style = getattr(app, "_style", None)
+        polished = style.polish(palette) if style is not None else None
+        app._palette = polished if polished is not None else palette
+        app._appearance_changed(old, app._palette, "palette")
 
     def _appearance_changed(self, old, new, kind):
         pass

@@ -2,7 +2,7 @@
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEvent, Qt, Signal
+from kiteui.core import QEvent, Qt, Signal, delete
 from kiteui.gui import QGuiApplication
 from kiteui.platform.base import (
     KeyEvent, MouseButtonEvent, MouseMoveEvent, QuitRequestedEvent, TextEditingEvent,
@@ -27,12 +27,13 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
         self._shown_windows = {}
         self._style = None
         self._style_sheet = ""
-        self._effects = set()
+        self._effects = set(Qt.UIEffect)
         self._init_mouse()
         self._init_focus()
         self._init_keyboard()
         self._init_window_routing()
         self._init_shortcuts()
+        self.setStyle("Kite")
 
     @staticmethod
     def allWidgets():
@@ -105,8 +106,47 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
 
     @staticmethod
     def setStyle(style):
-        """Install an application style."""
-        QApplication.instance()._style = style
+        """Install a style instance or create one by name."""
+        from .layout import setDefaultLayoutMetrics
+        from .style import QStyle, QStyleFactory
+
+        app = QApplication.instance()
+        if isinstance(style, str):
+            style = QStyleFactory.create(style)
+            if style is None:
+                return None
+        if not isinstance(style, QStyle):
+            raise TypeError("style must implement QStyle")
+        old = app._style
+        if old is style:
+            return style
+        widgets = [widget for widget in app.allWidgets() if widget._style_override is None]
+        if old is not None:
+            for widget in widgets:
+                if not widget._deleted and widget._polished:
+                    old.unpolish(widget)
+            old.unpolish(app)
+        style.setParent(app)
+        app._style = style
+        style.polish(app)
+        setDefaultLayoutMetrics(style.pixelMetric(QStyle.PM_LayoutLeftMargin),
+                                style.pixelMetric(QStyle.PM_LayoutHorizontalSpacing))
+        palette = app.palette() if app._palette_explicit else style.standardPalette()
+        replacement = style.polish(palette)
+        old_palette = app._palette
+        app._palette = replacement if replacement is not None else palette
+        app._appearance_changed(old_palette, app._palette, "palette")
+        for widget in widgets:
+            if not widget._deleted:
+                if widget._polished:
+                    style.polish(widget)
+                widget._send(QEvent.StyleChange)
+                widget.updateGeometry()
+                widget.update()
+        if (old is not None and not old._deleted and old.parent() is app
+                and not any(widget._style_override is old for widget in app.allWidgets())):
+            delete(old)
+        return style
 
     def setStyleSheet(self, sheet):
         """Store the application style sheet."""
@@ -122,7 +162,8 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
             for widget in self.allWidgets():
                 if not widget._deleted:
                     self.sendEvent(widget, QEvent(app_event))
-                    widget._appearance_event(kind)
+                    if widget._resolved_appearance(kind, old) != widget._resolved_appearance(kind, new):
+                        widget._appearance_event(kind)
 
     def _handleRawEvent(self, event):
         if isinstance(event, WindowEvent):
@@ -195,4 +236,8 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
             for widget in self.topLevelWidgets():
                 if not widget._deleted:
                     widget._destroy()
+            if self._style is not None and not self._style._deleted:
+                self._style.unpolish(self)
             super()._destroy()
+            from .layout import setDefaultLayoutMetrics
+            setDefaultLayoutMetrics()
