@@ -9,7 +9,7 @@ session.
 
 ```sh
 python -m tools.bench --json tmp/bench/current.json \
-  --compare tools/bench/baselines/p16-perf3-72fa759.json
+  --compare tools/bench/baselines/p17-perf4-a6708a3.json
 ```
 
 The comparison reports the percentage change in elapsed time for each scenario
@@ -19,16 +19,18 @@ raw samples, median, and nearest-rank p95 in milliseconds. Defaults are one
 untimed warm-up and three samples per workload and DPR. With three samples
 p95 is the slowest sample. Use more runs for analysis of tail latency.
 
-The startup cases use a fresh interpreter for each sample, with time measured
-inside that interpreter. First-frame measurements include imports,
+The standard startup cases use a fresh interpreter for each sample, with time
+measured inside that interpreter. `startup.application` measures the
+QtWidgets import and construction of `QApplication([])`. First-frame
+measurements include imports,
 application construction, window construction, and presentation. Other
 scenarios prepare fresh state before each sample and time the operation
 through the following paint where applicable. The plain text and rich text
 load, scroll, and edit operations have distinct timings. The queued signal
 case includes worker startup, delivery verification, and shutdown.
 
-The current committed baseline records `72fa759`. Baselines at
-`270d914`, `b255957`, and `e502393` support the historical comparisons below. Use the same
+The current committed baseline records `a6708a3`. Baselines at
+`72fa759`, `270d914`, `b255957`, and `e502393` support the historical comparisons below. Use the same
 benchmark revision, installed dependencies, fonts, Python interpreter, and
 otherwise idle host for both sets of measurements when comparing locally.
 
@@ -64,10 +66,22 @@ time also includes work on the receiver thread.
 
 ## Design
 
-- QtWidgets resolves and caches exports on first access. The export list
-  drives wildcard imports and names are visible through `dir()`. CBOR, SVG
-  and the regular-expression compiler load on demand. The first concrete
-  widget import still initializes the widget package and its style registry.
+- QtWidgets and the core, GUI and widget packages resolve exports on first
+  access. Wildcard imports resolve the existing names, and `dir()` lists
+  deferred exports. KiteStyle loads the registered renderer for each requested
+  control or metric. An alias install registers the finder before the first
+  binding import. QApplication construction defers system font discovery,
+  generated Unicode tables and inline HTML parsing.
+- The font resolver caches named system matches and explicit style lookups
+  against Skia's process font manager. Registering or removing an application
+  font advances the resolver revision and clears primary and fallback-cluster
+  choices. Locale and resolved face identity participate in the text cache keys.
+- Unwrapped, left-aligned printable ASCII item labels can draw a cached
+  HarfBuzz/Skia glyph blob within the normal cell clip. Cache keys retain the
+  font specification, resolved face and locale. The run shaper keys by text,
+  font features, script and direction. Item roles, style and palette are read
+  during painting. Built-in header painting reuses a style option across
+  visible sections, and opaque solid grid dividers use one Skia path.
 - The text engine shares short, printable, unstyled paragraphs between width
   probes and paint layout. It uses the single-run path only if the primary
   face covers printable ASCII and the bidi level is uniform. Other text
@@ -285,7 +299,9 @@ The runner discards one warm-up and takes three samples by default, the same
 policy as `tools.bench`. The table uses five measured samples. The p95 uses
 the nearest rank and equals the slowest sample with this count. Startup
 samples use a fresh interpreter each time. They start at process launch and
-end after the first paint of a 20-widget form. Other workloads prepare fresh
+end after the first paint of a 20-widget form. `startup.form` goes through
+the runtime alias and `startup.native` uses `kiteui.QtWidgets` directly.
+The native workload runs only on KiteUI. Other workloads prepare fresh
 objects in the toolkit's worker and time the operation and its event pumps.
 Verification and cleanup happen after timing. `--scenario` can be repeated
 to isolate workloads. `--profile DIR` adds a separate cProfile sample on KiteUI.
@@ -298,7 +314,9 @@ building, panning and zooming a scene of 10,000 rectangles. Painter timing
 includes 10,000 each of lines, rectangles and short text runs. The nested form is resized
 50 times with updates disabled in `layout.resize` to isolate geometry.
 `layout.resize_paint` enables updates on the same form and verifies paint
-delivery for the size-changing steps.
+delivery for the size-changing steps. The standard runner's
+`view.table_paint` scrolls to a new page and verifies a full viewport
+paint of 40 rows by 12 columns at DPR 1 and 2.
 
 The measurements used Ubuntu 26.04.1 LTS, Linux 7.0.0-44-generic x86-64,
 an AMD Ryzen 7 9700X (8 cores, 16 threads), CPython 3.12.16, Skia 144.1,
@@ -332,6 +350,50 @@ Default sizing, clipping and painting differ between toolkits. The list
 result includes each toolkit's default sizing work for the virtual model.
 Queued signal times include the Python receiver and thread shutdown.
 Frame times and p95 can vary with host scheduling and font caches.
+
+### Cold startup and item-view painting at a6708a3
+
+The paired workloads compared main at `f9c63e1` with this branch on the
+same Ryzen 7 9700X and CPython 3.12.16. The runner used logical CPU 6,
+`OPENBLAS_NUM_THREADS=1`, one discarded warm-up, and five samples per
+workload and scale. PyQt5 ran only in the scratch reference environment.
+Times are medians in milliseconds.
+
+| Scenario | DPR | Main | KiteUI | Change | PyQt5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `startup.form` | 1 | 211.107 | 143.553 | −32.0% | 40.308 |
+| `startup.native` | 1 | 230.296 | 154.619 | −32.9% | — |
+| `startup.application` | 1 | 164.780 | 95.684 | −41.9% | — |
+| `startup.application` | 2 | 175.155 | 89.791 | −48.7% | — |
+| `view.table` | 1 | 506.108 | 326.083 | −35.6% | 68.573 |
+| `view.list` | 1 | 88.704 | 72.718 | −18.0% | 538.108 |
+| `view.tree_expand` | 1 | 8.718 | 8.370 | −4.0% | 1.915 |
+| `view.table_paint` | 1 | 27.110 | 8.983 | −66.9% | — |
+| `view.table_paint` | 2 | 36.051 | 15.115 | −58.1% | — |
+
+Table scrolling met its 35% reduction on logical CPU 6. A repeat on
+logical CPU 4 measured 517.540 to 351.074 ms, a 32.2% reduction within
+the verifier tolerance. Both full-grid frame budgets were met. The first-frame startup results
+missed the 40% alias reduction and the 120 ms native budget. In the
+pre-change cProfile sample on `72a655d`, import work took 258 ms cumulative out of
+333 ms. Alias installation itself took 58 ms, and resolving QtWidgets
+exports took 159 ms. These entries overlap. During the baseline table
+sample, text draw preparation took 656 ms cumulative, shaped paragraph
+preparation took 264 ms, and delegate option initialization took 64 ms.
+
+Across the primary paired runs, the largest median increase was
+4.3% in the standard workloads and 3.4% in the shared-API
+workloads. A 30-sample interleaved repeat of `layout.nested_boxes` at
+DPR 1 measured 0.094 to 0.107 ms. Both versions clamped the resize to
+the existing window size. Forty fresh-window profiles recorded
+12,840 calls in each version, with identical counts per function.
+A second tree-expansion comparison recorded p95 at 8.767 ms on main
+and 8.668 ms on the branch.
+
+The standard baseline retains five raw samples for each of 50 workload
+and scale pairs. The pixel comparison uses the [dispatch board example](../examples/dispatch_board.py)
+and an independent style path to verify changes to model data, fonts,
+locale, style, palette, alignment and cell geometry at multiple DPRs.
 
 ### Interactive resize and construction at 270d914
 
