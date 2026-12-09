@@ -260,7 +260,7 @@ class Engine:
                 else:
                     widget.updateGeometry()
             if old is not new or force and (previous is not None or context is not None):
-                widget.update()
+                widget._request_update()
         finally:
             if context is not None:
                 context.busy = False

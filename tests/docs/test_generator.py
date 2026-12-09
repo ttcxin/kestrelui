@@ -275,7 +275,7 @@ def test_internal_links_and_search_targets(site, pages):
 
 @pytest.mark.parametrize("example", sorted(
     path.relative_to(build.ROOT / "examples").with_suffix("").as_posix()
-    for path in (build.ROOT / "examples").rglob("*.py") if path.name != "__init__.py"
+    for path in build.example_sources()
 ))
 def test_gallery_example_has_capture_and_source(site, pages, example):
     assert f"{example}.html" in pages[site / "examples/index.html"].links

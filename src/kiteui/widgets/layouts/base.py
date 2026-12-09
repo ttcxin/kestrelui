@@ -56,7 +56,7 @@ class QLayout(QObject, QLayoutItem):
             self.setParent(parent)
         elif parent is not None and hasattr(parent, "setLayout"):
             parent.setLayout(self)
-            if self.parentWidget() is None and getattr(parent, "layout", lambda: None)() is self:
+            if self.parentWidget() is None and type(parent).layout(parent) is self:
                 self._reparentChildWidgets(parent)
         elif parent is not None:
             self.setParent(parent)
@@ -99,7 +99,7 @@ class QLayout(QObject, QLayoutItem):
                 if ancestor is widget:
                     raise ValueError("a layout cannot manage an ancestor of its host widget")
             if old_host is not None and old_host is not host:
-                old_layout = old_host.layout()
+                old_layout = type(old_host).layout(old_host)
                 if isinstance(old_layout, QLayout):
                     old_layout._remove_widget(widget)
             root = self._top_layout()

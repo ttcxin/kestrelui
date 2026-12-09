@@ -53,7 +53,7 @@ class QDockWidget(QWidget):
 
     def _title_changed(self, title):
         self._toggle.setText(title)
-        self.update()
+        self._request_update()
         owner = self.parentWidget()
         if hasattr(owner, "_dock_title_changed"):
             owner._dock_title_changed(self)
@@ -83,10 +83,10 @@ class QDockWidget(QWidget):
         setattr(self, attribute, widget)
         if widget is not None:
             widget.setParent(self)
-            widget.show()
+            type(widget).show(widget)
         self._arrange()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def features(self):
         """Return the dock's feature flags."""
@@ -98,7 +98,7 @@ class QDockWidget(QWidget):
         if features != self._features:
             self._features = features
             self._arrange()
-            self.update()
+            self._request_update()
             self.featuresChanged.emit(features)
 
     def allowedAreas(self):

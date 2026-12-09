@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Links</class>
+ <widget class="QWidget" name="Links">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QTextBrowser" name="manual">
+     <property name="source"><url><string notr="true">https://example.org/manual</string></url></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="tail">
+     <property name="text"><string>Open the guide</string></property>
+     <property name="cursor"><cursorShape>PointingHandCursor</cursorShape></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

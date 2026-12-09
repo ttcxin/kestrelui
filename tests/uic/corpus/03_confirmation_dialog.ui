@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ConfirmationDialog</class>
+ <widget class="QDialog" name="ConfirmationDialog">
+  <property name="windowTitle"><string>Confirm operation</string></property>
+  <layout class="QVBoxLayout" name="dialogLayout">
+   <item>
+    <widget class="QLabel" name="question">
+     <property name="text"><string>Archive this entry?</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttons">
+     <property name="standardButtons"><set>QDialogButtonBox::Ok|QDialogButtonBox::Cancel</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection><sender>buttons</sender><signal>accepted()</signal><receiver>ConfirmationDialog</receiver><slot>accept()</slot></connection>
+  <connection><sender>buttons</sender><signal>rejected()</signal><receiver>ConfirmationDialog</receiver><slot>reject()</slot></connection>
+ </connections>
+</ui>

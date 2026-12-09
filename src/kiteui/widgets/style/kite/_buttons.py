@@ -63,7 +63,7 @@ def _transition(widget, name, on, duration):
         animation = transitions[name] = QVariantAnimation(widget)
         animation.setDuration(duration)
         animation.setEasingCurve(QEasingCurve.OutCubic)
-        animation.valueChanged.connect(lambda _value: widget.update())
+        animation.valueChanged.connect(lambda _value: widget._request_update())
     elif animation.endValue() == float(on):
         return animation.currentValue()
     else:

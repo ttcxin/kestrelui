@@ -25,7 +25,7 @@ class _TabWidgetBar(QTabBar):
         super().setDrawBase(drawTheBase)
         owner = self.parentWidget()
         if owner is not None:
-            owner.update()
+            owner._request_update()
 
 
 class QTabWidget(QWidget):
@@ -212,7 +212,7 @@ class QTabWidget(QWidget):
             self._corners = {side: child for side, child in self._corners.items() if child is not widget}
             widget.setParent(self)
             self._corners[corner] = widget
-            widget.show()
+            type(widget).show(widget)
         self._layout_pages()
         self.updateGeometry()
 
@@ -349,7 +349,7 @@ class QTabWidget(QWidget):
                 x += available - width
         self._bar.setGeometry(x, area.y(), width, height)
         self._stack.setGeometry(area.x(), area.y() + height, area.width(), max(0, area.height() - height))
-        self.update()
+        self._request_update()
 
     def _hint(self, minimum):
         left = self._corner_hint(Qt.TopLeftCorner)

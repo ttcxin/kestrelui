@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>FieldNotes</class>
+ <widget class="QMainWindow" name="FieldNotes">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>580</width><height>360</height></rect>
+  </property>
+  <property name="windowTitle"><string>Field notes</string></property>
+  <widget class="QWidget" name="centralPanel">
+   <layout class="QVBoxLayout" name="notesLayout">
+    <item>
+     <widget class="QLabel" name="subjectLabel">
+      <property name="text"><string>&amp;Subject</string></property>
+      <property name="buddy"><cstring>subjectEdit</cstring></property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLineEdit" name="subjectEdit">
+      <property name="placeholderText"><string>Observation title</string></property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QPlainTextEdit" name="notesEdit">
+      <property name="placeholderText"><string>Write your field notes here.</string></property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QPushButton" name="aboutButton">
+      <property name="text"><string>About this example</string></property>
+      <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/open.svg</normaloff></iconset></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="mainMenu">
+   <widget class="QMenu" name="helpMenu">
+    <property name="title"><string>&amp;Help</string></property>
+    <addaction name="actionAbout"/>
+   </widget>
+   <addaction name="helpMenu"/>
+  </widget>
+  <widget class="QStatusBar" name="mainStatus"/>
+  <action name="actionAbout"><property name="text"><string>About</string></property></action>
+ </widget>
+ <tabstops><tabstop>subjectEdit</tabstop><tabstop>notesEdit</tabstop><tabstop>aboutButton</tabstop></tabstops>
+ <resources><include location="resources.qrc"/></resources>
+ <connections>
+  <connection><sender>actionAbout</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>show_about()</slot></connection>
+ </connections>
+</ui>

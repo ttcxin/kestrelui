@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Geometry</class>
+ <widget class="QWidget" name="Geometry">
+  <property name="geometry"><rect><x>45</x><y>65</y><width>400</width><height>250</height></rect></property>
+  <widget class="QPushButton" name="absoluteButton">
+   <property name="text"><string>Run</string></property>
+   <property name="geometry"><rect><x>12</x><y>20</y><width>90</width><height>32</height></rect></property>
+   <property name="minimumSize"><size><width>70</width><height>32</height></size></property>
+   <property name="sizePolicy"><sizepolicy hsizetype="Preferred" vsizetype="Fixed"><horstretch>2</horstretch><verstretch>0</verstretch></sizepolicy></property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

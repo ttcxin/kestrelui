@@ -59,7 +59,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
 
     def _show_progress(self):
         if self._started is not None and not self._canceled and not self.isVisible():
-            self.show()
+            type(self).show(self)
 
     def _stop_progress(self, hide):
         self._timer.stop()

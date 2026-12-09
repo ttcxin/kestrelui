@@ -26,7 +26,7 @@ class QDial(QAbstractSlider):
     def setWrapping(self, on):
         """Choose full-circle movement or a gap between the endpoints."""
         self._wrapping = bool(on)
-        self.update()
+        self._request_update()
 
     def notchesVisible(self):
         """Return whether notch marks are shown."""
@@ -35,7 +35,7 @@ class QDial(QAbstractSlider):
     def setNotchesVisible(self, visible):
         """Show or hide notch marks."""
         self._notches_visible = bool(visible)
-        self.update()
+        self._request_update()
 
     def notchTarget(self):
         """Return the requested spacing between notch marks."""
@@ -44,7 +44,7 @@ class QDial(QAbstractSlider):
     def setNotchTarget(self, target):
         """Set the target spacing in logical pixels."""
         self._notch_target = max(0.0, float(target))
-        self.update()
+        self._request_update()
 
     def notchSize(self):
         """Return the value interval used for the dial's notch marks."""

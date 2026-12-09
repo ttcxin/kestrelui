@@ -401,7 +401,7 @@ class QWizard(_WidgetProperties, QDialog):
             button.setEnabled(enabled.get(role, True))
             button.setDefault(showing and role == default and not self.testOption(self.NoDefaultButton))
         if self.isVisible():
-            self.layout().activate()
+            type(self).layout(self).activate()
 
     def _refresh_steps(self):
         self._step_panel.setVisible(self._steps and bool(self._pages) and self._side_widget is None)
@@ -446,7 +446,7 @@ class QWizard(_WidgetProperties, QDialog):
         self._side_widget = widget
         if widget is not None:
             self._body.insertWidget(0, widget)
-            widget.show()
+            type(widget).show(widget)
         self._refresh_steps()
 
     def page(self, id):

@@ -53,7 +53,7 @@ class QErrorMessage(QDialog):
                 self._current = key
                 self._again.setChecked(True)
                 self._label.setText(message)
-                self.show()
+                type(self).show(self)
                 return True
         return False
 

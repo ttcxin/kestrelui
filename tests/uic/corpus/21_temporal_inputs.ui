@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TemporalInputs</class>
+ <widget class="QWidget" name="TemporalInputs">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QDateEdit" name="startDate">
+     <property name="date"><date><year>2025</year><month>4</month><day>23</day></date></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTimeEdit" name="startTime">
+     <property name="time"><time><hour>9</hour><minute>45</minute><second>15</second></time></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDateTimeEdit" name="endTime">
+     <property name="dateTime"><datetime><year>2025</year><month>4</month><day>23</day><hour>11</hour><minute>15</minute><second>0</second></datetime></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

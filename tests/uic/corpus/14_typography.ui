@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Typography</class>
+ <widget class="QWidget" name="Typography">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QLabel" name="heading">
+     <property name="text"><string>Specimen</string></property>
+     <property name="font"><font><family>DejaVu Sans</family><pointsize>18</pointsize><weight>75</weight><italic>true</italic><underline>true</underline></font></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="subheading">
+     <property name="text"><string>Secondary</string></property>
+     <property name="font"><font><family>DejaVu Serif</family><fontweight>Light</fontweight><kerning>false</kerning></font></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

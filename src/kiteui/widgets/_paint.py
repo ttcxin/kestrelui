@@ -103,7 +103,7 @@ class _WidgetPaint:
         previous = self.updatesEnabled()
         self._set_attr(Qt.WA_UpdatesDisabled, not enabled)
         if enabled and not previous:
-            self.update()
+            self._request_update()
 
     def graphicsEffect(self):
         """Return the effect installed on this widget."""
@@ -124,7 +124,11 @@ class _WidgetPaint:
         return self._effect_rect(QRect(QPoint(), geometry.size())).translated(geometry.topLeft())
 
     def _effect_changed(self):
-        self.update()
+        self._request_update()
+
+    def _request_update(self, *args):
+        # Designer forms can expose a child named update on a widget.
+        type(self).update(self, *args)
 
     def update(self, *args):
         """Queue a repaint of the specified local damage, or the entire widget."""
@@ -168,15 +172,15 @@ class _WidgetPaint:
 
     def scroll(self, dx, dy, rect=None):
         """Invalidate the scrolled area."""
-        self.update() if rect is None else self.update(rect)
+        self._request_update() if rect is None else self._request_update(rect)
 
     def _geometry_changed(self, old):
         if self._visible:
             if self.isWindow():
-                self.update()
+                self._request_update()
                 self._schedule_focus_ring_update()
             else:
-                self.parentWidget().update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
+                self.parentWidget()._request_update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
                 focus = self._app._focus
                 if focus is self or (focus is not None and self.isAncestorOf(focus)):
                     self.window()._schedule_focus_ring_update()

@@ -140,7 +140,7 @@ class _LinearSlider(QAbstractSlider):
         hover = handle.contains(event.pos())
         if hover != self._handle_hover:
             self._handle_hover = hover
-            self.update()
+            self._request_update()
         if self.isSliderDown():
             if self._scrollbar:
                 span = self._axis_size(self.size()) - self._axis_size(handle.size())
@@ -167,7 +167,7 @@ class _LinearSlider(QAbstractSlider):
     def leaveEvent(self, event):
         """Clear handle hover when the pointer leaves the widget."""
         self._handle_hover = False
-        self.update()
+        self._request_update()
         super().leaveEvent(event)
 
     def _axis_hint(self, length, breadth):

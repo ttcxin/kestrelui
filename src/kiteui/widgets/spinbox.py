@@ -77,7 +77,7 @@ class _NumericSpinBox(QAbstractSpinBox):
             self.textChanged.emit(text)
             self.valueChanged[self._cast].emit(value)
             self.valueChanged[str].emit(text)
-        self.update()
+        self._request_update()
 
     def minimum(self):
         """Return the lower bound."""

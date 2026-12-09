@@ -365,7 +365,7 @@ class _KeyboardRouter:
             self._alt_down = down
             for widget in self._mnemonic_widgets:
                 if not widget._deleted:
-                    widget.update()
+                    widget._request_update()
 
     def _keyboard_receiver(self, source):
         from ._focus import _focus_available

@@ -50,7 +50,7 @@ class QToolButton(QAbstractButton):
     def setAutoRaise(self, enabled):
         """Suppress the resting fill when enabled."""
         self._auto_raise = bool(enabled)
-        self.update()
+        self._request_update()
 
     def toolButtonStyle(self):
         """Return the configured text and icon arrangement."""

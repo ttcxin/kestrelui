@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>GridDashboard</class>
+ <widget class="QWidget" name="GridDashboard">
+  <layout class="QGridLayout" name="tiles" rowstretch="0,1,0,2" columnminimumwidth="8,0,16">
+   <item row="0" column="0" rowspan="1" colspan="3">
+    <widget class="QLabel" name="heading">
+     <property name="text"><string>Operations</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1" rowspan="2">
+    <widget class="QLCDNumber" name="count">
+     <property name="digitCount"><number>5</number></property>
+    </widget>
+   </item>
+   <item row="1" column="2">
+    <widget class="QProgressBar" name="job">
+     <property name="value"><number>71</number></property>
+    </widget>
+   </item>
+   <item row="3" column="0">
+    <spacer name="gridSpacer">
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+     <property name="sizeType"><enum>QSizePolicy::Expanding</enum></property>
+     <property name="sizeHint"><size><width>24</width><height>20</height></size></property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

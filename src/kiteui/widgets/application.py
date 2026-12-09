@@ -109,7 +109,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         """Close visible windows until one rejects its close event."""
         app = QApplication.instance()
         for window in reversed(tuple(app._shown_windows)):
-            if not window._deleted and window.isVisible() and not window.close():
+            if not window._deleted and window.isVisible() and not type(window).close(window):
                 return
 
     def _closed_window(self, window):
@@ -187,7 +187,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                 else:
                     widget._send(QEvent.StyleChange)
                     widget.updateGeometry()
-                    widget.update()
+                    widget._request_update()
         if (old is not None and not old._deleted and old.parent() is app
                 and not any(widget._style_override is old for widget in app.allWidgets())):
             if app._qss_engine is not None:
@@ -312,7 +312,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                 handle._native_event(event)
         if kind is Kind.CLOSE_REQUESTED:
             if not self._blocking_window(window):
-                window.close()
+                type(window).close(window)
         elif (kind is Kind.FOCUS_IN and window.isVisible() and window.windowType() != Qt.Popup
               and (self.activePopupWidget() is None or self._active_window is None)
               and not self._blocking_window(window)):
@@ -335,7 +335,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
             for widget in window._subtree():
                 self.sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
                 self.sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
-            window.update()
+            window._request_update()
         elif kind is Kind.LEAVE:
             self._drag_leaves_window(window)
             if self._hover_chain and self._hover_chain[0] is window and not (
@@ -351,7 +351,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                 if 0 <= local.x() < window.width() and 0 <= local.y() < window.height():
                     self._transition_hover(window.childAt(local) or window, position, local)
         elif kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED):
-            window.update()
+            window._request_update()
 
     def _destroy(self):
         if not self._deleted and not self._destroying:

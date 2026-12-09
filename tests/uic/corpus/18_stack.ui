@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Stack</class>
+ <widget class="QWidget" name="Stack">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QStackedWidget" name="pages">
+     <property name="currentIndex"><number>1</number></property>
+     <widget class="QWidget" name="welcome">
+      <layout class="QVBoxLayout" name="welcomeLayout">
+       <item>
+        <widget class="QLabel" name="welcomeText">
+         <property name="text"><string>Welcome</string></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="done">
+      <layout class="QVBoxLayout" name="doneLayout">
+       <item>
+        <widget class="QLabel" name="doneText">
+         <property name="text"><string>Completed</string></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

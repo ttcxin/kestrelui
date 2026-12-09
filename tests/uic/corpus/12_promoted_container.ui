@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PromotedContainer</class>
+ <widget class="PageHost" name="PromotedContainer">
+  <widget class="QWidget" name="introPage">
+   <layout class="QVBoxLayout" name="introLayout">
+    <item>
+     <widget class="QLabel" name="introText">
+      <property name="text"><string>Welcome to the studio.</string></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QWidget" name="finishPage">
+   <layout class="QVBoxLayout" name="finishLayout">
+    <item>
+     <widget class="QLabel" name="finishText">
+      <property name="text"><string>You are ready.</string></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <customwidgets><customwidget><class>PageHost</class><extends>QWidget</extends><header>promoted.h</header><addpagemethod>appendPage</addpagemethod><container>1</container></customwidget></customwidgets>
+ <resources/>
+ <connections/>
+</ui>

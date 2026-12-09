@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ScrollSplitter</class>
+ <widget class="QWidget" name="ScrollSplitter">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QSplitter" name="split">
+     <property name="orientation"><enum>Qt::Horizontal</enum></property>
+     <widget class="QScrollArea" name="scroll">
+      <property name="widgetResizable"><bool>true</bool></property>
+      <widget class="QWidget" name="scrollContents">
+       <layout class="QVBoxLayout" name="scrollLayout">
+        <item>
+         <widget class="QLabel" name="scrollLabel">
+          <property name="text"><string>Scrollable notes</string></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+     <widget class="QTextBrowser" name="preview">
+      <property name="html"><string>&lt;p&gt;Preview&lt;/p&gt;</string></property>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

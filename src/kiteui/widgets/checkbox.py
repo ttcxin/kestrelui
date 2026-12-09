@@ -55,7 +55,7 @@ class QCheckBox(QAbstractButton):
 
     def _publish_state(self):
         state = self.checkState()
-        self.update()
+        self._request_update()
         if state != self._published_state:
             self._published_state = state
             self.stateChanged.emit(int(state))

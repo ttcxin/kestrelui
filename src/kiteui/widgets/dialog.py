@@ -53,7 +53,7 @@ class QDialog(QWidget):
         if not self.isVisible():
             self._result = 0
             self._set_temporary_modality(Qt.WindowModal)
-            self.show()
+            type(self).show(self)
 
     def _set_temporary_modality(self, modality):
         old = self.windowModality()
@@ -72,7 +72,7 @@ class QDialog(QWidget):
         delete_on_close = self.testAttribute(Qt.WA_DeleteOnClose)
         self.setAttribute(Qt.WA_DeleteOnClose, False)
         try:
-            self.show()
+            type(self).show(self)
             if self.isVisible():
                 loop.exec_(QEventLoop.DialogExec)
             return self.result()
@@ -172,8 +172,8 @@ class QDialog(QWidget):
             self._main_default = None
         if old is not None and old is not button and not old._deleted:
             old._default = False
-            old.update()
-        button.update()
+            old._request_update()
+        button._request_update()
 
     def _default_button(self):
         focus = self.focusWidget()
@@ -187,7 +187,7 @@ class QDialog(QWidget):
     def _focus_changed(self, old, new):
         for button in (old, new, self._main_default):
             if isinstance(button, QPushButton) and not button._deleted and button.window() is self:
-                button.update()
+                button._request_update()
 
     def keyPressEvent(self, event):
         """Reject on Escape or click the current default on Enter."""

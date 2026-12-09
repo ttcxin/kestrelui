@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ResourceIcons</class>
+ <widget class="QWidget" name="ResourceIcons">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QToolButton" name="openButton">
+     <property name="text"><string>Open</string></property>
+     <property name="icon"><iconset resource="../../../examples/designer_app/resources.qrc"><normaloff>:/designer/open.svg</normaloff><disabledon>:/designer/open.svg</disabledon></iconset></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources><include location="../../../examples/designer_app/resources.qrc"/></resources>
+ <connections/>
+</ui>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>List</class>
+ <widget class="QWidget" name="List">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QListWidget" name="queue">
+     <property name="currentRow"><number>1</number></property>
+     <item>
+      <property name="text"><string>Wash brushes</string></property>
+      <property name="flags"><set>Qt::ItemIsEnabled|Qt::ItemIsUserCheckable</set></property>
+      <property name="checkState"><enum>Qt::Checked</enum></property>
+     </item>
+     <item>
+      <property name="text"><string>Order paper</string></property>
+      <property name="toolTip"><string>Check inventory first</string></property>
+     </item>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

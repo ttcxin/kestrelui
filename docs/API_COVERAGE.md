@@ -126,7 +126,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRegularExpression` | partial | Translates a subset of PCRE2, with diagnostics in original pattern coordinates. |
 | `QRegularExpressionMatch` | partial | Captures from translated PCRE2 patterns, with code-point offsets. |
 | `QRegularExpressionMatchIterator` | partial | Lookahead and iteration over translated PCRE2 matches, with code-point offsets. |
-| `QResource` | partial | Directory and ZIP mounts for colon-prefixed paths. |
+| `QResource` | partial | Kite binary bundles, ZIP and directory mounts, and generated Python collections. |
 | `QRunnable` | implemented | Runnable subclassing and callable factories. |
 | `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
 | `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
@@ -608,6 +608,15 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QWizard` | partial | Pages, fields, lifecycle, validation and footer options. Qt-specific pixmap layouts are omitted. |
 | `QWizardPage` | partial | Page metadata, mandatory fields and navigation hooks. Qt-specific pixmaps are omitted. |
 
+## uic
+
+| Name | Implemented / partial / missing | Notes |
+| --- | --- | --- |
+| `compileUi` | implemented | Generates a Python form using the KiteUI Designer runtime. |
+| `compileUiDir` | implemented | Compiles a directory of forms with optional recursion and output mapping. |
+| `loadUi` | partial | Reads Designer 4.x widget forms using the available KiteUI widgets and properties. |
+| `loadUiType` | partial | Returns the form and base widget classes for a Designer 4.x form. |
+
 ## Style sheets
 
 `QApplication` and `QWidget` support `setStyleSheet()` and `styleSheet()`. The
@@ -629,3 +638,4 @@ The compatibility modules also expose these KiteUI names.
 | QtCore | `AbstractEventDispatcher`, `Property`, `Signal`, `SimpleEventDispatcher`, `Slot`, `delete`, `isDeleted`, `registerInterpolator`, `setAnimationsEnabled` |
 | QtGui | `QTextDocumentLayout`, `QTextDocumentLite`, `kiteDarkPalette`, `kiteLightPalette` |
 | QtWidgets | `KiteStyle`, `setDefaultLayoutMetrics` |
+| rcc | `compileQrc`, `main` |

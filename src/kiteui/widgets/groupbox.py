@@ -50,7 +50,7 @@ class QGroupBox(QWidget):
     def setAlignment(self, alignment):
         """Align the title along the top edge."""
         self._alignment = Qt.AlignmentFlag(alignment)
-        self.update()
+        self._request_update()
 
     def isFlat(self):
         """Return whether the frame is reduced to a top divider."""
@@ -59,7 +59,7 @@ class QGroupBox(QWidget):
     def setFlat(self, flat):
         """Choose a flat divider or a full frame."""
         self._flat = bool(flat)
-        self.update()
+        self._request_update()
 
     def isCheckable(self):
         """Return whether the title has a checkbox."""
@@ -87,7 +87,7 @@ class QGroupBox(QWidget):
             return
         self._checked = checked
         self._sync_children()
-        self.update()
+        self._request_update()
         self.toggled.emit(checked)
 
     def _sync_children(self):
@@ -173,7 +173,7 @@ class QGroupBox(QWidget):
     def _update_title_geometry(self):
         self.updateGeometry()
         self._activate_layout()
-        self.update()
+        self._request_update()
 
     def contentsMargins(self):
         """Return user margins plus the frame padding and title space."""
@@ -200,13 +200,13 @@ class QGroupBox(QWidget):
         hovered = pos is not None and self._title_rect().contains(pos)
         if self._title_hovered != hovered:
             self._title_hovered = hovered
-            self.update()
+            self._request_update()
 
     def mousePressEvent(self, event):
         """Start a click on the title or indicator."""
         if self._checkable and event.button() == Qt.LeftButton and self._title_rect().contains(event.pos()):
             self._pressed = True
-            self.update()
+            self._request_update()
             event.accept()
         else:
             super().mousePressEvent(event)
@@ -221,7 +221,7 @@ class QGroupBox(QWidget):
             self._pressed = False
             if self._title_rect().contains(event.pos()):
                 self._activate()
-            self.update()
+            self._request_update()
             event.accept()
         else:
             super().mouseReleaseEvent(event)
@@ -230,7 +230,7 @@ class QGroupBox(QWidget):
         """Arm the checkbox on Space."""
         if self._checkable and event.key() == Qt.Key_Space:
             self._pressed = True
-            self.update()
+            self._request_update()
             event.accept()
         else:
             super().keyPressEvent(event)
@@ -254,7 +254,7 @@ class QGroupBox(QWidget):
         if kind in (QEvent.Hide, QEvent.UngrabMouse, QEvent.FocusOut) or (
                 kind == QEvent.EnabledChange and not self.isEnabled()):
             self._pressed = False
-            self.update()
+            self._request_update()
         return super().event(event)
 
     def initStyleOption(self, option):

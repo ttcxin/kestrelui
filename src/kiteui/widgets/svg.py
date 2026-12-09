@@ -24,7 +24,7 @@ class QSvgWidget(QWidget):
 
     def _svg_changed(self):
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def load(self, source):
         """Load SVG data or a filename into the widget's renderer."""
