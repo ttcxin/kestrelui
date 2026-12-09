@@ -99,7 +99,7 @@ def _worker(backend, name, warmup, runs, profile, started_ns):
         "samples_ms": samples,
         "python": platform.python_version(),
         "binding": (qt.PYQT_VERSION_STR if backend == "pyqt5" else
-                    "KiteUI native" if name in KITEUI_ONLY else "KiteUI runtime alias"),
+                    "KiteUI runtime alias" if qt is not None else "KiteUI native"),
         "qt": qt.qVersion() if backend == "pyqt5" else None,
     }
 
@@ -151,20 +151,24 @@ def main(argv=None):
         parser.error("--runs must be positive and --warmup must be nonnegative")
     if args.worker:
         backend, name = args.worker
-        if backend not in BACKENDS or name not in NAMES:
+        if backend not in BACKENDS or name not in NAMES or backend == "pyqt5" and name in KITEUI_ONLY:
             parser.error("invalid worker backend or workload")
         if name in STARTUP and args.started_ns is None:
             parser.error("startup worker requires a parent timestamp")
         print(json.dumps(_worker(backend, name, args.warmup, args.runs, args.profile, args.started_ns)))
         return 0
+    names = tuple(dict.fromkeys(args.scenario or NAMES))
     backends = (args.backend,) if args.backend else BACKENDS
-    if "pyqt5" in backends and not REFERENCE.is_file():
+    shared = any(name not in KITEUI_ONLY for name in names)
+    if not shared and args.backend == "pyqt5":
+        parser.error("this workload is only available on KiteUI")
+    if "pyqt5" in backends and shared and not REFERENCE.is_file():
         parser.error(f"create the benchmark-only PyQt5 environment at {SCRATCH}")
     if args.profile and "kiteui" in backends:
         args.profile.mkdir(parents=True, exist_ok=True)
     report = {"schema_version": 1, "platform": platform.platform(), "dpr": 1,
               "warmup": args.warmup, "runs": args.runs, "toolkits": {}, "scenarios": []}
-    for name in dict.fromkeys(args.scenario or NAMES):
+    for name in names:
         row = {"name": name}
         fields = [f"{name:19}"]
         for backend in backends:
