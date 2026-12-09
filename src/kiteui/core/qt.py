@@ -200,3 +200,9 @@ _flags("Edge", TopEdge=1, LeftEdge=2, RightEdge=4, BottomEdge=8)
 _enum("ClipOperation", "NoClip ReplaceClip IntersectClip")
 _flags("FindChildOption", FindDirectChildrenOnly=0, FindChildrenRecursively=1)
 _install("EventPriority", dict(HighEventPriority=1, NormalEventPriority=0, LowEventPriority=-1))
+_install("Modifier", dict(META=0x10000000, SHIFT=0x02000000, CTRL=0x04000000, ALT=0x08000000,
+                          MODIFIER_MASK=0xFE000000, UNICODE_ACCEL=0), flags=True)
+_enum("MouseEventSource", "MouseEventNotSynthesized MouseEventSynthesizedBySystem "
+      "MouseEventSynthesizedByQt MouseEventSynthesizedByApplication")
+_flags("MouseEventFlag", MouseEventCreatedDoubleClick=1, MouseEventFlagMask=0xFF)
+_enum("ScrollPhase", "NoScrollPhase ScrollBegin ScrollUpdate ScrollEnd ScrollMomentum")
