@@ -1,0 +1,532 @@
+"""Layout ownership, activation, and default metrics."""
+
+from dataclasses import dataclass
+from enum import IntEnum
+from weakref import ref
+
+from kiteui.core import QObject, QMargins, QRect, QSize, Qt
+
+from ..sizepolicy import QSizePolicy
+from .items import (ALIGN_MASKS, MAX_SIZE, QLayoutItem, QWidgetItem, _axis_spec,
+                    _content_width, _offset)
+
+_top_level_margin = 16
+_default_spacing = 8
+
+
+def setDefaultLayoutMetrics(top_level_margin=16, spacing=8):
+    """Set the style defaults used by layouts without overrides."""
+    global _top_level_margin, _default_spacing
+    _top_level_margin = max(0, top_level_margin)
+    _default_spacing = max(0, spacing)
+
+
+@dataclass(eq=False, slots=True)
+class _Entry:
+    item: QLayoutItem
+    data: object = None
+
+
+class QLayout(QObject, QLayoutItem):
+    """Own and arrange layout items within a widget or another layout."""
+
+    class SizeConstraint(IntEnum):
+        """Select how the host widget derives its size bounds from a layout."""
+
+        SetDefaultConstraint = 0
+        SetNoConstraint = 1
+        SetMinimumSize = 2
+        SetFixedSize = 3
+        SetMaximumSize = 4
+        SetMinAndMaxSize = 5
+
+    def __init__(self, parent=None):
+        QObject.__init__(self)
+        QLayoutItem.__init__(self)
+        self._entries = []
+        self._widget_ref = None
+        self._margins = (-1, -1, -1, -1)
+        self._spacing = -1
+        self._constraint = self.SetDefaultConstraint
+        self._enabled = True
+        self._dirty = True
+        self._activating = False
+        self._notifying = False
+        if isinstance(parent, QLayout):
+            self.setParent(parent)
+        elif parent is not None and hasattr(parent, "setLayout"):
+            parent.setLayout(self)
+            if self.parentWidget() is None and getattr(parent, "layout", lambda: None)() is self:
+                self._reparentChildWidgets(parent)
+        elif parent is not None:
+            self.setParent(parent)
+
+    def layout(self):
+        """Return this layout as a layout item."""
+        return self
+
+    def parentWidget(self):
+        """Return the widget that contains this layout, if attached."""
+        parent = self.parent()
+        if isinstance(parent, QLayout):
+            return parent.parentWidget()
+        if parent is not None and hasattr(parent, "contentsRect"):
+            return parent
+        return self._widget_ref() if self._widget_ref is not None else None
+
+    def _reparentChildWidgets(self, widget):
+        """Attach the root to its host and register all existing child widgets."""
+        if not isinstance(self.parent(), QLayout):
+            if isinstance(widget, QObject):
+                self.setParent(widget)
+            else:
+                try:
+                    self._widget_ref = ref(widget)
+                except TypeError:
+                    self._widget_ref = lambda: widget
+        self._dirty = True
+        for entry in list(self._entries):
+            if entry in self._entries:
+                self._register_item(entry.item, widget)
+
+    def _register_item(self, item, host):
+        if host is None:
+            return
+        widget = item.widget()
+        if widget is not None:
+            old_host = widget.parentWidget()
+            for ancestor in self._widget_ancestors(host):
+                if ancestor is widget:
+                    raise ValueError("a layout cannot manage an ancestor of its host widget")
+            if old_host is not None and old_host is not host:
+                old_layout = old_host.layout()
+                if isinstance(old_layout, QLayout):
+                    old_layout._remove_widget(widget)
+            root = self._top_layout()
+            while root._remove_widget(widget, exclude=item):
+                pass
+            host._layoutAddedChild(widget)
+        elif item.layout() is not None:
+            item.layout()._reparentChildWidgets(host)
+
+    def _top_layout(self):
+        layout = self
+        while isinstance(layout.parent(), QLayout):
+            layout = layout.parent()
+        return layout
+
+    @staticmethod
+    def _widget_ancestors(widget):
+        while widget is not None:
+            yield widget
+            widget = widget.parentWidget()
+
+    def _remove_widget(self, widget, exclude=None):
+        for index, entry in enumerate(self._entries):
+            if entry.item is not exclude and entry.item.widget() is widget:
+                self.takeAt(index)
+                return True
+        return any(entry.item.layout()._remove_widget(widget, exclude) for entry in self._entries
+                   if entry.item.layout() is not None)
+
+    def _check_child_layout(self, child_layout):
+        if child_layout.parent() not in (None, self) or child_layout._widget_ref is not None:
+            raise ValueError("layout already has a parent")
+        if self.indexOf(child_layout) >= 0:
+            raise ValueError("layout is already in this layout")
+        ancestor = self
+        while isinstance(ancestor, QLayout):
+            if ancestor is child_layout:
+                raise ValueError("nesting would create a layout cycle")
+            ancestor = ancestor.parent()
+
+    def _insert_entry(self, index, item, data=None):
+        child_layout = item.layout()
+        if child_layout is not None:
+            self._check_child_layout(child_layout)
+            child_layout.setParent(self)
+        widget = item.widget()
+        if widget is not None:
+            if any(ancestor is widget for ancestor in self._widget_ancestors(self.parentWidget())):
+                raise ValueError("a layout cannot manage an ancestor of its host widget")
+            previous = self.indexOf(widget)
+            if previous >= 0 and previous < index:
+                index -= 1
+            self._top_layout()._remove_widget(widget)
+        index = min(len(self._entries), max(0, index))
+        self._entries.insert(index, _Entry(item, data))
+        self._register_item(item, self.parentWidget())
+        index = self.indexOf(item)
+        self._entry_inserted(index)
+        self.invalidate()
+        return index
+
+    def _entry_inserted(self, index):
+        pass
+
+    def _entry_removed(self, index, entry):
+        pass
+
+    def addItem(self, item):
+        """Append a layout item and adopt its widget or layout."""
+        self._insert_entry(self.count(), item)
+
+    def addWidget(self, widget):
+        """Wrap a widget and append it to the layout."""
+        self.addItem(QWidgetItem(widget))
+
+    def addLayout(self, layout):
+        """Append a nested layout."""
+        self.addItem(layout)
+
+    def indexOf(self, target):
+        """Return the immediate index of a widget or item, or -1."""
+        if target is not None:
+            for index, entry in enumerate(self._entries):
+                if entry.item is target or entry.item.widget() is target:
+                    return index
+        return -1
+
+    def count(self):
+        """Return the number of immediate items."""
+        return len(self._entries)
+
+    def itemAt(self, index):
+        """Return the immediate item at index, or None."""
+        return self._entries[index].item if 0 <= index < self.count() else None
+
+    def takeAt(self, index):
+        """Remove and return an item without deleting its widget or layout."""
+        if not 0 <= index < self.count():
+            return None
+        entry = self._entries.pop(index)
+        layout = entry.item.layout()
+        if layout is not None:
+            layout.setParent(None)
+        self._entry_removed(index, entry)
+        self.invalidate()
+        return entry.item
+
+    def childEvent(self, event):
+        """Drop nested layouts that are destroyed or detached externally."""
+        if event.removed() and not self._destroying:
+            index = self.indexOf(event.child())
+            if index >= 0:
+                entry = self._entries.pop(index)
+                self._entry_removed(index, entry)
+                self.invalidate()
+        super().childEvent(event)
+
+    def removeWidget(self, widget):
+        """Remove an immediate widget from layout management."""
+        self.takeAt(self.indexOf(widget))
+
+    def removeItem(self, item):
+        """Remove an immediate layout item."""
+        self.takeAt(self.indexOf(item))
+
+    def replaceWidget(self, fromWidget, toWidget, options=Qt.FindChildrenRecursively):
+        """Replace a widget in place and return its former item."""
+        if fromWidget is toWidget or fromWidget is None or toWidget is None:
+            return None
+        index = self.indexOf(fromWidget)
+        if index < 0:
+            if options & Qt.FindChildrenRecursively:
+                for entry in self._entries:
+                    layout = entry.item.layout()
+                    if layout is not None:
+                        replaced = layout.replaceWidget(fromWidget, toWidget, options)
+                        if replaced is not None:
+                            return replaced
+            return None
+        if any(ancestor is toWidget for ancestor in self._widget_ancestors(self.parentWidget())):
+            raise ValueError("a layout cannot manage an ancestor of its host widget")
+        entry = self._entries[index]
+        self._top_layout()._remove_widget(toWidget)
+        old = entry.item
+        replacement = QWidgetItem(toWidget)
+        replacement.setAlignment(old.alignment())
+        entry.item = replacement
+        self._register_item(replacement, self.parentWidget())
+        self._item_replaced(old, replacement)
+        self.invalidate()
+        return old
+
+    def _item_replaced(self, old, replacement):
+        pass
+
+    def setAlignment(self, *args):
+        """Align this layout, or align an immediate widget or child layout."""
+        if len(args) == 1:
+            QLayoutItem.setAlignment(self, args[0])
+            self.invalidate()
+            return None
+        target, alignment = args
+        item = self.itemAt(self.indexOf(target))
+        if item is None:
+            return False
+        item.setAlignment(alignment)
+        if item.layout() is None:
+            self.invalidate()
+        return True
+
+    def contentsMargins(self):
+        """Return the resolved margins as a new QMargins value."""
+        default = _top_level_margin if (
+            self.parentWidget() is not None and not isinstance(self.parent(), QLayout)
+        ) else 0
+        return QMargins(*(default if side < 0 else side for side in self._margins))
+
+    def getContentsMargins(self):
+        """Return the resolved left, top, right, and bottom margins."""
+        margins = self.contentsMargins()
+        return margins.left(), margins.top(), margins.right(), margins.bottom()
+
+    def setContentsMargins(self, *args):
+        """Set margins from a QMargins or four integers, using -1 for defaults."""
+        margins = QMargins(*args)
+        self._margins = margins.left(), margins.top(), margins.right(), margins.bottom()
+        self.invalidate()
+
+    def unsetContentsMargins(self):
+        """Restore style-driven margins."""
+        self.setContentsMargins(-1, -1, -1, -1)
+
+    def spacing(self):
+        """Return the gap between items or the inherited style default."""
+        horizontal, vertical = self._gap(0), self._gap(1)
+        return horizontal if horizontal == vertical else -1
+
+    def _gap(self, axis):
+        if self._spacing >= 0:
+            return self._spacing
+        parent = self.parent()
+        if isinstance(parent, QLayout):
+            return parent._gap(axis)
+        return _default_spacing
+
+    def setSpacing(self, spacing):
+        """Set the gap between items, or pass -1 to inherit it."""
+        self._spacing = spacing
+        self.invalidate()
+
+    def sizeConstraint(self):
+        """Return the size constraint the host should apply."""
+        return self._constraint
+
+    def setSizeConstraint(self, constraint):
+        """Set the host size constraint and request a layout update."""
+        self._constraint = self.SizeConstraint(constraint)
+        self.invalidate()
+
+    def isEnabled(self):
+        """Return whether layout activation is enabled."""
+        return self._enabled
+
+    def setEnabled(self, enabled):
+        """Enable or suspend automatic geometry management."""
+        enabled = bool(enabled)
+        if enabled != self._enabled:
+            self._enabled = enabled
+            self.invalidate()
+
+    def _clear_measurements(self):
+        self._dirty = True
+
+    def _invalidate_tree(self):
+        self._clear_measurements()
+        for entry in self._entries:
+            layout = entry.item.layout()
+            if layout is None:
+                entry.item.invalidate()
+            else:
+                layout._invalidate_tree()
+
+    def invalidate(self):
+        """Discard geometry measurements and notify the root host."""
+        self._invalidate_tree()
+        parent = self.parent()
+        root = self
+        while isinstance(parent, QLayout):
+            root = parent
+            root._clear_measurements()
+            parent = root.parent()
+        host = root.parentWidget()
+        if host is not None and not root._notifying:
+            root._notifying = True
+            try:
+                host._layoutChanged()
+            finally:
+                root._notifying = False
+
+    def update(self):
+        """Request geometry recalculation through the host's layout hook."""
+        self.invalidate()
+
+    def activate(self):
+        """Lay out a dirty or resized host and report whether work was done."""
+        root = self._top_layout()
+        if root is not self:
+            return root.activate()
+        host = self.parentWidget()
+        if not self._enabled or host is None or self._activating:
+            return False
+        rect = host.contentsRect()
+        if not self._dirty and rect == self.geometry():
+            return False
+        self._activating = True
+        try:
+            self.setGeometry(rect)
+        finally:
+            self._activating = False
+        return True
+
+    def setGeometry(self, rect):
+        """Store the assigned rectangle and arrange children inside its margins."""
+        if not self._enabled:
+            return
+        QLayoutItem.setGeometry(self, rect)
+        self._dirty = False
+        if isinstance(self.parent(), QLayout) and self.alignment():
+            width = self._aligned_width(rect.width())
+            height = rect.height()
+            if self.alignment() & ALIGN_MASKS[1]:
+                preferred = self.heightForWidth(width) if self.hasHeightForWidth() else -1
+                if preferred < 0:
+                    preferred = self.sizeHint().height()
+                height = min(height, preferred)
+            rect = QRect(
+                rect.x() + _offset(rect.width() - width, self.alignment(), 0),
+                rect.y() + _offset(rect.height() - height, self.alignment(), 1),
+                width, height,
+            )
+        try:
+            self._arrange(self._inner_rect(rect))
+        except Exception:
+            self._dirty = True
+            raise
+
+    def _arrange(self, rect):
+        for item in self._active_items():
+            item.setGeometry(rect)
+
+    def _inner_rect(self, rect):
+        left, top, right, bottom = self.getContentsMargins()
+        return QRect(rect.x() + left, rect.y() + top, max(0, rect.width() - left - right),
+                     max(0, rect.height() - top - bottom))
+
+    def _aligned_width(self, width):
+        if isinstance(self.parent(), QLayout) and self.alignment() & ALIGN_MASKS[0]:
+            return max(self.minimumSize().width(), min(width, self.sizeHint().width()))
+        return width
+
+    def _outer_size(self, width, height):
+        left, top, right, bottom = self.getContentsMargins()
+        return QSize(min(MAX_SIZE, width + left + right), min(MAX_SIZE, height + top + bottom))
+
+    def _active_items(self):
+        return [entry.item for entry in self._entries if not entry.item.isEmpty()]
+
+    def isEmpty(self):
+        """Return whether the layout has any space-occupying items."""
+        return not self._active_items()
+
+    def controlTypes(self):
+        """Return the union of the contained items' control categories."""
+        result = QSizePolicy.ControlType(0)
+        for item in self._active_items():
+            result |= item.controlTypes()
+        return result
+
+    def expandingDirections(self):
+        """Return orientations in which contained items request extra space."""
+        directions = Qt.Orientation(0)
+        for item in self._active_items():
+            directions |= item.expandingDirections()
+        return directions
+
+    def sizeHint(self):
+        """Return the preferred size, including this layout's margins."""
+        sizes = [item.sizeHint() for item in self._active_items()]
+        return self._outer_size(max((size.width() for size in sizes), default=0),
+                                max((size.height() for size in sizes), default=0))
+
+    def minimumSize(self):
+        """Return the minimum size, including this layout's margins."""
+        sizes = [item.minimumSize() for item in self._active_items()]
+        return self._outer_size(max((size.width() for size in sizes), default=0),
+                                max((size.height() for size in sizes), default=0))
+
+    def totalSizeHint(self):
+        """Return the preferred layout size including margins."""
+        return self.sizeHint()
+
+    def totalMinimumSize(self):
+        """Return the minimum layout size including margins."""
+        return self.minimumSize()
+
+    def totalMaximumSize(self):
+        """Return the maximum layout size including margins."""
+        return self.maximumSize()
+
+    def totalHeightForWidth(self, width):
+        """Return the preferred height for a width including margins."""
+        return self.heightForWidth(width)
+
+    def hasHeightForWidth(self):
+        """Return whether any participating item depends on its width."""
+        return any(item.hasHeightForWidth() for item in self._active_items())
+
+    def _height_for_width(self, width, attribute):
+        if not self.hasHeightForWidth():
+            return -1
+        left, top, right, bottom = self.getContentsMargins()
+        width = max(0, self._aligned_width(width) - left - right)
+        heights = [getattr(_axis_spec(item, 1, width=_content_width(item, width)), attribute)
+                   for item in self._active_items()]
+        return max(heights) + top + bottom
+
+    def heightForWidth(self, width):
+        """Return the preferred layout height at the given width."""
+        return self._height_for_width(width, "hint")
+
+    def minimumHeightForWidth(self, width):
+        """Return the minimum layout height at the given width."""
+        return self._height_for_width(width, "minimum")
+
+
+for _name, _value in QLayout.SizeConstraint.__members__.items():
+    setattr(QLayout, _name, _value)
+
+
+class _AxisSpacedLayout(QLayout):
+    def __init__(self, parent=None):
+        self._gaps = [-1, -1]
+        super().__init__(parent)
+
+    def setSpacing(self, spacing):
+        """Set the horizontal and vertical spacing together."""
+        self._gaps[:] = [-1, -1]
+        super().setSpacing(spacing)
+
+    def _gap(self, axis):
+        gap = self._gaps[axis]
+        return gap if gap >= 0 else super()._gap(axis)
+
+    def setHorizontalSpacing(self, spacing):
+        """Set the gap between occupied columns."""
+        self._gaps[0] = spacing
+        self.invalidate()
+
+    def horizontalSpacing(self):
+        """Return the resolved gap between columns."""
+        return self._gap(0)
+
+    def setVerticalSpacing(self, spacing):
+        """Set the gap between occupied rows."""
+        self._gaps[1] = spacing
+        self.invalidate()
+
+    def verticalSpacing(self):
+        """Return the resolved gap between rows."""
+        return self._gap(1)
