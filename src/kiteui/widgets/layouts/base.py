@@ -85,9 +85,13 @@ class QLayout(QObject, QLayoutItem):
                 except TypeError:
                     self._widget_ref = lambda: widget
         self._dirty = True
-        for entry in list(self._entries):
-            if entry in self._entries:
-                self._register_item(entry.item, widget)
+        for item in tuple(self._items()):
+            if self.indexOf(item) >= 0:
+                self._register_item(item, widget)
+
+    def _items(self):
+        # Custom layouts can provide their own storage behind the virtual API.
+        return (self.itemAt(index) for index in range(self.count()))
 
     def _register_item(self, item, host):
         if host is None:
@@ -122,12 +126,13 @@ class QLayout(QObject, QLayoutItem):
             widget = widget.parentWidget()
 
     def _remove_widget(self, widget, exclude=None):
-        for index, entry in enumerate(self._entries):
-            if entry.item is not exclude and entry.item.widget() is widget:
+        items = tuple(self._items())
+        for index, item in enumerate(items):
+            if item is not exclude and item.widget() is widget:
                 self.takeAt(index)
                 return True
-        return any(entry.item.layout()._remove_widget(widget, exclude) for entry in self._entries
-                   if entry.item.layout() is not None)
+        return any(item.layout()._remove_widget(widget, exclude) for item in items
+                   if item.layout() is not None)
 
     def _check_child_layout(self, child_layout):
         if child_layout.parent() not in (None, self) or child_layout._widget_ref is not None:
@@ -173,7 +178,13 @@ class QLayout(QObject, QLayoutItem):
 
     def addWidget(self, widget):
         """Wrap a widget and append it to the layout."""
+        if type(self).addItem is not QLayout.addItem:
+            self.addChildWidget(widget)
         self.addItem(QWidgetItem(widget))
+
+    def addChildWidget(self, widget):
+        """Prepare a widget for insertion into a custom layout."""
+        self._register_item(QWidgetItem(widget), self.parentWidget())
 
     def addLayout(self, layout):
         """Append a nested layout."""
@@ -182,8 +193,8 @@ class QLayout(QObject, QLayoutItem):
     def indexOf(self, target):
         """Return the immediate index of a widget or item, or -1."""
         if target is not None:
-            for index, entry in enumerate(self._entries):
-                if entry.item is target or entry.item.widget() is target:
+            for index, item in enumerate(self._items()):
+                if item is target or item.widget() is target:
                     return index
         return -1
 
@@ -210,11 +221,12 @@ class QLayout(QObject, QLayoutItem):
     def childEvent(self, event):
         """Drop nested layouts that are destroyed or detached externally."""
         if event.removed() and not self._destroying:
-            index = self.indexOf(event.child())
-            if index >= 0:
-                entry = self._entries.pop(index)
-                self._entry_removed(index, entry)
-                self.invalidate()
+            for index, entry in enumerate(self._entries):
+                if entry.item is event.child():
+                    self._entries.pop(index)
+                    self._entry_removed(index, entry)
+                    self.invalidate()
+                    break
         super().childEvent(event)
 
     def removeWidget(self, widget):
@@ -229,11 +241,12 @@ class QLayout(QObject, QLayoutItem):
         """Replace a widget in place and return its former item."""
         if fromWidget is toWidget or fromWidget is None or toWidget is None:
             return None
-        index = self.indexOf(fromWidget)
+        index = next((i for i, entry in enumerate(self._entries)
+                      if entry.item.widget() is fromWidget), -1)
         if index < 0:
             if options & Qt.FindChildrenRecursively:
-                for entry in self._entries:
-                    layout = entry.item.layout()
+                for item in self._items():
+                    layout = item.layout()
                     if layout is not None:
                         replaced = layout.replaceWidget(fromWidget, toWidget, options)
                         if replaced is not None:
@@ -337,10 +350,10 @@ class QLayout(QObject, QLayoutItem):
 
     def _invalidate_tree(self):
         self._clear_measurements()
-        for entry in self._entries:
-            layout = entry.item.layout()
+        for item in self._items():
+            layout = item.layout()
             if layout is None:
-                entry.item.invalidate()
+                item.invalidate()
             else:
                 layout._invalidate_tree()
 
@@ -427,7 +440,7 @@ class QLayout(QObject, QLayoutItem):
         return QSize(min(MAX_SIZE, width + left + right), min(MAX_SIZE, height + top + bottom))
 
     def _active_items(self):
-        return [entry.item for entry in self._entries if not entry.item.isEmpty()]
+        return [item for item in self._items() if not item.isEmpty()]
 
     def isEmpty(self):
         """Return whether the layout has any space-occupying items."""
@@ -494,6 +507,8 @@ class QLayout(QObject, QLayoutItem):
 
     def minimumHeightForWidth(self, width):
         """Return the minimum layout height at the given width."""
+        if type(self).heightForWidth is not QLayout.heightForWidth:
+            return self.heightForWidth(width)
         return self._height_for_width(width, "minimum")
 
 

@@ -17,9 +17,9 @@ ENV = {**os.environ, "KITEUI_PLATFORM": "offscreen", "KITEUI_ANIMATIONS": "0",
        "PYTHONPATH": str(ROOT / "src")}
 
 
-def run(*arguments):
+def run(*arguments, overrides=None):
     return subprocess.run([sys.executable, *map(str, arguments)], cwd=ROOT,
-                          env=ENV, capture_output=True, text=True, timeout=20)
+                          env=ENV if overrides is None else ENV | overrides, capture_output=True, text=True, timeout=20)
 
 
 @pytest.fixture(scope="module")

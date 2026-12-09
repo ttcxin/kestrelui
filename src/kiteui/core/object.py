@@ -126,7 +126,7 @@ class QObject:
                 if ancestor is self:
                     raise ValueError("parenting would create a cycle")
                 ancestor = ancestor.parent()
-        old_parent = self.parent()
+        old_parent = QObject.parent(self)
         if old_parent is parent:
             return
         if self._moving or (parent is not None and parent._moving) or (old_parent is not None and old_parent._moving):
@@ -138,7 +138,7 @@ class QObject:
             parent._children.append(self)
         if old_parent is not None:
             QCoreApplication.sendEvent(old_parent, QChildEvent(QEvent.ChildRemoved, self))
-        if parent is not None and not self._deleted and self.parent() is parent:
+        if parent is not None and not self._deleted and QObject.parent(self) is parent:
             QCoreApplication.sendEvent(parent, QChildEvent(QEvent.ChildAdded, self))
 
     def parent(self):
@@ -377,7 +377,7 @@ class QObject:
             raise TypeError("thread must be a QThread or None")
         if (thread is None and self._parked) or (thread is not None and thread._worker_data is self._thread_data):
             return
-        if self.parent() is not None:
+        if QObject.parent(self) is not None:
             raise RuntimeError("cannot move an object with a parent")
         if self._moving or self._destroying:
             raise RuntimeError("cannot move an object during migration or destruction")
@@ -396,18 +396,18 @@ class QObject:
             QCoreApplication.sendEvent(obj, QEvent(QEvent.ThreadChange))
             if not obj._deleted:
                 for child in QObject.children(obj):
-                    if not child._moving and child.parent() is obj:
+                    if not child._moving and QObject.parent(child) is obj:
                         notify(child)
 
         try:
             notify(self)
             with _routing_lock:
-                if self._deleted or self.parent() is not None:
+                if self._deleted or QObject.parent(self) is not None:
                     return
                 moving = {id(self)}
                 transferring = [self]
                 for obj in objects[1:]:
-                    if not obj._deleted and id(obj.parent()) in moving:
+                    if not obj._deleted and id(QObject.parent(obj)) in moving:
                         moving.add(id(obj))
                         transferring.append(obj)
                 for obj in transferring:

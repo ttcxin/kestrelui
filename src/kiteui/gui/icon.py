@@ -105,11 +105,13 @@ class QIcon:
                 self._add(pixmap, size or QSize(), mode, state)
 
     def availableSizes(self, mode=Normal, state=Off):
-        """Return the distinct logical sizes stored for a mode and state."""
+        """Return the distinct raster sizes stored for a mode and state."""
         if self._engine is not None:
             return self._engine.availableSizes(mode, state)
         entries = self._entries.get((mode, state), {})
-        return [QSize(w, h) for w, h in dict.fromkeys((w, h) for w, h, _ in entries)]
+        sizes = ((value.width(), value.height()) if isinstance(value, QPixmap) else (w, h)
+                 for (w, h, _), value in entries.items())
+        return [QSize(w, h) for w, h in dict.fromkeys(sizes)]
 
     def _best(self, size, mode, state, ratio):
         other_state = self.Off if state == self.On else self.On

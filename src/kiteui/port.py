@@ -265,7 +265,7 @@ def main(argv=None):
         print("  (none found)")
     if translation_catalogs:
         print("Translations: load the Qt Linguist .ts file directly or use a Kite JSON catalog. "
-              "Running lrelease is unnecessary. Binary .qm files are unsupported.")
+              "Running lrelease is unnecessary. Binary .qm catalogs that retain source and context are also supported.")
     return int(failed)
 
 
