@@ -117,14 +117,16 @@ def test_multiple_windows_and_destroy(platform, window):
     assert second.geometry()[2:] == (48, 64)
 
 
-def test_idle_wait(platform):
+@pytest.mark.perf
+def test_idle_wait(platform, perf_budget):
     platform.waitEvents(0)
     start = perf_counter()
     assert platform.waitEvents(0.1) == []
-    assert 0.08 <= perf_counter() - start <= 0.15
+    assert 0.08 <= perf_counter() - start <= 0.15 * perf_budget
 
 
-def test_wakeup_from_another_thread(platform):
+@pytest.mark.perf
+def test_wakeup_from_another_thread(platform, perf_budget):
     platform.waitEvents(0)
     posted = []
 
@@ -137,7 +139,7 @@ def test_wakeup_from_another_thread(platform):
     worker.start()
     try:
         assert platform.waitEvents(None) == [WakeUpEvent()]
-        assert perf_counter() - posted[0] <= 0.05
+        assert perf_counter() - posted[0] <= 0.05 * perf_budget
     finally:
         worker.join()
 

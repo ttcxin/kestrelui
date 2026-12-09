@@ -1,0 +1,41 @@
+# KiteUI examples
+
+Run any example from a checkout with KiteUI installed. For a bounded run
+set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
+
+| Example | What it demonstrates | Screenshot |
+| --- | --- | --- |
+| [Accessible form](accessible_form.py) | A keyboard-friendly form that also exposes labels and values to AT-SPI. | [View](../docs/screenshots/examples/accessible_form.png) |
+| [Code editor](code_editor.py) | Edit Python with incremental highlighting and a line-number gutter. | [View](../docs/screenshots/examples/code_editor.png) |
+| [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KiteUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |
+| [Compatibility values](compatibility_values.py) | Show CBOR, resolved text, image profiles, custom icons and directory browsing. | [View](../docs/screenshots/examples/compatibility_values.png) |
+| [Core data inspector](core_data_inspector.py) | Inspect the decoded text, MIME type, digest, and XML fields of a document. | [View](../docs/screenshots/examples/core_data_inspector.png) |
+| [Core io jobs](core_io_jobs.py) | Run a background job, save its output, and display changes to the saved file. | [View](../docs/screenshots/examples/core_io_jobs.png) |
+| [Core values](core_values.py) | Preview a localized export with a timestamp, file URL and JSON payload. | [View](../docs/screenshots/examples/core_values.png) |
+| [Delegate editor](delegate_editor.py) | Edit dispatch limits with a model-aware delegate and live total. | [View](../docs/screenshots/examples/delegate_editor.png) |
+| [Designer app](designer_app/app.py) | Field Notes, a runnable Designer form and compiled dialog example. | [Light](../docs/screenshots/designer_app_light_2x.png) · [Dark](../docs/screenshots/designer_app_dark_2x.png) |
+| [Diagnostics](diagnostics.py) | Collect the active application's environment in a copyable bug report. | [View](../docs/screenshots/examples/diagnostics.png) |
+| [Desktop dialogs](desktop_dialogs.py) | Browse local files and choose a sample font and colour with KiteUI. | [View](../docs/screenshots/examples/desktop_dialogs.png) |
+| [Diagram editor](diagram_editor.py) | Move, select, edit, and export diagram elements from a graphics scene. | [Light](../docs/screenshots/diagram_editor_light_2x.png) · [Dark](../docs/screenshots/diagram_editor_dark_2x.png) |
+| [Drag and drop](drag_and_drop.py) | Move items between two lists and drop files or text into a log. | [View](../docs/screenshots/examples/drag_and_drop.png) |
+| [File table](file_table.py) | Browse a directory with a filterable tree and an editable table. | [View](../docs/screenshots/examples/file_table.png) |
+| [Kernel demo](kernel_demo.py) | Exercise widget geometry, painting, focus, and shortcuts in one window. | [View](../docs/screenshots/examples/kernel_demo.png) |
+| [Large documents](large_documents.py) | Browse a large log beside a virtual list of its source lines. | [View](../docs/screenshots/examples/large_documents.png) |
+| [Mdi editor](mdi_editor.py) | Explore multiple documents and a shared history of document renames. | [View](../docs/screenshots/examples/mdi_editor.png) |
+| [Media viewer](media_viewer.py) | Play a GIF beside an SVG preview and export the current frame. | [View](../docs/screenshots/examples/media_viewer.png) |
+| [Platform demo](platform_demo.py) | Run an interactive demonstration of KiteUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |
+| [Polished widgets](polished_widgets.py) | Browse an accordion, edit document drafts, and choose a highlight colour. | [View](../docs/screenshots/examples/polished_widgets.png) |
+| [Print preview](print_preview.py) | Edit a document, preview its pages, print it, or save a PDF. | [View](../docs/screenshots/examples/print_preview.png) |
+| [Calculator](pyqt5_style/calculator.py) | A four-function calculator with a number pad and keyboard shortcuts. | [View](../docs/screenshots/examples/pyqt5_style/calculator.png) |
+| [Log viewer](pyqt5_style/log_viewer.py) | Follow a UTF-8 log file as new lines arrive. | [View](../docs/screenshots/examples/pyqt5_style/log_viewer.png) |
+| [Painter demo](pyqt5_style/painter_demo.py) | Draw freehand lines over a gradient illustration. | [View](../docs/screenshots/examples/pyqt5_style/painter_demo.png) |
+| [Settings dialog](pyqt5_style/settings_dialog.py) | Edit profile and notification preferences in a tabbed dialog. | [View](../docs/screenshots/examples/pyqt5_style/settings_dialog.png) |
+| [Table editor](pyqt5_style/table_editor.py) | Edit an inventory table and filter it by item name. | [View](../docs/screenshots/examples/pyqt5_style/table_editor.png) |
+| [Todo](pyqt5_style/todo.py) | A to-do list that remembers its entries between launches. | [View](../docs/screenshots/examples/pyqt5_style/todo.png) |
+| [Rich text editor](rich_text_editor.py) | Edit lists and tables, add images and export a rich text document. | [Light](../docs/screenshots/rich_text_editor_light_2x.png) · [Dark](../docs/screenshots/rich_text_editor_dark_2x.png) |
+| [State machine](state_machine.py) | A traffic light with a pause/resume history state and animated geometry. | [View](../docs/screenshots/examples/state_machine.png) |
+| [Style sheets](style_sheets.py) | Theme a profile form with gradients, subcontrols and a severity property. | [View](../docs/screenshots/examples/style_sheets.png) |
+| [Text editor shell](text_editor_shell.py) | Edit plain-text documents with KiteUI menus, actions and dialogs. | [View](../docs/screenshots/examples/text_editor_shell.png) |
+| [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kite palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
+| [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
+| [Widgets tour](widgets_tour.py) | Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |

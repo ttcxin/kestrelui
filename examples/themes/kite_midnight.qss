@@ -43,6 +43,7 @@ QComboBox::down-arrow, QDateEdit::down-arrow {
     width: 14px; height: 14px; image: url("examples/themes/art/down.png");
 }
 QComboBox::down-arrow:on { top: 1px; }
+QAbstractSpinBox QLineEdit { border: none; padding: 0; background: transparent; }
 QComboBox QLineEdit { border: 0; padding: 3px 6px; background: transparent; }
 QComboBox QAbstractItemView {
     background: #202840; color: #edf1ff; border: 1px solid #394867; padding: 4px;
@@ -164,7 +165,9 @@ QMenuBar::item:pressed { background: #394f82; }
 
 QToolBar { background: #151a2b; border-bottom: 1px solid #394867; }
 QToolBar::handle { width: 7px; background: #394867; border-radius: 2px; }
-QToolBar::separator { width: 3px; height: 20px; background: #394867; margin: 4px 1px; }
+QToolBar::separator:horizontal { width: 1px; height: 20px; background: #394867; margin: 0 6px; }
+QToolBar::separator:vertical { width: 20px; height: 1px; background: #394867; margin: 6px 0; }
+QStatusBar { background: #151a2b; color: #edf1ff; border-top: 1px solid #394867; }
 QDockWidget { background: #151a2b; border: 1px solid #394867; }
 QDockWidget::title { background: #181f35; color: #edf1ff; padding: 2px 8px; text-align: left; }
 QDockWidget::close-button {

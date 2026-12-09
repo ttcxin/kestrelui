@@ -584,7 +584,8 @@ def test_text_painter_defaults_without_a_device():
         painter.setFont(None)
 
 
-def test_raster_performance_budget():
+@pytest.mark.perf
+def test_raster_performance_budget(perf_budget):
     image = _image(800, 600)
     color = QColor(Qt.red)
     with QPainter(image) as painter:
@@ -597,5 +598,5 @@ def test_raster_performance_budget():
         for i in range(10_000):
             painter.drawLine(0, i % 600, 799, i % 600)
         lines = perf_counter() - start
-    assert fills <= .4, f"10,000 fills took {fills:.3f}s"
-    assert lines <= .6, f"10,000 lines took {lines:.3f}s"
+    assert fills <= .4 * perf_budget, f"10,000 fills took {fills:.3f}s"
+    assert lines <= .6 * perf_budget, f"10,000 lines took {lines:.3f}s"

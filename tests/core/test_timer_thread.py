@@ -241,16 +241,18 @@ def test_elapsed_timer_difference_and_expiration(monkeypatch):
     assert not first.hasExpired(-1)
 
 
-def test_idle_application_loop_uses_little_cpu(app):
+@pytest.mark.perf
+def test_idle_application_loop_uses_little_cpu(app, perf_budget):
     QTimer.singleShot(500, app.quit)
     cpu_start, start = process_time(), monotonic()
     assert app.exec() == 0
     cpu = process_time() - cpu_start
     assert monotonic() - start >= 0.49
-    assert cpu < 0.05
+    assert cpu < 0.05 * perf_budget
 
 
-def test_simple_dispatcher_wakes_blocked_native_wait_within_50_ms():
+@pytest.mark.perf
+def test_simple_dispatcher_wakes_blocked_native_wait_within_50_ms(perf_budget):
     dispatcher = SimpleEventDispatcher()
     entering, done = Event(), Event()
     clock = []
@@ -268,15 +270,16 @@ def test_simple_dispatcher_wakes_blocked_native_wait_within_50_ms():
     dispatcher.wakeUp()
     assert done.wait(1)
     waiter.join(1)
-    assert clock[0] - start < 0.05
+    assert clock[0] - start < 0.05 * perf_budget
 
 
-def test_dispatcher_preserves_wakeup_before_wait():
+@pytest.mark.perf
+def test_dispatcher_preserves_wakeup_before_wait(perf_budget):
     dispatcher = SimpleEventDispatcher()
     dispatcher.wakeUp()
     start = monotonic()
     assert dispatcher.processNative(0.5) is False
-    assert monotonic() - start < 0.05
+    assert monotonic() - start < 0.05 * perf_budget
 
 
 def test_qthread_runs_and_reports_current_wrapper():
@@ -563,9 +566,9 @@ def test_wait_condition_rejects_recursive_mutex():
         assert not condition.wait(mutex)
 
 
-def test_collecting_connected_cycles_concurrently_with_posting_finishes(pytestconfig):
-    # Full GC of the collected suite competes for CPU with other xdist workers.
-    timeout = 20 if hasattr(pytestconfig, "workerinput") else 4
+@pytest.mark.perf
+def test_collecting_connected_cycles_concurrently_with_posting_finishes(perf_budget):
+    timeout = 4 * perf_budget
     source = Source()
     posting, stop = Event(), Event()
     collected, delivered = [], []

@@ -8,7 +8,14 @@ from math import ceil, floor
 from kiteui.core import QPointF, QRectF, Qt
 
 from .pen import QPen
-from .textformat import QTextFrameFormat, QTextLength
+from .textformat import QTextFrameFormat, QTextLength, QTextTableCellFormat
+
+
+_CELL_BORDER_PROPERTIES = tuple(
+    getattr(QTextTableCellFormat, f"TableCell{side}{property_name}")
+    for side in ("Top", "Left", "Bottom", "Right")
+    for property_name in ("Border", "BorderStyle", "BorderBrush")
+)
 
 
 @dataclass(slots=True)
@@ -344,6 +351,12 @@ class DocumentFlow:
         records = self.doc._records
         for cell, members in groupby(numbers, key=lambda i: records[i].data.path[depth]):
             rows[cell.row].append((cell, tuple(members)))
+        # Default grid lines can share the leading edge of each cell. Keep
+        # explicitly styled cell edges independent so their paint is preserved.
+        shared_grid = fmt.borderCollapse() and not any(
+            cell.format is not None and any(cell.format.hasProperty(prop) for prop in _CELL_BORDER_PROPERTIES)
+            for cells in rows for cell, _ in cells
+        )
         if paginate and fmt.pageBreakPolicy() & fmt.PageBreak_AlwaysBefore:
             y = self._new_page(y, 0., force=True)
         y += fmt.topMargin() + border + spacing
@@ -386,7 +399,10 @@ class DocumentFlow:
                 offset = edges[cell.row - row]
                 cell_height = edges[cell.row - row + cell.rows] - offset - spacing
                 rect = QRectF(starts[cell.column], y + offset, w, cell_height)
-                band.decorations.append(Decoration(rect, cell.format, cell=cell, table_format=fmt))
+                decoration = Decoration(rect, cell.format, cell=cell, table_format=fmt)
+                if shared_grid:
+                    decoration.edges = (("top",) if cell.row else ()) + (("left",) if cell.column else ())
+                band.decorations.append(decoration)
                 for part in areas:
                     shifted = _translate_band(part, rect.top(), cell)
                     band.blocks.extend(shifted.blocks)

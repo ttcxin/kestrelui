@@ -36,6 +36,9 @@ DOCUMENTS = {
     "docs/WIDGETS.md": "widgets.html",
     "docs/API_COVERAGE.md": "api-coverage.html",
     "docs/OPENGL.md": "opengl.html",
+    "docs/ACCESSIBILITY.md": "accessibility.html",
+    "docs/PERFORMANCE.md": "performance.html",
+    "CONTRIBUTING.md": "contributing.html",
     "CHANGELOG.md": "changelog.html",
     "THIRD_PARTY_NOTICES.md": "third-party-notices.html",
 }
@@ -50,11 +53,15 @@ NAVIGATION = {
         "API reference": "api/index.html",
         "API coverage": "api-coverage.html",
         "OpenGL": "opengl.html",
+        "Accessibility": "accessibility.html",
+        "Compatibility report": "compatibility-report.html",
     },
     "Project": {
         "Style guide": "style.html",
         "Design": "design.html",
         "Widget kernel": "widgets.html",
+        "Performance": "performance.html",
+        "Contributing": "contributing.html",
         "Changelog": "changelog.html",
         "Third-party notices": "third-party-notices.html",
     },
@@ -221,10 +228,10 @@ def _prose(site, tutorials):
   <a class="button" href="api/index.html">Browse the API</a>
 </div>
 <figure>
-  <a href="examples/pyqt5_style/table_editor.html">
-    <img src="examples/pyqt5_style/table_editor.png" alt="KiteUI inventory table with filtering and editable cells">
+  <a href="examples/widgets_tour.html">
+    <img src="examples/widgets_tour.png" alt="KiteUI widgets tour">
   </a>
-  <figcaption>Inventory table example</figcaption>
+  <figcaption>Widgets tour</figcaption>
 </figure>
 <h2 id="features">Features</h2>
 {markdown(feature_list, lambda url: site.link("index.html", url, "README.md"))}
@@ -330,7 +337,7 @@ def _examples(site, examples):
         variables = _capture_environment(sandbox)
         for file in examples:
             slug = file.relative_to(ROOT / "examples").with_suffix("").as_posix()
-            title = file.stem.replace("_", " ").capitalize()
+            title = "Designer app" if slug == "designer_app/app" else file.stem.replace("_", " ").capitalize()
             with tokenize.open(file) as stream:
                 source = stream.read()
             description = ast.get_docstring(ast.parse(source, filename=str(file))) or ""
@@ -339,7 +346,8 @@ def _examples(site, examples):
             image_file.parent.mkdir(parents=True, exist_ok=True)
             image_file.unlink(missing_ok=True)
             capture = subprocess.run(
-                [sys.executable, str(HERE / "capture.py"), str(file), str(image_file)],
+                [sys.executable, str(HERE / "capture.py"), str(file), str(image_file),
+                 *(("--theme", "Kite Midnight") if slug == "theme_switcher" else ())],
                 cwd=demo, env=variables, capture_output=True, text=True, encoding="utf-8",
                 errors="replace", timeout=12,
             )
@@ -381,7 +389,12 @@ def build(out):
     out.mkdir(parents=True, exist_ok=True)
     tutorials = sorted((ROOT / "docs/tutorials").glob("*.md"))
     examples = list(example_sources())
-    routes = {**DOCUMENTS, "README.md": "index.html", "examples/pyqt5_style": "examples/index.html"}
+    routes = {
+        **DOCUMENTS,
+        "README.md": "index.html",
+        "examples/README.md": "examples/index.html",
+        "examples/pyqt5_style": "examples/index.html",
+    }
     routes.update({file.relative_to(ROOT).as_posix(): f"tutorials/{file.stem}.html" for file in tutorials})
     routes.update({file.relative_to(ROOT).as_posix(): file.relative_to(ROOT).with_suffix(".html").as_posix()
                    for file in examples})

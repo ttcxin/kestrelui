@@ -3,48 +3,219 @@
  <class>FieldNotes</class>
  <widget class="QMainWindow" name="FieldNotes">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>580</width><height>360</height></rect>
+   <rect><x>0</x><y>0</y><width>1100</width><height>680</height></rect>
   </property>
   <property name="windowTitle"><string>Field notes</string></property>
   <widget class="QWidget" name="centralPanel">
-   <layout class="QVBoxLayout" name="notesLayout">
+   <layout class="QVBoxLayout" name="notesLayout" stretch="0,0,1">
+    <property name="spacing"><number>12</number></property>
     <item>
-     <widget class="QLabel" name="subjectLabel">
-      <property name="text"><string>&amp;Subject</string></property>
-      <property name="buddy"><cstring>subjectEdit</cstring></property>
-     </widget>
+     <layout class="QHBoxLayout" name="detailsLayout" stretch="3,2">
+      <property name="spacing"><number>24</number></property>
+      <item>
+       <layout class="QFormLayout" name="detailsForm">
+        <item row="0" column="0">
+         <widget class="QLabel" name="subjectLabel">
+          <property name="text"><string>&amp;Subject</string></property>
+          <property name="buddy"><cstring>subjectEdit</cstring></property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLineEdit" name="subjectEdit">
+          <property name="text"><string>North marsh survey</string></property>
+          <property name="placeholderText"><string>Observation title</string></property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="categoryLabel">
+          <property name="text"><string>&amp;Category</string></property>
+          <property name="buddy"><cstring>categoryCombo</cstring></property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QComboBox" name="categoryCombo">
+          <item><property name="text"><string>Habitat survey</string></property></item>
+          <item><property name="text"><string>Species observation</string></property></item>
+          <item><property name="text"><string>Site maintenance</string></property></item>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="dateLabel">
+          <property name="text"><string>&amp;Date</string></property>
+          <property name="buddy"><cstring>dateEdit</cstring></property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QDateEdit" name="dateEdit">
+          <property name="date"><date><year>2026</year><month>6</month><day>18</day></date></property>
+          <property name="displayFormat"><string>MMM d, yyyy</string></property>
+          <property name="calendarPopup"><bool>true</bool></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="tagsLayout">
+        <item>
+         <widget class="QLabel" name="tagsLabel">
+          <property name="text"><string>&amp;Tags</string></property>
+          <property name="buddy"><cstring>tagsList</cstring></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QListWidget" name="tagsList">
+          <property name="maximumSize"><size><width>16777215</width><height>92</height></size></property>
+          <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+          <property name="alternatingRowColors"><bool>true</bool></property>
+          <item><property name="text"><string>Wetland</string></property></item>
+          <item><property name="text"><string>Vegetation</string></property></item>
+          <item><property name="text"><string>Follow-up</string></property></item>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
     </item>
     <item>
-     <widget class="QLineEdit" name="subjectEdit">
-      <property name="placeholderText"><string>Observation title</string></property>
-     </widget>
+     <layout class="QHBoxLayout" name="notesHeader">
+      <item>
+       <widget class="QLabel" name="notesLabel">
+        <property name="text"><string>&amp;Notes</string></property>
+        <property name="buddy"><cstring>notesEdit</cstring></property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="notesHeaderSpace">
+        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+        <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QPushButton" name="aboutButton">
+        <property name="text"><string>About Field Notes</string></property>
+       </widget>
+      </item>
+     </layout>
     </item>
     <item>
      <widget class="QPlainTextEdit" name="notesEdit">
       <property name="placeholderText"><string>Write your field notes here.</string></property>
-     </widget>
-    </item>
-    <item>
-     <widget class="QPushButton" name="aboutButton">
-      <property name="text"><string>About this example</string></property>
-      <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/open.svg</normaloff></iconset></property>
+      <property name="plainText"><string>08:40 — North boardwalk
+Water was 6 cm below the gauge mark. Reed beds were dense along the inlet, with open water beyond the second platform.
+
+09:15 — East transect
+Recorded three new sedge patches in the marked quadrats. Photographed each patch and logged the frame numbers in the location index.
+
+10:05 — Outlet channel
+No visible debris at the culvert. The downstream gauge was readable from the bank. Stored a reference photo with the survey files.
+
+Follow-up
+• Check the inlet gauge after the next rainfall.
+• Compare sedge coverage with the May baseline.
+• Send the marked map and photographs to the survey team.</string></property>
      </widget>
     </item>
    </layout>
   </widget>
   <widget class="QMenuBar" name="mainMenu">
+   <widget class="QMenu" name="fileMenu">
+    <property name="title"><string>&amp;File</string></property>
+    <addaction name="actionNew"/>
+    <addaction name="actionOpen"/>
+    <addaction name="actionSave"/>
+    <addaction name="separator"/>
+    <addaction name="actionClose"/>
+   </widget>
+   <widget class="QMenu" name="editMenu">
+    <property name="title"><string>&amp;Edit</string></property>
+    <addaction name="actionUndo"/>
+    <addaction name="actionRedo"/>
+    <addaction name="separator"/>
+    <addaction name="actionCut"/>
+    <addaction name="actionCopy"/>
+    <addaction name="actionPaste"/>
+   </widget>
    <widget class="QMenu" name="helpMenu">
     <property name="title"><string>&amp;Help</string></property>
     <addaction name="actionAbout"/>
    </widget>
+   <addaction name="fileMenu"/>
+   <addaction name="editMenu"/>
    <addaction name="helpMenu"/>
   </widget>
+  <widget class="QToolBar" name="notesToolBar">
+   <property name="windowTitle"><string>Notes</string></property>
+   <property name="iconSize"><size><width>16</width><height>16</height></size></property>
+   <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
+   <attribute name="toolBarArea"><enum>TopToolBarArea</enum></attribute>
+   <addaction name="actionNew"/>
+   <addaction name="actionOpen"/>
+   <addaction name="actionSave"/>
+   <addaction name="separator"/>
+   <addaction name="actionUndo"/>
+   <addaction name="actionRedo"/>
+  </widget>
   <widget class="QStatusBar" name="mainStatus"/>
-  <action name="actionAbout"><property name="text"><string>About</string></property></action>
+  <action name="actionNew">
+   <property name="text"><string>&amp;New</string></property>
+   <property name="shortcut"><string>Ctrl+N</string></property>
+   <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/new.svg</normaloff></iconset></property>
+  </action>
+  <action name="actionOpen">
+   <property name="text"><string>&amp;Open notes…</string></property>
+   <property name="iconText"><string>Open</string></property>
+   <property name="shortcut"><string>Ctrl+O</string></property>
+   <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/open.svg</normaloff></iconset></property>
+  </action>
+  <action name="actionSave">
+   <property name="text"><string>&amp;Save notes…</string></property>
+   <property name="iconText"><string>Save</string></property>
+   <property name="shortcut"><string>Ctrl+S</string></property>
+   <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/save.svg</normaloff></iconset></property>
+  </action>
+  <action name="actionClose">
+   <property name="text"><string>&amp;Close</string></property>
+   <property name="shortcut"><string>Ctrl+W</string></property>
+  </action>
+  <action name="actionUndo">
+   <property name="text"><string>&amp;Undo</string></property>
+   <property name="shortcut"><string>Ctrl+Z</string></property>
+   <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/undo.svg</normaloff></iconset></property>
+  </action>
+  <action name="actionRedo">
+   <property name="text"><string>&amp;Redo</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+Z</string></property>
+   <property name="icon"><iconset resource="resources.qrc"><normaloff>:/designer/redo.svg</normaloff></iconset></property>
+  </action>
+  <action name="actionCut">
+   <property name="text"><string>Cu&amp;t</string></property>
+   <property name="shortcut"><string>Ctrl+X</string></property>
+  </action>
+  <action name="actionCopy">
+   <property name="text"><string>&amp;Copy</string></property>
+   <property name="shortcut"><string>Ctrl+C</string></property>
+  </action>
+  <action name="actionPaste">
+   <property name="text"><string>&amp;Paste</string></property>
+   <property name="shortcut"><string>Ctrl+V</string></property>
+  </action>
+  <action name="actionAbout"><property name="text"><string>&amp;About Field Notes</string></property></action>
  </widget>
- <tabstops><tabstop>subjectEdit</tabstop><tabstop>notesEdit</tabstop><tabstop>aboutButton</tabstop></tabstops>
+ <tabstops>
+  <tabstop>subjectEdit</tabstop><tabstop>categoryCombo</tabstop><tabstop>dateEdit</tabstop>
+  <tabstop>tagsList</tabstop><tabstop>notesEdit</tabstop><tabstop>aboutButton</tabstop>
+ </tabstops>
  <resources><include location="resources.qrc"/></resources>
  <connections>
+  <connection><sender>actionNew</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>new_note()</slot></connection>
+  <connection><sender>actionOpen</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>open_notes()</slot></connection>
+  <connection><sender>actionSave</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>save_notes()</slot></connection>
+  <connection><sender>actionClose</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>close()</slot></connection>
+  <connection><sender>actionUndo</sender><signal>triggered()</signal><receiver>notesEdit</receiver><slot>undo()</slot></connection>
+  <connection><sender>actionRedo</sender><signal>triggered()</signal><receiver>notesEdit</receiver><slot>redo()</slot></connection>
+  <connection><sender>actionCut</sender><signal>triggered()</signal><receiver>notesEdit</receiver><slot>cut()</slot></connection>
+  <connection><sender>actionCopy</sender><signal>triggered()</signal><receiver>notesEdit</receiver><slot>copy()</slot></connection>
+  <connection><sender>actionPaste</sender><signal>triggered()</signal><receiver>notesEdit</receiver><slot>paste()</slot></connection>
   <connection><sender>actionAbout</sender><signal>triggered()</signal><receiver>FieldNotes</receiver><slot>show_about()</slot></connection>
  </connections>
 </ui>

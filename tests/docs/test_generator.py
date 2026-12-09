@@ -22,11 +22,11 @@ from tools.docs import build, markup, reference
 class Page(HTMLParser):
     """Collect anchors and relative asset references from generated HTML."""
 
-    def __init__(self, path):
+    def __init__(self, source):
         super().__init__()
         self.ids = set()
         self.links = []
-        self.feed(path.read_text(encoding="utf-8"))
+        self.feed(source)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -60,7 +60,7 @@ def site(tmp_path_factory, request):
 
 @pytest.fixture(scope="module")
 def pages(site):
-    return {path.resolve(): Page(path) for path in site.rglob("*.html")}
+    return {path.resolve(): Page(path.read_text(encoding="utf-8")) for path in site.rglob("*.html")}
 
 
 @pytest.mark.parametrize("page,target,want", [
@@ -317,3 +317,34 @@ def test_stylesheet_has_both_kite_palettes():
     assert ".keyword { color: var(--accent); }" in css
     assert ".string { color: var(--success); }" in css
     assert ".comment { color: var(--text-secondary); }" in css
+
+
+@pytest.mark.parametrize("source", ["README.md", "examples/README.md"])
+def test_readme_links_and_screenshots(source):
+    contents = (build.ROOT / source).read_text(encoding="utf-8")
+    if source == "README.md":
+        assert len(contents.splitlines()) <= 250
+    page = Page(markup.markdown(contents))
+    directory = (build.ROOT / source).parent
+    for link in page.links:
+        url = urlsplit(link)
+        assert not url.scheme and not url.netloc
+        target = directory / unquote(url.path)
+        assert target.is_file(), (source, link)
+        if url.fragment:
+            assert f'id="{url.fragment}"' in markup.markdown(target.read_text(encoding="utf-8"))
+        if target.suffix == ".png":
+            image = skia.Image.open(str(target))
+            pixels = image.toarray().reshape(-1, 4)
+            assert (pixels != pixels[0]).any(), link
+    if source == "examples/README.md":
+        assert {directory / link for link in page.links if link.endswith(".py")} == set(build.example_sources())
+
+
+@pytest.mark.parametrize("route", [
+    "accessibility.html", "performance.html", "compatibility-report.html", "opengl.html",
+    "tutorials/08-designer-files.html", "tutorials/09-style-sheets.html", "tutorials/10-accessibility.html",
+])
+def test_release_guide_is_searchable(site, route):
+    index = json.loads((site / "search-index.json").read_text(encoding="utf-8"))
+    assert (site / route).is_file() and any(entry["url"] == route for entry in index)

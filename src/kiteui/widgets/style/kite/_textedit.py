@@ -6,12 +6,19 @@ from kiteui.gui.text import Selection, TextLayout
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
-from . import register_primitive
-from ._base import CONTROL_RADIUS, _dark_palette
+from . import register_focus_path, register_primitive
+from ._base import CONTROL_RADIUS, _dark_palette, focus_ring_path
 from ._inputs import blend
 
 TEXT_EDIT_PANEL = QStyle.PE_CustomBase + 40
 TEXT_EDIT_CONTENTS = QStyle.PE_CustomBase + 41
+
+
+@register_focus_path(TEXT_EDIT_PANEL)
+def _focus_path(style, option, editor):
+    if not type(editor).frameWidth(editor):
+        return QPainterPath()
+    return focus_ring_path(option.rect, CONTROL_RADIUS)
 
 
 @register_primitive(TEXT_EDIT_PANEL)

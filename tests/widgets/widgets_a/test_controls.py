@@ -314,7 +314,8 @@ def test_font_filter_and_preview(scene, filter_name, predicate, script):
         assert combo.itemData(i, Qt.FontRole).family() == name
 
 
-def test_font_combo_popup_previews_only_visible_rows(scene, monkeypatch):
+@pytest.mark.perf
+def test_font_combo_popup_previews_only_visible_rows(scene, monkeypatch, perf_budget):
     app, _ = scene
     real = QFontDatabase.families()
     names = [f"Test Family {i:03}" for i in range(500)]
@@ -342,7 +343,7 @@ def test_font_combo_popup_previews_only_visible_rows(scene, monkeypatch):
         assert 0 < len(set(layout_rows)) <= combo.maxVisibleItems()
         combo.hidePopup()
         app.processEvents()
-    assert min(times) < .060
+    assert min(times) < .060 * perf_budget
     assert combo.count() == 500
     change = QSignalSpy(combo.currentFontChanged)
     desired = QFont(names[-1], 18)

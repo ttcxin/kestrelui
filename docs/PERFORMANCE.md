@@ -94,10 +94,14 @@ the native dispatcher. Run `python -m pytest -n 0` for a single process or
 The docs-site fixture builds once in the test session's temporary directory.
 Workers acquire a shared lock and consume the completed build after the
 readiness marker is published. Each worker caches its fixture result.
-The scrolling and hover budgets use process CPU time with headroom for
-shared-cache contention in xdist workers. The serial suite retains the
-original wall-clock budgets. The concurrency stress test uses a longer
-bounded deadline under worker contention.
+Tests that assert timing budgets use the `perf` marker and shared
+`perf_budget` fixture. The serial suite uses the original thresholds.
+Within xdist workers or with `KITEUI_PERF_TESTS=0`, the fixture multiplies
+upper bounds by five to accommodate scheduling and cache contention. The
+workloads, minimum timer delays and functional assertions still run. The
+scrolling and hover tests measure wall time in serial and process CPU time
+in workers. Run `python -m pytest -n 0 -m perf` on an idle host for an
+unscaled check.
 
 pytest-xdist 3.8.0 is MIT-licensed and appears only in the `dev` extra.
 [Upstream license](https://github.com/pytest-dev/pytest-xdist/blob/v3.8.0/LICENSE)

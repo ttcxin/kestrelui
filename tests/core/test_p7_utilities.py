@@ -262,7 +262,8 @@ def test_system_and_library_metadata():
                    QSysInfo.buildCpuArchitecture):
         assert getter()
     version = QLibraryInfo.version()
-    assert version.toString() == kiteui.__version__
+    assert version == QVersionNumber.fromString(kiteui.__version__)[0]
+    assert core.PYQT_VERSION_STR == kiteui.__version__
     assert QT_VERSION == (version.majorVersion() << 16) + (version.minorVersion() << 8) + version.microVersion()
     assert core.QElapsedTimer().isMonotonic()
 

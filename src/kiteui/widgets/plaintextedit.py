@@ -40,6 +40,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     redoAvailable = Signal(bool)
     copyAvailable = Signal(bool)
     _focus_ring_for_text_input = True
+    _kite_focus_control = TEXT_EDIT_PANEL
     _plain_layout = True
 
     def __init__(self, text="", parent=None):
