@@ -35,10 +35,26 @@ class Page(HTMLParser):
         self.links.extend(attrs[key] for key in ("href", "src", "data-index") if key in attrs)
 
 
-@pytest.fixture(scope="module")
-def site(tmp_path_factory):
-    directory = tmp_path_factory.mktemp("docs-site")
-    build.build(directory)
+@pytest.fixture(scope="session")
+def site(tmp_path_factory, request):
+    """Build one site per test session, shared by local xdist workers."""
+    from kiteui.core import QLockFile
+
+    root = tmp_path_factory.getbasetemp()
+    if hasattr(request.config, "workerinput"):
+        root = root.parent
+    directory = root / "docs-site"
+    ready = root / "docs-site.ready"
+    lock = QLockFile(root / "docs-site.lock")
+    lock.setStaleLockTime(0)
+    if not lock.tryLock(120_000):
+        pytest.fail("timed out waiting for the documentation site build")
+    try:
+        if not ready.exists():
+            build.build(directory)
+            ready.touch()
+    finally:
+        lock.unlock()
     return directory
 
 

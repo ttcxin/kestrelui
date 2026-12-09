@@ -262,7 +262,17 @@ def _base_level(direction):
     return int(direction == TextDirection.RightToLeft)
 
 
-def _paragraph_blocks(text, base, spec, locale, spans=()):
+@lru_cache(maxsize=768)
+def _short_plain_block(text, base, spec, locale, revision):
+    return _Block(text, resolve_bidi(text, base), spec, locale, (), 0)
+
+
+def _paragraph_blocks(text, base, spec, locale, revision, spans=()):
+    # Width probes (such as elision) and the ensuing paint can share the
+    # same shaped paragraph even though their layout options differ.
+    if not spans and len(text) <= 96 and text.isascii() and text.isprintable():
+        yield 0, _short_plain_block(text, base, spec, locale, revision), False
+        return
     span_starts = tuple(span.start for span in spans)
     span_ends = tuple(span.end for span in spans)
     start = 0
@@ -549,7 +559,7 @@ def _shift_parts(parts, offset):
 
 @lru_cache(maxsize=512)
 def _space_advance(spec, locale, revision):
-    block = next(_paragraph_blocks(" ", 0, spec, locale))[1]
+    block = next(_paragraph_blocks(" ", 0, spec, locale, revision))[1]
     return block.shapes[0].width or spec.pixel_size / 4
 
 
@@ -560,7 +570,7 @@ def _elided_block(display, mapping, start, level, spec, locale, spans):
         last = bisect_left(mapping, span.end - start, hi=len(display))
         if first < last:
             display_spans.append(replace(span, start=first, end=last))
-    return next(_paragraph_blocks(display, level, spec, locale, display_spans))[1]
+    return next(_paragraph_blocks(display, level, spec, locale, FontResolver()._revision, display_spans))[1]
 
 
 def _build_layout(text, spec, opts, locale, revision, spans=()):
@@ -571,7 +581,7 @@ def _build_layout(text, spec, opts, locale, revision, spans=()):
     base = _base_level(opts.direction)
     natural = minimum = 0.
     pending = []
-    for offset, block, hard in _paragraph_blocks(text, base, spec, locale, spans):
+    for offset, block, hard in _paragraph_blocks(text, base, spec, locale, revision, spans):
         block_end = len(block.text)
         whole = block.parts(0, block_end)
         word_stops = _word_stops(block)
@@ -638,11 +648,16 @@ def _short_layout(text, spec, opts, locale, revision, spans):
     return _build_layout(text, spec, opts, locale, revision, spans)
 
 
+def _natural_width(text, spec, locale, revision):
+    measure = _measure if len(text) <= 96 else _measure.__wrapped__
+    return measure(text, spec, locale, None, 8 * _space_advance(spec, locale, revision), revision)
+
+
 @lru_cache(maxsize=512)
 def _measure(text, spec, locale, level, tab_width, revision):
     return max(
         _part_width(block.parts(0, len(block.text)), tab_width)
-        for _, block, _ in _paragraph_blocks(text, level, spec, locale)
+        for _, block, _ in _paragraph_blocks(text, level, spec, locale, revision)
     )
 
 

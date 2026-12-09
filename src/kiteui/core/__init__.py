@@ -214,11 +214,6 @@ __all__ += [
 ]
 
 # --- p9_misc exports ---
-from .cbor import (
-    QCborArray, QCborError, QCborKnownTags, QCborMap, QCborNegativeInteger,
-    QCborParserError, QCborSimpleType, QCborTag, QCborValue,
-)
-from .cborstream import QCborStreamReader, QCborStreamWriter
 from .fileselector import QFileSelector
 from .logging import QMessageLogger
 from .regularexpression import QRegularExpression, QRegularExpressionMatch, QRegularExpressionMatchIterator
@@ -232,3 +227,24 @@ __all__ += [
     "QRegularExpression", "QRegularExpressionMatch", "QRegularExpressionMatchIterator",
     "QVariant", "QWinEventNotifier",
 ]
+
+
+_CBOR_STREAM = {"QCborStreamReader", "QCborStreamWriter"}
+_CBOR = frozenset(name for name in __all__ if name.startswith("QCbor"))
+
+
+def __getattr__(name):
+    """Resolve CBOR exports without loading the codecs for other core APIs."""
+    if name not in _CBOR:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from importlib import import_module
+
+    module = import_module(".cborstream" if name in _CBOR_STREAM else ".cbor", __name__)
+    value = getattr(module, name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    """List core exports, including deferred CBOR names."""
+    return sorted(set(globals()) | _CBOR)

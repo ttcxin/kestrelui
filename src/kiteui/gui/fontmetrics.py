@@ -9,6 +9,7 @@ from kiteui.core import QRect, QRectF, QSize, QSizeF, Qt
 
 from .font import QFont, _capitalize, _round
 from .text import FontResolver, TextLayout, defaultLocale, elideText
+from .text.layout import _natural_width
 from .textdocument_lite import _case_offsets, _is_rich, _parse_rich, _styled_spans
 from .textoption import QTextOption
 
@@ -127,7 +128,7 @@ def _measure_advance(text, spec, caps, length, locale, revision):
     flattened = _EOL.sub(" ", text)
     if length < 0:
         display = _capitalize(flattened, caps)
-        return TextLayout(display, spec).naturalWidth
+        return _natural_width(display, spec, locale, revision)
     display, offsets = _case_offsets(flattened, caps)
     limit = offsets[len(_EOL.sub(" ", text[:length]))]
     layout = TextLayout(display, spec)

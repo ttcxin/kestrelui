@@ -57,10 +57,13 @@ class Positions:
         totals = [0, *accumulate(len(record.data.text) + 1 for record in records)]
         self.tree = [0, *(totals[i] - totals[i - (i & -i)] for i in range(1, len(totals)))]
         self.total = totals[-1]
+        self._last_start = totals[-2] if records else 0
 
     def shift(self, index, delta):
         self.total += delta
         index += 1
+        if index < len(self.tree) - 1:
+            self._last_start += delta
         while index < len(self.tree):
             self.tree[index] += delta
             index += index & -index
@@ -74,6 +77,8 @@ class Positions:
 
     def locate(self, position):
         tree = self.tree
+        if self._last_start <= position < self.total:
+            return len(tree) - 2, position - self._last_start
         index = 0
         step = 1 << (len(tree).bit_length() - 1)
         while step:

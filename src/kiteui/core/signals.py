@@ -12,6 +12,10 @@ from .qt import Qt
 
 _connection_lock = _routing_lock
 _sender_context = local()
+_AUTO = int(Qt.AutoConnection)
+_DIRECT = int(Qt.DirectConnection)
+_BLOCKING = int(Qt.BlockingQueuedConnection)
+_ANY_THREAD = object()
 
 
 def _sender_for(receiver):
@@ -82,7 +86,7 @@ class Connection:
     """A handle for one signal subscription. It is truthy while connected."""
 
     __slots__ = ("_source", "_key", "_slot", "_resolver", "_receiver", "_slot_key",
-                 "_limit", "_mode", "_thread", "_active", "__weakref__")
+                 "_limit", "_mode", "_thread", "_plain_thread", "_active", "__weakref__")
 
     def __init__(self, source, key, slot, receiver, mode):
         self._key = key
@@ -92,6 +96,12 @@ class Connection:
         self._limit = None if isinstance(slot, _BoundSignal) else _positional_limit(slot)
         self._mode = mode
         self._thread = None if receiver is not None else _current_data()
+        self._plain_thread = None
+        if receiver is None:
+            if mode == _DIRECT:
+                self._plain_thread = _ANY_THREAD
+            elif mode == _AUTO:
+                self._plain_thread = self._thread
         self._active = True
         self._slot = None
         self._resolver = None
@@ -233,7 +243,9 @@ class _BoundSignal:
 
     def emit(self, *args):
         """Invoke direct slots and post queued calls to their destination threads."""
-        source = self._source()
+        source = self._owner()
+        if source is None or source._deleted:
+            raise RuntimeError("wrapped object has been deleted")
         self._emit(source, args)
 
     def _emit(self, source, args, *, force=False):
@@ -243,11 +255,22 @@ class _BoundSignal:
         if not entries:
             return
         current = _current_data()
+        nargs = len(args)
         saw_dead = False
         for entry in entries:
             if not entry._active:
                 saw_dead = True
                 continue
+            limit = entry._limit
+            passed = args if limit is None or limit >= nargs else args[:limit]
+            if entry._plain_thread is current or entry._plain_thread is _ANY_THREAD:
+                # Plain callables have no QObject sender context or weak resolver.
+                try:
+                    entry._slot(*passed)
+                except BaseException:
+                    _report_exception()
+                continue
+            mode = entry._mode
             receiver = None
             destination = entry._thread
             if entry._receiver is not None:
@@ -256,9 +279,7 @@ class _BoundSignal:
                     saw_dead = True
                     continue
                 destination = receiver._thread_data
-            mode = entry._mode
-            passed = args if entry._limit is None or entry._limit >= len(args) else args[:entry._limit]
-            if mode == Qt.DirectConnection or (mode == Qt.AutoConnection and destination is current):
+            if mode == _DIRECT or (mode == _AUTO and destination is current):
                 entry._invoke(passed, source, receiver)
                 continue
             done = None
@@ -267,7 +288,7 @@ class _BoundSignal:
                     if receiver._deleted:
                         continue
                     destination = receiver._thread_data
-                if mode == Qt.BlockingQueuedConnection:
+                if mode == _BLOCKING:
                     if destination is current:
                         raise RuntimeError("blocking queued connection to the current thread")
                     done = Event()

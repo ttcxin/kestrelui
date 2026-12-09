@@ -180,10 +180,10 @@ def _sheet(path, captures, dark, dpr):
         raise OSError(f"Could not save {path}")
 
 
-def main():
+def main(default_output=OUTPUT):
     """Generate captures and link every state from the gallery index."""
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--output", type=Path, default=default_output)
     target = parser.parse_args().output
     target.mkdir(parents=True, exist_ok=True)
     sections = []

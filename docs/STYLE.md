@@ -329,13 +329,15 @@ Kite buttons and inputs.
 
 ### Printing
 
-The print dialog uses the standard form controls and dialog footer. Paper
-size, orientation, and four millimetre margin fields are shared with Page Setup.
+The print dialog uses one field column, including the paired page-range inputs,
+and the standard dialog footer. Print and Page Setup display margins in whole
+millimetres and keep the stored precision of unedited fields.
 The setup dialog previews the sheet and outlines the printable area with a
 dashed accent line.
 
-Print preview uses 32 px auto-raise buttons with 20 px glyphs. The pressed
-and checked treatments match other Kite tool buttons. White paper has a
+Print preview uses 32 px auto-raise buttons with 20 px glyphs and 1 × 20 px
+`divider` lines between toolbar groups. The pressed and checked treatments match
+other Kite tool buttons. White paper has a
 1 px `divider` outline and no shadow. The backdrop is `window` darkened
 by 8%, with 24 px gaps around and between sheets.
 

@@ -1,149 +1,5 @@
 """PyQt5-style QtWidgets imports for KiteUI."""
 
-from .widgets import (
-    KiteStyle,
-    QAbstractButton,
-    QAbstractItemDelegate,
-    QAbstractItemView,
-    QAbstractScrollArea,
-    QAbstractSlider,
-    QAbstractSpinBox,
-    QAction,
-    QActionGroup,
-    QApplication,
-    QBoxLayout,
-    QButtonGroup,
-    QCalendarWidget,
-    QCheckBox,
-    QColorDialog,
-    QColumnView,
-    QComboBox,
-    QCommandLinkButton,
-    QCommonStyle,
-    QCompleter,
-    QDataWidgetMapper,
-    QDateEdit,
-    QDateTimeEdit,
-    QDesktopWidget,
-    QDial,
-    QDialog,
-    QDialogButtonBox,
-    QDockWidget,
-    QDoubleSpinBox,
-    QErrorMessage,
-    QFileDialog,
-    QFileIconProvider,
-    QFileSystemModel,
-    QFocusFrame,
-    QFontComboBox,
-    QFontDialog,
-    QFormLayout,
-    QFrame,
-    QGridLayout,
-    QGroupBox,
-    QHBoxLayout,
-    QHeaderView,
-    QInputDialog,
-    QItemDelegate,
-    QItemEditorCreatorBase,
-    QItemEditorFactory,
-    QKeySequenceEdit,
-    QLCDNumber,
-    QLabel,
-    QLayout,
-    QLayoutItem,
-    QLineEdit,
-    QListView,
-    QListWidget,
-    QListWidgetItem,
-    QMainWindow,
-    QMdiArea,
-    QMdiSubWindow,
-    QMenu,
-    QMenuBar,
-    QMessageBox,
-    QPlainTextEdit,
-    QProgressBar,
-    QProgressDialog,
-    QProxyStyle,
-    QPushButton,
-    QRadioButton,
-    QRubberBand,
-    QScrollArea,
-    QScrollBar,
-    QShortcut,
-    QSizeGrip,
-    QSizePolicy,
-    QSlider,
-    QSpacerItem,
-    QSpinBox,
-    QSplashScreen,
-    QSplitter,
-    QSplitterHandle,
-    QStackedLayout,
-    QStackedWidget,
-    QStandardItemEditorCreator,
-    QStatusBar,
-    QStyle,
-    QStyleFactory,
-    QStyleOption,
-    QStyleOptionButton,
-    QStyleOptionComboBox,
-    QStyleOptionComplex,
-    QStyleOptionDockWidget,
-    QStyleOptionFocusRect,
-    QStyleOptionFrame,
-    QStyleOptionGraphicsItem,
-    QStyleOptionGroupBox,
-    QStyleOptionHeader,
-    QStyleOptionMenuItem,
-    QStyleOptionProgressBar,
-    QStyleOptionRubberBand,
-    QStyleOptionSizeGrip,
-    QStyleOptionSlider,
-    QStyleOptionSpinBox,
-    QStyleOptionTab,
-    QStyleOptionTabBarBase,
-    QStyleOptionTabWidgetFrame,
-    QStyleOptionTitleBar,
-    QStyleOptionToolBar,
-    QStyleOptionToolButton,
-    QStyleOptionViewItem,
-    QStylePainter,
-    QStyledItemDelegate,
-    QSystemTrayIcon,
-    QTabBar,
-    QTabWidget,
-    QTableView,
-    QTableWidget,
-    QTableWidgetItem,
-    QTableWidgetSelectionRange,
-    QTextBrowser,
-    QTextEdit,
-    QTimeEdit,
-    QToolBar,
-    QToolBox,
-    QToolButton,
-    QToolTip,
-    QTreeView,
-    QTreeWidget,
-    QTreeWidgetItem,
-    QTreeWidgetItemIterator,
-    QUndoCommand,
-    QUndoGroup,
-    QUndoStack,
-    QUndoView,
-    QVBoxLayout,
-    QWhatsThis,
-    QWidget,
-    QWidgetAction,
-    QWidgetItem,
-    setDefaultLayoutMetrics,
-    QWizard,
-    QWizardPage,
-)
-
-
 __all__ = [
     "KiteStyle",
     "QAbstractButton",
@@ -288,42 +144,6 @@ __all__ = [
 ]
 
 # --- p7_graphics exports ---
-from .widgets import (
-    QAbstractGraphicsShapeItem,
-    QGraphicsAnchor,
-    QGraphicsAnchorLayout,
-    QGraphicsBlurEffect,
-    QGraphicsColorizeEffect,
-    QGraphicsDropShadowEffect,
-    QGraphicsEffect,
-    QGraphicsEllipseItem,
-    QGraphicsGridLayout,
-    QGraphicsItem,
-    QGraphicsItemGroup,
-    QGraphicsLayout,
-    QGraphicsLayoutItem,
-    QGraphicsLineItem,
-    QGraphicsLinearLayout,
-    QGraphicsObject,
-    QGraphicsOpacityEffect,
-    QGraphicsPathItem,
-    QGraphicsPixmapItem,
-    QGraphicsPolygonItem,
-    QGraphicsProxyWidget,
-    QGraphicsRectItem,
-    QGraphicsScene,
-    QGraphicsSceneContextMenuEvent,
-    QGraphicsSceneEvent,
-    QGraphicsSceneHoverEvent,
-    QGraphicsSceneMouseEvent,
-    QGraphicsSceneMoveEvent,
-    QGraphicsSceneResizeEvent,
-    QGraphicsSceneWheelEvent,
-    QGraphicsSimpleTextItem,
-    QGraphicsTextItem,
-    QGraphicsView,
-    QGraphicsWidget,
-)
 
 __all__ += [
     "QAbstractGraphicsShapeItem",
@@ -363,10 +183,6 @@ __all__ += [
 ]
 
 # --- p8_core_d exports ---
-from .widgets import (
-    QKeyEventTransition,
-    QMouseEventTransition,
-)
 
 __all__ += [
     "QKeyEventTransition",
@@ -375,16 +191,10 @@ __all__ += [
 
 
 # --- p8_richtext exports ---
-from .widgets import QPlainTextDocumentLayout
 
 __all__ += ["QPlainTextDocumentLayout"]
 
 # --- p9_gui_b exports ---
-from .widgets import (
-    QGesture, QGestureEvent, QGestureRecognizer, QGraphicsRotation, QGraphicsScale, QGraphicsSceneDragDropEvent,
-    QGraphicsSceneHelpEvent, QGraphicsTransform, QPanGesture, QPinchGesture, QScroller, QScrollerProperties,
-    QSwipeGesture, QTapAndHoldGesture, QTapGesture,
-)
 
 __all__ += [
     "QGesture", "QGestureEvent", "QGestureRecognizer", "QGraphicsRotation", "QGraphicsScale",
@@ -393,12 +203,27 @@ __all__ += [
 ]
 
 # --- p9_misc exports ---
-from .widgets import (
-    QDirModel, QMacCocoaViewContainer, QStyleHintReturn, QStyleHintReturnMask,
-    QStyleHintReturnVariant, QStyleOptionTabV4, QStyleOptionToolBox,
-)
 
 __all__ += [
     "QDirModel", "QMacCocoaViewContainer", "QStyleHintReturn", "QStyleHintReturnMask",
     "QStyleHintReturnVariant", "QStyleOptionTabV4", "QStyleOptionToolBox",
 ]
+
+
+_EXPORTS = frozenset(__all__)
+
+
+def __getattr__(name):
+    """Resolve and cache compatibility exports when they are first requested."""
+    if name not in _EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from . import widgets
+
+    value = getattr(widgets, name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    """List compatibility names before their implementations load."""
+    return sorted(set(globals()) | _EXPORTS)

@@ -577,6 +577,12 @@ class _Rect(_Components):
 
     def intersects(self, other):
         """Return whether the rectangles have a nonempty intersection."""
+        if type(self) is QRect and type(other) is QRect:
+            x, y, width, height = self._values
+            ox, oy, ow, oh = other._values
+            if min(width, height, ow, oh) >= 0:
+                return (width > 0 and height > 0 and ow > 0 and oh > 0
+                        and x < ox + ow and ox < x + width and y < oy + oh and oy < y + height)
         return self.intersected(other).isValid()
 
     def united(self, other):

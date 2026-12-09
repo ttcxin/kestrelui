@@ -3,7 +3,6 @@
 from enum import IntEnum, IntFlag
 import re
 
-from ._pcre import compile_pattern
 
 
 class QRegularExpressionMatch:
@@ -146,6 +145,8 @@ class QRegularExpression:
                 flags |= flag
         self._error, self._error_offset = "no error", -1
         try:
+            from ._pcre import compile_pattern
+
             self._compiled = compile_pattern(self._pattern, flags)
         except (re.error, OverflowError, RecursionError) as error:
             self._compiled = None
