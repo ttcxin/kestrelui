@@ -9,7 +9,7 @@ session.
 
 ```sh
 python -m tools.bench --json tmp/bench/current.json \
-  --compare tools/bench/baselines/p16-perf3-270d914.json
+  --compare tools/bench/baselines/p16-perf3-72fa759.json
 ```
 
 The comparison reports the percentage change in elapsed time for each scenario
@@ -27,8 +27,8 @@ through the following paint where applicable. The plain text and rich text
 load, scroll, and edit operations have distinct timings. The queued signal
 case includes worker startup, delivery verification, and shutdown.
 
-The current committed baseline records `270d914`. Baselines at
-`b255957` and `e502393` support the historical comparisons below. Use the same
+The current committed baseline records `72fa759`. Baselines at
+`270d914`, `b255957`, and `e502393` support the historical comparisons below. Use the same
 benchmark revision, installed dependencies, fonts, Python interpreter, and
 otherwise idle host for both sets of measurements when comparing locally.
 
@@ -225,6 +225,40 @@ affected buttons dominate the remaining time.
 
 Queued emission continues through the cross-thread event queue and affinity
 checks. The direct-call optimization leaves that dispatch path intact.
+
+## Offscreen paint regression follow-up
+
+The offscreen backend keeps a separate front buffer for the first
+presentation and subsequent steady-state paints. Skia can then draw into
+the backing store without first detaching it from a snapshot of the
+presented frame. A replaced backing store can still present its first full
+frame as a snapshot, avoiding a second raster allocation at every resize.
+Its next partial flush copies the snapshot into the front buffer before
+updating the dirty pixels. Widget painting also clips rectangular damage
+using Skia's existing rectangle bounds.
+
+The baseline combines two rounds of nine measured samples per scenario
+and DPR, with one warm-up per side in each round. Main at `f2e187e` and
+KiteUI at `72fa759` used the same benchmark harness, CPython 3.12.16,
+Skia 144.1, offscreen presentation and fonts on a Ryzen 7 9700X. The two
+revisions alternated within each pair with CPU affinity 2–5 and
+`OPENBLAS_NUM_THREADS=1`.
+
+| Scenario | DPR | Round 1 main → branch (ms) | Round 2 main → branch (ms) |
+| --- | ---: | ---: | ---: |
+| `paint.tree_expand` | 1 | 9.077 → 6.734 (-25.81%) | 5.216 → 4.948 (-5.15%) |
+| `paint.tree_expand` | 2 | 8.064 → 7.422 (-7.97%) | 5.739 → 5.303 (-7.60%) |
+| `paint.rich_load` | 1 | 21.763 → 20.714 (-4.82%) | 19.297 → 19.268 (-0.15%) |
+| `paint.rich_load` | 2 | 22.720 → 23.169 (+1.97%) | 20.606 → 20.259 (-1.68%) |
+| `paint.graphics_pan_zoom` | 1 | 20.241 → 18.495 (-8.62%) | 17.851 → 15.916 (-10.84%) |
+| `paint.graphics_pan_zoom` | 2 | 23.741 → 22.355 (-5.84%) | 20.916 → 19.665 (-5.98%) |
+
+Across all 23 scenarios at both DPRs, the largest median increase was
+6.85% in `startup.import` at DPR 1.
+
+The five-sample KiteUI head-to-head confirmation on CPU 6 measured
+3.67 ms per resize step and 14.80 ms per painted step. Two other
+batches measured 16.67 and 16.83 ms per painted step.
 
 ## Compared with PyQt5
 
