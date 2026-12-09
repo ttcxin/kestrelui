@@ -193,6 +193,15 @@ _flags("TextInteractionFlag", NoTextInteraction=0, TextSelectableByMouse=1,
        TextEditable=16, TextEditorInteraction=19, TextBrowserInteraction=13)
 _enum("WindowModality", "NonModal WindowModal ApplicationModal")
 _enum("ShortcutContext", "WidgetShortcut WindowShortcut ApplicationShortcut WidgetWithChildrenShortcut")
+_enum("CursorMoveStyle", "LogicalMoveStyle VisualMoveStyle")
+_flags("InputMethodHint", ImhNone=0, ImhHiddenText=1, ImhSensitiveData=2,
+       ImhNoAutoUppercase=4, ImhPreferNumbers=8, ImhPreferUppercase=16,
+       ImhPreferLowercase=32, ImhNoPredictiveText=64, ImhDate=128, ImhTime=256,
+       ImhPreferLatin=512, ImhMultiLine=1024, ImhNoEditMenu=2048,
+       ImhNoTextHandles=4096, ImhDigitsOnly=65536, ImhFormattedNumbersOnly=131072,
+       ImhUppercaseOnly=262144, ImhLowercaseOnly=524288, ImhDialableCharactersOnly=1048576,
+       ImhEmailCharactersOnly=2097152, ImhUrlCharactersOnly=4194304, ImhLatinOnly=8388608,
+       ImhExclusiveInputMask=0xffff0000)
 _flags("InputMethodQuery", ImEnabled=1, ImCursorRectangle=2, ImMicroFocus=2, ImFont=4,
        ImCursorPosition=8, ImSurroundingText=16, ImCurrentSelection=32, ImMaximumTextLength=64,
        ImAnchorPosition=128, ImHints=256, ImPreferredLanguage=512, ImAbsolutePosition=1024,

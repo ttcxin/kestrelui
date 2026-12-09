@@ -22,3 +22,10 @@ from .style import (
     QStyleOptionToolBar, QStyleOptionToolButton, QStyleOptionViewItem,
 )
 # --- end kernel exports ---
+
+# --- p4-inputs exports ---
+from .abstractspinbox import QAbstractSpinBox
+from .combobox import QComboBox
+from .lineedit import QLineEdit
+from .spinbox import QDoubleSpinBox, QSpinBox
+# --- end p4-inputs exports ---
