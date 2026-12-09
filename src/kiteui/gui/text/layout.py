@@ -13,7 +13,7 @@ from .bidi import BidiResult, _ISOLATES, _isolate_info, reorder_visual, resolve_
 from .fonts import FontResolver, FontSpec, defaultLocale
 from .graphemes import grapheme_boundaries
 from .linebreak import line_breaks
-from .shaping import ShapedRun, _HARD_BREAKS, _itemize, _shape
+from .shaping import ShapedRun, TextSpan, _HARD_BREAKS, _itemize, _shape
 from .words import word_boundaries
 
 _PARAGRAPH = re.compile(r"\r\n|[\r\n\x1c-\x1e\x85\u2029]")
@@ -52,6 +52,7 @@ class HAlign(Enum):
     Left = auto()
     Center = auto()
     Right = auto()
+    Justify = auto()
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +62,9 @@ class LayoutOptions:
     A None tab width uses eight shaped space advances for the primary font.
     A line-height multiplier sets a minimum line box height relative to the
     primary font's ascent plus descent. Preedit cursor offsets are relative
-    to the inserted preedit string.
+    to the inserted preedit string. Trailing whitespace can be excluded
+    from line fitting without removing its caret positions. Relative
+    horizontal alignment exchanges left and right in RTL paragraphs.
     """
 
     width: float | None = None
@@ -73,6 +76,8 @@ class LayoutOptions:
     max_lines: int | None = None
     elide: str = "none"
     preedit: tuple[int, str, int] | None = None
+    include_trailing_spaces: bool = True
+    relative_alignment: bool = False
 
     def __post_init__(self):
         for name in ("width", "tab_width", "line_height"):
@@ -118,18 +123,19 @@ class _Part:
     start: int
     level: int
     shape: ShapedRun | None
+    style: TextSpan | None = None
 
 
 class _Block:
     """Shaped text between hard breaks, with bidi state from its paragraph."""
 
-    def __init__(self, text, bidi, spec, locale):
+    def __init__(self, text, bidi, spec, locale, spans, offset):
         self.text = text
         self.bidi = bidi
         self.spec = spec
         self.locale = locale
         self.boundaries = grapheme_boundaries(text)
-        self.items = _itemize(text, self.boundaries, bidi.levels, bidi.paragraph_level, spec, locale)
+        self.items = _itemize(text, self.boundaries, bidi.levels, bidi.paragraph_level, spec, locale, spans, offset)
         self.ends = tuple(item.end for item in self.items)
         self.shapes = tuple(
             None if item.is_tab else _shape(text[item.start:item.end], spec, item, locale)
@@ -152,12 +158,12 @@ class _Block:
             first, last = max(start, item.start), min(end, item.end)
             span = levels[first - start:last - start]
             if item.is_tab:
-                parts.append(_Part(first, span[0], None))
+                parts.append(_Part(first, span[0], None, item.style))
             elif all(level is None or level == item.level for level in span):
                 shape = self.shapes[index] if (first, last) == (item.start, item.end) else (
                     _shape(self.text[first:last], self.spec, item, self.locale)
                 )
-                parts.append(_Part(first, item.level, shape))
+                parts.append(_Part(first, item.level, shape, item.style))
             else:
                 # L1 changes the level of trailing whitespace and tab
                 # separators. Break only at complete grapheme boundaries.
@@ -176,7 +182,7 @@ class _Block:
 
     def _part(self, item, first, last, level):
         shape = _shape(self.text[first:last], self.spec, replace(item, level=level), self.locale)
-        return _Part(first, level, shape)
+        return _Part(first, level, shape, item.style)
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,7 +196,9 @@ class _Cell:
 @dataclass(frozen=True, slots=True)
 class _PlacedRun:
     x: float
-    shape: ShapedRun
+    shape: ShapedRun | None
+    style: TextSpan | None
+    width: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,7 +236,9 @@ def _base_level(direction):
     return int(direction == TextDirection.RightToLeft)
 
 
-def _paragraph_blocks(text, base, spec, locale):
+def _paragraph_blocks(text, base, spec, locale, spans=()):
+    span_starts = tuple(span.start for span in spans)
+    span_ends = tuple(span.end for span in spans)
     start = 0
     for hard in (*_PARAGRAPH.finditer(text), None):
         end = len(text) if hard is None else hard.start()
@@ -240,9 +250,11 @@ def _paragraph_blocks(text, base, spec, locale):
             part_bidi = BidiResult(
                 bidi.paragraph_level, bidi.levels[from_offset:to_offset], bidi.types[from_offset:to_offset]
             )
+            first = bisect_right(span_ends, start + from_offset)
+            last = bisect_left(span_starts, start + to_offset)
             yield (
                 start + from_offset,
-                _Block(paragraph[from_offset:to_offset], part_bidi, spec, locale),
+                _Block(paragraph[from_offset:to_offset], part_bidi, spec, locale, spans[first:last], start + from_offset),
                 soft is not None or hard is not None,
             )
             from_offset = to_offset + 1
@@ -259,6 +271,68 @@ def _part_width(parts, tab_width):
     for part in parts:
         width += part.shape.width if part.shape is not None else _tab_advance(width, tab_width)
     return width
+
+
+def _visible_extents(parts, tab_width, trim_at):
+    if trim_at is None:
+        return 0., _part_width(parts, tab_width)
+    x, left, right = 0., inf, -inf
+    for part in parts:
+        shape = part.shape
+        if shape is None:
+            stop = x + _tab_advance(x, tab_width)
+            if part.start < trim_at:
+                left, right = min(left, x), stop
+            x = stop
+        elif part.start + shape.boundaries[-1] <= trim_at:
+            left, right = min(left, x), x + shape.width
+            x = right
+        elif part.start < trim_at:
+            count = bisect_left(shape.boundaries, trim_at)
+            width = sum(shape.advances[:count])
+            start = x + shape.width - width if part.level % 2 else x
+            left, right = min(left, start), start + width
+            x += shape.width
+        else:
+            x += shape.width
+    return (0., 0.) if left == inf else (left, right)
+
+
+def _justify_parts(parts, text, start, end, width, available):
+    if available is None or available <= width or any(part.shape is None for part in parts):
+        return parts
+    content_end = start + len(text[start:end].rstrip())
+    spaces = [i - start for i in range(start, content_end) if text[i] == " "]
+    if not spaces:
+        return parts
+    extra = (available - width) / len(spaces)
+    justified = []
+    for part in parts:
+        shape = part.shape
+        left = bisect_left(spaces, part.start)
+        right = bisect_left(spaces, part.start + shape.boundaries[-1], lo=left)
+        if left == right:
+            justified.append(part)
+            continue
+        offsets = [space - part.start for space in spaces[left:right]]
+        advances = list(shape.advances)
+        for offset in offsets:
+            advances[bisect_right(shape.boundaries, offset) - 1] += extra
+        if part.level % 2:
+            shifts = [len(offsets) - bisect_right(offsets, cluster) for cluster in shape.clusters]
+        else:
+            shifts = [bisect_left(offsets, cluster) for cluster in shape.clusters]
+        positions = tuple((x + shift * extra, y) for (x, y), shift in zip(shape.positions, shifts))
+        justified.append(replace(part, shape=replace(
+            shape, advances=tuple(advances), positions=positions, width=shape.width + len(offsets) * extra
+        )))
+    return tuple(justified)
+
+
+def _trim_offset(text, start, end, opts):
+    if opts.include_trailing_spaces or start == end or not text[end - 1].isspace():
+        return None
+    return start + len(text[start:end].rstrip())
 
 
 def _word_stops(block):
@@ -283,7 +357,12 @@ def _wrap(block, word_stops, opts, tab_width, first_parts):
     """Yield endpoint pairs and L2-ordered line shapes."""
     offsets = block.boundaries
     last = len(offsets) - 1
-    if opts.width is None or opts.wrap == WrapMode.NoWrap or _part_width(first_parts, tab_width) <= opts.width + _EPSILON:
+
+    def line_width(parts, start, end):
+        left, right = _visible_extents(parts, tab_width, _trim_offset(block.text, start, end, opts))
+        return right - left
+
+    if opts.width is None or opts.wrap == WrapMode.NoWrap or line_width(first_parts, 0, offsets[-1]) <= opts.width + _EPSILON:
         yield 0, offsets[-1], first_parts
         return
     start = 0
@@ -296,7 +375,9 @@ def _wrap(block, word_stops, opts, tab_width, first_parts):
         while end < last:
             advance = block.advances[end]
             x += advance if advance is not None else _tab_advance(x, tab_width)
-            if x > opts.width + _EPSILON:
+            if x > opts.width + _EPSILON and (
+                opts.include_trailing_spaces or not block.text[offsets[end]:offsets[end + 1]].isspace()
+            ):
                 break
             end += 1
         if end == last:
@@ -314,7 +395,7 @@ def _wrap(block, word_stops, opts, tab_width, first_parts):
 
         while True:
             parts = block.parts(offsets[start], offsets[candidate])
-            if _part_width(parts, tab_width) <= opts.width + _EPSILON or candidate <= start + 1:
+            if line_width(parts, offsets[start], offsets[candidate]) <= opts.width + _EPSILON or candidate <= start + 1:
                 break
             if everywhere:
                 candidate -= 1
@@ -330,18 +411,22 @@ def _wrap(block, word_stops, opts, tab_width, first_parts):
         start = candidate
 
 
-def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mapping=None):
-    width = _part_width(parts, tab_width)
+def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mapping=None, trim_at=None):
+    left, right = _visible_extents(parts, tab_width, trim_at)
+    width = right - left
     available = width if opts.width is None else opts.width
     x = 0.
-    if opts.align == HAlign.Right:
+    align = HAlign.Left if opts.align == HAlign.Justify else opts.align
+    if rtl and opts.relative_alignment and align != HAlign.Center:
+        align = HAlign.Right if align == HAlign.Left else HAlign.Left
+    if align == HAlign.Right:
         x = available - width
-    elif opts.align == HAlign.Center:
+    elif align == HAlign.Center:
         x = (available - width) / 2
     ascent = descent = leading = 0.
     runs, cells = [], []
     carets, trailing = {}, {}
-    pen = x
+    origin = pen = x - left
 
     def index(offset):
         return start + offset if mapping is None else mapping[offset]
@@ -350,13 +435,15 @@ def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mappi
         shape = part.shape
         rtl_run = bool(part.level % 2)
         if shape is None:
-            advances, bounds = (_tab_advance(pen - x, tab_width),), (0, 1)
-            metrics = primary
+            advances, bounds = (_tab_advance(pen - origin, tab_width),), (0, 1)
+            metrics = primary if part.style is None else FontResolver().metrics(part.style.font)
+            if part.style is not None:
+                runs.append(_PlacedRun(pen, None, part.style, advances[0]))
         else:
             advances, bounds = shape.advances, shape.boundaries
             metrics = shape.metrics
-            if shape.glyphs:
-                runs.append(_PlacedRun(pen, shape))
+            if shape.glyphs or part.style is not None:
+                runs.append(_PlacedRun(pen, shape, part.style, shape.width))
         ascent, descent, leading = (
             max(ascent, metrics.ascent), max(descent, metrics.descent), max(leading, metrics.leading)
         )
@@ -396,31 +483,46 @@ def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mappi
 
 
 def _shift_parts(parts, offset):
-    return tuple(_Part(part.start + offset, part.level, part.shape) for part in parts)
+    return tuple(replace(part, start=part.start + offset) for part in parts) if offset else parts
 
 
 @lru_cache(maxsize=512)
-def _space_advance(spec, locale):
+def _space_advance(spec, locale, revision):
     block = next(_paragraph_blocks(" ", 0, spec, locale))[1]
     return block.shapes[0].width or spec.pixel_size / 4
 
 
-def _build_layout(text, spec, opts, locale):
+def _elided_block(display, mapping, start, level, spec, locale, spans):
+    display_spans = []
+    for span in spans:
+        first = bisect_left(mapping, span.start - start, hi=len(display))
+        last = bisect_left(mapping, span.end - start, hi=len(display))
+        if first < last:
+            display_spans.append(replace(span, start=first, end=last))
+    return next(_paragraph_blocks(display, level, spec, locale, display_spans))[1]
+
+
+def _build_layout(text, spec, opts, locale, revision, spans=()):
     primary = FontResolver().metrics(spec, FontResolver().primary(spec, locale))
-    tab_width = opts.tab_width or 8 * _space_advance(spec, locale)
+    tab_width = opts.tab_width or 8 * _space_advance(spec, locale, revision)
     base = _base_level(opts.direction)
     natural = minimum = 0.
     pending = []
-    for offset, block, hard in _paragraph_blocks(text, base, spec, locale):
+    for offset, block, hard in _paragraph_blocks(text, base, spec, locale, spans):
         block_end = len(block.text)
         whole = block.parts(0, block_end)
         word_stops = _word_stops(block)
         natural = max(natural, _part_width(whole, tab_width))
         minimum = max(minimum, _intrinsic(block, word_stops, tab_width))
         for start, end, parts in _wrap(block, word_stops, opts, tab_width, whole):
+            trim = _trim_offset(block.text, start, end, opts)
+            shifted = _shift_parts(parts, -start)
+            if opts.align == HAlign.Justify and end < block_end:
+                left, right = _visible_extents(parts, tab_width, trim)
+                shifted = _justify_parts(shifted, block.text, start, end, right - left, opts.width)
             pending.append((
-                offset + start, offset + end, _shift_parts(parts, -start),
-                hard and end == block_end, block.bidi.paragraph_level,
+                offset + start, offset + end, shifted,
+                hard and end == block_end, block.bidi.paragraph_level, None if trim is None else trim - start,
             ))
 
     truncated = opts.max_lines is not None and len(pending) > opts.max_lines
@@ -428,22 +530,35 @@ def _build_layout(text, spec, opts, locale):
         pending = pending[:opts.max_lines]
     lines = []
     y = 0.
-    for i, (start, end, parts, hard, level) in enumerate(pending):
+    for i, (start, end, parts, hard, level, trim) in enumerate(pending):
         mapping = None
-        over_width = opts.width is not None and _part_width(parts, tab_width) > opts.width + _EPSILON
         force = truncated and i == len(pending) - 1
+        over_width = False
+        if opts.elide != "none" and opts.width is not None:
+            left, right = _visible_extents(parts, tab_width, trim)
+            over_width = right - left > opts.width + _EPSILON
         if opts.elide != "none" and (over_width or force):
             end = len(text) if force else end
             width = opts.width if opts.width is not None else _part_width(parts, tab_width)
+
+            def measure(display, mapping):
+                block = _elided_block(display, mapping, start, level, spec, locale, spans)
+                end = len(block.text)
+                left, right = _visible_extents(
+                    block.parts(0, end), tab_width, _trim_offset(block.text, 0, end, opts)
+                )
+                return right - left
+
             display, mapping = _elided(
                 text[start:end], spec, opts.elide, width, locale, level, tab_width,
-                force=force, flatten=force,
+                force=force, flatten=force, measure=measure if spans or not opts.include_trailing_spaces else None,
             )
-            block = next(_paragraph_blocks(display, level, spec, locale))[1]
+            block = _elided_block(display, mapping, start, level, spec, locale, spans)
             parts = block.parts(0, len(block.text))
+            trim = _trim_offset(display, 0, len(display), opts)
             mapping = tuple(start + index for index in mapping)
             hard = hard and not force
-        line = _place_line(start, end, parts, hard, bool(level), y, opts, primary, tab_width, mapping)
+        line = _place_line(start, end, parts, hard, bool(level), y, opts, primary, tab_width, mapping, trim)
         lines.append(line)
         y += line.height
     return _Layout(
@@ -454,12 +569,12 @@ def _build_layout(text, spec, opts, locale):
 # A short, repeated measurement can reuse both the shared shapes and their
 # placement. Larger documents only populate the shaped-run cache.
 @lru_cache(maxsize=512)
-def _short_layout(text, spec, opts, locale):
-    return _build_layout(text, spec, opts, locale)
+def _short_layout(text, spec, opts, locale, revision, spans):
+    return _build_layout(text, spec, opts, locale, revision, spans)
 
 
 @lru_cache(maxsize=512)
-def _measure(text, spec, locale, level, tab_width):
+def _measure(text, spec, locale, level, tab_width, revision):
     return max(
         _part_width(block.parts(0, len(block.text)), tab_width)
         for _, block, _ in _paragraph_blocks(text, level, spec, locale)
@@ -509,9 +624,15 @@ def _elision_candidate(source, prefix, suffix, contexts, paragraph, auto):
     )
 
 
-def _elided(text, spec, mode, width, locale, level, tab_width, *, force=False, flatten=False):
+def _elided(text, spec, mode, width, locale, level, tab_width, *, force=False, flatten=False, measure=None):
     source = text.translate(_FLATTEN) if flatten else text
-    if not force and _measure(source, spec, locale, level, tab_width) <= width:
+    if measure is None:
+        revision = FontResolver()._revision
+
+        def measure(display, _mapping):
+            return _measure(display, spec, locale, level, tab_width, revision)
+
+    if not force and measure(source, range(len(source) + 1)) <= width:
         return source, range(len(source) + 1)
     contexts = None
     if any(char in source for char in _OPEN_FORMAT.values()):
@@ -519,7 +640,7 @@ def _elided(text, spec, mode, width, locale, level, tab_width, *, force=False, f
     auto = level is None
     paragraph = _elision_base(source) if auto else level
     ellipsis, mapping = _elision_candidate(source, 0, len(source), contexts, paragraph, auto)
-    if _measure(ellipsis, spec, locale, level, tab_width) > width:
+    if measure(ellipsis, mapping) > width:
         return "", (0,)
     bounds = grapheme_boundaries(text)
     count = len(bounds) - 1
@@ -531,7 +652,7 @@ def _elided(text, spec, mode, width, locale, level, tab_width, *, force=False, f
         right = keep - left
         prefix, suffix = bounds[left], bounds[count - right]
         candidate, candidate_mapping = _elision_candidate(source, prefix, suffix, contexts, paragraph, auto)
-        if _measure(candidate, spec, locale, level, tab_width) <= width:
+        if measure(candidate, candidate_mapping) <= width:
             best, mapping = candidate, candidate_mapping
             lo = keep + 1
         else:
@@ -552,7 +673,7 @@ def elideText(text: str, spec: FontSpec, mode: str, width: float) -> str:
     if width <= 0:
         return ""
     locale = defaultLocale()
-    return _elided(text, spec, mode, width, locale, None, 8 * _space_advance(spec, locale))[0]
+    return _elided(text, spec, mode, width, locale, None, 8 * _space_advance(spec, locale, FontResolver()._revision))[0]
 
 
 class TextLayout:
@@ -566,20 +687,35 @@ class TextLayout:
 
     When a line is elided, its ellipsis occupies the logical range of the
     hidden text. Caret geometry for hidden indices snaps to a visible edge.
+    Style spans use offsets into the committed buffer, in ascending order.
+    When a span boundary splits a grapheme, its first code point supplies
+    the style for the whole cluster.
     """
 
-    __slots__ = ("_text", "_spec", "_opts", "_data", "_graphemes", "_words", "_blobs")
+    __slots__ = ("_text", "_spec", "_opts", "_data", "_graphemes", "_words", "_blobs", "_spans", "_ink")
 
-    def __init__(self, text: str, spec: FontSpec, opts: LayoutOptions = LayoutOptions()):
+    def __init__(self, text: str, spec: FontSpec, opts: LayoutOptions = LayoutOptions(), *, spans=()):
+        spans = tuple(spans)
+        lower = 0
+        for span in spans:
+            if not lower <= span.start < span.end <= len(text):
+                raise ValueError("style spans must be non-overlapping, ordered, and within the text")
+            lower = span.end
         if opts.preedit is not None:
             index, preedit, _ = opts.preedit
             if not 0 <= index <= len(text):
                 raise ValueError("preedit insertion index is outside the text")
             text = text[:index] + preedit + text[index:]
+            spans = tuple(
+                replace(span, start=span.start + (len(preedit) if span.start >= index else 0),
+                        end=span.end + (len(preedit) if span.end > index else 0))
+                for span in spans
+            )
         self._text = text
         self._spec = spec
         self._opts = opts
-        self._data = self._graphemes = self._words = self._blobs = None
+        self._spans = spans
+        self._data = self._graphemes = self._words = self._blobs = self._ink = None
 
     @property
     def text(self) -> str:
@@ -596,7 +732,7 @@ class TextLayout:
         """Compute layout once, using the current application locale."""
         if self._data is None:
             build = _short_layout if len(self._text) <= 96 else _build_layout
-            self._data = build(self._text, self._spec, self._opts, defaultLocale())
+            self._data = build(self._text, self._spec, self._opts, defaultLocale(), FontResolver()._revision, self._spans)
 
     @property
     def width(self) -> float:
@@ -750,13 +886,53 @@ class TextLayout:
         pos = max(0, min(bisect_right(breaks, i) - 1, len(breaks) - 2))
         return breaks[pos], breaks[pos + 1]
 
+    def prepareDrawing(self) -> None:
+        """Build and retain the glyph blobs used by subsequent draws."""
+        self.layout()
+        if self._blobs is None:
+            self._blobs = tuple(
+                tuple(
+                    run.shape.textBlob(self._spec if run.style is None else run.style.font)
+                    if run.shape is not None else None
+                    for run in line.runs
+                )
+                for line in self._data.lines
+            )
+
+    def inkBounds(self) -> tuple[float, float, float, float]:
+        """Return the union of the glyph bounds relative to the layout origin."""
+        self.layout()
+        if self._ink is None:
+            resolver = FontResolver()
+            bounds = skia.Rect.MakeEmpty()
+            for line in self._data.lines:
+                for run in line.runs:
+                    shape = run.shape
+                    if shape is None or not shape.glyphs:
+                        continue
+                    spec = self._spec if run.style is None else run.style.font
+                    font = resolver.skiaFont(spec, shape.typeface)
+                    for rect, (x, y) in zip(font.getBounds(shape.glyphs), shape.positions):
+                        if not rect.isEmpty():
+                            rect.offset(run.x + x, line.info.baseline + y)
+                            bounds.join(rect)
+            self._ink = bounds.x(), bounds.y(), bounds.width(), bounds.height()
+        return self._ink
+
     def draw(
         self, canvas: skia.Canvas, x: float, y: float, color: int,
         selections: list[Selection] | tuple[Selection, ...] = (),
         clip: tuple[float, float, float, float] | None = None,
+        *,
+        opacity: float = 1.,
+        blend_mode: skia.BlendMode = skia.BlendMode.kSrcOver,
+        underlines: tuple[tuple[int, int], ...] = (),
     ) -> None:
-        """Draw into a Skia canvas with optional ARGB selections and (x, y, w, h) local clip."""
-        self.layout()
+        """Draw glyphs and decorations, with optional selection and painter state."""
+        self.prepareDrawing()
+        if clip is None and not selections:
+            self._draw_ink(canvas, color, x, y, opacity, blend_mode, underlines)
+            return
         canvas.save()
         try:
             canvas.translate(x, y)
@@ -769,13 +945,8 @@ class TextLayout:
                     area = skia.Rect.MakeXYWH(*rect)
                     canvas.drawRect(area, paint)
                     foregrounds.append((area, selection.foreground))
-            if self._blobs is None:
-                self._blobs = tuple(
-                    tuple(run.shape.textBlob(self._spec) for run in line.runs)
-                    for line in self._data.lines
-                )
             if not any(shade is not None for _, shade in foregrounds):
-                self._draw_ink(canvas, color)
+                self._draw_ink(canvas, color, 0., 0., opacity, blend_mode, underlines)
                 return
             # Paint a glyph pixel once even where a selection intersects
             # a ligature or successive selections overlap.
@@ -783,7 +954,7 @@ class TextLayout:
             try:
                 for rect, _ in foregrounds:
                     canvas.clipRect(rect, skia.ClipOp.kDifference)
-                self._draw_ink(canvas, color)
+                self._draw_ink(canvas, color, 0., 0., opacity, blend_mode, underlines)
             finally:
                 canvas.restore()
             for i, (rect, shade) in enumerate(foregrounds):
@@ -792,40 +963,65 @@ class TextLayout:
                     canvas.clipRect(rect)
                     for above, _ in foregrounds[i + 1:]:
                         canvas.clipRect(above, skia.ClipOp.kDifference)
-                    self._draw_ink(canvas, color if shade is None else shade)
+                    self._draw_ink(canvas, color if shade is None else shade, 0., 0., opacity,
+                                   blend_mode, underlines, override_color=shade is not None)
                 finally:
                     canvas.restore()
         finally:
             canvas.restore()
 
-    def _draw_ink(self, canvas, color):
-        paint = skia.Paint(Color=color, AntiAlias=True)
+    def _draw_ink(self, canvas, color, x, y, opacity, blend, underlines, *, override_color=False):
+        def make_paint(shade):
+            paint = skia.Paint(Color=shade, AntiAlias=True, BlendMode=blend)
+            if opacity != 1.:
+                paint.setAlphaf(opacity * (shade >> 24) / 255)
+            return paint
+
+        paint = make_paint(color)
+        paints = {}
         for line, blobs in zip(self._data.lines, self._blobs):
-            baseline = line.info.baseline
+            baseline = y + line.info.baseline
             for run, blob in zip(line.runs, blobs):
-                canvas.drawTextBlob(blob, run.x, baseline, paint)
-            if self._spec.underline or self._spec.strikeout or self._spec.overline:
-                self._draw_decorations(canvas, line, paint)
+                style = run.style
+                ink = paint
+                if style is not None and style.color is not None and not override_color:
+                    if style.color not in paints:
+                        paints[style.color] = make_paint(style.color)
+                    ink = paints[style.color]
+                if blob is not None:
+                    canvas.drawTextBlob(blob, x + run.x, baseline, ink)
+                if self._spans:
+                    spec = self._spec if style is None else style.font
+                    if spec.underline or spec.strikeout or spec.overline:
+                        metrics = run.shape.metrics if run.shape is not None else FontResolver().metrics(spec)
+                        self._draw_decorations(canvas, spec, metrics, ink, x + run.x, baseline, run.width)
+            if not self._spans and (self._spec.underline or self._spec.strikeout or self._spec.overline) and line.cells:
+                metrics = line.runs[0].shape.metrics if line.runs else FontResolver().metrics(self._spec)
+                self._draw_decorations(canvas, self._spec, metrics, paint, x + line.info.x, baseline, line.info.width)
+            if underlines and not self._spec.underline:
+                metrics = line.runs[0].shape.metrics if line.runs and line.runs[0].shape else FontResolver().metrics(self._spec)
+                thickness = metrics.underline_thickness
+                top = baseline + metrics.underline_pos - thickness / 2
+                for start, end in underlines:
+                    for left, right in _selected_spans(line, start, end):
+                        canvas.drawRect(skia.Rect.MakeXYWH(x + left, top, right - left, thickness), paint)
             if self._opts.preedit is not None:
                 start, text, _ = self._opts.preedit
                 if text:
                     for left, right in _selected_spans(line, start, start + len(text)):
-                        y = baseline + max(0., min(1., line.info.descent - 1.))
-                        canvas.drawRect(skia.Rect.MakeXYWH(left, y, right - left, 1.), paint)
+                        top = baseline + max(0., min(1., line.info.descent - 1.))
+                        canvas.drawRect(skia.Rect.MakeXYWH(x + left, top, right - left, 1.), paint)
 
-    def _draw_decorations(self, canvas, line, paint):
-        if not line.cells:
-            return
-        # Use one elevation and thickness per visual line, including tabs.
-        metrics = line.runs[0].shape.metrics if line.runs else FontResolver().metrics(self._spec)
+    @staticmethod
+    def _draw_decorations(canvas, spec, metrics, paint, x, baseline, width):
         for enabled, dy, thickness in (
-            (self._spec.underline, metrics.underline_pos, metrics.underline_thickness),
-            (self._spec.strikeout, metrics.strikeout_pos, metrics.strikeout_thickness),
-            (self._spec.overline, -metrics.cap_height, metrics.underline_thickness),
+            (spec.underline, metrics.underline_pos, metrics.underline_thickness),
+            (spec.strikeout, metrics.strikeout_pos, metrics.strikeout_thickness),
+            (spec.overline, -metrics.cap_height, metrics.underline_thickness),
         ):
             if enabled:
-                y = line.info.baseline + dy - thickness / 2
-                canvas.drawRect(skia.Rect.MakeXYWH(line.info.x, y, line.info.width, thickness), paint)
+                y = baseline + dy - thickness / 2
+                canvas.drawRect(skia.Rect.MakeXYWH(x, y, width, thickness), paint)
 
 
 def _selected_spans(line, start, end):

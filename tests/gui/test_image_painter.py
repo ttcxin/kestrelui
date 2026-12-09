@@ -11,7 +11,7 @@ import skia
 
 from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from kiteui.gui import (
-    QBitmap, QBrush, QColor, QConicalGradient, QIcon, QImage, QLinearGradient, QPaintDevice,
+    QBitmap, QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QIcon, QImage, QLinearGradient, QPaintDevice,
     QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion,
     QTransform, _SkiaCanvasDevice,
 )
@@ -575,11 +575,13 @@ def test_transformed_cosmetic_and_opaque_dashed_strokes():
     assert image.pixelColor(13, 12) == QColor(Qt.white)
 
 
-@pytest.mark.parametrize("method,args", [("drawText", (0, 0, "text")), ("setFont", (None,)),
-                                         ("font", ()), ("fontMetrics", ())])
-def test_text_is_reserved_for_the_text_engine(method, args):
-    with pytest.raises(NotImplementedError, match="text engine"):
-        getattr(QPainter(), method)(*args)
+def test_text_painter_defaults_without_a_device():
+    painter = QPainter()
+    assert painter.font() == QFont()
+    assert isinstance(painter.fontMetrics(), QFontMetrics)
+    assert painter.drawText(0, 0, "text") is None
+    with pytest.raises(TypeError, match="QFont"):
+        painter.setFont(None)
 
 
 def test_raster_performance_budget():

@@ -21,3 +21,16 @@ __all__ = [
     "QPalette", "QPen", "QPixmap", "QPolygon", "QPolygonF", "QRadialGradient", "QRegion",
     "QTransform", "kiteDarkPalette", "kiteLightPalette",
 ]
+
+# --- font exports ---
+from .font import QFont, QFontInfo
+from .fontdatabase import QFontDatabase
+from .fontmetrics import QFontMetrics, QFontMetricsF
+from .statictext import QStaticText
+from .textdocument_lite import QTextDocumentLite
+from .textoption import QTextOption
+
+__all__ += [
+    "QFont", "QFontDatabase", "QFontInfo", "QFontMetrics", "QFontMetricsF",
+    "QStaticText", "QTextDocumentLite", "QTextOption",
+]

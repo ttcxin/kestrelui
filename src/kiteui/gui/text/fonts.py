@@ -92,6 +92,8 @@ class FontSpec:
     overline: bool = False
     hinting: str = "slight"
     kerning: bool = True
+    letter_spacing_factor: float = 1.0
+    oblique: bool = False
 
     def __post_init__(self):
         if not isfinite(self.pixel_size) or self.pixel_size <= 0:
@@ -100,7 +102,7 @@ class FontSpec:
             raise ValueError("weight must be 100–900 and stretch must be positive")
         if self.hinting not in _HINTING:
             raise ValueError("hinting must be none, slight or full")
-        if not (isfinite(self.letter_spacing) and isfinite(self.word_spacing)):
+        if not all(map(isfinite, (self.letter_spacing, self.word_spacing, self.letter_spacing_factor))):
             raise ValueError("spacing must be finite")
 
 
@@ -124,9 +126,12 @@ class FontMetricsData:
 
 
 @lru_cache(maxsize=256)
-def _style(weight, italic, stretch):
+def _style(weight, italic, stretch, oblique=False):
     width = min(range(1, 10), key=lambda item: abs(_WIDTHS[item - 1] - stretch))
-    slant = skia.FontStyle.kItalic_Slant if italic else skia.FontStyle.kUpright_Slant
+    if oblique:
+        slant = skia.FontStyle.kOblique_Slant
+    else:
+        slant = skia.FontStyle.kItalic_Slant if italic else skia.FontStyle.kUpright_Slant
     return skia.FontStyle(weight, width, slant)
 
 
@@ -141,27 +146,47 @@ class FontResolver:
             if cls._instance is None:
                 instance = super().__new__(cls)
                 instance._manager = skia.FontMgr.RefDefault()
+                instance._application_faces = {}
+                instance._next_id = instance._revision = 0
                 cls._instance = instance
             return cls._instance
 
-    @lru_cache(maxsize=512)
-    def _named(self, family, weight, italic, stretch):
-        with self._lock:
-            return self._manager.matchFamilyStyle(family, _style(weight, italic, stretch))
+    def _named(self, family, weight, italic, stretch, oblique=False):
+        system_face = self._system_named(family, weight, italic, stretch, oblique)
+        matches = self._application_faces.get(family.casefold(), ())
+        if matches:
+            style = _style(weight, italic, stretch, oblique)
+
+            def rank(entry):
+                index, face = entry
+                candidate = face.fontStyle()
+                return (abs(int(candidate.slant()) - int(style.slant())), abs(candidate.width() - style.width()),
+                        abs(candidate.weight() - style.weight()), -index)
+
+            if system_face is not None:
+                matches = (*matches, (-1, system_face))
+            return min(matches, key=rank)[1]
+        return system_face
 
     @lru_cache(maxsize=512)
-    def _primary(self, families, weight, italic, stretch, region):
+    def _system_named(self, family, weight, italic, stretch, oblique):
+        with self._lock:
+            return self._manager.matchFamilyStyle(family, _style(weight, italic, stretch, oblique))
+
+    @lru_cache(maxsize=512)
+    def _primary(self, families, weight, italic, stretch, region, oblique):
         for family in (*families, *_families(region)):
-            if face := self._named(family, weight, italic, stretch):
+            if face := self._named(family, weight, italic, stretch, oblique):
                 return face
         with self._lock:
-            return self._manager.legacyMakeTypeface("", _style(weight, italic, stretch)) or skia.Typeface.MakeEmpty()
+            return self._manager.legacyMakeTypeface("", _style(weight, italic, stretch, oblique)) or skia.Typeface.MakeEmpty()
 
     def primary(self, spec: FontSpec, locale: str | None = None) -> skia.Typeface:
         """Return the first available typeface for the font request."""
-        return self._primary(
-            spec.families, spec.weight, spec.italic, spec.stretch, _region(locale or defaultLocale())
-        )
+        with self._lock:
+            return self._primary(
+                spec.families, spec.weight, spec.italic, spec.stretch, _region(locale or defaultLocale()), spec.oblique
+            )
 
     def fallback(self, spec: FontSpec, codepoint: int, locale: str | None = None) -> skia.Typeface:
         """Resolve a code point with the requested font, locale and emoji preferences."""
@@ -169,14 +194,52 @@ class FontResolver:
 
     def forCluster(self, spec: FontSpec, cluster: str, locale: str | None = None) -> skia.Typeface:
         """Choose a single face for an extended grapheme cluster."""
-        return self._cluster(
-            spec.families, spec.weight, spec.italic, spec.stretch, cluster, locale or defaultLocale()
-        )
+        with self._lock:
+            return self._cluster(
+                spec.families, spec.weight, spec.italic, spec.stretch, cluster, locale or defaultLocale(), spec.oblique
+            )
+
+    def _fonts_changed(self):
+        self._revision += 1
+        self._primary.cache_clear()
+        self._cluster.cache_clear()
+
+    def _register_application_faces(self, faces):
+        if not faces or any(face is None for face in faces):
+            return -1
+        with self._lock:
+            font_id = self._next_id
+            self._next_id += 1
+            for face in faces:
+                family = face.getFamilyName().casefold()
+                self._application_faces.setdefault(family, []).append((font_id, face))
+            self._fonts_changed()
+            return font_id
+
+    def _unregister_application_face(self, font_id):
+        with self._lock:
+            removed = False
+            for family, faces in tuple(self._application_faces.items()):
+                remaining = [(index, face) for index, face in faces if index != font_id]
+                if len(remaining) == len(faces):
+                    continue
+                removed = True
+                if remaining:
+                    self._application_faces[family] = remaining
+                else:
+                    del self._application_faces[family]
+            if removed:
+                self._fonts_changed()
+            return removed
+
+    def _registered_faces(self):
+        with self._lock:
+            return tuple(entry for faces in self._application_faces.values() for entry in faces)
 
     @lru_cache(maxsize=8192)
-    def _cluster(self, families, weight, italic, stretch, cluster, locale):
+    def _cluster(self, families, weight, italic, stretch, cluster, locale, oblique):
         region = _region(locale)
-        primary = self._primary(families, weight, italic, stretch, region)
+        primary = self._primary(families, weight, italic, stretch, region, oblique)
         points = tuple(
             0xFFFD if 0xD800 <= cp <= 0xDFFF else cp
             for cp in map(ord, cluster) if not _IGNORABLE(cp)
@@ -192,13 +255,13 @@ class FontResolver:
         )
         if emoji:
             for family in _EMOJI:
-                face = self._named(family, weight, italic, stretch)
+                face = self._named(family, weight, italic, stretch, oblique)
                 if covers(face):
                     return face
         if covers(primary):
             return primary
         for family in families:
-            face = self._named(family, weight, italic, stretch)
+            face = self._named(family, weight, italic, stretch, oblique)
             if covers(face):
                 return face
         if any(_SCRIPT(cp) in _CJK_SCRIPTS for cp in points):
@@ -209,7 +272,7 @@ class FontResolver:
                 f"Noto Sans CJK {region}", *native,
             )
             for family in candidates:
-                face = self._named(family, weight, italic, stretch)
+                face = self._named(family, weight, italic, stretch, oblique)
                 if covers(face):
                     return face
         family = primary.getFamilyName()
@@ -217,7 +280,7 @@ class FontResolver:
         # cluster coverage takes precedence over a fallback for only the base.
         found = primary
         for i, cp in enumerate(points):
-            face = self._system_fallback(family, weight, italic, stretch, locale, cp, emoji)
+            face = self._system_fallback(family, weight, italic, stretch, locale, cp, emoji, oblique)
             if covers(face):
                 return face
             if i == 0 and face is not None:
@@ -225,11 +288,11 @@ class FontResolver:
         return found
 
     @lru_cache(maxsize=8192)
-    def _system_fallback(self, family, weight, italic, stretch, locale, codepoint, emoji):
+    def _system_fallback(self, family, weight, italic, stretch, locale, codepoint, emoji, oblique):
         tags = [locale, "und-Zsye"] if emoji else [locale]
         with self._lock:
             return self._manager.matchFamilyStyleCharacter(
-                family, _style(weight, italic, stretch), tags, codepoint
+                family, _style(weight, italic, stretch, oblique), tags, codepoint
             )
 
     def skiaFont(self, spec: FontSpec, typeface: skia.Typeface | None = None) -> skia.Font:

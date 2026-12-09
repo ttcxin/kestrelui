@@ -75,6 +75,16 @@ class ShapedRun:
 
 
 @dataclass(frozen=True, slots=True)
+class TextSpan:
+    """Half-open code-point range with a font and optional ARGB foreground."""
+
+    start: int
+    end: int
+    font: FontSpec
+    color: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class _Item:
     start: int
     end: int
@@ -82,15 +92,18 @@ class _Item:
     face: _FaceKey
     script: str
     is_tab: bool = False
+    style: TextSpan | None = None
 
 
-def _itemize(text, boundaries, levels, base_level, spec, locale):
+def _itemize(text, boundaries, levels, base_level, spec, locale, spans=(), offset=0):
     resolver = FontResolver()
     primary = _FaceKey(resolver.primary(spec, locale))
     items = []
     level = base_level
     previous_script = ""
     previous_level = level
+    remaining = iter(spans)
+    style = next(remaining, None)
     for start, end in zip(boundaries, boundaries[1:]):
         cluster = text[start:end]
         # X9 removal is for bidi only. Keep joiners and other format
@@ -105,31 +118,39 @@ def _itemize(text, boundaries, levels, base_level, spec, locale):
         if actual_script:
             previous_script = actual_script
         tab = cluster == "\t"
-        face = primary if tab else _FaceKey(resolver.forCluster(spec, cluster, locale))
-        items.append((start, end, level, face, actual_script or previous_script, tab))
+        while style is not None and style.end <= offset + start:
+            style = next(remaining, None)
+        active = style if style is not None and style.start <= offset + start else None
+        font = spec if active is None else active.font
+        if tab:
+            face = primary if active is None else _FaceKey(resolver.primary(font, locale))
+        else:
+            face = _FaceKey(resolver.forCluster(font, cluster, locale))
+        items.append((start, end, level, face, actual_script or previous_script, tab, active))
         previous_level = level
 
     # At the leading edge of each level, inherit the next strong script.
     following_script = "Zyyy"
     following_level = base_level
     for i in range(len(items) - 1, -1, -1):
-        start, end, level, face, script, tab = items[i]
+        start, end, level, face, script, tab, style = items[i]
         if level != following_level:
             following_script = "Zyyy"
         if script:
             following_script = script
         else:
-            items[i] = (start, end, level, face, following_script, tab)
+            items[i] = (start, end, level, face, following_script, tab, style)
         following_level = level
 
     result = []
-    for start, end, level, face, script, tab in items:
+    for start, end, level, face, script, tab, style in items:
         if result and not tab:
             previous = result[-1]
-            if not previous.is_tab and previous.level == level and previous.face == face and previous.script == script:
-                result[-1] = _Item(previous.start, end, level, face, script)
+            if (not previous.is_tab and previous.level == level and previous.face == face
+                    and previous.script == script and previous.style == style):
+                result[-1] = _Item(previous.start, end, level, face, script, style=style)
                 continue
-        result.append(_Item(start, end, level, face, script, tab))
+        result.append(_Item(start, end, level, face, script, tab, style))
     return result
 
 
@@ -175,7 +196,9 @@ def _shape_cached(text, spec, key, rtl, script, locale):
             if active:
                 for i in active:
                     word_space = spec.word_spacing if text[boundaries[i]] in {" ", "\u00a0"} else 0.
-                    advances[i] = max(0., raw_width / len(active) + spec.letter_spacing + word_space)
+                    advances[i] = max(
+                        0., raw_width / len(active) * spec.letter_spacing_factor + spec.letter_spacing + word_space
+                    )
                 x += sum(advances[index:stop])
             for _, glyph, pos in group:
                 glyphs.append(glyph)
@@ -189,6 +212,8 @@ def _shape_cached(text, spec, key, rtl, script, locale):
 
 
 def _shape(text, spec, item, locale):
+    if item.style is not None:
+        spec = item.style.font
     return _shape_cached(text, spec, item.face, bool(item.level % 2), item.script, locale)
 
 
