@@ -44,6 +44,7 @@ class QTabWidget(QWidget):
         self._shape = self.Rounded
         self._bar = QTabBar(self)
         self._stack = QStackedWidget(self)
+        self._stack._clips_focus_ring = True
         self._stack.setContentsMargins(1, 0, 1, 1)
         self._bar.currentChanged.connect(self._selection_changed)
         self._bar.tabCloseRequested.connect(self.tabCloseRequested.emit)

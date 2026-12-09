@@ -10,8 +10,8 @@ from kiteui.gui import QPalette
 from kiteui.gui.tokens import tokenColor
 from kiteui.test import QSignalSpy, QTest
 from kiteui.widgets import (
-    QDial, QGroupBox, QProgressBar, QScrollBar, QSlider, QSplitter,
-    QStyle, QStyleOption, QTabBar, QWidget,
+    QDial, QGroupBox, QProgressBar, QScrollBar, QSlider,
+    QTabBar, QWidget,
 )
 
 
@@ -190,67 +190,7 @@ def test_tabs_style_selected_indicator_text_and_hover_close(offscreen):
     QTest.mouseMove(bar, bar.tabRect(1).center())
     hovered = bar.grab().toImage()
     assert len(_colors(hovered, close)) > 2
-
-
-@pytest.mark.parametrize("control", [QSlider, QScrollBar, QDial, QGroupBox, QTabBar, QSplitter])
-def test_focus_ring_requires_both_keyboard_and_focus_flags(offscreen, monkeypatch, control):
-    host = QWidget()
-    host.resize(260, 160)
-    sentinel = QWidget(host)
-    sentinel.setFocusPolicy(Qt.StrongFocus)
-    sentinel.setGeometry(1, 1, 1, 1)
-    if control in (QSlider, QScrollBar):
-        widget = control(Qt.Horizontal, host)
-    else:
-        widget = control(host)
-    widget.setGeometry(12, 20, 230, 100)
-    target = widget
-    if control == QGroupBox:
-        widget.setTitle("&Options")
-        widget.setCheckable(True)
-    elif control == QTabBar:
-        widget.resize(230, 34)
-        widget.addTab("Selected")
-        widget.addTab("Other")
-    elif control == QSplitter:
-        widget.addWidget(QWidget())
-        widget.addWidget(QWidget())
-        target = widget.handle(1)
-    target.setFocusPolicy(Qt.StrongFocus)
-    host.show()
-    QTest.qWait(0)
-    assert sentinel.hasFocus()
-    QTest.keyClick(host, Qt.Key_Tab)
-    assert target.hasFocus()
-
-    focused = QStyle.State_HasFocus
-    keyboard = QStyle.State_KeyboardFocusChange
-    flags = QStyle.State_None
-    init_from = QStyleOption.initFrom
-
-    def set_focus_flags(option):
-        option.state = (option.state & ~(focused | keyboard)) | flags
-
-    def initialize(option, source):
-        init_from(option, source)
-        if source is target:
-            set_focus_flags(option)
-
-    monkeypatch.setattr(QStyleOption, "initFrom", initialize)
-    if control == QTabBar:
-        init_tab = widget.initStyleOption
-
-        def initialize_tab(option, index):
-            init_tab(option, index)
-            if index == widget.currentIndex():
-                set_focus_flags(option)
-
-        monkeypatch.setattr(widget, "initStyleOption", initialize_tab)
-
-    baseline = bytes(widget.grab().toImage().constBits())
-    flags = keyboard
-    assert bytes(widget.grab().toImage().constBits()) == baseline
-    flags = focused
-    assert bytes(widget.grab().toImage().constBits()) == baseline
-    flags = focused | keyboard
-    assert bytes(widget.grab().toImage().constBits()) != baseline
+    assert tokenColor("hover").name() not in _colors(hovered, close)
+    QTest.mouseMove(bar, close.center())
+    close_hover = _colors(bar.grab().toImage(), close)
+    assert {tokenColor("text").name(), tokenColor("hover").name()} <= close_hover

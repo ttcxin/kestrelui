@@ -13,6 +13,7 @@ class QGroupBox(QWidget):
 
     toggled = Signal(bool)
     clicked = Signal(bool)
+    _kite_focus_control = QStyle.CC_GroupBox
 
     def __init__(self, title="", parent=None):
         if title is None or isinstance(title, QWidget):
@@ -24,8 +25,10 @@ class QGroupBox(QWidget):
         self._flat = self._checkable = False
         self._checked = False
         self._pressed = False
+        self._title_hovered = False
         self._disabled_children = set()
         super().__init__(parent)
+        self.setAttribute(Qt.WA_Hover)
         self._mnemonic = QShortcut(QKeySequence.mnemonic(self._group_title), self, self._activate_mnemonic)
 
     def title(self):
@@ -168,6 +171,12 @@ class QGroupBox(QWidget):
         self.setChecked(not self._checked)
         self.clicked.emit(self._checked)
 
+    def _update_title_hover(self, pos):
+        hovered = pos is not None and self._title_rect().contains(pos)
+        if self._title_hovered != hovered:
+            self._title_hovered = hovered
+            self.update()
+
     def mousePressEvent(self, event):
         """Start a click on the title or indicator."""
         if self._checkable and event.button() == Qt.LeftButton and self._title_rect().contains(event.pos()):
@@ -211,8 +220,12 @@ class QGroupBox(QWidget):
             super().keyReleaseEvent(event)
 
     def event(self, event):
-        """Reset a pending click if the box stops receiving input."""
+        """Track title hover and reset a pending click when input stops."""
         kind = event.type()
+        if kind in (QEvent.HoverEnter, QEvent.HoverMove):
+            self._update_title_hover(event.pos())
+        elif kind in (QEvent.HoverLeave, QEvent.Hide):
+            self._update_title_hover(None)
         if kind in (QEvent.Hide, QEvent.UngrabMouse, QEvent.FocusOut) or (
                 kind == QEvent.EnabledChange and not self.isEnabled()):
             self._pressed = False
@@ -233,6 +246,8 @@ class QGroupBox(QWidget):
         if self._checkable:
             option.subControls |= QStyle.SC_GroupBoxCheckBox
             option.state |= QStyle.State_On if self._checked else QStyle.State_Off
+            if not self._title_hovered:
+                option.state &= ~QStyle.State_MouseOver
         if self._pressed:
             option.state |= QStyle.State_Sunken
         option.titleRect = self._title_rect()

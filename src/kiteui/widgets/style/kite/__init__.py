@@ -16,6 +16,7 @@ def _registrar(table):
 _primitives, _controls, _complex = {}, {}, {}
 _sub_elements, _sub_controls, _contents, _hit_tests = {}, {}, {}, {}
 _metrics, _hints = {}, {}
+_focus_paths = {}
 
 register_primitive = _registrar(_primitives)
 register_control = _registrar(_controls)
@@ -26,6 +27,11 @@ register_contents = _registrar(_contents)
 register_hit_test = _registrar(_hit_tests)
 register_pixel_metric = _registrar(_metrics)
 register_style_hint = _registrar(_hints)
+
+
+def register_focus_path(element):
+    """Register an overlay shape for a control or complex control."""
+    return _registrar(_focus_paths)((type(element), element))
 
 
 class KiteStyle(QCommonStyle):
@@ -48,6 +54,10 @@ class KiteStyle(QCommonStyle):
 
         if widget is not None and not widget.focusPolicy():
             return super().focusRingPath(option, widget)
+        control = getattr(widget, "_kite_focus_control", None)
+        handler = _focus_paths.get((type(control), control))
+        if handler is not None:
+            return handler(self, option, widget)
         indicator = getattr(widget, "_kite_focus_indicator", None)
         if indicator is None:
             return focus_ring_path(option.rect, CONTROL_RADIUS)
@@ -57,6 +67,13 @@ class KiteStyle(QCommonStyle):
     def focusRingColor(self, option):
         """Return the palette's highlight with Kite's focus-ring opacity."""
         from ._base import focus_ring_color
+        if getattr(option, "invalid", False):
+            from kiteui.gui.tokens import tokenColor
+            from ._base import _dark_palette
+
+            color = tokenColor("danger", _dark_palette(option.palette))
+            color.setAlphaF(.35)
+            return color
 
         return focus_ring_color(option.palette)
 

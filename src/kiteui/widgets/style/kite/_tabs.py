@@ -1,15 +1,32 @@
 """Kite tab strip, tab content, and overflow glyphs."""
 
 from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QFont, QIcon, QPainter, QPalette
+from kiteui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
 
 from ..base import QStyle
-from . import register_control, register_pixel_metric, register_primitive
-from ._base import _constant
-from ._ranges import _blend, _focus, _opacity, _rounded, _token
+from . import register_control, register_focus_path, register_pixel_metric, register_primitive
+from ._base import CONTROL_RADIUS, _constant, elided_mnemonic, focus_ring_path, mnemonic_flags
+from ._ranges import _blend, _opacity, _rounded, _token
 
 
 register_pixel_metric(QStyle.PM_TabBarScrollButtonWidth)(_constant(24))
+
+
+@register_focus_path(QStyle.CE_TabBarTab)
+def _tab_focus(style, option, widget):
+    tab = widget.tabRect(widget.currentIndex())
+    strip = widget._clip
+    if not tab.intersects(strip):
+        return QPainterPath()
+    path = focus_ring_path(tab, CONTROL_RADIUS)
+    if not strip.contains(tab) or strip != option.rect:
+        # Keep the overlay clear of the scroll buttons and any hidden tabs.
+        left = 3 if strip.left() == option.rect.left() and tab.left() >= strip.left() else 0
+        right = 3 if strip.right() == option.rect.right() and tab.right() <= strip.right() else 0
+        clip = QPainterPath()
+        clip.addRect(QRectF(strip.adjusted(-left, -3, right, 3)))
+        path = path.intersected(clip)
+    return path
 
 
 @register_primitive(QStyle.PE_FrameTabBarBase)
@@ -65,7 +82,6 @@ def _tab_shape(style, option, painter, widget):
         if selected:
             band = QRectF(rect.x() + 4, rect.y() + rect.height() - 2, max(0, rect.width() - 8), 2)
             _rounded(painter, band, 1, option.palette.color(QPalette.Highlight))
-    _focus(style, option, painter, widget, rect.adjusted(3, 2, -3, -3))
 
 
 @register_control(QStyle.CE_TabBarTabLabel)
@@ -81,7 +97,11 @@ def _tab_label(style, option, painter, widget):
     if not close.isEmpty():
         content.adjust(22 if rtl else 0, 0, 0 if rtl else -22, 0)
         if (hover or selected) and enabled:
-            style.drawGlyph("close", painter, close, option.palette, option.palette.color(QPalette.PlaceholderText))
+            close_hovered = getattr(option, "closeHovered", False)
+            if close_hovered:
+                _rounded(painter, close, 4, _token(option, "hover"))
+            color = option.palette.color(QPalette.Text if close_hovered else QPalette.PlaceholderText)
+            style.drawGlyph("close", painter, close, option.palette, color)
     if content.isEmpty():
         return
     font = QFont(painter.font())
@@ -91,9 +111,9 @@ def _tab_label(style, option, painter, widget):
     metrics = painter.fontMetrics()
     total_icon = option.iconSize.width() + 6 if not option.icon.isNull() else 0
     available = max(0, content.width() - total_icon)
-    text = metrics.elidedText(option.text, getattr(option, "elideMode", Qt.ElideRight),
-                              available, Qt.TextShowMnemonic)
-    text_width = min(available, metrics.size(Qt.TextShowMnemonic, text).width())
+    flags = mnemonic_flags(style, option, widget, option.text)
+    text = elided_mnemonic(option.text, font, metrics, getattr(option, "elideMode", Qt.ElideRight), available, flags)
+    text_width = min(available, metrics.size(flags, text).width())
     width = min(content.width(), text_width + total_icon)
     content = QRect(content.x() + (content.width() - width) // 2, content.y(), width, content.height())
     if total_icon:
@@ -110,5 +130,5 @@ def _tab_label(style, option, painter, widget):
     painter.setPen(color)
     painter.save()
     painter.setClipRect(content, Qt.IntersectClip)
-    painter.drawText(content, Qt.AlignVCenter | Qt.AlignHCenter | Qt.TextShowMnemonic, text)
+    painter.drawText(content, Qt.AlignVCenter | Qt.AlignHCenter | flags, text)
     painter.restore()

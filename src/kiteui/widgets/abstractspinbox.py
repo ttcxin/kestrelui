@@ -263,6 +263,12 @@ class QAbstractSpinBox(QWidget):
                 self.update()
         return False
 
+    def event(self, event):
+        """Refresh the frame when its validation property changes."""
+        if event.type() == QEvent.DynamicPropertyChange:
+            self.update()
+        return super().event(event)
+
     def keyPressEvent(self, event):
         """Handle step keys delivered directly to the spin box."""
         if not self._handle_key(event):
@@ -297,6 +303,9 @@ class QAbstractSpinBox(QWidget):
         option = QStyleOptionSpinBox()
         self.initStyleOption(option)
         return option
+
+    _focus_ring_for_text_input = True
+    _focus_ring_option = _style_option
 
     def _part_at(self, point):
         option = self._style_option()

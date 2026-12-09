@@ -11,6 +11,8 @@ from .style import QStyle
 class QSlider(_LinearSlider):
     """Select an integer using a handle on a horizontal or vertical groove."""
 
+    _kite_focus_control = QStyle.CC_Slider
+
     class TickPosition(IntEnum):
         """Select the sides of the groove that show ticks."""
 

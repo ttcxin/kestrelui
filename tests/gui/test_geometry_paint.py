@@ -207,6 +207,9 @@ def test_ellipse_region_shapes_and_path_conversion():
     assert rebuilt == region
     moved = region.translated(QPoint(3, 4))
     assert moved.boundingRect() == QRect(4, 6, 10, 10)
+    assert region == rebuilt
+    moved.translate(-3, -4)
+    assert moved == region
     path = QPainterPath()
     path.addRegion(region)
     assert path.contains(QPointF(6.5, 7.5))

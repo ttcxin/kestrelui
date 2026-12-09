@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from html import escape
 import os
 from pathlib import Path
-from unittest.mock import patch
 
 # Force headless operation when the gallery is run directly.
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
+os.environ["KITEUI_ANIMATIONS"] = "0"
 
 from kiteui.core import QPoint, QRect, QRectF, Qt, delete, setAnimationsEnabled
 from kiteui.core.animation import _AnimationDriver
@@ -20,15 +20,15 @@ from kiteui.gui.tokens import tokenColor
 from kiteui.test import QTest, offscreen
 from kiteui.widgets import (
     QAbstractScrollArea, QAbstractSlider, QDial, QGroupBox, QProgressBar, QScrollArea,
-    QScrollBar, QSlider, QSplitter, QStackedWidget, QStyle, QStyleOption, QStyleOptionFocusRect,
-    QStylePainter, QTabBar, QTabWidget, QVBoxLayout, QWidget,
+    QScrollBar, QSlider, QSplitter, QStackedWidget, QStyle, QTabBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 
 OUTPUT = Path("tmp/gallery/p4_ranges")
 COLUMNS = (
     "Rest", "Hover", "Pressed", "Keyboard focus", "Disabled",
-    "Vertical", "RTL", "Alternate", "Alternate 2", "Overflow / elided", "Icon / no text", "Empty",
+    "Vertical", "RTL", "Alternate", "Alternate 2", "Overflow / elided", "Icon / no text", "Empty", "Area focus",
+    "Alt held",
 )
 STATES = (
     ("QAbstractSlider", {0: "Integer readout", 3: "Keyboard step", 4: "Disabled model", 7: "Inverted keys"}),
@@ -36,17 +36,18 @@ STATES = (
                  5: "Vertical ticks", 6: "RTL", 7: "Inverted appearance", 8: "Both-side ticks", 11: "Minimum"}),
     ("QScrollBar", {0: "Rest thumb", 1: "Widened thumb", 2: "Dragging thumb", 3: "With focus policy",
                     4: "Disabled", 5: "Vertical", 6: "RTL", 7: "Large page", 11: "No scroll range"}),
-    ("QAbstractScrollArea", {0: "Both bars", 1: "Bar hover", 2: "Bar drag", 4: "Disabled",
+    ("QAbstractScrollArea", {0: "Both bars", 1: "Bar hover", 2: "Bar drag", 3: "Area focus", 4: "Disabled",
                              7: "Always off", 8: "Always on and corner"}),
     ("QScrollArea", {0: "Both bars", 1: "Bar hover", 2: "Bar drag", 3: "Focus reveals child", 4: "Disabled",
-                     6: "RTL bars", 7: "Resizable child", 8: "Margins and corner", 11: "No child"}),
+                     6: "RTL bars", 7: "Resizable child", 8: "Margins and corner", 11: "No child", 12: "Area focus"}),
     ("QProgressBar", {0: "47 percent", 4: "Disabled", 5: "Vertical label", 6: "RTL",
                       7: "Busy at 0 ms", 8: "Busy at 700 ms", 9: "Custom format", 10: "Text hidden", 11: "Reset"}),
     ("QGroupBox", {0: "Framed title", 1: "Checkbox hover", 2: "Checkbox pressed", 3: "Checkbox focus",
-                   4: "Disabled", 6: "RTL title", 7: "Checked", 8: "Unchecked", 9: "Flat frame", 11: "No title"}),
+                   4: "Disabled", 6: "RTL title", 7: "Checked", 8: "Unchecked", 9: "Flat frame", 11: "No title",
+                   13: "Title mnemonic"}),
     ("QTabBar", {0: "Selected baseline", 1: "Close glyph on hover", 2: "Tab held", 3: "Tab focus",
                  4: "Disabled tab", 6: "RTL with close glyphs", 7: "Movable tabs", 8: "Non-expanding",
-                 9: "Overflow and elision", 10: "Tab icon", 11: "No tabs"}),
+                 9: "Overflow and elision", 10: "Tab icon", 11: "No tabs", 13: "Tab mnemonic"}),
     ("QTabWidget", {0: "First page", 1: "Hovered tab", 2: "Tab held", 3: "Keyboard selection", 4: "Disabled",
                     6: "RTL", 7: "Document mode", 8: "Corner widget", 9: "Overflow", 10: "Tab icon", 11: "No pages"}),
     ("QSplitter", {0: "Horizontal panes", 1: "Divider hover", 2: "Deferred resize preview",
@@ -86,8 +87,6 @@ class _Panel(QWidget):
                     painter.fillRect(8, y, self.width() - 16, 1, palette.color(QPalette.Mid))
             painter.setPen(palette.color(QPalette.WindowText))
             painter.drawText(self.rect().adjusted(8, 5, -8, -4), Qt.AlignCenter, self._caption)
-        if self.hasFocus():
-            _draw_focus(self)
 
 
 class _RangeReadout(QAbstractSlider):
@@ -98,17 +97,6 @@ class _RangeReadout(QAbstractSlider):
         with QPainter(self) as painter:
             painter.setPen(self.palette().color(QPalette.WindowText))
             painter.drawText(self.rect(), Qt.AlignCenter, f"Value {self.value()} / {self.maximum()}")
-        if self.hasFocus():
-            _draw_focus(self)
-
-
-def _draw_focus(widget):
-    option = QStyleOptionFocusRect()
-    option.initFrom(widget)
-    flags = QStyle.State_HasFocus | QStyle.State_KeyboardFocusChange
-    if option.state & flags == flags:
-        with QStylePainter(widget) as painter:
-            painter.drawPrimitive(QStyle.PE_FrameFocusRect, option)
 
 
 def _linear(host, name, column):
@@ -242,6 +230,8 @@ def _tabs(host, name, column):
     if column == 11:
         return _Sample(w)
     titles = ["Overview", "Activity", "Files"]
+    if column == 13:
+        titles[0] = "&Overview"
     if column == 9:
         titles = ["Source files and generated documents", "Activity", "Files", "Settings", "Archive"]
     if column == 8 and not wid:
@@ -322,24 +312,12 @@ def _target_point(sample, name, column):
     if isinstance(w, QGroupBox):
         return w, w._title_rect().topLeft() + QPoint(8, 8)
     if isinstance(w, QTabBar):
+        if column == 1 and w.tabsClosable():
+            return w, w._close_rect(0).center()
         return w, w.tabRect(1).center()
     if name == "QDial":
         return w, QPoint(24, 32)
     return w, sample.point or w.rect().center()
-
-
-def _grab_keyboard_focus(widget):
-    # Focus was reached through QTest Tab. Supply the style flag until the
-    # kernel's keyboard focus reason tracking lands on this branch.
-    init_from = QStyleOption.initFrom
-
-    def _keyboard_focus(option, source):
-        init_from(option, source)
-        if option.state & QStyle.State_HasFocus:
-            option.state |= QStyle.State_KeyboardFocusChange
-
-    with patch.object(QStyleOption, "initFrom", _keyboard_focus):
-        return widget.grab()
 
 
 def _capture(app, name, column):
@@ -368,21 +346,30 @@ def _capture(app, name, column):
         QTest.mousePress(target, pos=point)
         if name == "QSplitter":
             QTest.mouseMove(target, point + QPoint(34, 0))
-    if column == 3:
+    if column in (3, 12):
         QTest.keyClick(host, Qt.Key_Tab)
         if name in ("QAbstractSlider", "QTabWidget"):
             QTest.keyClick(host, Qt.Key_Right)
-        if name == "QScrollArea":
+        if name == "QScrollArea" and column == 3:
             QTest.keyClick(host, Qt.Key_Tab)
+        assert sample.widget.hasFocus() or sample.widget.isAncestorOf(app.focusWidget())
     if busy and column == 8:
         clock[0] = 0.7
         driver._tick()
+    if column == 13:
+        QTest.keyPress(host, Qt.Key_Alt)
     try:
         capture = sample.capture or sample.widget
-        picture = _grab_keyboard_focus(capture) if column == 3 else capture.grab()
+        if column in (3, 12):
+            origin = capture.mapTo(host, QPoint())
+            picture = host.grab(capture.rect().translated(origin).adjusted(-3, -3, 3, 3))
+        else:
+            picture = capture.grab()
     finally:
         if column == 2:
             QTest.mouseRelease(target, pos=point)
+        if column == 13:
+            QTest.keyRelease(host, Qt.Key_Alt)
         host.close()
         delete(host)
         app.processEvents()

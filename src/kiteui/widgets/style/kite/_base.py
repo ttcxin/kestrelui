@@ -2,6 +2,7 @@
 
 from kiteui.core import QEvent, QRectF, Qt
 from kiteui.gui import QPainterPath, QPalette
+from kiteui.gui.fontmetrics import _plain_display
 from kiteui.gui.keysequence import _platform
 from kiteui.gui.tokens import tokenColor
 
@@ -88,6 +89,28 @@ def _underline_shortcut(style, option, widget, return_data):
     return app._alt_down
 
 
+def mnemonic_flags(style, option, widget, text):
+    if "&" in text and style.proxy().styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+        return Qt.TextShowMnemonic
+    return Qt.TextHideMnemonic
+
+
+def elided_mnemonic(text, font, metrics, mode, width, flags):
+    """Elide displayed text while preserving escapes and a surviving mnemonic."""
+    if mode == Qt.ElideNone or metrics.size(flags, text).width() <= width:
+        return text
+    elided = metrics.elidedText(text, mode, width, flags)
+    display, marks = _plain_display(text, font.capitalization(), flags)
+    marked = set()
+    for start, end in marks:
+        if elided.startswith(display[:end]):
+            marked.add(start)
+        elif elided.endswith(display[start:]):
+            marked.add(len(elided) - (len(display) - start))
+    return "".join(("&" if index in marked else "") + char.replace("&", "&&")
+                   for index, char in enumerate(elided))
+
+
 @register_primitive(QStyle.PE_Widget)
 def _window_background(style, option, painter, widget):
     painter.fillRect(option.rect, option.palette.brush(QPalette.Window))
@@ -117,6 +140,10 @@ def focus_ring_path(rect, radius):
                             radius + outer, radius + outer)
         path.addRoundedRect(rect.adjusted(-FOCUS_OFFSET, -FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET),
                             radius + FOCUS_OFFSET, radius + FOCUS_OFFSET)
+        interior = QPainterPath()
+        interior.addRect(rect)
+        # Rounded corners can otherwise spill into the outline's bounds.
+        return path.subtracted(interior)
     return path
 
 
