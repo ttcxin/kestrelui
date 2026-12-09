@@ -11,29 +11,9 @@ from .cursor import QCursor
 from .keysequence import QKeySequence
 
 
-# Use the core enums when available. Keep older core revisions usable as well.
-class _MouseEventSource(IntEnum):
-    MouseEventNotSynthesized = 0
-    MouseEventSynthesizedBySystem = 1
-    MouseEventSynthesizedByQt = 2
-    MouseEventSynthesizedByApplication = 3
-
-
-class _MouseEventFlag(IntFlag):
-    MouseEventCreatedDoubleClick = 1
-
-
-class _ScrollPhase(IntEnum):
-    NoScrollPhase = 0
-    ScrollBegin = 1
-    ScrollUpdate = 2
-    ScrollEnd = 3
-    ScrollMomentum = 4
-
-
-_MouseEventSource = getattr(Qt, "MouseEventSource", _MouseEventSource)
-_MouseEventFlag = getattr(Qt, "MouseEventFlag", _MouseEventFlag)
-_ScrollPhase = getattr(Qt, "ScrollPhase", _ScrollPhase)
+_MouseEventSource = Qt.MouseEventSource
+_MouseEventFlag = Qt.MouseEventFlag
+_ScrollPhase = Qt.ScrollPhase
 
 
 class QInputEvent(QEvent):
