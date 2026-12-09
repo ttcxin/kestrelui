@@ -183,6 +183,10 @@ class QIcon:
             pixmap = pixmap.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         else:
             pixmap = QPixmap(pixmap)
+        # A raster fallback may have fewer pixels than the requested rendition.
+        # Preserve its natural logical size instead of relabeling it as smaller.
+        ratio = min(ratio, max(pixmap.devicePixelRatio(),
+                              pixmap.width() / size.width(), pixmap.height() / size.height()))
         pixmap.setDevicePixelRatio(ratio)
         if mode == self.Disabled and actual_mode != self.Disabled and not pixmap.isNull():
             rgba = pixmap.toImage()._rgba()
@@ -210,7 +214,13 @@ class QIcon:
         alignment, mode, state = (*options, *(alignment, mode, state)[len(options):])
         if rect.isEmpty() or self.isNull():
             return
-        size = self.actualSize(rect.size(), mode, state)
+        if self._engine is not None:
+            size = self.actualSize(rect.size(), mode, state)
+        else:
+            pixmap = self.pixmap(rect.size(), mode, state,
+                                 devicePixelRatio=painter.device().devicePixelRatio())
+            ratio = pixmap.devicePixelRatio()
+            size = QSize(_round(pixmap.width() / ratio), _round(pixmap.height() / ratio))
         dx, dy = rect.width() - size.width(), rect.height() - size.height()
         x = rect.x() + (dx if alignment & Qt.AlignRight else dx // 2 if alignment & Qt.AlignHCenter else 0)
         y = rect.y() + (dy if alignment & Qt.AlignBottom else dy // 2 if alignment & Qt.AlignVCenter else 0)
@@ -218,8 +228,18 @@ class QIcon:
         if self._engine is not None:
             self._engine.paint(painter, target, mode, state)
         else:
-            pixmap = self.pixmap(size, mode, state, devicePixelRatio=painter.device().devicePixelRatio())
+            self._paint_pixmap(painter, target, pixmap)
+
+    @staticmethod
+    def _paint_pixmap(painter, target, pixmap):
+        from .painter import QPainter
+
+        painter.save()
+        try:
+            painter.setRenderHint(QPainter.SmoothPixmapTransform)
             painter.drawPixmap(target, pixmap)
+        finally:
+            painter.restore()
 
     @classmethod
     def registerTheme(cls, icons):

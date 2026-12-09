@@ -144,8 +144,9 @@ Each script runs in a fresh offscreen process with the alias installed before
 imports, including in spawned interpreters. The harness checks at least four
 timer ticks and a renderable window, or completion for the multiprocessing
 examples without a persistent window. It propagates callback exceptions and
-limits each process group to 30 seconds. **85 of 93 examples passed (91.4%)**
-in 44.79 seconds with four concurrent children.
+limits each process group to 30 seconds. **90 of 93 examples passed (96.8%)**
+with four concurrent children. The progress demo paints while it pumps
+events and completes all seven stages before closing its dialog.
 
 | Example | Result |
 | --- | --- |
@@ -157,7 +158,7 @@ in 44.79 seconds with four concurrent children.
 | `ColorBarItem.py` | Pass |
 | `ColorButton.py` | Pass |
 | `ColorGradientPlots.py` | Pass |
-| `ConsoleWidget.py` | Fail. The console starts a background QThread blocked on its command queue. The thread keeps the Python child alive after the GUI event loop returns. |
+| `ConsoleWidget.py` | Pass. Its blocked command-queue worker no longer holds the Python process open after the GUI returns. |
 | `CustomGraphItem.py` | Pass |
 | `DataSlicing.py` | Pass |
 | `DataTreeWidget.py` | Pass |
@@ -173,7 +174,7 @@ in 44.79 seconds with four concurrent children.
 | `GradientEditor.py` | Pass |
 | `GradientWidget.py` | Pass |
 | `GraphItem.py` | Pass |
-| `GraphicsLayout.py` | Pass |
+| `GraphicsLayout.py` | Pass. The nested plots have readable vertical axes. |
 | `GraphicsScene.py` | Pass |
 | `HistogramLUT.py` | Pass |
 | `ImageItem.py` | Pass |
@@ -189,13 +190,13 @@ in 44.79 seconds with four concurrent children.
 | `MultiPlotSpeedTest.py` | Pass |
 | `MultiplePlotAxes.py` | Pass |
 | `NonUniformImage.py` | Pass |
-| `PColorMeshItem.py` | Fail. The raster mesh animation and associated layout and paint work exceed the 30-second process budget. |
+| `PColorMeshItem.py` | Pass. The raster renderer records and paints the quadrilateral mesh cells. The previous timeout followed repeated callback errors from the missing individual-point overload of `QPainter.drawConvexPolygon`. |
 | `PanningPlot.py` | Pass |
 | `PlotAutoRange.py` | Pass |
 | `PlotSpeedTest.py` | Pass |
 | `PlotWidget.py` | Pass |
 | `Plotting.py` | Pass |
-| `ProgressDialog.py` | Fail. The example installs its nested layout on a QProgressDialog that already owns the Kite dialog layout. |
+| `ProgressDialog.py` | Pass. The outer dialog installs its own layout and adopts progress bars from the nested dialogs. |
 | `ROIExamples.py` | Pass |
 | `ROItypes.py` | Pass |
 | `RemoteGraphicsView.py` | Pass |
@@ -222,7 +223,7 @@ in 44.79 seconds with four concurrent children.
 | `customGraphicsItem.py` | Pass |
 | `customPlot.py` | Pass |
 | `designerExample.py` | Pass |
-| `dockarea.py` | Fail. QStackedWidget adds its internal layout during construction, before the subclass assigns `container` for its child-event override. |
+| `dockarea.py` | Pass. The internal stack layout is attached without an early child-added event. |
 | `fractal.py` | Pass |
 | `glow.py` | Pass |
 | `hdf5.py` | Fail. The optional h5py distribution and example data file are absent from the pinned environment. The script normally offers to create a large data file. |
@@ -230,7 +231,7 @@ in 44.79 seconds with four concurrent children.
 | `imageAnalysis.py` | Pass |
 | `infiniteline_performance.py` | Pass |
 | `isocurve.py` | Pass |
-| `jupyter_console_example.py` | Fail. Its HTML completion mode assigns a focus proxy in a separate, unowned window. The standalone qtconsole test uses the dropdown completion mode. |
+| `jupyter_console_example.py` | Pass. The HTML completion widget can set up its cross-window focus proxy. The example opens its docked console and plot. |
 | `linkedViews.py` | Pass |
 | `logAxis.py` | Pass |
 | `multiplePlotSpeedTest.py` | Pass |
@@ -243,6 +244,68 @@ in 44.79 seconds with four concurrent children.
 | `text.py` | Pass |
 | `verlet_chain_demo.py` | Pass |
 
+## Graphics layout and high-DPI captures
+
+The geometry comparison used the installed Qt 5.15.18 runtime as an
+offscreen oracle through public APIs. In a 300 px container with one
+40 px preferred sibling and a nested two-item layout, the nested layout
+received 260 px by default, 200 px with explicit 1:2 stretch, or 80 px
+with a fixed policy. Grid and linear parents and children gave those
+results. A zero explicit maximum reduced the effective minimum and
+preferred hints to zero even when the virtual hints were positive.
+A small fixed child in a linear layout left room for a wider sibling on
+the cross axis. Geometry tests cover these cases, along with a grid span
+that leaves a fixed axis at its requested width.
+[Qt 5 grid layout](https://doc.qt.io/qt-5/qgraphicsgridlayout.html) ·
+[Qt 5 linear layout](https://doc.qt.io/qt-5/qgraphicslinearlayout.html) ·
+[Qt 5 effective size hints](https://doc.qt.io/qt-5/qgraphicslayoutitem.html#effectiveSizeHint)
+
+The `GraphicsLayout.py` capture is 800 × 600 logical pixels. Explicit
+zero-height title rows release space to the plot viewport, and a label
+spanning several columns distributes its minimum to flexible tracks.
+The two nested left axes gained roughly 20 logical pixels of drawing
+height each in the replay. Margins, spacing, typography and the exact
+track sizes still reflect Kite's defaults.
+
+superqt's default triangle is text painted into a small 1× pixmap.
+Kite preserves that bitmap's logical size and smooths the fallback
+when painting at higher scales. The showcase supplies Kite's vector
+standard arrow icons through QCollapsible's icon parameters. At DPR 2
+the button icons match the direct 2× glyph raster byte for byte in both
+toggle states. Captures include both arrow states in light and dark at
+DPR 1 and 2.
+
+## Additional PyQt5 application checks
+
+Each selected distribution has a pure-Python wheel and opens a
+complete window with KiteUI supplying its Qt imports. The runner
+checks four timed, drawable frames and drives controls through QTest.
+The choices cover an established graph editor and GUI demo suite,
+plus a small direct-PyQt5 formula editor with a styled toolbar.
+
+| Application and licence | Selection and workflow |
+| --- | --- |
+| [qtpynodeeditor 0.3.3](https://pypi.org/project/qtpynodeeditor/0.3.3/), BSD-3-Clause per its wheel licence | The shipped Style example exercises Graphics View subclassing, scene persistence and an embedded-widget context menu. The test saves a diagram, opens it through the file chooser, filters the node menu, and clicks an entry to add a second node. |
+| [Guietta 1.6.3](https://pypi.org/project/guietta/1.6.3/), MIT per its wheel licence | The shipped `sum_events` example exercises declarative grid construction, editing and signal-driven computation. The test enters 12.5 and 3.25 and verifies that Calculate displays 15.75. |
+| [pyqt5-math-widget 1.2.0](https://pypi.org/project/pyqt5-math-widget/1.2.0/), MIT per PyPI and wheel metadata | The packaged formula dialog exercises custom painting, the full scrollable toolbar and modal acceptance. The test edits a formula at DPR 2, checks the live output, undoes and redoes the change, and clicks Insert. |
+
+These wheels are installed only in the ecosystem venv. Guietta
+documents a PyQt5 fallback for its declared PySide2 dependency, and
+the formula editor imports PyQt5 directly. The runner supplies KiteUI's
+alias and the previously audited QtPy wheel. It skips the node editor's
+optional auto-arrangement path and the formula editor's optional SymPy
+integration. [Guietta installation](https://pypi.org/project/guietta/1.6.3/#installation)
+
+Puddletag and labelme were excluded under their GPLv3 licences, and
+qutebrowser was excluded under GPL-3.0-or-later. The GPL PyQt5 wheel and
+the LGPL Qt runtime wheels were outside the installation set. The
+system Qt libraries were used only for public-API geometry probes.
+[Puddletag metadata](https://pypi.org/project/puddletag/) ·
+[labelme metadata](https://pypi.org/project/labelme/) ·
+[qutebrowser metadata](https://pypi.org/project/qutebrowser/) ·
+[PyQt5 licence](https://pypi.org/project/PyQt5/) ·
+[Qt licensing](https://www.qt.io/licensing/open-source-lgpl-obligations)
+
 ## Run and capture
 
 Run from the repository root with `uv`.
@@ -250,7 +313,7 @@ Run from the repository root with `uv`.
 ```sh
 tools/ecosystem/run.sh
 env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
-  tmp/eco-venv/bin/python -m tools.gallery.p14_eco2
+  tmp/eco-venv/bin/python -m tools.gallery.p15_depth
 tmp/eco-venv/bin/python -m tools.ecosystem.examples pyqtgraph \
   --frames 4 --results tmp/pyqtgraph-results.json
 ```
@@ -259,9 +322,13 @@ The runner selects Python 3.12 by default and supports `ECO_PYTHON` to
 select the interpreter when creating the venv. It installs KiteUI editable
 and puts the ecosystem wheels only in `tmp/eco-venv`. The normal suite
 skips absent ecosystem packages. The gallery writes individual captures, plot montages and four
-contact sheets under `tmp/gallery/p14_eco2/`. The
+contact sheets under `tmp/gallery/p14_eco2/`. It also writes P15 captures
+and an index under `tmp/gallery/p15_depth/`. The
 [P14 showcase](../examples/ecosystem_widgets.py) can run as
 `tmp/eco-venv/bin/python -m examples.ecosystem_widgets superqt --frames 4`
 with the offscreen environment shown above. Use
 `tmp/eco-venv/bin/python -m examples.ecosystem_console --frames 4` to run
 the console example.
+
+The [standalone depth demo](../examples/depth_demo.py) runs without ecosystem
+wheels. It accepts `--frames 4` under SDL offscreen or the in-process backend.

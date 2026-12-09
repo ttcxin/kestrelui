@@ -12,8 +12,9 @@ def library():
     from kiteui import compat
 
     available = {
-        name for name in ("magicgui", "matplotlib", "pyqtgraph", "qdarkstyle", "qdarktheme",
-                     "qtawesome", "qtconsole", "qtpy", "superqt")
+        name for name in ("guietta", "magicgui", "matplotlib", "pyqt5_math_widget", "pyqtgraph",
+                     "qdarkstyle", "qdarktheme", "qtawesome", "qtconsole", "qtpy",
+                     "qtpynodeeditor", "superqt")
         if importlib.util.find_spec(name) is not None
     }
     with pytest.MonkeyPatch.context() as env:

@@ -60,7 +60,9 @@ class QThread(QObject):
             self._finished = False
             self._interrupt = False
             self._exit_code = None
-            thread = threading.Thread(target=self._bootstrap, name=self.objectName() or None)
+            # Qt workers do not participate in Python's interpreter shutdown join.
+            thread = threading.Thread(target=self._bootstrap, name=self.objectName() or None,
+                                      daemon=True)
             self._python_thread = thread
             try:
                 thread.start()

@@ -7,7 +7,7 @@ from kiteui.core import QTimer, Qt, Signal, delete
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .dialog import QDialog
 from .label import QLabel
-from .layout import QHBoxLayout, QVBoxLayout
+from .layout import QHBoxLayout, QLayout, QVBoxLayout
 from .progressbar import QProgressBar
 from .pushbutton import QPushButton
 
@@ -43,7 +43,8 @@ class QProgressDialog(_WidgetProperties, QDialog):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._show_progress)
-        self._column = QVBoxLayout(self)
+        self._column = QVBoxLayout()
+        QDialog.setLayout(self, self._column)
         self._label = QLabel(labelText, self)
         self._label.setWordWrap(True)
         self._column.addWidget(self._label)
@@ -56,6 +57,22 @@ class QProgressDialog(_WidgetProperties, QDialog):
         self._cancel = None
         self.setCancelButtonText(cancelButtonText)
         self.canceled.connect(self._mark_canceled)
+
+    def layout(self):
+        """Return the caller's layout, if one was installed."""
+        return self._layout if self._layout is not self._column else None
+
+    def setLayout(self, layout):
+        """Let a caller manage the dialog's child widgets with its own layout."""
+        if layout is None or layout is self._layout:
+            return
+        if self._column is not None and self._layout is self._column and isinstance(layout, QLayout):
+            if isinstance(layout.parent(), QLayout):
+                raise ValueError("cannot install a nested layout")
+            # Remove the default layout while retaining its child widgets.
+            delete(self._column)
+            self._column = self._buttons = None
+        super().setLayout(layout)
 
     def _show_progress(self):
         if self._started is not None and not self._canceled and not self.isVisible():
@@ -164,14 +181,20 @@ class QProgressDialog(_WidgetProperties, QDialog):
             delete(self._label)
         self._label = label
         if label is not None:
-            self._column.insertWidget(0, label)
+            if self._column is not None:
+                self._column.insertWidget(0, label)
+            else:
+                label.setParent(self)
 
     def setBar(self, bar):
         """Replace the progress bar, transferring ownership."""
         if bar is not None and bar is not self._bar:
             delete(self._bar)
             self._bar = bar
-            self._column.insertWidget(int(self._label is not None), bar)
+            if self._column is not None:
+                self._column.insertWidget(int(self._label is not None), bar)
+            else:
+                bar.setParent(self)
 
     def setCancelButton(self, button):
         """Replace the cancel button or remove it with None."""
@@ -182,7 +205,10 @@ class QProgressDialog(_WidgetProperties, QDialog):
         self._cancel = button
         if button is not None:
             button.setAutoDefault(False)
-            self._buttons.addWidget(button)
+            if self._buttons is not None:
+                self._buttons.addWidget(button)
+            else:
+                button.setParent(self)
             button.clicked.connect(self._request_cancel)
 
     def setCancelButtonText(self, text):

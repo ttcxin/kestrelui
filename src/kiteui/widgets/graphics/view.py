@@ -34,13 +34,13 @@ class _ItemGestureTarget:
 
     def __init__(self, view, item):
         self.view, self.item = view, item
-        self.widget, self.scene = view.viewport(), view.scene()
+        self.widget, self.scene = view.viewport(), view._graphics_scene
         self._gesture_grabs = item._gesture_grabs
 
     @property
     def _deleted(self):
         return (self.view._deleted or self.item.scene() is not self.scene
-                or self.view.scene() is not self.scene or self.widget._deleted)
+                or self.view._graphics_scene is not self.scene or self.widget._deleted)
 
     def mapFromGlobal(self, point):
         local = self.widget.mapFromGlobal(point)
@@ -140,12 +140,12 @@ class QGraphicsView(QAbstractScrollArea):
         self._last_drop = None
         super().__init__(parent)
         self.setupViewport(self.viewport())
-        self.setScene(scene)
+        QGraphicsView.setScene(self, scene)
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
             self._set_visible(False, explicit=False)
-            self.setScene(None)
+            QGraphicsView.setScene(self, None)
         super()._destroy()
 
     def setupViewport(self, viewport):

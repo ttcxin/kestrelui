@@ -14,7 +14,10 @@ class QStackedWidget(QFrame):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._stack = QStackedLayout(self)
+        self._stack = QStackedLayout()
+        # The stack is an implementation detail, unlike user-added pages.
+        self._stack._send_child_added = False
+        self.setLayout(self._stack)
         self._stack.setContentsMargins(0, 0, 0, 0)
         self._stack.currentChanged.connect(self.currentChanged.emit)
         self._stack.widgetRemoved.connect(self.widgetRemoved.emit)
