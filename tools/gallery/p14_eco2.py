@@ -46,7 +46,7 @@ def _plot_capture(path, dpr):
     return target
 
 
-def _sheet(stem, tiles, columns, dpr, dark):
+def _sheet(stem, tiles, columns, dpr, dark, *, output=OUTPUT):
     tile_width, tile_height = 360 * dpr, 270 * dpr
     rows = (len(tiles) + columns - 1) // columns
     background, foreground = ("#25282d", "#e8eaed") if dark else ("#e7edf5", "#20324a")
@@ -62,7 +62,7 @@ def _sheet(stem, tiles, columns, dpr, dark):
         y = index // columns * tile_height + 10 * dpr
         draw.text((x, y), label, fill=foreground, font_size=13 * dpr)
         sheet.paste(capture, (x, y + 22 * dpr))
-    target = OUTPUT / f"{stem}.png"
+    target = output / f"{stem}.png"
     sheet.save(target)
     return target
 

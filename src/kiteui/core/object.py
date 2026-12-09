@@ -83,6 +83,7 @@ class QObject(metaclass=_QObjectType):
         self._timer_ref = weakref.ref(self)
         self._parent_ref = None
         self._children = []
+        self._send_child_added = True
         self._object_name = ""
         self._properties = {}
         self._event_filters = []
@@ -142,7 +143,8 @@ class QObject(metaclass=_QObjectType):
             parent._children.append(self)
         if old_parent is not None:
             QCoreApplication.sendEvent(old_parent, QChildEvent(QEvent.ChildRemoved, self))
-        if parent is not None and not self._deleted and QObject.parent(self) is parent:
+        if (self._send_child_added and parent is not None and not self._deleted
+                and QObject.parent(self) is parent):
             QCoreApplication.sendEvent(parent, QChildEvent(QEvent.ChildAdded, self))
 
     def parent(self):

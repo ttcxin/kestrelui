@@ -144,6 +144,16 @@ class KiteStyle(QCommonStyle):
         result = standard_pixmap(self, pixmap, option, widget)
         return result if result is not None else super().standardPixmap(pixmap, option, widget)
 
+    def standardIcon(self, icon, option=None, widget=None):
+        """Return a standard glyph that can be rendered at the target device scale."""
+        from ._glyphs import standard_icon
+
+        if type(self.proxy()).standardPixmap is KiteStyle.standardPixmap:
+            result = standard_icon(self, icon, option, widget)
+            if result is not None:
+                return result
+        return super().standardIcon(icon, option, widget)
+
     def polish(self, target):
         """Prepare a widget for hover and press color transitions."""
         from ._motion import polish

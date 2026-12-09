@@ -4,6 +4,7 @@ from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, delete
 
 from .abstractscrollarea import QAbstractScrollArea
 from .layout import QWidgetItem
+from .layouts.items import _axis_spec
 
 
 class QScrollArea(QAbstractScrollArea):
@@ -91,7 +92,14 @@ class QScrollArea(QAbstractScrollArea):
         if not self._resizable:
             return widget.size()
         item = QWidgetItem(widget)
-        size = viewport_size.expandedTo(item.minimumSize()).boundedTo(item.maximumSize())
+        if item.isEmpty():
+            size = QSize(0, 0)
+        else:
+            horizontal, vertical = (_axis_spec(item, axis) for axis in range(2))
+            size = QSize(
+                min(horizontal.maximum, max(horizontal.minimum, viewport_size.width())),
+                min(vertical.maximum, max(vertical.minimum, viewport_size.height())),
+            )
         if widget.hasHeightForWidth():
             height = item.minimumHeightForWidth(size.width())
             size.setHeight(min(widget.maximumHeight(), max(size.height(), height)))

@@ -9,7 +9,7 @@ from pathlib import Path
 from kiteui.core import Qt
 from kiteui.gui import kiteDarkPalette
 from kiteui.test import QTest
-from kiteui.widgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kiteui.widgets import QApplication, QLabel, QPushButton, QStyle, QVBoxLayout, QWidget
 
 from tools.ecosystem.examples import install_alias
 
@@ -54,7 +54,10 @@ def superqt_showcase():
         "River observations from the North station collected during the spring sampling period"
     ))
     long_label.setElideMode(Qt.ElideRight)
-    section = QCollapsible("Recording details")
+    style = QApplication.style()
+    section = QCollapsible("Recording details",
+                           expandedIcon=style.standardIcon(QStyle.SP_ArrowDown, widget=window),
+                           collapsedIcon=style.standardIcon(QStyle.SP_ArrowUp, widget=window))
     section.addWidget(QLabel("Five-minute measurements · UTC"))
     section.expand(animate=False)
     layout.addWidget(section)

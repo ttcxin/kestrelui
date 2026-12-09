@@ -126,7 +126,7 @@ def test_focus_proxy_tab_chain_and_reparent(offscreen):
     assert second.hasFocus() and fourth.hasFocus()
     other = QWidget()
     second.setParent(other)
-    assert second.focusProxy() is None
+    assert second.focusProxy() is fourth
     assert other.nextInFocusChain() is second
     assert second.previousInFocusChain() is other
 

@@ -813,8 +813,13 @@ class QPainter:
         """Stroke an open chain of line segments."""
         self._draw_polygon(points, Qt.OddEvenFill, pointCount, False)
 
-    def drawConvexPolygon(self, points, pointCount=None):
-        """Draw a filled and stroked convex polygon."""
+    def drawConvexPolygon(self, points, pointCount=None, *vertices):
+        """Draw a convex polygon from a sequence, counted buffer, or individual points."""
+        if isinstance(points, _POINTS):
+            points = (points, *vertices) if pointCount is None else (points, pointCount, *vertices)
+            pointCount = None
+        elif vertices:
+            raise TypeError("expected individual points or a point sequence with an optional count")
         self._draw_polygon(points, Qt.WindingFill, pointCount, True)
 
     def drawPath(self, path):

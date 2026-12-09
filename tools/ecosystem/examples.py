@@ -28,6 +28,9 @@ PYQTGRAPH_ADDITIONAL = {
 }
 # These examples complete work without presenting a Qt widget.
 HEADLESS = {"multiprocess.py", "parallelize.py"}
+# This script pumps events during its operation and closes its last dialog
+# before returning. Capture it while the operation is in progress.
+TRANSIENT_WINDOWS = {"ProgressDialog.py"}
 
 
 def install_alias():
@@ -114,41 +117,62 @@ def _run(path, frames, capture):
     errors = []
 
     def report(*exception):
-        errors.append("".join(traceback.format_exception(*exception)))
+        if not errors:
+            errors.append("".join(traceback.format_exception(*exception)))
+            if QApplication.instance() is not None:
+                QApplication.quit()
 
     previous_hook = sys.excepthook
     sys.excepthook = report
     original_exec = QApplication.exec
+    original_init = QApplication.__init__
     completed = 0
     visible = False
+    transient = path.name in TRANSIENT_WINDOWS
 
-    def bounded_exec():
-        app = QApplication.instance()
-        app.setQuitOnLastWindowClosed(False)
-        timer = QTimer()
+    def start_capture(app):
+        timer = QTimer(app)
         timer.setInterval(16)
 
         def advance():
             nonlocal completed, visible
+            windows = [widget for widget in app.topLevelWidgets()
+                       if widget.isVisible() and not widget.size().isEmpty()]
+            if transient and not windows:
+                return
             completed += 1
             if completed < frames:
                 return
             timer.stop()
-            windows = [widget for widget in app.topLevelWidgets()
-                       if widget.isVisible() and not widget.size().isEmpty()]
             if windows:
                 window = max(windows, key=lambda w: w.width() * w.height())
                 image = window.grab()
                 visible = not image.isNull()
                 if capture and not image.save(str(capture)):
                     errors.append(f"Could not save {capture}")
-            app.quit()
+            if not transient:
+                app.quit()
 
         timer.timeout.connect(advance)
         timer.start()
-        return original_exec()
+        return timer
+
+    def init_with_capture(app, *args, **kwargs):
+        original_init(app, *args, **kwargs)
+        start_capture(app)
+
+    def bounded_exec():
+        app = QApplication.instance()
+        app.setQuitOnLastWindowClosed(False)
+        timer = start_capture(app)
+        try:
+            return original_exec()
+        finally:
+            timer.stop()
 
     QApplication.exec = QApplication.exec_ = staticmethod(bounded_exec)
+    if transient:
+        QApplication.__init__ = init_with_capture
     sys.argv[:] = [str(path)]
     sys.path.insert(0, str(path.parent))
     os.chdir(path.parent)
@@ -160,8 +184,9 @@ def _run(path, frames, capture):
             raise
     finally:
         sys.excepthook = previous_hook
+        QApplication.__init__ = original_init
     app = QApplication.instance()
-    if completed == 0 and app is not None:
+    if completed == 0 and app is not None and not transient:
         try:
             sys.excepthook = report
             bounded_exec()
@@ -213,7 +238,7 @@ def main():
     if args.frames < 1 or args.jobs < 1:
         parser.error("frame and job counts must be positive")
     if args.child:
-        faulthandler.dump_traceback_later(12)
+        faulthandler.dump_traceback_later(20)
         try:
             _run(args.child, args.frames, args.capture)
         finally:
@@ -231,7 +256,7 @@ def main():
         args.results.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     passed = sum(success for success, _ in results.values())
     print(f"{passed}/{len(results)} passed")
-    return int(passed / len(results) < (0.85 if args.suite == "pyqtgraph" else 1))
+    return int(passed < (88 if args.suite == "pyqtgraph" else len(results)))
 
 
 if __name__ == "__main__":

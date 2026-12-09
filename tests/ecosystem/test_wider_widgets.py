@@ -42,7 +42,7 @@ def test_superqt_controls(library):
     sqt = library("superqt")
     library("qtawesome")
     from examples.ecosystem_widgets import Interval, superqt_showcase
-    from kiteui.widgets import QPushButton
+    from kiteui.widgets import QPushButton, QStyle
 
     with offscreen(2) as app:
         window = superqt_showcase()
@@ -51,8 +51,18 @@ def test_superqt_controls(library):
         panel = window.findChild(sqt.QCollapsible)
         signal = QSignalSpy(panel.toggled)
         panel.setDuration(0)
-        QTest.mouseClick(panel.toggleButton())
+        button = panel.toggleButton()
+
+        def check_arrow(arrow):
+            pixmap = button.icon().pixmap(button.iconSize(), devicePixelRatio=2)
+            reference = button.style().standardPixmap(arrow, None, button)
+            assert pixmap.devicePixelRatio() == 2 and pixmap.size() == reference.size()
+            assert bytes(pixmap.toImage().constBits()) == bytes(reference.toImage().constBits())
+
+        check_arrow(QStyle.SP_ArrowDown)
+        QTest.mouseClick(button)
         assert not panel.isExpanded()
+        check_arrow(QStyle.SP_ArrowUp)
         panel.toggleButton().setFocus()
         QTest.keyClick(panel.toggleButton(), Qt.Key_Space)
         assert panel.isExpanded()
