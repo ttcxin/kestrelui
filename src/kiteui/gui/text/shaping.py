@@ -1,0 +1,210 @@
+"""HarfBuzz shaping and logical itemization for the text layout engine."""
+
+from bisect import bisect_right
+from dataclasses import dataclass
+from functools import lru_cache
+from itertools import groupby
+from threading import RLock
+
+import skia
+import uharfbuzz as hb
+
+from .bidi import resolve_bidi
+from .fonts import FontMetricsData, FontResolver, FontSpec, _FaceKey, _IGNORABLE, _SCRIPT, _scale_x, defaultLocale
+from .graphemes import grapheme_boundaries
+
+_COMMON = {"Zyyy", "Zinh", "Zzzz"}
+_HARD_BREAKS = "\n\r\v\f\x85\u2028\u2029"
+_FACE_LOCK = RLock()
+_UNITS = 64
+
+
+def _read_table(_face, tag, data):
+    typeface, tables = data
+    if tag not in tables:
+        with _FACE_LOCK:
+            if tag not in tables:
+                value = typeface.copyTableData(int.from_bytes(tag.encode("latin-1"), "big"))
+                tables[tag] = bytes(value) if value is not None else b""
+    return tables[tag]
+
+
+@lru_cache(maxsize=128)
+def _face(key):
+    # Keep the callback context and all table bytes alive explicitly.
+    data = (key.face, {})
+    return hb.Face.create_for_tables(_read_table, data), data
+
+
+@lru_cache(maxsize=512)
+def _hb_font(key, size, stretch):
+    owner = _face(key)
+    font = hb.Font(owner[0])
+    font.scale = (round(size * stretch * _UNITS), round(size * _UNITS))
+    hb.ot_font_set_funcs(font)
+    return font, owner
+
+
+@dataclass(frozen=True, slots=True)
+class ShapedRun:
+    """A glyph run in visual order, with a parallel list of logical advances.
+
+    Glyph positions are relative to the run origin and baseline. Boundaries
+    and glyph clusters are code-point offsets relative to the run's start.
+    """
+
+    typeface: skia.Typeface
+    metrics: FontMetricsData
+    boundaries: tuple[int, ...]
+    advances: tuple[float, ...]
+    glyphs: tuple[int, ...]
+    positions: tuple[tuple[float, float], ...]
+    clusters: tuple[int, ...]
+    width: float
+
+    def textBlob(self, spec: FontSpec) -> skia.TextBlob | None:
+        """Build a Skia text blob with the run's glyph positions."""
+        if not self.glyphs:
+            return None
+        builder = skia.TextBlobBuilder()
+        builder.allocRunPos(
+            FontResolver().skiaFont(spec, self.typeface), self.glyphs,
+            [skia.Point(x, y) for x, y in self.positions],
+        )
+        return builder.make()
+
+
+@dataclass(frozen=True, slots=True)
+class _Item:
+    start: int
+    end: int
+    level: int
+    face: _FaceKey
+    script: str
+    is_tab: bool = False
+
+
+def _itemize(text, boundaries, levels, base_level, spec, locale):
+    resolver = FontResolver()
+    primary = _FaceKey(resolver.primary(spec, locale))
+    items = []
+    level = base_level
+    previous_script = ""
+    previous_level = level
+    for start, end in zip(boundaries, boundaries[1:]):
+        cluster = text[start:end]
+        # X9 removal is for bidi only. Keep joiners and other format
+        # characters in the shaping buffer so they retain their effect.
+        if levels[start] is not None:
+            level = levels[start]
+        if level != previous_level:
+            previous_script = ""
+        actual_script = next(
+            (script for ch in cluster if (script := _SCRIPT(ord(ch))) not in _COMMON), ""
+        )
+        if actual_script:
+            previous_script = actual_script
+        tab = cluster == "\t"
+        face = primary if tab else _FaceKey(resolver.forCluster(spec, cluster, locale))
+        items.append((start, end, level, face, actual_script or previous_script, tab))
+        previous_level = level
+
+    # At the leading edge of each level, inherit the next strong script.
+    following_script = "Zyyy"
+    following_level = base_level
+    for i in range(len(items) - 1, -1, -1):
+        start, end, level, face, script, tab = items[i]
+        if level != following_level:
+            following_script = "Zyyy"
+        if script:
+            following_script = script
+        else:
+            items[i] = (start, end, level, face, following_script, tab)
+        following_level = level
+
+    result = []
+    for start, end, level, face, script, tab in items:
+        if result and not tab:
+            previous = result[-1]
+            if not previous.is_tab and previous.level == level and previous.face == face and previous.script == script:
+                result[-1] = _Item(previous.start, end, level, face, script)
+                continue
+        result.append(_Item(start, end, level, face, script, tab))
+    return result
+
+
+@lru_cache(maxsize=4096)
+def _shape_cached(text, spec, key, rtl, script, locale):
+    boundaries = grapheme_boundaries(text)
+    metrics = FontResolver().metrics(spec, key.face)
+    scale_x = _scale_x(spec, key.face)
+    font, _owner = _hb_font(key, spec.pixel_size, scale_x)
+    buffer = hb.Buffer()
+    buffer.add_codepoints([cp if not 0xD800 <= cp <= 0xDFFF else 0xFFFD for cp in map(ord, text)])
+    buffer.direction = "rtl" if rtl else "ltr"
+    buffer.script = script
+    buffer.language = locale
+    buffer.flags = hb.BufferFlags.REMOVE_DEFAULT_IGNORABLES
+    features = dict(spec.features)
+    if not spec.kerning:
+        features["kern"] = 0
+    hb.shape(font, buffer, features)
+
+    # Group HarfBuzz clusters into the editor's grapheme clusters. For a
+    # multi-grapheme ligature, distribute its advance across caret stops.
+    advances = [0.] * (len(boundaries) - 1)
+    glyphs, points, clusters = [], [], []
+    infos, positions = buffer.glyph_infos or (), buffer.glyph_positions or ()
+    if infos:
+        records = [
+            (bisect_right(boundaries, info.cluster) - 1, info.codepoint, pos)
+            for info, pos in zip(infos, positions)
+        ]
+        groups = [(index, list(group)) for index, group in groupby(records, key=lambda row: row[0])]
+        starts = sorted(index for index, _ in groups)
+        ends = dict(zip(starts, starts[1:] + [len(advances)]))
+        x = 0.
+        for index, group in groups:
+            stop = ends[index]
+            active = [
+                i for i in range(index, stop)
+                if not all(_IGNORABLE(ord(ch)) for ch in text[boundaries[i]:boundaries[i + 1]])
+            ]
+            raw_width = sum(pos.x_advance for _, _, pos in group) / _UNITS
+            start_x = x
+            if active:
+                for i in active:
+                    word_space = spec.word_spacing if text[boundaries[i]] in {" ", "\u00a0"} else 0.
+                    advances[i] = max(0., raw_width / len(active) + spec.letter_spacing + word_space)
+                x += sum(advances[index:stop])
+            for _, glyph, pos in group:
+                glyphs.append(glyph)
+                clusters.append(boundaries[index])
+                points.append((start_x + pos.x_offset / _UNITS, -pos.y_offset / _UNITS))
+                start_x += pos.x_advance / _UNITS
+    return ShapedRun(
+        key.face, metrics, boundaries, tuple(advances), tuple(glyphs),
+        tuple(points), tuple(clusters), sum(advances),
+    )
+
+
+def _shape(text, spec, item, locale):
+    return _shape_cached(text, spec, item.face, bool(item.level % 2), item.script, locale)
+
+
+def shape_text(
+    text: str, spec: FontSpec, base_level: int | None = None, *,
+    locale: str | None = None,
+) -> tuple[tuple[int, int, int, ShapedRun], ...]:
+    """Shape one paragraph of inline text into logical (start, end, level, run) tuples.
+
+    Tabs require a line origin to determine their advance and are omitted.
+    """
+    locale = locale or defaultLocale()
+    bidi = resolve_bidi(text, base_level)
+    boundaries = grapheme_boundaries(text)
+    return tuple(
+        (item.start, item.end, item.level, _shape(text[item.start:item.end], spec, item, locale))
+        for item in _itemize(text, boundaries, bidi.line_levels(), bidi.paragraph_level, spec, locale)
+        if not item.is_tab
+    )
