@@ -186,7 +186,7 @@ The platform window id maps to its window widget. Events for unknown or destroye
   1. Each item has min ≤ hint ≤ max, a stretch, and grow, expand and shrink flags.
   2. If the space is at most the sum of minimums, every item gets its minimum (the content overflows).
   3. If the space is below the sum of hints, shrink the items that have the Shrink flag. Each gives up an amount proportional to its own (hint − min), and none goes below its minimum.
-  4. If the space is at least the sum of hints, the extra goes to items with stretch > 0 in proportion to stretch. When every stretch is 0, it goes to items with the Expand flag, split equally. When none expand, it goes to items with the Grow flag, split equally. When none grow, it stays unused and the items are aligned to the layout's alignment.
+  4. If the space is at least the sum of hints, items with stretch > 0 share the space left after the zero-stretch items take their hints, in proportion to stretch, with each item's hint as a lower bound (an item whose proportional share is below its hint keeps its hint and drops out of the sharing). So stretches [1,2,1] with hints 100 in 400 give [100,200,100], not an equal split of the surplus. When every stretch is 0, it goes to items with the Expand flag, split equally. When none expand, it goes to items with the Grow flag, split equally. When none grow, it stays unused and the items are aligned to the layout's alignment.
   5. Items are capped at their maximum, and the leftover is redistributed by the same rule among the items that are still uncapped.
   6. All sizes are integers. Rounding remainders go to items in order, the first item first.
 
