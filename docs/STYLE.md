@@ -79,13 +79,21 @@ The Disabled group uses `text-disabled` for every text role. A user-set palette 
 | Name | Value |
 |---|---|
 | Control height (button, line edit, combo, spin) | **32** (compact mode 26) |
-| Horizontal padding: button / input | 14 / 10 |
+| Horizontal padding: button / input (text inset from the outer edge) | 14 / 8 |
 | Radius: controls / popups and group boxes / checkbox / tooltip | 6 / 8 / 4 / 4 |
 | Layout margins (top-level) / spacing | 16 / 8 |
 | Nested layout margins | 0 (Qt semantics: a child layout adds no margins) |
 | Icon size: small / toolbar / large | 16 / 20 / 32 |
 | Focus ring | 2 px, offset 1 px outside the control outline, following the control's radius + 1 |
 | Minimum hit target | 24 × 24 |
+
+**Where the focus ring is drawn.** Controls never reserve space for the ring: the control's outline fills its widget rect, so a 32-px control is 32 px tall on screen. The ring is drawn by the kernel as an overlay after the window's widgets are painted, outside the focus widget's rect (offset 1 px, 2 px wide), clipped only by the nearest ancestor that clips its children's visible area (a scroll-area viewport, a tab page, the window). The style supplies the ring's shape through `KiteStyle.focusRingPath(option, widget)` (default: the control's outline rounded rect grown by 1 px with radius + 1; checkboxes/radios: around the indicator only), and returns an empty path for widgets that draw no ring.
+
+**When the focus ring shows (focus-visible).** The ring is drawn only when focus arrived from the keyboard (`TabFocusReason`, `BacktabFocusReason`, `ShortcutFocusReason`, or a programmatic `setFocus()` while the window is in keyboard mode). A mouse press switches the window to pointer mode: the clicked control takes focus without a ring. Any navigation key (Tab, arrows in a group, Alt+mnemonic) switches back to keyboard mode. Text inputs are the exception: their focused state (accent border plus ring) shows for any focus reason, because it tells the user where typing goes.
+
+**Mnemonic underlines.** On Linux and Windows the `&` mnemonic underline is hidden until Alt is held (and stays visible while a menu bar is in keyboard navigation); on macOS it is never shown. The mnemonic still works either way. (`SH_UnderlineShortcut` reflects this.)
+
+**Push-button width.** A push button with text is at least 64 px wide (otherwise its width is the content plus 14 px padding each side).
 
 ## 4. Elevation
 Popups (menus, combo drop-downs, completers and tooltips) are drawn with `surface` and a 1-px `border`. On top of that come two shadow layers in `shadow` colour: blur 16 / y 6 at 100 % of the token alpha, and blur 3 / y 1 at 60 %. A popup window is enlarged by the shadow extent, its outside area stays transparent, and it uses `WindowFlags.TRANSPARENT`. When the platform cannot make windows transparent, the style drops the shadows and keeps the border.

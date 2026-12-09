@@ -1,15 +1,16 @@
 """Transient tooltip windows and their hover and expiration timers."""
 
+from dataclasses import replace
 from math import ceil
 from weakref import ref
 
 from kiteui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
 from kiteui.gui import QFont, QPalette, QTextDocumentLite
-from kiteui.gui.text import LayoutOptions, WrapMode
+from kiteui.gui.text import LayoutOptions, TextLayout, TextSpan, WrapMode
 
 from .application import QApplication
 from .style import QStyle, QStyleOption, QStylePainter
-from .style.kite._tooltip import TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
+from .style.kite._tooltip import TOOLTIP_FONT_SIZE, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
 from .widget import QWidget
 
 
@@ -59,7 +60,7 @@ class QToolTip:
 
     @staticmethod
     def setFont(font):
-        """Set the font used to measure and draw tooltip text."""
+        """Customize the font attributes used with Kite's fixed tooltip size."""
         manager = _controller()
         manager.custom_font = QFont(font)
         manager.refresh()
@@ -115,10 +116,10 @@ class _ToolTips(QObject):
 
     def font(self):
         """Resolve the tooltip font independently of its owner."""
-        if self.custom_font is not None:
-            return QFont(self.custom_font)
         font = self.parent().font()
-        font.setPixelSize(12)
+        if self.custom_font is not None:
+            font = self.custom_font.resolve(font)
+        font.setPixelSize(TOOLTIP_FONT_SIZE)
         return font
 
     def is_visible(self):
@@ -226,12 +227,23 @@ class _ToolTipWindow(QWidget):
 
     def set_text(self, text):
         """Lay out the tooltip text within the maximum content width."""
-        document = QTextDocumentLite(text, self.font(), linkColor=self.palette().color(QPalette.ToolTipText))
+        font = self.font()
+        document = QTextDocumentLite(text, font, linkColor=self.palette().color(QPalette.ToolTipText))
         width = TOOLTIP_WIDTH - TOOLTIP_PADDING_X * 2
-        self._text_layout = document.layout(LayoutOptions(width, WrapMode.WrapAtWordBoundaryOrAnywhere))
-        size = QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
+        spans = tuple(TextSpan(run.start, run.end, replace(run.font, pixel_size=TOOLTIP_FONT_SIZE), run.color)
+                      for run in document.runs())
+        self._text_layout = TextLayout(document.toPlainText(), font._spec(),
+                                       LayoutOptions(width, WrapMode.WrapAtWordBoundaryOrAnywhere),
+                                       spans=spans)
+        self.resize(self.sizeHint())
+
+    def sizeHint(self):
+        """Return the padded size of the wrapped tooltip text."""
+        if self._text_layout is None:
+            return super().sizeHint()
+        width = TOOLTIP_WIDTH - TOOLTIP_PADDING_X * 2
+        return QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
                      ceil(self._text_layout.height) + TOOLTIP_PADDING_Y * 2)
-        self.resize(size)
 
     def paintEvent(self, event):
         """Draw the transient surface in its current palette."""

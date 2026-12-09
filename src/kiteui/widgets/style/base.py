@@ -1,7 +1,7 @@
 """Base style protocol and shared style geometry."""
 
 from kiteui.core import QObject, QPoint, QRect, QSize, Qt
-from kiteui.gui import QIcon, QPalette, QPixmap, kiteLightPalette
+from kiteui.gui import QColor, QIcon, QPainterPath, QPalette, QPixmap, kiteLightPalette
 
 from ._enums import (
     ComplexControl, ContentsType, ControlElement, PixelMetric, PrimitiveElement,
@@ -34,6 +34,14 @@ class QStyle(QObject):
 
     def drawPrimitive(self, element, option, painter, widget=None):
         """Draw a basic part of a widget."""
+
+    def focusRingPath(self, option, widget):
+        """Return the filled ring shape in widget-local coordinates."""
+        return QPainterPath()
+
+    def focusRingColor(self, option):
+        """Return the color of the focus overlay."""
+        return QColor(Qt.transparent)
 
     def drawControl(self, element, option, painter, widget=None):
         """Draw a control or an independent layer of one."""

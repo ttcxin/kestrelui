@@ -1,11 +1,12 @@
 """Tooltip API, routing, lifetime, and deterministic event-loop timers."""
 
+import numpy as np
 import pytest
 
 from kiteui.core import QPoint, QRect, QTimer, Qt
 from kiteui.gui import QColor, QFont, QPalette
 from kiteui.platform.base import WindowKind
-from kiteui.test import QTest
+from kiteui.test import QTest, offscreen
 from kiteui.widgets import QToolTip, QWidget
 
 
@@ -75,13 +76,56 @@ def test_public_tooltip_appearance_and_dismiss(scene):
     font = QFont()
     font.setPixelSize(20)
     QToolTip.setFont(font)
-    assert QToolTip.font().pixelSize() == 20
+    assert QToolTip.font().pixelSize() == 12
     assert QToolTip.palette().currentColorGroup() == QPalette.Inactive
     QToolTip.showText(host.mapToGlobal(QPoint(2, 2)), "Tooltip")
     bubble = next(w for w in app.topLevelWidgets() if w.windowType() == Qt.ToolTip)
     assert bubble.grab().toImage().pixelColor(7, 7) == QColor("red")
     QToolTip.hideText()
     assert not QToolTip.isVisible()
+
+
+@pytest.mark.parametrize("presentation", ["direct", "hover", "wrapped", "rich"])
+def test_tooltip_font_size_and_ink_at_both_dprs(presentation):
+    text = {
+        "direct": "Hamburg",
+        "hover": "Hamburg",
+        "wrapped": "Hamburg " * 30,
+        "rich": '<span style="font-size: 24px">Hamburg</span>',
+    }[presentation]
+    ink_heights = []
+    for dpr in (1, 2):
+        clock = [0.]
+        with offscreen(dpr, clock=lambda: clock[0]) as app:
+            app_font = app.font()
+            app_font.setPixelSize(18)
+            app.setFont(app_font)
+            widget = QWidget()
+            widget.resize(180, 90)
+            widget.show()
+            app.processEvents()
+            if presentation == "hover":
+                widget.setToolTip(text)
+                QTest.mouseMove(widget)
+                clock[0] += .701
+                app.processEvents()
+            else:
+                QToolTip.showText(widget.mapToGlobal(QPoint(10, 10)), text, widget)
+            bubble = next(w for w in app.topLevelWidgets() if w.windowType() == Qt.ToolTip and w.isVisible())
+            assert QToolTip.font().pixelSize() == bubble.font().pixelSize() == 12
+            pixmap = bubble.grab()
+            assert pixmap.devicePixelRatio() == dpr
+            image = pixmap.toImage()._rgba()
+            bg = QToolTip.palette().color(QPalette.ToolTipBase).getRgb()
+            content = image[6 * dpr:-6 * dpr, 8 * dpr:-8 * dpr]
+            ink_rows = np.flatnonzero(np.any(content != bg, axis=(1, 2)))
+            line_breaks = np.flatnonzero(np.diff(ink_rows) > 1)
+            if presentation == "wrapped":
+                assert len(line_breaks) >= 1
+            end = line_breaks[0] if len(line_breaks) else len(ink_rows) - 1
+            ink_heights.append((ink_rows[end] - ink_rows[0] + 1) / dpr)
+    assert 8 <= ink_heights[0] <= 13
+    assert ink_heights[1] == pytest.approx(ink_heights[0], abs=2)
 
 
 def test_area_tooltip_leaves_its_rectangle(scene):

@@ -1,5 +1,7 @@
 """Pointer hit testing, captures, and raw mouse event translation."""
 
+from weakref import WeakSet
+
 from kiteui.core import QEvent, QPoint, QPointF, Qt
 from kiteui.gui import QCursor
 from kiteui.gui.events import QContextMenuEvent, QEnterEvent, QHoverEvent, QMouseEvent, QWheelEvent
@@ -45,6 +47,8 @@ class _MouseRouter:
             if press:
                 self._eaten_buttons |= Qt.MouseButton(raw.button)
             return
+        if press:
+            window._set_keyboard_focus_mode(False)
         window_pos = QPointF(global_pos.x() - window.x(), global_pos.y() - window.y())
         target = None
         if _contains(window, window_pos) and not window.testAttribute(Qt.WA_TransparentForMouseEvents):
@@ -329,6 +333,8 @@ class _WidgetMouse:
 _SHIFT_PRINTABLE = str.maketrans("`1234567890-=[]\\;',./", "~!@#$%^&*()_+{}|:\"<>?")
 _CONTROL_KEYS = {Qt.Key_Return: "\r", Qt.Key_Enter: "\r", Qt.Key_Tab: "\t",
                  Qt.Key_Backspace: "\x08", Qt.Key_Escape: "\x1b"}
+_NAVIGATION_KEYS = {Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right,
+                    Qt.Key_Up, Qt.Key_Down}
 
 
 def _key_text(key, modifiers, caps_lock, *, ime=False):
@@ -351,6 +357,15 @@ class _KeyboardRouter:
     def _init_keyboard(self):
         self._caps_lock = False
         self._keyboard_grabber = None
+        self._alt_down = False
+        self._mnemonic_widgets = WeakSet()
+
+    def _set_alt_down(self, down):
+        if self._alt_down != down:
+            self._alt_down = down
+            for widget in self._mnemonic_widgets:
+                if not widget._deleted:
+                    widget.update()
 
     def _keyboard_receiver(self, source):
         from ._focus import _focus_available
@@ -385,6 +400,8 @@ class _KeyboardRouter:
 
         target = self._keyboard_receiver(source)
         self._modifiers = Qt.KeyboardModifier(raw.modifiers)
+        if raw.key == Qt.Key_Alt:
+            self._set_alt_down(raw.pressed)
         if raw.key == Qt.Key_CapsLock and raw.pressed and not raw.repeat:
             self._caps_lock = not self._caps_lock
         if not _available(target) or self._blocking_window(target.window()):
@@ -406,6 +423,8 @@ class _KeyboardRouter:
             return event
 
         if raw.pressed:
+            if key in _NAVIGATION_KEYS:
+                target.window()._set_keyboard_focus_mode(True)
             tooltips = getattr(self, "_tooltip_controller", None)
             if tooltips is not None:
                 tooltips.hide()

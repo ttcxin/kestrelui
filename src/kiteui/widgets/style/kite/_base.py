@@ -1,7 +1,8 @@
 """Base Kite constants, window backgrounds, and focus outlines."""
 
 from kiteui.core import QEvent, QRectF, Qt
-from kiteui.gui import QPalette, QPen
+from kiteui.gui import QPainterPath, QPalette
+from kiteui.gui.keysequence import _platform
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
@@ -10,7 +11,7 @@ from . import register_pixel_metric, register_primitive, register_style_hint
 CONTROL_HEIGHT = 32
 COMPACT_HEIGHT = 26
 BUTTON_PADDING = 14
-INPUT_PADDING = 10
+INPUT_PADDING = 8
 CONTROL_RADIUS = 6
 FRAME_RADIUS = 6
 FRAME_WIDTH = 1
@@ -63,7 +64,6 @@ for _metric, _value in _METRIC_VALUES.items():
 for _hint, _value in (
     (QStyle.SH_Button_FocusPolicy, Qt.StrongFocus),
     (QStyle.SH_TabBar_SelectMouseType, QEvent.MouseButtonPress),
-    (QStyle.SH_UnderlineShortcut, True),
     (QStyle.SH_ScrollBar_Transient, True),
 ):
     register_style_hint(_hint)(_constant(_value))
@@ -73,6 +73,21 @@ def _dark_palette(palette):
     return palette.color(QPalette.Window).lightness() < 128
 
 
+@register_style_hint(QStyle.SH_UnderlineShortcut)
+def _underline_shortcut(style, option, widget, return_data):
+    from ...application import QApplication
+
+    if _platform() == "mac":
+        return False
+    app = QApplication.instance()
+    if app is None:
+        return False
+    widget = widget if widget is not None else getattr(option, "styleObject", None)
+    if widget is not None:
+        app._mnemonic_widgets.add(widget)
+    return app._alt_down
+
+
 @register_primitive(QStyle.PE_Widget)
 def _window_background(style, option, painter, widget):
     painter.fillRect(option.rect, option.palette.brush(QPalette.Window))
@@ -80,19 +95,33 @@ def _window_background(style, option, painter, widget):
 
 @register_primitive(QStyle.PE_FrameFocusRect)
 def _focus_outline(style, option, painter, widget):
-    rect = QRectF(option.rect).adjusted(FOCUS_WIDTH / 2, FOCUS_WIDTH / 2,
-                                        -FOCUS_WIDTH / 2, -FOCUS_WIDTH / 2)
-    if rect.isEmpty():
+    if not (option.state & QStyle.State_HasFocus and
+            (option.state & QStyle.State_KeyboardFocusChange or
+             getattr(widget, "_focus_ring_for_text_input", False))):
         return
-    palette = option.palette
-    dark = _dark_palette(palette)
-    color = palette.color(QPalette.Highlight)
-    color.setAlphaF(color.alphaF() * tokenColor("focus-ring", dark).alphaF())
     painter.save()
     try:
         painter.setRenderHint(painter.Antialiasing)
-        painter.setPen(QPen(color, FOCUS_WIDTH))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawRoundedRect(rect, CONTROL_RADIUS + FOCUS_OFFSET, CONTROL_RADIUS + FOCUS_OFFSET)
+        painter.fillPath(style.proxy().focusRingPath(option, widget), style.proxy().focusRingColor(option))
     finally:
         painter.restore()
+
+
+def focus_ring_path(rect, radius):
+    """Build the filled overlay outside the supplied control outline."""
+    path = QPainterPath()
+    if not rect.isEmpty():
+        rect = QRectF(rect)
+        outer = FOCUS_OFFSET + FOCUS_WIDTH
+        path.addRoundedRect(rect.adjusted(-outer, -outer, outer, outer),
+                            radius + outer, radius + outer)
+        path.addRoundedRect(rect.adjusted(-FOCUS_OFFSET, -FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET),
+                            radius + FOCUS_OFFSET, radius + FOCUS_OFFSET)
+    return path
+
+
+def focus_ring_color(palette):
+    """Resolve the focus ring color against the palette and theme."""
+    color = palette.color(QPalette.Highlight)
+    color.setAlphaF(color.alphaF() * tokenColor("focus-ring", _dark_palette(palette)).alphaF())
+    return color

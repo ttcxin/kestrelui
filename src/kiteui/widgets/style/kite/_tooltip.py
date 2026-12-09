@@ -9,6 +9,7 @@ from . import register_primitive
 TOOLTIP_PADDING_X = 8
 TOOLTIP_PADDING_Y = 6
 TOOLTIP_WIDTH = 360
+TOOLTIP_FONT_SIZE = 12
 
 
 @register_primitive(QStyle.PE_PanelTipLabel)

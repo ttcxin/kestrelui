@@ -135,13 +135,18 @@ def test_hover_press_transitions_with_animations_disabled(offscreen):
     assert style.hoverProgress(widget) == 0
 
 
-def test_focus_primitive(offscreen):
+@pytest.mark.parametrize("focus,keyboard", [(True, True), (True, False), (False, True)])
+def test_focus_primitive(offscreen, focus, keyboard):
     option = QStyleOptionFocusRect()
-    option.rect = QRect(0, 0, 40, 32)
-    pixmap = QPixmap(40, 32)
+    option.rect = QRect(3, 3, 40, 32)
+    if focus:
+        option.state |= QStyle.State_HasFocus
+    if keyboard:
+        option.state |= QStyle.State_KeyboardFocusChange
+    pixmap = QPixmap(46, 38)
     pixmap.fill(Qt.transparent)
     with QPainter(pixmap) as painter:
         offscreen.style().drawPrimitive(QStyle.PE_FrameFocusRect, option, painter)
     image = pixmap.toImage()
-    assert image.pixelColor(20, 0).alpha() > 0
+    assert (image.pixelColor(20, 0).alpha() > 0) is (focus and keyboard)
     assert image.pixelColor(20, 16) == QColor(Qt.transparent)

@@ -9,6 +9,8 @@ from .style import QStyle
 class QRadioButton(QAbstractButton):
     """Select one option from an explicit group or a group of siblings."""
 
+    _kite_focus_indicator = QStyle.SE_RadioButtonIndicator, 8
+
     def __init__(self, text="", parent=None):
         if not isinstance(text, str):
             parent, text = text, ""

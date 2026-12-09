@@ -6,6 +6,7 @@ from math import hypot
 from kiteui.core import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation
 from kiteui.core import animation as _animation
 from kiteui.gui import QColor, QIcon, QPainterPath, QPalette, QPen
+from kiteui.gui.fontmetrics import _plain_display
 from kiteui.gui.glyphs import GLYPHS
 from kiteui.gui.tokens import tokenColor
 
@@ -13,14 +14,12 @@ from ..base import QStyle
 from ..option import QStyleOptionButton
 from . import (register_complex_control, register_contents, register_control,
                register_style_hint, register_sub_element)
-from ._base import (BUTTON_PADDING, CONTROL_HEIGHT, CONTROL_RADIUS, FOCUS_OFFSET,
-                    FOCUS_WIDTH, MINIMUM_HIT_SIZE, SMALL_ICON_SIZE, _dark_palette)
+from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, MINIMUM_HIT_SIZE, SMALL_ICON_SIZE, _dark_palette
 
 _ICON_GAP = 6
 _CHOICE_GAP = 8
 _MENU_WIDTH = 10
 _MENU_SPACE = 24
-_RING_SPACE = FOCUS_WIDTH + FOCUS_OFFSET
 _ARROWS = {Qt.UpArrow: "arrow-up", Qt.DownArrow: "arrow-down",
            Qt.LeftArrow: "arrow-left", Qt.RightArrow: "arrow-right"}
 
@@ -45,18 +44,6 @@ def _shape(painter, rect, radius, fill, border=None):
         rect = QRectF(rect).adjusted(.5, .5, -.5, -.5)
         radius -= .5
     painter.drawRoundedRect(rect, radius, radius)
-
-
-def _outline(option, painter, rect, radius, dark):
-    if not option.state & QStyle.State_HasFocus:
-        return
-    gap = FOCUS_OFFSET + FOCUS_WIDTH / 2
-    color = option.palette.color(QPalette.Highlight)
-    color.setAlphaF(color.alphaF() * tokenColor("focus-ring", dark).alphaF())
-    painter.setPen(QPen(color, FOCUS_WIDTH))
-    painter.setBrush(Qt.NoBrush)
-    painter.drawRoundedRect(QRectF(rect).adjusted(-gap, -gap, gap, gap),
-                            radius + FOCUS_OFFSET, radius + FOCUS_OFFSET)
 
 
 def _transition(widget, name, on, duration):
@@ -133,7 +120,7 @@ def _push_size(style, option, size, widget):
     menu = _MENU_SPACE if option.features & QStyleOptionButton.HasMenu else 0
     padding = style.pixelMetric(QStyle.PM_ButtonMargin, option, widget)
     return QSize(max(64 if option.text else CONTROL_HEIGHT, content.width() + 2 * padding + menu),
-                 max(CONTROL_HEIGHT, content.height() + 2 * _RING_SPACE + 4))
+                 max(CONTROL_HEIGHT, content.height() + 4))
 
 
 @register_contents(QStyle.CT_ToolButton)
@@ -149,7 +136,7 @@ def _tool_size(style, option, size, widget):
 @register_contents(QStyle.CT_RadioButton)
 def _choice_size(style, option, size, widget):
     content = _content_size(option, option.text, _icon_size(option), False)
-    width = 2 * _RING_SPACE + SMALL_ICON_SIZE
+    width = SMALL_ICON_SIZE
     if content.width():
         width += _CHOICE_GAP + content.width()
     return QSize(max(MINIMUM_HIT_SIZE, width), max(CONTROL_HEIGHT, content.height()))
@@ -158,13 +145,18 @@ def _choice_size(style, option, size, widget):
 def _label(style, option, painter, widget, rect, color, text, *, align=Qt.AlignCenter):
     if not text or rect.isEmpty():
         return
-    flags = (Qt.TextShowMnemonic if style.styleHint(QStyle.SH_UnderlineShortcut, option, widget)
+    has_mnemonic = "&" in text
+    flags = (Qt.TextShowMnemonic if has_mnemonic and
+             style.styleHint(QStyle.SH_UnderlineShortcut, option, widget)
              else Qt.TextHideMnemonic)
-    if option.fontMetrics.horizontalAdvance(text) > rect.width():
+    width = (_measure(option, text).width() if has_mnemonic
+             else option.fontMetrics.horizontalAdvance(text))
+    if width > rect.width():
         elided = option.fontMetrics.elidedText(text, Qt.ElideRight, rect.width(), flags)
-        stripped = option.fontMetrics.elidedText(text, Qt.ElideRight, 100_000, flags)
-        if elided != stripped:
-            text, flags = elided, 0
+        display, marks = _plain_display(text, painter.font().capitalization(), flags)
+        marked = {start for start, end in marks if elided[:end] == display[:end]}
+        text = "".join(("&" if index in marked else "") + char.replace("&", "&&")
+                       for index, char in enumerate(elided))
     painter.setPen(color)
     painter.drawText(rect, int(align) | int(flags), text)
 
@@ -253,14 +245,13 @@ def _push_chrome(style, option, widget, dark):
 @register_control(QStyle.CE_PushButton)
 def _push(style, option, painter, widget):
     dark = _dark_palette(option.palette)
-    rect = option.rect.adjusted(_RING_SPACE, _RING_SPACE, -_RING_SPACE, -_RING_SPACE)
+    rect = option.rect
     fill, border, text_color = _push_chrome(style, option, widget, dark)
     painter.setRenderHint(painter.Antialiasing)
     if fill is not None:
         _shape(painter, rect, CONTROL_RADIUS, fill, border)
-    _outline(option, painter, rect, CONTROL_RADIUS, dark)
-    # The label can use the full control height even though the outline is inset.
-    content = option.rect.adjusted(BUTTON_PADDING, 0, -BUTTON_PADDING, 0)
+    padding = style.pixelMetric(QStyle.PM_ButtonMargin, option, widget)
+    content = option.rect.adjusted(padding, 0, -padding, 0)
     if option.features & QStyleOptionButton.HasMenu:
         slot = QRect(option.rect.right() - 8 - _MENU_WIDTH + 1, option.rect.y(),
                      _MENU_WIDTH, option.rect.height())
@@ -277,20 +268,17 @@ def _push(style, option, painter, widget):
 def _tool(style, option, painter, widget):
     dark = _dark_palette(option.palette)
     p = option.palette
-    hover, press = _motion(style, option, widget)
     enabled = bool(option.state & QStyle.State_Enabled)
-    hover, press = (hover, press) if enabled else (0, 0)
-    checked = _transition(widget, "checked", enabled and bool(option.state & QStyle.State_On), 120)
-    quiet = bool(option.state & QStyle.State_AutoRaise)
-    base = p.color(QPalette.Window if quiet else QPalette.Button)
-    fill = _blend(base, tokenColor("hover", dark), hover)
-    fill = _blend(fill, tokenColor("pressed", dark), press)
-    fill = _blend(fill, _accent_soft(p, base, dark), checked)
-    rect = option.rect.adjusted(_RING_SPACE, _RING_SPACE, -_RING_SPACE, -_RING_SPACE)
+    hover, press = _motion(style, option, widget) if enabled else (0, 0)
+    checked = _transition(widget, "checked", bool(option.state & QStyle.State_On), 120) if enabled else 0
+    rect = option.rect
     painter.setRenderHint(painter.Antialiasing)
-    if not quiet or hover or press or checked:
+    if hover or press or checked:
+        fill = p.color(QPalette.Highlight)
+        fill.setAlphaF(fill.alphaF() * tokenColor("accent-soft", dark).alphaF() * checked)
+        fill = _blend(fill, tokenColor("hover", dark), hover)
+        fill = _blend(fill, tokenColor("pressed", dark), press)
         _shape(painter, rect, CONTROL_RADIUS, fill)
-    _outline(option, painter, rect, CONTROL_RADIUS, dark)
     text, icon, arrow, stacked = _tool_content(option)
     color = _blend(p.color(QPalette.ButtonText), p.color(QPalette.Highlight), checked)
     content = option.rect.adjusted(6, 0, -6, 0)
@@ -309,7 +297,7 @@ def _tool(style, option, painter, widget):
 @register_sub_element(QStyle.SE_RadioButtonIndicator)
 def _indicator(style, option, widget):
     rect = option.rect
-    logical = QRect(rect.x() + _RING_SPACE, rect.y() + (rect.height() - SMALL_ICON_SIZE) // 2,
+    logical = QRect(rect.x(), rect.y() + (rect.height() - SMALL_ICON_SIZE) // 2,
                     SMALL_ICON_SIZE, SMALL_ICON_SIZE)
     return style.visualRect(option.direction, rect, logical)
 
@@ -374,8 +362,7 @@ def _draw_choice(style, option, painter, widget, *, radio):
             name = "indeterminate" if option.state & QStyle.State_NoChange else "check"
             painter.drawPath(_check_path(name, round(progress * 30) / 30))
             painter.restore()
-    _outline(option, painter, indicator, radius, dark)
-    gap = _RING_SPACE + SMALL_ICON_SIZE + _CHOICE_GAP
+    gap = SMALL_ICON_SIZE + _CHOICE_GAP
     margins = (0, 0, -gap, 0) if option.direction == Qt.RightToLeft else (gap, 0, 0, 0)
     _draw_content(style, option, painter, widget, option.rect.adjusted(*margins),
                   p.color(QPalette.WindowText), option.text, _icon_size(option), leading=True)

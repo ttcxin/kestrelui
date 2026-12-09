@@ -16,11 +16,6 @@ LABEL_CONTENTS = QStyle.CE_CustomBase + 1
 def _label(style, option, painter, widget):
     if option.rect.isEmpty():
         return
-    if option.state & QStyle.State_HasFocus and widget.textInteractionFlags():
-        content_rect = option.rect
-        option.rect = widget.rect()
-        style.drawPrimitive(QStyle.PE_FrameFocusRect, option, painter, widget)
-        option.rect = content_rect
     painter.setClipRect(option.rect, operation=Qt.IntersectClip)
     if widget._pixmap is not None:
         pixmap = widget._pixmap
@@ -33,9 +28,7 @@ def _label(style, option, painter, widget):
                 painter.drawPixmap(rect.topLeft(), pixmap)
         return
 
-    elide = (not widget.wordWrap() and not widget._rich() and
-             not widget.textInteractionFlags() & (Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard))
-    layout = widget._layout_for(option.rect.width(), elide=elide)
+    layout = widget._layout_for(option.rect.width())
     position = widget._text_position(option.rect, layout)
     palette = option.palette
     selections = []
@@ -47,6 +40,8 @@ def _label(style, option, painter, widget):
         if widget._focused_link is not None:
             run = widget._links()[widget._focused_link]
             selections.append(Selection(run.start, run.end, color.rgba()))
-    underlines = widget._mnemonic_span if style.styleHint(QStyle.SH_UnderlineShortcut, option, widget) else ()
+    underlines = ()
+    if widget._mnemonic_span and style.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+        underlines = widget._mnemonic_span
     layout.draw(painter._canvas, position.x(), position.y(),
                 palette.color(widget.foregroundRole()).rgba(), selections, underlines=underlines)

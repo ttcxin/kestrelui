@@ -11,6 +11,7 @@ class QCheckBox(QAbstractButton):
     """Select an independent option or cycle through three check states."""
 
     _property_readers = QAbstractButton._property_readers | {"tristate": "isTristate"}
+    _kite_focus_indicator = QStyle.SE_CheckBoxIndicator, 4
 
     stateChanged = Signal(int)
 

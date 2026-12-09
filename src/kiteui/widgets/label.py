@@ -258,16 +258,15 @@ class QLabel(_ButtonProperties, QFrame):
                                                self.palette().color(QPalette.Link))
         return self._document
 
-    def _layout_for(self, width, *, elide=False):
-        key = width, elide
-        if key not in self._layouts:
+    def _layout_for(self, width):
+        if width not in self._layouts:
             document = self._text_document()
             alignment = QStyle.visualAlignment(self.layoutDirection(), self._alignment)
             horizontal = (HAlign.Center if alignment & Qt.AlignHCenter else
                           HAlign.Right if alignment & Qt.AlignRight else
                           HAlign.Justify if alignment & Qt.AlignJustify else HAlign.Left)
             options = LayoutOptions(width, WrapMode.WordWrap if self._wrap else WrapMode.NoWrap,
-                                    horizontal, elide="right" if elide else "none")
+                                    horizontal)
             if self.isEnabled():
                 layout = document.layout(options)
             else:
@@ -275,8 +274,8 @@ class QLabel(_ButtonProperties, QFrame):
                                     spans=_styled_spans(document.runs(), document._spec, True))
             if len(self._layouts) >= 8:
                 self._layouts.clear()
-            self._layouts[key] = layout
-        return self._layouts[key]
+            self._layouts[width] = layout
+        return self._layouts[width]
 
     def _insets(self):
         left, top, right, bottom = (edge + self._margin for edge in self.getContentsMargins())

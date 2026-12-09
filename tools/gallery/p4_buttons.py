@@ -11,7 +11,7 @@ os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 os.environ["KITEUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, Qt, delete
+from kiteui.core import QPoint, QRect, QSize, Qt, delete
 from kiteui.gui import QFont, QIcon, QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
 from kiteui.test import QTest, offscreen
 from kiteui.widgets import (
@@ -66,11 +66,19 @@ ROWS = {
     "QToolTip": ("rest", "hover", "rtl", "long", "rich", "wrapped"),
 }
 LONG = "Keep a copy of the original document after you export the new settings"
-WIDTH, HEIGHT = 176, 86
+COLUMN_WIDTHS = {state: 376 if state in ("hover", "long", "wrapped") else 176 for state in STATES}
+ROW_HEIGHT = 96
+NAME_WIDTH = 114
 
 
 class DisplayButton(QAbstractButton):
     """A concrete example of extending the abstract button's input behavior."""
+
+    def sizeHint(self):
+        """Measure the contents using the same style as the paint event."""
+        option = QStyleOptionButton()
+        self._init_button_option(option)
+        return self.style().sizeFromContents(QStyle.CT_PushButton, option, QSize(), self)
 
     def paintEvent(self, event):
         """Use existing push-button chrome for the abstract-button example."""
@@ -88,7 +96,8 @@ class DemoMenu(QWidget):
         self.resize(128, 40)
         self.setAutoFillBackground(True)
         label = QLabel("Save as…", self)
-        label.setGeometry(10, 4, 108, 30)
+        label.move(10, 4)
+        label.resize(label.sizeHint())
 
     def popup(self, pos):
         """Show at the point supplied by the button."""
@@ -123,6 +132,9 @@ def _make_label(parent, state):
     elif state in ("focused", "selection"):
         label.setText("Selectable label text")
         label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        if state == "focused":
+            label.setFocusPolicy(Qt.StrongFocus)
+            label.setMargin(6)
     elif state == "rtl":
         label.setText("إعدادات المشروع")
     elif state == "long":
@@ -148,6 +160,9 @@ def _make_button(kind, parent, state):
         button = QPushButton("&Save", parent)
     elif kind == "QToolButton":
         button = QToolButton(parent)
+        palette = parent.palette()
+        palette.setColor(QPalette.Window, palette.color(QPalette.Button))
+        parent.setPalette(palette)
         button.setText("&Save")
         button.setIcon(_icon(button))
     elif kind == "QCheckBox":
@@ -199,8 +214,6 @@ def _make_button(kind, parent, state):
 def _setup_group(parent, state):
     group = QButtonGroup(parent)
     first, second = QRadioButton("Basic", parent), QRadioButton("Pro", parent)
-    first.setGeometry(2, 4, 70, 32)
-    second.setGeometry(76, 4, 62, 32)
     group.addButton(first, 1)
     group.addButton(second, 2)
     if state in ("rest", "checked"):
@@ -211,6 +224,11 @@ def _setup_group(parent, state):
         first.setText("أساسي")
         second.setText("متقدم")
         parent.setLayoutDirection(Qt.RightToLeft)
+    first.resize(first.sizeHint())
+    second.resize(second.sizeHint())
+    first.move(6, 4)
+    second.move(first.x() + first.width() + 8, 4)
+    parent.resize(second.x() + second.width() + 6, 8 + max(first.height(), second.height()))
     return first
 
 
@@ -231,6 +249,7 @@ def _show_tooltip(app, parent, state, clock):
     else:
         QToolTip.showText(parent.mapToGlobal(QPoint(8, 8)), text, parent)
     tooltip = next(w for w in app.topLevelWidgets() if w.windowType() == Qt.ToolTip and w.isVisible())
+    assert tooltip.size() == tooltip.sizeHint()
     image = tooltip.grab()
     QToolTip.hideText()
     return image
@@ -255,7 +274,6 @@ def _capture(app, kind, state, clock):
         widget = _make_label(parent, state)
     elif group_example:
         widget = _setup_group(parent, state)
-        parent.resize(140, 40)
     else:
         widget, menu = _make_button(kind, parent, state)
     if not group_example:
@@ -265,30 +283,30 @@ def _capture(app, kind, state, clock):
             widget.setDisabled(True)
         hint = widget.sizeHint()
         width, height = hint.width(), hint.height()
-        if kind == "QLabel":
-            width = 132
-            height = widget.heightForWidth(width) if state == "wrapped" else 32
-            if state == "focused":
-                widget.setMargin(6)
-        elif state == "long":
+        if state == "long":
             width = 124
-        widget.setGeometry(6, 5, min(136, max(1, width)), max(1, height))
+        elif state == "scaled":
+            width = 132
+        width = max(1, width)
+        parent.resize(max(parent.width(), width + 12), max(parent.height(), height + 10))
+        widget.setGeometry(6, 5, width, height)
+        assert widget.height() == widget.sizeHint().height()
     parent.show()
     app.processEvents()
     if state == "focused":
-        if kind == "QLabel":
-            QTest.mouseClick(widget, pos=QPoint(12, 16))
-        else:
-            QTest.keyClick(anchor, Qt.Key_Tab)
-        assert widget.hasFocus()
+        QTest.mouseMove(parent, QPoint(2, 2))
+        anchor.setFocus()
+        QTest.keyClick(anchor, Qt.Key_Tab)
+        assert widget.hasFocus() and not widget.underMouse()
     if state in ("hover", "pressed", "selection", "popup"):
         QTest.mouseMove(widget, QPoint(min(12, widget.width() - 1), widget.height() // 2))
     if state == "pressed":
         QTest.mousePress(widget, pos=QPoint(12, widget.height() // 2))
     if state == "selection":
-        QTest.mousePress(widget, pos=QPoint(3, 16))
-        QTest.mouseMove(widget, QPoint(72, 16))
-        QTest.mouseRelease(widget, pos=QPoint(72, 16))
+        y = widget.height() // 2
+        QTest.mousePress(widget, pos=QPoint(3, y))
+        QTest.mouseMove(widget, QPoint(72, y))
+        QTest.mouseRelease(widget, pos=QPoint(72, y))
     if state == "popup":
         QTest.mouseClick(widget)
         assert menu is not None and menu.isVisible()
@@ -302,7 +320,12 @@ def _capture(app, kind, state, clock):
             painter.drawPixmap(0, round(main.height() / dpr), popup)
         menu.close()
     else:
-        image = (parent if group_example else widget).grab()
+        if group_example:
+            image = parent.grab()
+        elif state == "focused":
+            image = parent.grab(widget.geometry().adjusted(-3, -3, 3, 3))
+        else:
+            image = widget.grab()
     if state == "pressed":
         QTest.mouseRelease(widget)
     delete(parent)
@@ -315,9 +338,9 @@ def _save(pixmap, filename):
 
 
 def _sheet(app, theme, dpr, clock):
-    margin, name_width, header_height = 8, 114, 28
-    width = name_width + WIDTH * len(STATES)
-    height = header_height + HEIGHT * len(ROWS)
+    margin, header_height = 8, 28
+    width = NAME_WIDTH + sum(COLUMN_WIDTHS.values())
+    height = header_height + ROW_HEIGHT * len(ROWS)
     palette = app.palette()
     sheet = QPixmap(width * dpr, height * dpr)
     sheet.setDevicePixelRatio(dpr)
@@ -326,28 +349,28 @@ def _sheet(app, theme, dpr, clock):
     with QPainter(sheet) as painter:
         painter.setFont(QFont(app.font()))
         painter.setPen(palette.color(QPalette.WindowText))
-        for column, title in enumerate(STATES.values()):
-            painter.drawText(QRect(name_width + column * WIDTH, 0, WIDTH, header_height),
-                             Qt.AlignCenter, title)
+        x = NAME_WIDTH
+        for state, title in STATES.items():
+            column_width = COLUMN_WIDTHS[state]
+            painter.drawText(QRect(x, 0, column_width, header_height), Qt.AlignCenter, title)
+            x += column_width
         for row, (kind, states) in enumerate(ROWS.items()):
-            y = header_height + row * HEIGHT
+            y = header_height + row * ROW_HEIGHT
             painter.fillRect(QRect(0, y, width, 1), palette.color(QPalette.Mid))
-            painter.drawText(QRect(margin, y, name_width - margin, HEIGHT), Qt.AlignVCenter, kind)
-            for column, state in enumerate(STATES):
-                x = name_width + column * WIDTH
-                painter.fillRect(QRect(x, y, 1, HEIGHT), palette.color(QPalette.Mid))
-                if state not in states:
-                    continue
-                original = _capture(app, kind, state, clock)
-                filename = f"{theme}_{dpr}x_{kind}_{state}.png"
-                _save(original, filename)
-                assets[kind, state] = filename
-                pixmap = original
-                if original.width() > (WIDTH - 2 * margin) * dpr or original.height() > (HEIGHT - 2 * margin) * dpr:
-                    pixmap = original.scaled((WIDTH - 2 * margin) * dpr, (HEIGHT - 2 * margin) * dpr,
-                                             Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                painter.drawPixmap(QPoint(x + (WIDTH - round(pixmap.width() / dpr)) // 2,
-                                          y + (HEIGHT - round(pixmap.height() / dpr)) // 2), pixmap)
+            painter.drawText(QRect(margin, y, NAME_WIDTH - margin, ROW_HEIGHT), Qt.AlignVCenter, kind)
+            x = NAME_WIDTH
+            for state, column_width in COLUMN_WIDTHS.items():
+                painter.fillRect(QRect(x, y, 1, ROW_HEIGHT), palette.color(QPalette.Mid))
+                if state in states:
+                    pixmap = _capture(app, kind, state, clock)
+                    filename = f"{theme}_{dpr}x_{kind}_{state}.png"
+                    _save(pixmap, filename)
+                    assets[kind, state] = filename
+                    w, h = round(pixmap.width() / dpr), round(pixmap.height() / dpr)
+                    assert w <= column_width - 2 * margin and h <= ROW_HEIGHT - 2 * margin, filename
+                    painter.drawPixmap(QPoint(x + (column_width - w) // 2,
+                                              y + (ROW_HEIGHT - h) // 2), pixmap)
+                x += column_width
     name = f"sheet_{theme}_{dpr}x.png"
     _save(sheet, name)
     return name, assets
@@ -372,13 +395,14 @@ def main():
                 rows.append(f"<tr><th>{kind}</th><td>{links}</td></tr>")
             label = f"{theme.capitalize()} at {dpr}×"
             sections.append(f'<section><h2>{label}</h2><p><a href="{sheet}">Open contact sheet</a></p>'
-                            f'<div class="sheet"><img src="{sheet}" alt="{label} contact sheet"></div>'
+                            f'<div class="sheet"><img src="{sheet}" width="{NAME_WIDTH + sum(COLUMN_WIDTHS.values())}" '
+                            f'alt="{label} contact sheet"></div>'
                             f'<table>{"".join(rows)}</table></section>')
     page = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Kite P4 buttons</title>
 <style>body{font:16px system-ui;margin:2rem;color:#1a1d21}section{margin:2rem 0}
-.sheet{overflow:auto;border:1px solid #d3d7de}.sheet img{display:block;max-height:716px}
+.sheet{overflow:auto;border:1px solid #d3d7de}.sheet img{display:block}
 th,td{text-align:left;padding:6px 12px 6px 0;vertical-align:top}a{color:#2756c8}</style>
 <h1>Kite labels, buttons, and tooltips</h1>
 """
