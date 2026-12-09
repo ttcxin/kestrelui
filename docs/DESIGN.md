@@ -13,9 +13,10 @@ This document is the source of truth for architecture and conventions. Every tas
 - Keep every dependency permissively licensed (MIT, BSD, zlib, Apache-2.0 or similar), with no GPL or LGPL anywhere in the shipped dependency tree.
 - Draw the UI ourselves, so it looks and behaves the same on Windows, macOS and Linux.
 - Do the things people expect of a real toolkit: HiDPI, Chinese/Japanese/Korean input through IME preedit, complex text (CJK, RTL, emoji fallback), keyboard focus and Tab navigation, the clipboard, and repaints limited to the dirty region.
+- Expose widgets and application events to Linux assistive technology through AT-SPI2.
 - Test the whole toolkit headless and deterministically.
 
-**Non-goals for now:** QML, the WebEngine module, the multimedia module, accessibility (planned, not designed yet), and binary or ABI compatibility with Qt.
+**Non-goals for now:** QML, the WebEngine module, the multimedia module, and binary or ABI compatibility with Qt.
 
 ## 2. License and clean-room rules (mandatory for every contributor and every agent)
 
@@ -38,7 +39,7 @@ src/kiteui/
   widgets/     QApplication, QWidget, layouts, controls, QMainWindow, menus, dialogs, style
 ```
 
-Dependency direction: `widgets → gui → core` and `widgets → platform`. `platform` depends only on ctypes and skia; it must not import `gui` or `widgets`.
+Dependency direction: `widgets → gui → core` and `widgets → platform`. `platform` must not import `gui` or `widgets`. The optional AT-SPI transport uses core socket notifiers and receives the accessibility model from the application.
 
 Users import from `kiteui.core`, `kiteui.gui` and `kiteui.widgets`. Whether to add `QtCore`/`QtGui`/`QtWidgets`-named alias modules for drop-in migration is still open; we will decide once the widgets phase is stable.
 
@@ -47,6 +48,7 @@ Users import from `kiteui.core`, `kiteui.gui` and `kiteui.widgets`. Whether to a
 | Dependency | License | Role |
 |---|---|---|
 | skia-python (Skia, FreeType, fontconfig, libpng bundled) | BSD-3 / FTL / MIT-style / libpng | 2D rendering, text shaping and paragraph layout (`skia.textlayout`) |
+| jeepney (optional Linux extra) | MIT | Pure-Python D-Bus transport for AT-SPI2 |
 | SDL2 shared library (loaded with ctypes; **not** pysdl2 or pysdl2-dll) | zlib | windows, input, IME, clipboard, cursors |
 
 Notes:
@@ -213,3 +215,29 @@ KiteUI ships one built-in style of its own design, called **Kite**, with a light
 | P4-controls | Kite style; `QLabel`, `QPushButton`, `QToolButton`, `QCheckBox`, `QRadioButton`/`QButtonGroup`, `QLineEdit` (selection, undo, clipboard, IME, validators), `QSlider`, `QProgressBar`, `QSpinBox`/`QDoubleSpinBox`, `QComboBox`, `QScrollBar`/`QScrollArea`, `QFrame`, `QGroupBox`, `QTabWidget`, `QStackedWidget`, `QToolTip` |
 | P5-app | `QMainWindow` (menu bar, tool bar, status bar, central widget), `QMenu`/`QAction`, `QDialog`/`QMessageBox`/`QInputDialog`, `QTextEdit`/`QPlainTextEdit`, `QListWidget`/`QTreeWidget`/`QTableWidget` (item-based first; model/view after), file dialog (our own) |
 | P6-release | bundled SDL-only wheels for Win, mac and Linux, docs site, migration guide, QSS subset, GPU path |
+
+## 12. Accessibility
+
+`QAccessible` maps a live QObject to an interface through installed factories or
+the built-in widget adapters. Interfaces describe semantic roles, current state,
+logical screen geometry, names, relations, children, and optional text, action,
+value and table operations. The application owns the default root. An explicit
+root can replace it. Widget interfaces hold weak references to their owners.
+
+Painted controls provide semantic children for tabs, links, menu entries, combo
+rows and calendar days. Item views reuse their viewport layout to enumerate
+visible cells and headers. They construct interfaces on request, use persistent
+model indexes for identity across structural edits, and invalidate them on reset.
+Table interfaces also expose full logical dimensions and permit direct cell
+lookup. Graphics views expose the view as a graphic.
+
+Mutation paths emit accessibility events only while a bridge or in-process test
+observer is attached. With accessibility inactive, normal editing, selection,
+focus and paint paths allocate no accessibility events or interfaces. Text uses
+the editor's code-point offsets and existing Unicode segmentation and layout.
+
+The optional Linux bridge registers the application on the AT-SPI bus, translates
+roles and states, and relays calls and events over D-Bus. Socket readiness is
+delivered to the GUI event loop through `QSocketNotifier`. Only the GUI thread
+queries or mutates widgets. See [Accessibility](ACCESSIBILITY.md) for activation,
+platform status and documented limits.

@@ -708,3 +708,19 @@ from PyQt5.QtWidgets import QApplication, QWidget
   Use `KITEUI_PLATFORM=offscreen` for end-to-end input tests. The
   [compatibility report](COMPAT_REPORT.md) records both routes across the
   original application corpus.
+
+## Accessibility
+
+- Import the `QAccessible` interfaces and events from `kiteui.QtGui` and
+  `QAccessibleWidget` from `kiteui.QtWidgets`. KiteUI exposes these Qt-style
+  extension classes in Python for custom controls and testing.
+- For ordinary controls, use the widget's `accessibleName` and
+  `accessibleDescription` properties. An empty name permits buddy labels and
+  built-in labels or tooltips to supply the name.
+- Text offsets are Python Unicode code-point offsets. Screen rectangles are
+  logical coordinates at all device pixel ratios.
+- Item-view children represent visible cells and headers. Use the table
+  interface for logical dimensions and direct cell access, including offscreen
+  cells. Graphics scenes currently expose only the view.
+- Install `kiteui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
+  have the in-process object model. See [Accessibility](ACCESSIBILITY.md).

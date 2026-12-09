@@ -2,12 +2,15 @@
 
 from math import ceil
 import re
-from weakref import ref
+from weakref import WeakSet, ref
 
 from kiteui.core import QEvent, QPointF, QSize, Qt, Signal, delete
 from kiteui.gui import QDesktopServices, QKeySequence, QPalette, QPixmap, QTextDocumentLite
 from kiteui.gui.text import HAlign, LayoutOptions, TextLayout, WrapMode
 from kiteui.gui.textdocument_lite import _styled_spans
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from .application import QApplication
 from ._buttons_properties import _ButtonProperties
@@ -60,10 +63,17 @@ class QLabel(_ButtonProperties, QFrame):
 
     def setText(self, text):
         """Replace the current content with a string."""
+        old_text = self._text
         self._disconnect_movie()
         self._text = str(text)
         self._pixmap = None
         self._content_changed()
+        if _Accessible._active and old_text != self._text:
+            if not self.accessibleName():
+                _a11y.event(self, _Accessible.NameChanged)
+            buddy = self.buddy()
+            if buddy is not None and not buddy.accessibleName():
+                _a11y.event(buddy, _Accessible.NameChanged)
 
     def textFormat(self):
         """Return how the source string is interpreted."""
@@ -180,10 +190,19 @@ class QLabel(_ButtonProperties, QFrame):
             return
         if previous is not None:
             previous.destroyed.disconnect(self._buddy_destroyed)
+            previous._a11y_buddy_labels.discard(self)
         self._buddy = ref(buddy) if buddy is not None else None
         if buddy is not None:
             buddy.destroyed.connect(self._buddy_destroyed)
+            labels = getattr(buddy, "_a11y_buddy_labels", None)
+            if labels is None:
+                buddy._a11y_buddy_labels = labels = WeakSet()
+            labels.add(self)
         self._content_changed()
+        if _Accessible._active:
+            for widget in (previous, buddy):
+                if widget is not None and not widget.accessibleName():
+                    _a11y.event(widget, _Accessible.NameChanged)
 
     def _buddy_destroyed(self):
         self._buddy = None

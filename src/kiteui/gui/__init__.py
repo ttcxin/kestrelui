@@ -166,3 +166,9 @@ __all__ += [
     "QPicture", "QPictureIO", "QPixelFormat", "QRawFont", "QSessionManager", "QTabletEvent",
     "QTextItem",
 ]
+
+# --- p11_a11y exports ---
+from .accessible import *
+from .accessible import __all__ as _accessible_exports
+
+__all__ += _accessible_exports

@@ -2,6 +2,9 @@
 
 from kiteui.core import QEvent, QSize, QTimer, Qt, Signal, delete
 from kiteui.gui import QIcon, QKeySequence
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from ._buttons_properties import _ButtonProperties
 from .shortcut import QShortcut
@@ -50,6 +53,8 @@ class QAbstractButton(_ButtonProperties, QWidget):
             self._text = text
             self.setShortcut(QKeySequence.mnemonic(text))
             self._content_changed()
+            if _Accessible._active and not self.accessibleName():
+                _a11y.event(self, _Accessible.NameChanged)
 
     def icon(self):
         """Return a copy of the button's icon."""
@@ -134,6 +139,8 @@ class QAbstractButton(_ButtonProperties, QWidget):
             self.checkStateSet()
         self._request_update()
         if not self._deleted and self._checked == checked:
+            if _Accessible._active:
+                _a11y.state(self, checked=True)
             self._emit_button_signal("toggled", checked)
 
     def toggle(self):
@@ -177,6 +184,8 @@ class QAbstractButton(_ButtonProperties, QWidget):
         if self._down == down:
             return
         self._down = down
+        if _Accessible._active:
+            _a11y.state(self, pressed=True)
         if down and repeat and self._repeat:
             self._begin_repeat()
         elif not down:

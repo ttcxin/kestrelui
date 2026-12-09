@@ -201,3 +201,6 @@ from .style import (
     QStyleHintReturn, QStyleHintReturnMask, QStyleHintReturnVariant,
     QStyleOptionTabV4, QStyleOptionToolBox,
 )
+
+# --- p11_a11y exports ---
+from ._accessible import QAccessibleWidget

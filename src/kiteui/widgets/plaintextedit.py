@@ -5,6 +5,10 @@ from weakref import ref
 
 from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, Qt, QTimer, Signal
 from kiteui.gui import QDrag, QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
+from kiteui.gui.accessible import QAccessible as _Accessible
+from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
+
+from . import _accessible_notify as _a11y
 
 from ._lineedit_keys import command, printable
 from ._textedit_view import _TextEditView
@@ -141,6 +145,10 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
                 old.deleteLater()
 
     def _contents_change(self, pos, removed, added):
+        if _Accessible._active:
+            change = getattr(self._doc, "_a11y_change", None)
+            if change is not None:
+                _a11y.text_change(self, *change, self._cursor.position())
         self._last_top = None
         if self._doc.blockCount() != self._known_count or (pos == 0 and added == self._doc.characterCount()):
             self._clear_view_metrics()
@@ -243,9 +251,13 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         state = cursor.position(), cursor.selectionStart(), cursor.selectionEnd()
         previous, self._cursor_state = self._cursor_state, state
         if state[0] != previous[0]:
+            if _Accessible._active:
+                _Accessible.updateAccessibility(QAccessibleTextCursorEvent(self, state[0]))
             self.cursorPositionChanged.emit()
         selected, old_selected = state[1] != state[2], previous[1] != previous[2]
         if selected != old_selected or selected and state[1:] != previous[1:]:
+            if _Accessible._active:
+                _Accessible.updateAccessibility(QAccessibleTextSelectionEvent(self, *(state[1:] if selected else (-1, -1))))
             self.selectionChanged.emit()
         if selected != old_selected:
             self.copyAvailable.emit(selected)
@@ -311,6 +323,8 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
             self._refresh()
             self._request_update()
+            if _Accessible._active:
+                _a11y.state(self, readOnly=True, editable=True)
 
     def overwriteMode(self):
         """Return whether typing replaces the next grapheme."""

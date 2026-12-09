@@ -218,6 +218,24 @@ QtWidgets, QtPrintSupport and QtSvg.
 | --- | --- | --- |
 | `QAbstractOpenGLFunctions` | missing | Not planned for 0.1. |
 | `QAbstractTextDocumentLayout` | partial | Document extents, page and hit geometry, paint contexts, and inline handlers. |
+| `QAccessible` | partial | Factories, built-in widget adapters, root and event dispatch. |
+| `QAccessibleActionInterface` | partial | Canonical actions, localized labels and key bindings. |
+| `QAccessibleEditableTextInterface` | partial | Insert, replace and delete editor ranges. |
+| `QAccessibleEvent` | partial | Object and child event routing. |
+| `QAccessibleInterface` | partial | Tree, geometry, role, state and optional interface queries. |
+| `QAccessibleObject` | partial | Weakly referenced QObject adapter. |
+| `QAccessibleStateChangeEvent` | partial | Changed-state mask. |
+| `QAccessibleTableCellInterface` | partial | Logical position, spans, selection and headers. |
+| `QAccessibleTableInterface` | partial | Dimensions, lazy cells and selection operations. |
+| `QAccessibleTableModelChangeEvent` | partial | Structural and data change ranges. |
+| `QAccessibleTextCursorEvent` | partial | Caret position notification. |
+| `QAccessibleTextInsertEvent` | partial | Inserted range payload. |
+| `QAccessibleTextInterface` | partial | Code-point ranges, Unicode boundaries, selection and formatting. |
+| `QAccessibleTextRemoveEvent` | partial | Removed range payload. |
+| `QAccessibleTextSelectionEvent` | partial | Selection range notification. |
+| `QAccessibleTextUpdateEvent` | partial | Replacement range payload. |
+| `QAccessibleValueChangeEvent` | partial | Value change payload. |
+| `QAccessibleValueInterface` | partial | Numeric values, bounds and increments. |
 | `QActionEvent` | implemented |  |
 | `QBackingStore` | partial | DPR-aware raster painting and regional flush |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
@@ -427,6 +445,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
+| `QAccessibleWidget` | partial | Default widget text, role, state, geometry, traversal and actions. |
 | `QAction` | implemented |  |
 | `QActionGroup` | implemented |  |
 | `QApplication` | partial | Kite event dispatcher and platform integration. |

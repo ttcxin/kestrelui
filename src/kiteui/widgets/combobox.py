@@ -7,6 +7,9 @@ import re
 
 from kiteui.core import QEvent, QSize, Qt, Signal
 from kiteui.gui import QIcon, QPainter
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from ._combo_popup import ComboPopup
 from ._lineedit_keys import printable
@@ -257,6 +260,8 @@ class QComboBox(QWidget):
             self.currentIndexChanged[int].emit(index)
             self.currentIndexChanged[str].emit(text)
         if text != old_text:
+            if _Accessible._active:
+                _a11y.value(self, text)
             self.currentTextChanged.emit(text)
         self._position_editor()
         self._request_update()
@@ -592,6 +597,8 @@ class QComboBox(QWidget):
             return
         self._reset_search()
         self._popup.open()
+        if _Accessible._active:
+            _a11y.state(self, expanded=True, collapsed=True)
         self._request_update()
 
     def hidePopup(self):
@@ -600,6 +607,8 @@ class QComboBox(QWidget):
             self._popup.hide()
 
     def _popup_closed(self):
+        if _Accessible._active:
+            _a11y.state(self, expanded=True, collapsed=True)
         self._reset_search()
         self._request_update()
 

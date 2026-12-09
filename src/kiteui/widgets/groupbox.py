@@ -2,6 +2,9 @@
 
 from kiteui.core import QEvent, QMargins, QRect, QSize, Qt, Signal
 from kiteui.gui import QFont, QFontMetrics, QKeySequence
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from .shortcut import QShortcut
 from .style import QStyle, QStyleOptionFrame, QStyleOptionGroupBox, QStylePainter
@@ -39,9 +42,12 @@ class QGroupBox(QWidget):
 
     def setTitle(self, title):
         """Change the title and update its mnemonic."""
+        old = self._group_title
         self._group_title = str(title)
         self._mnemonic.setKey(QKeySequence.mnemonic(self._group_title))
         self._update_title_geometry()
+        if _Accessible._active and old != self._group_title and not self.accessibleName():
+            _a11y.event(self, _Accessible.NameChanged)
 
     def alignment(self):
         """Return the horizontal title alignment."""
@@ -88,6 +94,8 @@ class QGroupBox(QWidget):
         self._checked = checked
         self._sync_children()
         self._request_update()
+        if _Accessible._active:
+            _a11y.state(self, checked=True)
         self.toggled.emit(checked)
 
     def _sync_children(self):

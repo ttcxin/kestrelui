@@ -6,6 +6,9 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 from kiteui.core import QEvent, QSize, Signal
 from kiteui.gui import QValidator
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from .abstractspinbox import QAbstractSpinBox
 
@@ -75,6 +78,8 @@ class _NumericSpinBox(QAbstractSpinBox):
         if changed:
             text = self.text()
             self.textChanged.emit(text)
+            if _Accessible._active:
+                _a11y.value(self, value)
             self.valueChanged[self._cast].emit(value)
             self.valueChanged[str].emit(text)
         self._request_update()

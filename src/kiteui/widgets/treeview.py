@@ -3,6 +3,9 @@
 from bisect import bisect_right
 
 from kiteui.core import QItemSelection, QModelIndex, QPersistentModelIndex, QRect, Qt, Signal
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
@@ -243,7 +246,18 @@ class QTreeView(QAbstractItemView):
             del self._expanded_items[index]
             signal = self.collapsed
         self._rebuild_tree()
+        if _Accessible._active:
+            self._accessible_expansions((index,))
         signal.emit(index)
+
+    def _accessible_expansions(self, indexes):
+        iface = getattr(self, "_a11y_item_adapter", None)
+        if iface is not None:
+            changed = set(indexes)
+            for index, cell in list(iface._items.items()):
+                if index in changed:
+                    _a11y.state(cell, expanded=True, collapsed=True)
+        _a11y.event(self, _Accessible.ObjectReorder)
 
     def expand(self, index):
         """Reveal an item's children."""
@@ -281,6 +295,8 @@ class QTreeView(QAbstractItemView):
                     if depth is None or level < depth:
                         pending.append((index, level + 1))
         self._rebuild_tree()
+        if _Accessible._active and newly:
+            self._accessible_expansions(newly)
         for index in newly:
             self.expanded.emit(index)
 
@@ -289,6 +305,8 @@ class QTreeView(QAbstractItemView):
         previous = list(self._expanded_items)
         self._expanded_items.clear()
         self._rebuild_tree()
+        if _Accessible._active and previous:
+            self._accessible_expansions(previous)
         for index in previous:
             self.collapsed.emit(index)
 

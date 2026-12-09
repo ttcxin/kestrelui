@@ -402,3 +402,8 @@ __all__ += [
     "QDirModel", "QMacCocoaViewContainer", "QStyleHintReturn", "QStyleHintReturnMask",
     "QStyleHintReturnVariant", "QStyleOptionTabV4", "QStyleOptionToolBox",
 ]
+
+# --- p11_a11y exports ---
+from .widgets._accessible import QAccessibleWidget
+
+__all__ += ["QAccessibleWidget"]
