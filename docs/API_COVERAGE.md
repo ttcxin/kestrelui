@@ -391,17 +391,17 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QApplication` | partial | Kite event dispatcher and platform integration. |
 | `QBoxLayout` | implemented |  |
 | `QButtonGroup` | implemented |  |
-| `QCalendarWidget` | missing |  |
+| `QCalendarWidget` | partial | Locale-aware Gregorian month grid, date ranges, ISO weeks and date formatting. |
 | `QCheckBox` | implemented |  |
 | `QColorDialog` | partial | Kite-drawn choosers with common options. |
-| `QColumnView` | missing |  |
+| `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
 | `QComboBox` | partial | Kite text engine, with common editing, completions and popup behavior. |
 | `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
 | `QCommonStyle` | partial | Kite style primitives, metrics and options. |
 | `QCompleter` | implemented |  |
-| `QDataWidgetMapper` | missing |  |
-| `QDateEdit` | missing |  |
-| `QDateTimeEdit` | missing |  |
+| `QDataWidgetMapper` | partial | Record navigation, user-property mappings, delegates and submit policies. |
+| `QDateEdit` | implemented | Section-based date editing, locale formats and a calendar popup. |
+| `QDateTimeEdit` | partial | Date and time sections, bounded values, time specifications and a calendar popup. |
 | `QDesktopWidget` | implemented | Legacy screen and work-area queries backed by platform screens. |
 | `QDial` | implemented |  |
 | `QDialog` | implemented |  |
@@ -411,8 +411,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
 | `QFileDialog` | partial | Kite-drawn choosers with common options. |
-| `QFileIconProvider` | missing |  |
-| `QFileSystemModel` | partial | Lazy synchronous listing refreshed by polling loaded directories. |
+| `QFileIconProvider` | partial | Kite vector icons and local file type descriptions. |
+| `QFileSystemModel` | partial | Lazy synchronous listing, directory polling and pluggable icon provider. |
 | `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
 | `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
 | `QFontDialog` | partial | Kite-drawn choosers with common options. |
@@ -465,8 +465,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QHeaderView` | partial | Versioned Kite state format. |
 | `QInputDialog` | implemented |  |
 | `QItemDelegate` | implemented |  |
-| `QItemEditorCreatorBase` | missing |  |
-| `QItemEditorFactory` | missing |  |
+| `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
+| `QItemEditorFactory` | partial | Per-type editor registration and shared defaults for common value types. |
 | `QKeyEventTransition` | missing |  |
 | `QKeySequenceEdit` | implemented | Four-chord recording with native display and an idle completion signal. |
 | `QLCDNumber` | implemented | Seven-segment number bases, string display, segment styles and overflow checks. |
@@ -479,8 +479,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | missing |  |
 | `QMainWindow` | partial | Versioned Kite state format. |
-| `QMdiArea` | missing |  |
-| `QMdiSubWindow` | missing |  |
+| `QMdiArea` | partial | Internal document activation, layout, scrolling and document tabs. |
+| `QMdiSubWindow` | partial | Internal title bar, move and resize, window states and system menu. |
 | `QMenu` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMenuBar` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
@@ -511,6 +511,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSplitterHandle` | implemented |  |
 | `QStackedLayout` | implemented |  |
 | `QStackedWidget` | implemented |  |
+| `QStandardItemEditorCreator` | partial | Python editor class constructor with explicit or inferred user property. |
 | `QStatusBar` | implemented |  |
 | `QStyle` | partial | Kite style primitives, metrics and options. |
 | `QStyleFactory` | partial | Kite style primitives, metrics and options. |
@@ -551,12 +552,12 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidgetItem` | implemented |  |
-| `QTableWidgetSelectionRange` | missing |  |
+| `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
 | `QTapAndHoldGesture` | missing |  |
 | `QTapGesture` | missing |  |
 | `QTextBrowser` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
 | `QTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
-| `QTimeEdit` | missing |  |
+| `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
@@ -564,11 +565,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTreeView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidgetItem` | implemented |  |
-| `QTreeWidgetItemIterator` | missing |  |
-| `QUndoCommand` | missing |  |
-| `QUndoGroup` | missing |  |
-| `QUndoStack` | missing |  |
-| `QUndoView` | missing |  |
+| `QTreeWidgetItemIterator` | partial | Filtered pre-order traversal, signed stepping and Python iteration. |
+| `QUndoCommand` | implemented | Reversible commands, macros, merging and obsolescence. |
+| `QUndoGroup` | implemented | Active stack selection, signal forwarding and shared actions. |
+| `QUndoStack` | implemented | Linear history, clean state, macros, undo limits and actions. |
+| `QUndoView` | implemented | Selectable stack history with an initial entry and clean marker. |
 | `QVBoxLayout` | implemented |  |
 | `QWhatsThis` | partial | Context inspection and rich help bubbles. Help links are rendered as text. |
 | `QWidget` | partial | Kite windowing, painting and focus. See the migration guide. |

@@ -136,6 +136,14 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QLCDNumber` uses flat palette-aware vector segments. The Filled and Outline
   styles use a single outline stroke for each segment.
 
+- MDI documents run inside the scroll-area viewport. System menu Move and Size use arrows,
+  Shift for larger steps, Enter to accept, and Escape to cancel. Kite uses a flat internal frame.
+- Text editors keep their existing undo history. Use `QUndoStack` for commands supplied by your application.
+- Date and time controls follow Kite's `QLocale` catalog and Gregorian calendar. Year menus offer the
+  displayed year and nearby years. PageUp and PageDown move the selected day by a month.
+- `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
+  can also establish a fixed offset or IANA zone.
+
 ## Text, painting, and model/view
 
 - Text offsets use Python Unicode code points. Caret movement and selection
@@ -195,6 +203,14 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   to a file path or a writable binary device. `QPageSize` covers common ISO,
   JIS, and North American formats plus user-supplied dimensions.
 
+- `QStandardItemEditorCreator` takes a Python widget class and an optional property name.
+  `QItemEditorFactory` accepts Python types alongside common Qt metatype numbers.
+- `QDataWidgetMapper` resolves built-in editor properties and declared Python properties by name.
+  Auto-submit also commits pending fields during mapper navigation, including programmatically changed fields.
+- `QColumnView` uses list views and supports explicit column widths and a leaf preview.
+- `QTreeWidgetItemIterator` supports built-in item flags and follows live sibling order.
+  Recreate an iterator if its current item is removed.
+
 ## Settings and files
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
@@ -227,6 +243,9 @@ operations. `QFileInfo.lastModified()` and `QFileSystemModel.lastModified()`
 return `QDateTime`. Call `toPyDateTime()` for a Python datetime. `QFileSystemModel`
 loads descendants on demand, caches synchronous listings, and has no
 filesystem watcher.
+
+- `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
+  local entry metadata and file extensions.
 
 ## Unsupported modules
 

@@ -158,3 +158,15 @@ from .graphics import (
     QGraphicsView,
     QGraphicsWidget,
 )
+
+# --- p7_widgets_b exports ---
+from .calendarwidget import QCalendarWidget
+from .columnview import QColumnView
+from .datawidgetmapper import QDataWidgetMapper
+from .datetimeedit import QDateEdit, QDateTimeEdit, QTimeEdit
+from .fileiconprovider import QFileIconProvider
+from .itemeditorfactory import QItemEditorCreatorBase, QItemEditorFactory, QStandardItemEditorCreator
+from .itemhelpers import QTableWidgetSelectionRange, QTreeWidgetItemIterator
+from .mdi import QMdiArea, QMdiSubWindow
+from .undo import QUndoCommand, QUndoGroup, QUndoStack, QUndoView
+# --- end p7_widgets_b exports ---

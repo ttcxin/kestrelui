@@ -4,8 +4,8 @@ from kiteui.core import QEvent, QSize, Qt
 from kiteui.gui import QFont, QFontMetrics, QIcon, QPixmap
 
 from .application import QApplication
-from .combobox import QComboBox
 from .itemdelegate import QAbstractItemDelegate
+from .itemeditorfactory import QItemEditorFactory, _read_property, _user_property, _write_property
 from .lineedit import QLineEdit
 from .spinbox import QDoubleSpinBox, QSpinBox
 from .style import QStyle, QStyleOptionViewItem
@@ -79,50 +79,54 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             width += option.decorationSize.width() + 8
         return QSize(width, max(28, option.fontMetrics.height() + 8, option.decorationSize.height() + 8))
 
+    def itemEditorFactory(self):
+        """Return the explicitly assigned editor factory, if any."""
+        return getattr(self, "_editor_factory", None)
+
+    def setItemEditorFactory(self, factory):
+        """Set the factory used to construct editors."""
+        self._editor_factory = factory
+
+    def _factory(self):
+        return self.itemEditorFactory() or QItemEditorFactory.defaultFactory()
+
+    def _property_name(self, editor, value):
+        name = self._factory().valuePropertyName(type(value))
+        return (name.decode() if isinstance(name, bytes) else name) or _user_property(type(editor))
+
     def createEditor(self, parent, option, index):
-        """Create an editor for a string, integer, float or Boolean."""
+        """Create a widget for the model's EditRole value type."""
         value = index.data(Qt.EditRole)
-        if isinstance(value, bool):
-            editor = QComboBox(parent)
-            editor.addItems(["False", "True"])
-        elif isinstance(value, int):
-            editor = QSpinBox(parent)
+        editor = self._factory().createEditor(type(value), parent)
+        if editor is None:
+            return None
+        if getattr(editor, "_factory_builtin_integer", False):
             editor.setRange(min(value, -2147483648), max(value, 2147483647))
-        elif isinstance(value, float):
-            editor = QDoubleSpinBox(parent)
-            editor.setDecimals(12)
-            editor.setRange(-1e100, 1e100)
-        else:
-            editor = QLineEdit(parent)
         if not isinstance(getattr(type(editor), "_focus_ring_for_text_input", None), property):
-            # Text editors show their focused look for any focus reason; QComboBox decides by editability.
             editor._focus_ring_for_text_input = True
         return editor
 
     def setEditorData(self, editor, index):
-        """Load EditRole into a compatible editor."""
+        """Load EditRole into the editor's value property."""
         value = index.data(Qt.EditRole)
-        if isinstance(editor, QComboBox):
-            editor.setCurrentIndex(int(bool(value)))
-        elif isinstance(editor, (QSpinBox, QDoubleSpinBox)):
-            editor.setValue(value)
+        name = self._property_name(editor, value)
+        if name:
+            _write_property(editor, name, self.displayText(value) if isinstance(editor, QLineEdit) and name == "text" else value)
+        if isinstance(editor, (QSpinBox, QDoubleSpinBox)):
             editor.lineEdit().selectAll()
         elif isinstance(editor, QLineEdit):
-            editor.setText(self.displayText(value))
             editor.selectAll()
 
     def setModelData(self, editor, model, index):
-        """Commit an editor's typed value to EditRole."""
-        if isinstance(editor, QComboBox):
-            value = bool(editor.currentIndex())
-        elif isinstance(editor, (QSpinBox, QDoubleSpinBox)):
-            editor.interpretText()
-            value = editor.value()
-        elif isinstance(editor, QLineEdit):
-            value = editor.text()
-        else:
-            return
-        model.setData(index, value, Qt.EditRole)
+        """Commit the editor's value property to EditRole."""
+        old = index.data(Qt.EditRole)
+        name = self._property_name(editor, old)
+        if name:
+            interpret = getattr(editor, "interpretText", None)
+            if interpret is not None:
+                interpret()
+            value = _read_property(editor, name)
+            model.setData(index, bool(value) if isinstance(old, bool) and name == "currentIndex" else value, Qt.EditRole)
 
     def displayText(self, value, locale=None):
         """Format a role value without locale-dependent separators."""

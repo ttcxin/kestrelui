@@ -48,6 +48,18 @@ GLYPHS = {
     "close": (
         ("stroke", "M4.75 4.75 L11.25 11.25 M11.25 4.75 L4.75 11.25", "FG"),
     ),
+    "window-minimize": (
+        ("stroke", "M4 11.5 L12 11.5", "FG"),
+    ),
+    "window-maximize": (
+        ("stroke", "M4 4 L12 4 L12 12 L4 12 Z", "FG"),
+    ),
+    "window-restore": (
+        ("stroke", "M6 4 L12 4 L12 10 M4 6 L10 6 L10 12 L4 12 Z", "FG"),
+    ),
+    "window-menu": (
+        ("stroke", "M3.5 4 L12.5 4 L12.5 12 L3.5 12 Z M3.5 7 L12.5 7", "FG"),
+    ),
     "clear": (
         ("fill", "circle 8 8 6", "FG@45"),
         ("stroke", "M6 6 L10 10 M10 6 L6 10", "BG"),
