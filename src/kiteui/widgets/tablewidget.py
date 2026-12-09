@@ -3,7 +3,7 @@
 from kiteui.core import QItemSelection, QItemSelectionModel, QModelIndex, QPoint, Qt, Signal
 from kiteui.gui import QIcon, QStandardItem, QStandardItemModel
 
-from ._views_items import _WidgetItem
+from ._views_items import _WidgetItem, _items_from_mime
 from .itemhelpers import QTableWidgetSelectionRange
 from .tableview import QTableView
 
@@ -137,6 +137,10 @@ class QTableWidget(QTableView):
     def itemFromIndex(self, index):
         """Return the populated item represented by an index."""
         return self.item(index.row(), index.column()) if index.model() is self._item_model else None
+
+    def items(self, data):
+        """Return the live table items attached to an in-process drop payload."""
+        return _items_from_mime(self, data, QTableWidgetItem)
 
     def itemAt(self, *position):
         """Return the item beneath a viewport-local point."""

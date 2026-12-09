@@ -3,6 +3,8 @@
 from enum import IntEnum, IntFlag
 import re
 
+from ._signedflag import _SignedFlag
+
 
 _RICH_TEXT = re.compile(
     r"<\s*(?:(?:b|i|u|s|br|p|span|font|a|html|body)(?=[\s/>])[^<>]*>|!doctype\s+html\s*>)",
@@ -21,7 +23,9 @@ class Qt:
 
 def _install(name, members, *, flags=False):
     """Publish one enum and expose its members on the namespace."""
-    base = IntFlag if flags else IntEnum
+    base = IntEnum
+    if flags:
+        base = _SignedFlag if any(value < 0 for value in members.values()) else IntFlag
     enum = base(name, members, module=__name__, qualname=f"Qt.{name}")
     enum.__doc__ = f"Values for {name}."
     setattr(Qt, name, enum)
@@ -50,7 +54,7 @@ _flags("AlignmentFlag", AlignLeft=1, AlignLeading=1, AlignRight=2, AlignTrailing
 _install("Orientation", {"Horizontal": 1, "Vertical": 2}, flags=True)
 _flags("KeyboardModifier", NoModifier=0, ShiftModifier=0x02000000,
        ControlModifier=0x04000000, AltModifier=0x08000000, MetaModifier=0x10000000,
-       KeypadModifier=0x20000000, GroupSwitchModifier=0x40000000, KeyboardModifierMask=0xFE000000)
+       KeypadModifier=0x20000000, GroupSwitchModifier=0x40000000, KeyboardModifierMask=-33554432)
 _mouse_buttons = dict(NoButton=0, LeftButton=1, RightButton=2, MiddleButton=4,
                       MidButton=4, BackButton=8, XButton1=8, ForwardButton=16,
                       XButton2=16, TaskButton=32)
@@ -90,6 +94,83 @@ _keys.update(Any=0x20, nobreakspace=0xA0, yen=0xA5, sterling=0xA3,
              Select=0x01010000, Cancel=0x01020001,
              Execute=0x01020003, Sleep=0x01020004, Play=0x01020005,
              Zoom=0x01020006, unknown=0x01FFFFFF)
+_keys.update({
+    'AE': 0xc6, 'Aacute': 0xc1, 'Acircumflex': 0xc2, 'AddFavorite': 0x10000c0, 'Adiaeresis':
+    0xc4, 'Agrave': 0xc0, 'ApplicationLeft': 0x10000c7, 'ApplicationRight': 0x10000c8, 'Aring':
+    0xc5, 'Atilde': 0xc3, 'AudioCycleTrack': 0x1000106, 'AudioForward': 0x1000102,
+    'AudioRandomPlay': 0x1000104, 'AudioRepeat': 0x1000103, 'AudioRewind': 0x10000c5, 'Away':
+    0x10000f8, 'BackForward': 0x10000c6, 'Battery': 0x10000fe, 'Blue': 0x1000117, 'Bluetooth':
+    0x10000ff, 'Book': 0x10000c9, 'BrightnessAdjust': 0x10000c2, 'CD': 0x10000ca, 'Calculator':
+    0x10000cb, 'Calendar': 0x10000e4, 'Call': 0x1100004, 'Camera': 0x1100020, 'CameraFocus':
+    0x1100021, 'Ccedilla': 0xc7, 'ChannelDown': 0x1000119, 'ChannelUp': 0x1000118, 'ClearGrab':
+    0x10000cd, 'Close': 0x10000ce, 'Codeinput': 0x1001137, 'Community': 0x10000c4, 'Context1':
+    0x1100000, 'Context2': 0x1100001, 'Context3': 0x1100002, 'Context4': 0x1100003,
+    'ContrastAdjust': 0x100010d, 'DOS': 0x10000d2, 'Dead_A': 0x1001281, 'Dead_Abovecomma':
+    0x1001264, 'Dead_Abovedot': 0x1001256, 'Dead_Abovereversedcomma': 0x1001265,
+    'Dead_Abovering': 0x1001258, 'Dead_Aboveverticalline': 0x1001291, 'Dead_Acute': 0x1001251,
+    'Dead_Belowbreve': 0x100126b, 'Dead_Belowcircumflex': 0x1001269, 'Dead_Belowcomma':
+    0x100126e, 'Dead_Belowdiaeresis': 0x100126c, 'Dead_Belowdot': 0x1001260, 'Dead_Belowmacron':
+    0x1001268, 'Dead_Belowring': 0x1001267, 'Dead_Belowtilde': 0x100126a,
+    'Dead_Belowverticalline': 0x1001292, 'Dead_Breve': 0x1001255, 'Dead_Capital_Schwa':
+    0x100128b, 'Dead_Caron': 0x100125a, 'Dead_Cedilla': 0x100125b, 'Dead_Circumflex': 0x1001252,
+    'Dead_Currency': 0x100126f, 'Dead_Diaeresis': 0x1001257, 'Dead_Doubleacute': 0x1001259,
+    'Dead_Doublegrave': 0x1001266, 'Dead_E': 0x1001283, 'Dead_Grave': 0x1001250, 'Dead_Greek':
+    0x100128c, 'Dead_Hook': 0x1001261, 'Dead_Horn': 0x1001262, 'Dead_I': 0x1001285,
+    'Dead_Invertedbreve': 0x100126d, 'Dead_Iota': 0x100125d, 'Dead_Longsolidusoverlay':
+    0x1001293, 'Dead_Lowline': 0x1001290, 'Dead_Macron': 0x1001254, 'Dead_O': 0x1001287,
+    'Dead_Ogonek': 0x100125c, 'Dead_Semivoiced_Sound': 0x100125f, 'Dead_Small_Schwa': 0x100128a,
+    'Dead_Stroke': 0x1001263, 'Dead_Tilde': 0x1001253, 'Dead_U': 0x1001289, 'Dead_Voiced_Sound':
+    0x100125e, 'Dead_a': 0x1001280, 'Dead_e': 0x1001282, 'Dead_i': 0x1001284, 'Dead_o':
+    0x1001286, 'Dead_u': 0x1001288, 'Display': 0x10000d1, 'Documents': 0x10000d3, 'ETH': 0xd0,
+    'Eacute': 0xc9, 'Ecircumflex': 0xca, 'Ediaeresis': 0xcb, 'Egrave': 0xc8, 'Eisu_Shift':
+    0x100112f, 'Eisu_toggle': 0x1001130, 'Excel': 0x10000d4, 'Exit': 0x102000a, 'Explorer':
+    0x10000d5, 'Finance': 0x10000c3, 'Find': 0x1000122, 'Flip': 0x1100006, 'Game': 0x10000d6,
+    'Go': 0x10000d7, 'Green': 0x1000115, 'Guide': 0x100011a, 'Hangul': 0x1001131,
+    'Hangul_Banja': 0x1001139, 'Hangul_End': 0x1001133, 'Hangul_Hanja': 0x1001134,
+    'Hangul_Jamo': 0x1001135, 'Hangul_Jeonja': 0x1001138, 'Hangul_PostHanja': 0x100113b,
+    'Hangul_PreHanja': 0x100113a, 'Hangul_Romaja': 0x1001136, 'Hangul_Special': 0x100113f,
+    'Hangul_Start': 0x1001132, 'Hangup': 0x1100005, 'Hankaku': 0x1001129, 'Henkan': 0x1001123,
+    'Hibernate': 0x1000108, 'Hiragana': 0x1001125, 'Hiragana_Katakana': 0x1001127, 'History':
+    0x10000bf, 'HotLinks': 0x10000c1, 'Iacute': 0xcd, 'Icircumflex': 0xce, 'Idiaeresis': 0xcf,
+    'Igrave': 0xcc, 'Info': 0x100011b, 'Kana_Lock': 0x100112d, 'Kana_Shift': 0x100112e, 'Kanji':
+    0x1001121, 'Katakana': 0x1001126, 'KeyboardBrightnessDown': 0x10000b6,
+    'KeyboardBrightnessUp': 0x10000b5, 'KeyboardLightOnOff': 0x10000b4, 'LastNumberRedial':
+    0x1100009, 'Launch0': 0x10000a2, 'Launch1': 0x10000a3, 'Launch2': 0x10000a4, 'Launch3':
+    0x10000a5, 'Launch4': 0x10000a6, 'Launch5': 0x10000a7, 'Launch6': 0x10000a8, 'Launch7':
+    0x10000a9, 'Launch8': 0x10000aa, 'Launch9': 0x10000ab, 'LaunchA': 0x10000ac, 'LaunchB':
+    0x10000ad, 'LaunchC': 0x10000ae, 'LaunchD': 0x10000af, 'LaunchE': 0x10000b0, 'LaunchF':
+    0x10000b1, 'LaunchG': 0x100010e, 'LaunchH': 0x100010f, 'LightBulb': 0x10000bd, 'LogOff':
+    0x10000d9, 'MailForward': 0x10000fb, 'Market': 0x10000da, 'Massyo': 0x100112c, 'MediaLast':
+    0x100ffff, 'Meeting': 0x10000db, 'Memo': 0x10000bc, 'MenuKB': 0x10000dc, 'MenuPB':
+    0x10000dd, 'Messenger': 0x10000f9, 'MicMute': 0x1000113, 'MicVolumeDown': 0x100011e,
+    'MicVolumeUp': 0x100011d, 'Mode_switch': 0x100117e, 'Muhenkan': 0x1001122,
+    'MultipleCandidate': 0x100113d, 'Music': 0x10000fd, 'MySites': 0x10000de, 'New': 0x1000120,
+    'News': 0x10000df, 'No': 0x1010002, 'Ntilde': 0xd1, 'Oacute': 0xd3, 'Ocircumflex': 0xd4,
+    'Odiaeresis': 0xd6, 'OfficeHome': 0x10000e0, 'Ograve': 0xd2, 'Ooblique': 0xd8, 'Open':
+    0x1000121, 'Option': 0x10000e1, 'Otilde': 0xd5, 'Phone': 0x10000e3, 'Pictures': 0x10000fc,
+    'PowerDown': 0x100010b, 'PreviousCandidate': 0x100113e, 'Printer': 0x1020002, 'Red':
+    0x1000114, 'Redo': 0x1000124, 'Reload': 0x10000e6, 'Reply': 0x10000e5, 'Romaji': 0x1001124,
+    'RotateWindows': 0x10000e7, 'RotationKB': 0x10000e9, 'RotationPB': 0x10000e8, 'Save':
+    0x10000ea, 'ScreenSaver': 0x10000ba, 'Send': 0x10000eb, 'Settings': 0x100011c, 'Shop':
+    0x10000be, 'SingleCandidate': 0x100113c, 'Spell': 0x10000ec, 'SplitScreen': 0x10000ed,
+    'Subtitle': 0x1000105, 'Support': 0x10000ee, 'Suspend': 0x100010c, 'THORN': 0xde,
+    'TaskPane': 0x10000ef, 'Terminal': 0x10000f0, 'Time': 0x1000107, 'ToDoList': 0x10000cc,
+    'ToggleCallHangup': 0x1100007, 'Tools': 0x10000f1, 'TopMenu': 0x100010a, 'TouchpadOff':
+    0x1000112, 'TouchpadOn': 0x1000111, 'TouchpadToggle': 0x1000110, 'Touroku': 0x100112b,
+    'Travel': 0x10000f2, 'UWB': 0x1000101, 'Uacute': 0xda, 'Ucircumflex': 0xdb, 'Udiaeresis':
+    0xdc, 'Ugrave': 0xd9, 'Undo': 0x1000123, 'Video': 0x10000f3, 'View': 0x1000109, 'VoiceDial':
+    0x1100008, 'WLAN': 0x1000100, 'WWW': 0x10000bb, 'WebCam': 0x10000fa, 'Word': 0x10000f4,
+    'Xfer': 0x10000f5, 'Yacute': 0xdd, 'Yellow': 0x1000116, 'Yes': 0x1010001, 'Zenkaku':
+    0x1001128, 'Zenkaku_Hankaku': 0x100112a, 'ZoomIn': 0x10000f6, 'ZoomOut': 0x10000f7, 'acute':
+    0xb4, 'brokenbar': 0xa6, 'cedilla': 0xb8, 'cent': 0xa2, 'copyright': 0xa9, 'currency': 0xa4,
+    'degree': 0xb0, 'diaeresis': 0xa8, 'division': 0xf7, 'exclamdown': 0xa1, 'guillemotleft':
+    0xab, 'guillemotright': 0xbb, 'hyphen': 0xad, 'iTouch': 0x10000d8, 'macron': 0xaf,
+    'masculine': 0xba, 'mu': 0xb5, 'multiply': 0xd7, 'notsign': 0xac, 'onehalf': 0xbd,
+    'onequarter': 0xbc, 'onesuperior': 0xb9, 'ordfeminine': 0xaa, 'paragraph': 0xb6,
+    'periodcentered': 0xb7, 'plusminus': 0xb1, 'questiondown': 0xbf, 'registered': 0xae,
+    'section': 0xa7, 'ssharp': 0xdf, 'threequarters': 0xbe, 'threesuperior': 0xb3,
+    'twosuperior': 0xb2, 'ydiaeresis': 0xff,
+})
 _install("Key", {f"Key_{name}": value for name, value in _keys.items()})
 
 _cursor_shapes = _enumerate_names("""
@@ -120,24 +201,43 @@ _flags("WindowType", Widget=0, Window=1, Dialog=3, Sheet=5, Drawer=7, Popup=9,
        CustomizeWindowHint=0x02000000, WindowStaysOnBottomHint=0x04000000,
        WindowCloseButtonHint=0x08000000, MacWindowToolBarButtonHint=0x10000000,
        BypassGraphicsProxyWidget=0x20000000, NoDropShadowWindowHint=0x40000000,
-       WindowFullscreenButtonHint=0x80000000)
+       WindowFullscreenButtonHint=-2147483648)
 _flags("WindowState", WindowNoState=0, WindowMinimized=1, WindowMaximized=2,
        WindowFullScreen=4, WindowActive=8)
 _install("WidgetAttribute", dict(
     WA_Disabled=0, WA_SetPalette=36, WA_SetFont=37, WA_SetCursor=38,
     WA_NoMouseReplay=54, WA_QuitOnClose=76, WA_KeyCompression=33,
     WA_PendingMoveEvent=34, WA_PendingResizeEvent=35, WA_ShowWithoutActivating=98,
-    WA_WState_Visible=15, WA_WState_Hidden=16, WA_WState_ExplicitShowHide=77,
+    WA_WState_Visible=15, WA_WState_Hidden=16, WA_WState_ExplicitShowHide=69,
     WA_DontShowOnScreen=103, WA_UnderMouse=1, WA_MouseTracking=2, WA_OpaquePaintEvent=4,
     WA_StaticContents=5, WA_LaidOut=7, WA_PaintOnScreen=8, WA_NoSystemBackground=9,
-    WA_UpdatesDisabled=10, WA_Mapped=11, WA_InputMethodEnabled=14, WA_NoChildEventsFromChildren=19,
-    WA_NoChildEventsForParent=20, WA_DeleteOnClose=55, WA_RightToLeft=56,
+    WA_UpdatesDisabled=10, WA_Mapped=11, WA_InputMethodEnabled=14, WA_NoChildEventsFromChildren=39,
+    WA_NoChildEventsForParent=58, WA_DeleteOnClose=55, WA_RightToLeft=56,
     WA_SetLayoutDirection=57, WA_Hover=74,
     WA_TransparentForMouseEvents=51, WA_NoMousePropagation=73, WA_StyledBackground=93,
-    WA_AlwaysShowToolTips=84, WA_MacSmallSize=89, WA_MacMiniSize=90,
-    WA_MacNormalSize=91, WA_NativeWindow=100, WA_DontCreateNativeAncestors=101,
+    WA_AlwaysShowToolTips=84, WA_MacSmallSize=90, WA_MacMiniSize=91,
+    WA_MacNormalSize=89, WA_NativeWindow=100, WA_DontCreateNativeAncestors=101,
     WA_TranslucentBackground=120, WA_AcceptTouchEvents=121, WA_AcceptDrops=78,
-))
+    WA_AlwaysStackOnTop=128, WA_AttributeCount=132, WA_ContentsMarginsRespectsSafeArea=130,
+    WA_CustomWhatsThis=47, WA_ForceDisabled=32, WA_ForceUpdatesDisabled=59, WA_GrabbedShortcut=50,
+    WA_GroupLeader=72, WA_InputMethodTransparent=75, WA_InvalidSize=45, WA_KeyboardFocusChange=77,
+    WA_LayoutOnEntireRect=48, WA_LayoutUsesWidgetRect=92, WA_MSWindowsUseDirect3D=94,
+    WA_MacAlwaysShowToolWindow=96, WA_MacBrushedMetal=46, WA_MacFrameworkScaled=117,
+    WA_MacMetalStyle=46, WA_MacNoClickThrough=12, WA_MacNoShadow=127, WA_MacOpaqueSizeGrip=85,
+    WA_MacShowFocusRect=88, WA_MacVariableSize=102, WA_MouseNoMask=71, WA_Moved=43,
+    WA_NoX11EventCompression=81, WA_OutsideWSRange=49, WA_PaintUnclipped=52, WA_PendingUpdate=44,
+    WA_Resized=42, WA_SetLocale=87, WA_SetStyle=86, WA_SetWindowIcon=53, WA_StyleSheet=97,
+    WA_StyleSheetTarget=131, WA_TabletTracking=129, WA_TintedBackground=82,
+    WA_TouchPadAcceptSingleTouchEvents=123, WA_WState_CompressKeys=61, WA_WState_ConfigPending=64,
+    WA_WState_Created=60, WA_WState_InPaintEvent=62, WA_WState_OwnSizePolicy=68,
+    WA_WState_Polished=66, WA_WState_Reparented=63, WA_WindowModified=41, WA_WindowPropagation=80,
+    WA_X11DoNotAcceptFocus=126, WA_X11NetWmWindowTypeCombo=115, WA_X11NetWmWindowTypeDND=116,
+    WA_X11NetWmWindowTypeDesktop=104, WA_X11NetWmWindowTypeDialog=110,
+    WA_X11NetWmWindowTypeDock=105, WA_X11NetWmWindowTypeDropDownMenu=111,
+    WA_X11NetWmWindowTypeMenu=107, WA_X11NetWmWindowTypeNotification=114,
+    WA_X11NetWmWindowTypePopupMenu=112, WA_X11NetWmWindowTypeSplash=109,
+    WA_X11NetWmWindowTypeToolBar=106, WA_X11NetWmWindowTypeToolTip=113,
+    WA_X11NetWmWindowTypeUtility=108, WA_X11OpenGLOverlay=83))
 _flags("ConnectionType", AutoConnection=0, DirectConnection=1, QueuedConnection=2,
        BlockingQueuedConnection=3, UniqueConnection=128)
 _enum("GlobalColor", """
@@ -214,13 +314,13 @@ _flags("InputMethodHint", ImhNone=0, ImhHiddenText=1, ImhSensitiveData=2,
        ImhNoTextHandles=4096, ImhDigitsOnly=65536, ImhFormattedNumbersOnly=131072,
        ImhUppercaseOnly=262144, ImhLowercaseOnly=524288, ImhDialableCharactersOnly=1048576,
        ImhEmailCharactersOnly=2097152, ImhUrlCharactersOnly=4194304, ImhLatinOnly=8388608,
-       ImhExclusiveInputMask=0xffff0000)
+       ImhExclusiveInputMask=-65536)
 _flags("InputMethodQuery", ImEnabled=1, ImCursorRectangle=2, ImMicroFocus=2, ImFont=4,
        ImCursorPosition=8, ImSurroundingText=16, ImCurrentSelection=32, ImMaximumTextLength=64,
        ImAnchorPosition=128, ImHints=256, ImPreferredLanguage=512, ImAbsolutePosition=1024,
        ImTextBeforeCursor=2048, ImTextAfterCursor=4096, ImEnterKeyType=8192,
        ImAnchorRectangle=16384, ImInputItemClipRectangle=32768,
-       ImQueryInput=0xBA, ImPlatformData=0x80000000, ImQueryAll=0xFFFFFFFF)
+       ImQueryInput=16570, ImPlatformData=-2147483648, ImQueryAll=-1)
 _install("ApplicationAttribute", dict(
     AA_ImmediateWidgetCreation=0, AA_MSWindowsUseDirect3DByDefault=1, AA_DontShowIconsInMenus=2,
     AA_NativeWindows=3, AA_DontCreateNativeWidgetSiblings=4, AA_PluginApplication=5,
@@ -233,7 +333,8 @@ _install("ApplicationAttribute", dict(
     AA_CompressHighFrequencyEvents=25, AA_DontCheckOpenGLContextThreadAffinity=26,
     AA_DisableShaderDiskCache=27, AA_DontShowShortcutsInContextMenus=28,
     AA_CompressTabletEvents=29, AA_DisableWindowContextHelpButton=30,
-))
+    AA_DisableNativeVirtualKeyboard=9, AA_DisableSessionManager=31, AA_MacPluginApplication=5,
+    AA_SynthesizeMouseForUnhandledTabletEvents=24, AA_X11InitThreads=10))
 _enum("HighDpiScaleFactorRoundingPolicy", "Round Ceil Floor RoundPreferFloor PassThrough", start=1)
 _flags("ImageConversionFlag", AutoColor=0, ColorOnly=3, MonoOnly=2,
        DiffuseDither=0, OrderedDither=0x10, ThresholdDither=0x20,
@@ -247,7 +348,7 @@ _enum("MaskMode", "MaskInColor MaskOutColor")
 _flags("FindChildOption", FindDirectChildrenOnly=0, FindChildrenRecursively=1)
 _install("EventPriority", dict(HighEventPriority=1, NormalEventPriority=0, LowEventPriority=-1))
 _install("Modifier", dict(META=0x10000000, SHIFT=0x02000000, CTRL=0x04000000, ALT=0x08000000,
-                          MODIFIER_MASK=0xFE000000, UNICODE_ACCEL=0), flags=True)
+                          MODIFIER_MASK=-33554432, UNICODE_ACCEL=0), flags=True)
 _flags("TouchPointState", TouchPointPressed=1, TouchPointMoved=2,
        TouchPointStationary=4, TouchPointReleased=8)
 _enum("GestureState", "NoGesture GestureStarted GestureUpdated GestureFinished GestureCanceled")

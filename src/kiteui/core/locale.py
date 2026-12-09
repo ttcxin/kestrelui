@@ -10,6 +10,7 @@ import struct
 
 from ._datetime_format import format_pattern, parse_pattern
 from ._locale_data import LABELS, LOCALES, TIME_PATTERNS
+from ._locale_enums import COUNTRY as _COUNTRY_VALUES, LANGUAGE as _LANGUAGE_VALUES, SCRIPT as _SCRIPT_VALUES
 from .datetime import QDate, QDateTime, QTime, _parse_zone
 from .qt import Qt
 
@@ -21,16 +22,10 @@ class QLocale:
     punctuation with ASCII digits and accepts Arabic-Indic digits on input.
     """
 
-    Language = IntEnum("Language", dict(AnyLanguage=0, C=1, Arabic=8, Chinese=25, English=31, French=37,
-                                       German=42, Hebrew=48, Hindi=49, Italian=58, Japanese=59, Korean=66,
-                                       Portuguese=91, Russian=96, Spanish=111, Swedish=114), qualname="QLocale.Language")
-    Country = IntEnum("Country", dict(AnyCountry=0, Brazil=30, China=44, Egypt=64, France=74, Germany=82,
-                                     India=100, Israel=105, Italy=106, Japan=108, Russia=178, SouthKorea=114,
-                                     Spain=197, Sweden=205, Taiwan=208, UnitedKingdom=224, UnitedStates=225),
+    Language = IntEnum("Language", _LANGUAGE_VALUES, qualname="QLocale.Language")
+    Country = IntEnum("Country", _COUNTRY_VALUES,
                       qualname="QLocale.Country")
-    Script = IntEnum("Script", dict(AnyScript=0, ArabicScript=1, CyrillicScript=2, SimplifiedHanScript=5,
-                                    TraditionalHanScript=6, LatinScript=7, DevanagariScript=13, HebrewScript=18,
-                                    JapaneseScript=19, KoreanScript=22), qualname="QLocale.Script")
+    Script = IntEnum("Script", _SCRIPT_VALUES, qualname="QLocale.Script")
 
     class FormatType(IntEnum):
         """Locale pattern width."""

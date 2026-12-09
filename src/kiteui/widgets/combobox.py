@@ -153,6 +153,7 @@ class QComboBox(QWidget):
         super().__init__(parent)
         self._combo_items = []
         self._combo_model = None
+        self._item_view = None
         self._current = -1
         self._editor = self._popup = None
         self._editor_sync = False
@@ -177,6 +178,28 @@ class QComboBox(QWidget):
         if self._combo_model is None:
             self._combo_model = _ComboItemModel(self)
         return self._combo_model
+
+    def view(self):
+        """Return the list view that supplies the combo's model and item delegate."""
+        if self._item_view is None:
+            from .listview import QListView
+
+            view = QListView(self)
+            view.hide()
+            view.setModel(QComboBox.model(self))
+            self._item_view = view
+            self._default_item_delegate = view.itemDelegate()
+        return self._item_view
+
+    def itemDelegate(self):
+        """Return the popup's active item delegate."""
+        return QComboBox.view(self).itemDelegate()
+
+    def setItemDelegate(self, delegate):
+        """Use the given delegate to paint popup items."""
+        QComboBox.view(self).setItemDelegate(delegate)
+        if self._popup is not None:
+            self._popup._request_update()
 
     def count(self):
         """Return the number of rows, including separators."""

@@ -2,9 +2,10 @@
 
 from collections import deque
 import ctypes as C
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 from weakref import ref
 
+from kiteui.core._signedflag import _SignedFlag
 from kiteui.core import QObject, Signal
 
 from ._glfunctions import _PROC
@@ -16,7 +17,7 @@ _CALLBACK = _PROC(None, C.c_uint, C.c_uint, C.c_uint, C.c_uint, C.c_int, C.c_voi
 class QOpenGLDebugMessage:
     """A driver or application OpenGL debug message."""
 
-    class Source(IntFlag):
+    class Source(_SignedFlag):
         """Origin of a debug message."""
         InvalidSource = 0
         APISource = 1
@@ -25,9 +26,9 @@ class QOpenGLDebugMessage:
         ThirdPartySource = 8
         ApplicationSource = 16
         OtherSource = 32
-        AnySource = 0xFFFFFFFF
+        AnySource = -1
 
-    class Type(IntFlag):
+    class Type(_SignedFlag):
         """Category of debug message."""
         InvalidType = 0
         ErrorType = 1
@@ -39,16 +40,16 @@ class QOpenGLDebugMessage:
         MarkerType = 64
         GroupPushType = 128
         GroupPopType = 256
-        AnyType = 0xFFFFFFFF
+        AnyType = -1
 
-    class Severity(IntFlag):
+    class Severity(_SignedFlag):
         """Importance level of a debug message."""
         InvalidSeverity = 0
         HighSeverity = 1
         MediumSeverity = 2
         LowSeverity = 4
         NotificationSeverity = 8
-        AnySeverity = 0xFFFFFFFF
+        AnySeverity = -1
 
     locals().update(Source.__members__)
     locals().update(Type.__members__)

@@ -1,7 +1,8 @@
 """Platform-ordered dialog commands and role-specific signals."""
 
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 
+from kiteui.core._signedflag import _SignedFlag
 from kiteui.core import Qt, Signal
 from kiteui.gui.keysequence import _platform
 
@@ -27,7 +28,7 @@ class QDialogButtonBox(QWidget):
         ResetRole = 7
         ApplyRole = 8
 
-    class StandardButton(IntFlag):
+    class StandardButton(_SignedFlag):
         """Flags identifying the standard buttons."""
         NoButton = 0
         Ok = 0x400
@@ -48,13 +49,19 @@ class QDialogButtonBox(QWidget):
         Apply = 0x2000000
         Reset = 0x4000000
         RestoreDefaults = 0x8000000
+        ButtonMask = -769
+        Default = 256
+        Escape = 512
+        FirstButton = 1024
+        FlagMask = 768
+        LastButton = 134217728
+        NoAll = 131072
+        YesAll = 32768
 
     StandardButtons = StandardButton
     (InvalidRole, AcceptRole, RejectRole, DestructiveRole, ActionRole, HelpRole,
      YesRole, NoRole, ResetRole, ApplyRole) = ButtonRole
-    NoButton = StandardButton.NoButton
-    (Ok, Save, SaveAll, Open, Yes, YesToAll, No, NoToAll, Abort, Retry, Ignore,
-     Close, Cancel, Discard, Help, Apply, Reset, RestoreDefaults) = StandardButton
+    locals().update(StandardButton.__members__)
 
     clicked = Signal(QAbstractButton)
     accepted = Signal()
@@ -177,7 +184,7 @@ class QDialogButtonBox(QWidget):
             if standard and not standard & buttons:
                 self.removeButton(button)
                 button.deleteLater()
-        for standard in self.StandardButton:
+        for standard in _STANDARD:
             if standard & buttons and self.button(standard) is None:
                 self.addButton(standard)
 

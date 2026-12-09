@@ -165,6 +165,20 @@ class QEvent:
                 member._value_ = value
                 return member
             return None
+        CloseSoftwareInputPanel = 200
+        EnterEditFocus = 150
+        EnterWhatsThisMode = 124
+        FocusAboutToChange = 23
+        LeaveEditFocus = 151
+        LeaveWhatsThisMode = 125
+        MacSizeChange = 177
+        OrientationChange = 208
+        PlatformPanel = 212
+        QueryWhatsThis = 123
+        ReadOnlyChange = 106
+        RequestSoftwareInputPanel = 199
+        TabletTrackingChange = 219
+        WinEventAct = 132
 
     _registered = set()
     _registration_lock = Lock()

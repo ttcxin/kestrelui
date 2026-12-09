@@ -17,6 +17,16 @@ class QOpenGLTexture(_Resource):
     class Target(IntEnum):
         """Supported binding target."""
         Target2D = 0x0DE1
+        Target1D = 3552
+        Target1DArray = 35864
+        Target2DArray = 35866
+        Target2DMultisample = 37120
+        Target2DMultisampleArray = 37122
+        Target3D = 32879
+        TargetBuffer = 35882
+        TargetCubeMap = 34067
+        TargetCubeMapArray = 36873
+        TargetRectangle = 34037
 
     class TextureFormat(IntEnum):
         """Supported internal formats."""
@@ -28,6 +38,124 @@ class QOpenGLTexture(_Resource):
         SRGB8_Alpha8 = 0x8C43
         RGBA16F = 0x881A
         RGBA32F = 0x8814
+        AlphaFormat = 6406
+        D16 = 33189
+        D24 = 33190
+        D24S8 = 35056
+        D32 = 33191
+        D32F = 36012
+        D32FS8X24 = 36013
+        DepthFormat = 6402
+        LuminanceAlphaFormat = 6410
+        LuminanceFormat = 6409
+        R11_EAC_SNorm = 37489
+        R11_EAC_UNorm = 37488
+        R16F = 33325
+        R16I = 33331
+        R16U = 33332
+        R16_SNorm = 36760
+        R16_UNorm = 33322
+        R32F = 33326
+        R32I = 33333
+        R32U = 33334
+        R5G6B5 = 36194
+        R8I = 33329
+        R8U = 33330
+        R8_SNorm = 36756
+        RG11B10F = 35898
+        RG11_EAC_SNorm = 37491
+        RG11_EAC_UNorm = 37490
+        RG16F = 33327
+        RG16I = 33337
+        RG16U = 33338
+        RG16_SNorm = 36761
+        RG16_UNorm = 33324
+        RG32F = 33328
+        RG32I = 33339
+        RG32U = 33340
+        RG3B2 = 10768
+        RG8I = 33335
+        RG8U = 33336
+        RG8_SNorm = 36757
+        RGB10A2 = 36975
+        RGB16F = 34843
+        RGB16I = 36233
+        RGB16U = 36215
+        RGB16_SNorm = 36762
+        RGB16_UNorm = 32852
+        RGB32F = 34837
+        RGB32I = 36227
+        RGB32U = 36209
+        RGB5A1 = 32855
+        RGB8I = 36239
+        RGB8U = 36221
+        RGB8_ETC1 = 36196
+        RGB8_ETC2 = 37492
+        RGB8_PunchThrough_Alpha1_ETC2 = 37494
+        RGB8_SNorm = 36758
+        RGB9E5 = 35901
+        RGBA16I = 36232
+        RGBA16U = 36214
+        RGBA16_SNorm = 36763
+        RGBA16_UNorm = 32859
+        RGBA32I = 36226
+        RGBA32U = 36208
+        RGBA4 = 32854
+        RGBA8I = 36238
+        RGBA8U = 36220
+        RGBA8_ETC2_EAC = 37496
+        RGBA8_SNorm = 36759
+        RGBAFormat = 6408
+        RGBA_ASTC_10x10 = 37819
+        RGBA_ASTC_10x5 = 37816
+        RGBA_ASTC_10x6 = 37817
+        RGBA_ASTC_10x8 = 37818
+        RGBA_ASTC_12x10 = 37820
+        RGBA_ASTC_12x12 = 37821
+        RGBA_ASTC_4x4 = 37808
+        RGBA_ASTC_5x4 = 37809
+        RGBA_ASTC_5x5 = 37810
+        RGBA_ASTC_6x5 = 37811
+        RGBA_ASTC_6x6 = 37812
+        RGBA_ASTC_8x5 = 37813
+        RGBA_ASTC_8x6 = 37814
+        RGBA_ASTC_8x8 = 37815
+        RGBA_DXT1 = 33777
+        RGBA_DXT3 = 33778
+        RGBA_DXT5 = 33779
+        RGBFormat = 6407
+        RGB_BP_SIGNED_FLOAT = 36494
+        RGB_BP_UNSIGNED_FLOAT = 36495
+        RGB_BP_UNorm = 36492
+        RGB_DXT1 = 33776
+        RG_ATI2N_SNorm = 36286
+        RG_ATI2N_UNorm = 36285
+        R_ATI1N_SNorm = 36284
+        R_ATI1N_UNorm = 36283
+        S8 = 36168
+        SRGB8 = 35905
+        SRGB8_Alpha8_ASTC_10x10 = 37851
+        SRGB8_Alpha8_ASTC_10x5 = 37848
+        SRGB8_Alpha8_ASTC_10x6 = 37849
+        SRGB8_Alpha8_ASTC_10x8 = 37850
+        SRGB8_Alpha8_ASTC_12x10 = 37852
+        SRGB8_Alpha8_ASTC_12x12 = 37853
+        SRGB8_Alpha8_ASTC_4x4 = 37840
+        SRGB8_Alpha8_ASTC_5x4 = 37841
+        SRGB8_Alpha8_ASTC_5x5 = 37842
+        SRGB8_Alpha8_ASTC_6x5 = 37843
+        SRGB8_Alpha8_ASTC_6x6 = 37844
+        SRGB8_Alpha8_ASTC_8x5 = 37845
+        SRGB8_Alpha8_ASTC_8x6 = 37846
+        SRGB8_Alpha8_ASTC_8x8 = 37847
+        SRGB8_Alpha8_ETC2_EAC = 37497
+        SRGB8_ETC2 = 37493
+        SRGB8_PunchThrough_Alpha1_ETC2 = 37495
+        SRGB_Alpha_DXT1 = 35917
+        SRGB_Alpha_DXT3 = 35918
+        SRGB_Alpha_DXT5 = 35919
+        SRGB_BP_UNorm = 36493
+        SRGB_DXT1 = 35916
 
     class PixelFormat(IntEnum):
         """Channel layout in the source pixel data."""
@@ -37,6 +165,19 @@ class QOpenGLTexture(_Resource):
         BGR = 0x80E0
         RGBA = 0x1908
         BGRA = 0x80E1
+        Alpha = 6406
+        BGRA_Integer = 36251
+        BGR_Integer = 36250
+        Depth = 6402
+        DepthStencil = 34041
+        Luminance = 6409
+        LuminanceAlpha = 6410
+        NoSourceFormat = 0
+        RGBA_Integer = 36249
+        RGB_Integer = 36248
+        RG_Integer = 33320
+        Red_Integer = 36244
+        Stencil = 6401
 
     class PixelType(IntEnum):
         """Component representation in the source pixel data."""
@@ -48,6 +189,24 @@ class QOpenGLTexture(_Resource):
         UInt32 = 0x1405
         Float32 = 0x1406
         Float16 = 0x140B
+        Float16OES = 36193
+        Float32_D32_UInt32_S8_X24 = 36269
+        NoPixelType = 0
+        UInt16_R5G6B5 = 33635
+        UInt16_R5G6B5_Rev = 33636
+        UInt16_RGB5A1 = 32820
+        UInt16_RGB5A1_Rev = 33638
+        UInt16_RGBA4 = 32819
+        UInt16_RGBA4_Rev = 33637
+        UInt32_D24S8 = 34042
+        UInt32_RG11B10F = 35899
+        UInt32_RGB10A2 = 32822
+        UInt32_RGB10A2_Rev = 33640
+        UInt32_RGB9_E5 = 35902
+        UInt32_RGBA8 = 32821
+        UInt32_RGBA8_Rev = 33639
+        UInt8_RG3B2 = 32818
+        UInt8_RG3B2_Rev = 33634
 
     class Filter(IntEnum):
         """Texture sampling filters."""
@@ -104,6 +263,8 @@ class QOpenGLTexture(_Resource):
             self.setData(target, genMipMaps)
         else:
             self._target = self.Target(target)
+            if self._target != self.Target2D:
+                raise ValueError("only two-dimensional texture targets support storage")
 
     def create(self):
         """Create the 2D texture object if needed."""

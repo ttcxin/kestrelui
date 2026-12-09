@@ -1,6 +1,7 @@
 """Cell storage shared by the item-based widget wrappers."""
 
 from kiteui.core import Qt
+from kiteui.core._model_mime import ITEM_DATA
 from kiteui.gui import QStandardItem
 
 
@@ -50,6 +51,62 @@ class _WidgetItem:
         """Set the item's tooltip."""
         self._cell.setToolTip(tip)
 
+    def font(self):
+        """Return the item's font."""
+        return self._cell.font()
+
+    def setFont(self, value):
+        """Set the item's font."""
+        self._cell.setFont(value)
+
+    def background(self):
+        """Return the item's background brush."""
+        return self._cell.background()
+
+    def setBackground(self, value):
+        """Set the item's background brush."""
+        self._cell.setBackground(value)
+
+    def foreground(self):
+        """Return the item's foreground brush."""
+        return self._cell.foreground()
+
+    def setForeground(self, value):
+        """Set the item's foreground brush."""
+        self._cell.setForeground(value)
+
+    def sizeHint(self):
+        """Return the item's size hint."""
+        return self._cell.sizeHint()
+
+    def setSizeHint(self, value):
+        """Set the item's size hint."""
+        self._cell.setSizeHint(value)
+
+    def textAlignment(self):
+        """Return the item's text alignment."""
+        return self._cell.textAlignment()
+
+    def setTextAlignment(self, value):
+        """Set the item's text alignment."""
+        self._cell.setTextAlignment(value)
+
+    def statusTip(self):
+        """Return the item's status message."""
+        return self._cell.statusTip()
+
+    def setStatusTip(self, value):
+        """Set the item's status message."""
+        self._cell.setStatusTip(value)
+
+    def whatsThis(self):
+        """Return the item's context help."""
+        return self._cell.whatsThis()
+
+    def setWhatsThis(self, value):
+        """Set the item's context help."""
+        self._cell.setWhatsThis(value)
+
     def checkState(self):
         """Return the current item check state."""
         return self._cell.checkState()
@@ -98,3 +155,15 @@ class _WidgetItem:
         if isinstance(other, _WidgetItem):
             return self.text() < other.text()
         return NotImplemented
+
+
+def _items_from_mime(view, data, item_type):
+    session = view._app._drag_session
+    if session is None or session.drag.mimeData() is not data:
+        return []
+    payload = getattr(data, "_kite_standard_cells", None)
+    if payload is None or bytes(data.data(ITEM_DATA)) != payload[0]:
+        return []
+    return [item for row in payload[1] for cell in row.values()
+            if isinstance(item := getattr(cell, "entry", None), item_type)
+            and item._view() is not None]

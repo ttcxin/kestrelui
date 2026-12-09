@@ -219,6 +219,12 @@ class QGuiApplication(QCoreApplication):
         return next(iter(QGuiApplication.screens()), None)
 
     @staticmethod
+    def screenAt(point):
+        """Return the first screen containing the global logical point."""
+        return next((screen for screen in QGuiApplication.screens()
+                     if QScreen.geometry(screen).contains(point)), None)
+
+    @staticmethod
     def clipboard():
         """Return the shared clipboard."""
         return QGuiApplication.instance()._clipboard

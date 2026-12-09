@@ -2,6 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
+from kiteui.core._signedflag import _SignedFlag
 from kiteui.core import QPoint, Qt
 
 from .brush import QBrush
@@ -22,8 +23,9 @@ class QPaintEngine:
         Svg = SVG
         User = 50
         MaxUser = 100
+        Direct2D = 17
 
-    class PaintEngineFeature(IntFlag):
+    class PaintEngineFeature(_SignedFlag):
         """Drawing operations an engine can perform directly."""
 
         PrimitiveTransform = 1
@@ -45,7 +47,7 @@ class QPaintEngine:
         ObjectBoundingModeGradients = 65536
         RasterOpModes = 131072
         PaintOutsidePaintEvent = 0x20000000
-        AllFeatures = 0xffffffff
+        AllFeatures = -1
 
     class DirtyFlag(IntFlag):
         """Fields changed in a painter state snapshot."""

@@ -249,6 +249,15 @@ Without the [runtime alias](#runtime-alias),
 - `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
   can also establish a fixed offset or IANA zone.
 
+- `QComboBox.view()` gives access to the popup's model and delegate through a
+  list view. Kite's virtualized popup controls row geometry and navigation.
+  Custom delegates paint the rows using the popup's existing metrics.
+- `QScreen.grabWindow()` captures a window managed by KiteUI. Desktop-wide
+  capture through window ID zero and capture of other applications yield a
+  null pixmap. The two DPI axes use the platform's common scale.
+- `QClipboard.setImage()` and `setPixmap()` use the same in-process MIME
+  buffer as `setMimeData()`. Native clipboard interchange covers plain text.
+
 ## Style sheets
 
 Set sheets on `QApplication` or on a widget and its descendants. The nearest
@@ -541,6 +550,21 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - `QTextBoundaryFinder` uses Unicode 16 default boundaries and Python
   code-point offsets. Word-item flags use an alphanumeric and underscore
   heuristic. Dictionary segmentation is outside this subset.
+
+- `QPainterPath.reserve()` and `clear()` retain a point reservation. The
+  reported capacity reflects the explicit reservation and the points in use.
+  Skia controls automatic allocation and its growth can differ from Qt.
+- `QTextCharFormat` stores font matching, underline pattern, and underline
+  color properties. The text renderer draws single underlining in the text
+  color. Individual dash, wave and spelling patterns are available as
+  format data.
+- `QListWidget.items()` and `QTableWidget.items()` recover live items from
+  an in-process drag. External or serialized MIME carries role data only.
+- Enum names and signed values follow the PyQt5 5.15 surface. Enum
+  availability is separate from support for its operation. Image storage,
+  painter composition, OpenGL textures, page dimensions and locale data
+  retain their documented subsets. `QImage.Format_RGBX8888` supports
+  opaque RGBA byte order, raster painting and format conversion.
 
 ## Settings and files
 

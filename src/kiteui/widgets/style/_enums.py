@@ -2,6 +2,8 @@
 
 from enum import IntEnum, IntFlag
 
+from kiteui.core._signedflag import _SignedFlag
+
 
 class PrimitiveElement(IntEnum):
     """Primitive painting operations."""
@@ -59,6 +61,7 @@ class PrimitiveElement(IntEnum):
     PE_PanelMenu = 48
     PE_IndicatorTabTearRight = 49
     PE_CustomBase = 0xf000000
+    PE_IndicatorViewItemCheck = 25
 
 
 class ControlElement(IntEnum):
@@ -110,7 +113,8 @@ class ControlElement(IntEnum):
     CE_HeaderEmptyArea = 43
     CE_ItemViewItem = 45
     CE_ShapedFrame = 46
-    CE_CustomBase = 0xf0000000
+    CE_CustomBase = -268435456
+    CE_ColumnViewGrip = 44
 
 
 class ComplexControl(IntEnum):
@@ -125,7 +129,7 @@ class ComplexControl(IntEnum):
     CC_Dial = 6
     CC_GroupBox = 7
     CC_MdiControls = 8
-    CC_CustomBase = 0xf0000000
+    CC_CustomBase = -268435456
 
 
 class SubElement(IntEnum):
@@ -189,10 +193,12 @@ class SubElement(IntEnum):
     SE_TabBarScrollRightButton = 55
     SE_TabBarTearIndicatorRight = 56
     SE_PushButtonBevel = 57
-    SE_CustomBase = 0xf0000000
+    SE_CustomBase = -268435456
+    SE_DialogButtonBoxLayoutItem = 35
+    SE_ViewItemCheckIndicator = 23
 
 
-class SubControl(IntFlag):
+class SubControl(_SignedFlag):
     """Interactive parts of a complex control."""
 
     SC_None = 0
@@ -239,7 +245,8 @@ class SubControl(IntFlag):
     # Kite extensions for separately styled slider page areas.
     SC_SliderSubPage = 512
     SC_SliderAddPage = 1024
-    SC_All = 0xffffffff
+    SC_All = -1
+    SC_CustomBase = -268435456
 
 
 class PixelMetric(IntEnum):
@@ -337,7 +344,13 @@ class PixelMetric(IntEnum):
     PM_HeaderDefaultSectionSizeVertical = 93
     PM_TitleBarButtonIconSize = 94
     PM_TitleBarButtonSize = 95
-    PM_CustomBase = 0xf0000000
+    PM_CustomBase = -268435456
+    PM_DefaultChildMargin = 60
+    PM_DefaultLayoutSpacing = 61
+    PM_DefaultTopLevelMargin = 59
+    PM_DialogButtonsButtonHeight = 43
+    PM_DialogButtonsButtonWidth = 42
+    PM_DialogButtonsSeparator = 41
 
 
 class StyleHint(IntEnum):
@@ -461,7 +474,7 @@ class StyleHint(IntEnum):
     SH_ComboBox_AllowWheelScrolling = 115
     SH_SpinBox_ButtonsInsideFrame = 116
     SH_SpinBox_StepModifier = 117
-    SH_CustomBase = 0xf0000000
+    SH_CustomBase = -268435456
 
 
 class ContentsType(IntEnum):
@@ -489,7 +502,8 @@ class ContentsType(IntEnum):
     CT_GroupBox = 20
     CT_MdiControls = 21
     CT_ItemViewItem = 22
-    CT_CustomBase = 0xf0000000
+    CT_CustomBase = -268435456
+    CT_DialogButtons = 18
 
 
 class StandardPixmap(IntEnum):
@@ -573,7 +587,7 @@ class StandardPixmap(IntEnum):
     SP_DialogRetryButton = 75
     SP_DialogIgnoreButton = 76
     SP_RestoreDefaultsButton = 77
-    SP_CustomBase = 0xf0000000
+    SP_CustomBase = -268435456
 
 
 class StateFlag(IntFlag):
@@ -605,3 +619,6 @@ class StateFlag(IntFlag):
     State_ReadOnly = 0x2000000
     State_Small = 0x4000000
     State_Mini = 0x8000000
+    State_Bottom = 1024
+    State_FocusAtBorder = 2048
+    State_Top = 512

@@ -3,6 +3,7 @@
 from enum import IntEnum, IntFlag
 from fnmatch import fnmatchcase
 import os
+import re
 from os import path as _path
 from pathlib import Path
 import shutil
@@ -56,6 +57,10 @@ class QDir:
         NoDotDot = 16384
         NoDotAndDotDot = NoDot | NoDotDot
         NoFilter = -1
+        AccessMask = 1008
+        Modified = 128
+        PermissionMask = 112
+        TypeMask = 15
 
     class SortFlag(IntFlag):
         """Choose a directory listing's order."""
@@ -70,6 +75,8 @@ class QDir:
         DirsLast = 32
         Type = 128
         NoSort = -1
+        LocaleAware = 64
+        SortByMask = 3
 
     Filters = Filter
     SortFlags = SortFlag
@@ -81,13 +88,59 @@ class QDir:
             self._path, self._patterns, self._sort, self._filters = (
                 path._path, path._patterns, path._sort, path._filters)
         else:
-            self._path = self.cleanPath(os.fspath(path) or ".")
-            self._patterns = nameFilter.split() if isinstance(nameFilter, str) else nameFilter
-            self._sort, self._filters = sort, filters
+            self._path = QDir.cleanPath(os.fspath(path) or ".")
+            self._patterns = _name_filters(nameFilter)
+            self._sort, self._filters = self.SortFlags(sort), self.Filters(filters)
 
     def path(self):
         """Return the directory path, which may be relative."""
         return self._path
+
+    def setPath(self, path):
+        """Use a different directory path while retaining the listing filters."""
+        self._path = QDir.cleanPath(os.fspath(path) or ".")
+
+    def nameFilters(self):
+        """Return a copy of the listing's filename patterns."""
+        return list(self._patterns or ("*",))
+
+    def setNameFilters(self, filters):
+        """Set the filename patterns applied to directory listings."""
+        self._patterns = _name_filters(filters)
+
+    def filter(self):
+        """Return the active directory entry filter."""
+        return self._filters
+
+    def setFilter(self, filters):
+        """Set the entry types and attributes included in listings."""
+        self._filters = self.Filters(filters)
+
+    def sorting(self):
+        """Return the sort flags used by listings."""
+        return self._sort
+
+    def setSorting(self, sort):
+        """Select the default ordering used by listings."""
+        self._sort = self.SortFlags(sort)
+
+    def count(self):
+        """Count the entries matching this directory's filters."""
+        return len(QDir.entryList(self))
+
+    @staticmethod
+    def match(filters, fileName):
+        """Test a filename against case-insensitive wildcard patterns."""
+        filters = _name_filters(filters)
+        return bool(filters) and _matches(fileName, filters)
+
+    def remove(self, fileName):
+        """Remove a file or link in this directory and report success."""
+        try:
+            os.unlink(QDir.filePath(self, fileName))
+        except OSError:
+            return False
+        return True
 
     def absolutePath(self):
         """Return the absolute directory path."""
@@ -245,6 +298,12 @@ class QFileInfo:
         """Return the local modification QDateTime, invalid when unavailable."""
         data = self._stat()
         return QDateTime.fromMSecsSinceEpoch(data.st_mtime_ns // 1_000_000) if data else QDateTime()
+
+
+def _name_filters(filters):
+    if isinstance(filters, str):
+        return tuple(pattern for pattern in re.split(r"[;\s]+", filters) if pattern)
+    return tuple(filters or ())
 
 
 def _matches(name, patterns, case_sensitive=False):

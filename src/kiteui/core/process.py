@@ -348,8 +348,8 @@ class QProcess(QIODevice):
         FailedToStart = 0
         Crashed = 1
         Timedout = 2
-        WriteError = 3
-        ReadError = 4
+        WriteError = 4
+        ReadError = 3
         UnknownError = 5
 
     class ExitStatus(IntEnum):

@@ -533,8 +533,9 @@ def _inline_html(text, fmt):
             tags.append("i")
         else:
             styles.append("font-style:normal")
-    if fmt.hasProperty(fmt.FontUnderline) or fmt.hasProperty(fmt.FontStrikeOut):
-        if fmt.hasProperty(fmt.FontUnderline) and fmt.hasProperty(fmt.FontStrikeOut):
+    has_underline = fmt.hasProperty(fmt.TextUnderlineStyle) or fmt.hasProperty(fmt.FontUnderline)
+    if has_underline or fmt.hasProperty(fmt.FontStrikeOut):
+        if has_underline and fmt.hasProperty(fmt.FontStrikeOut):
             decorations = " ".join(name for name, enabled in (
                 ("underline", fmt.fontUnderline()), ("line-through", fmt.fontStrikeOut())) if enabled)
             styles.append("text-decoration:" + (decorations or "none"))

@@ -13,6 +13,28 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 The legacy `Qt` aggregate re-exports the public globals of QtCore, QtGui,
 QtWidgets, QtPrintSupport and QtSvg.
 
+## Method and enum surface
+
+The [surface audit](api_surface/README.md) inventories public names declared or
+inherited by each shared export, including declared KiteUI instance fields. Counts include inherited occurrences on each
+class. The member lists include extension names and separate kind and value
+mismatches. The scoped enum tables record the integer values from PyQt5 5.15.11
+on Linux. Modern OpenGL helpers appear in QtGui and QtWidgets. The legacy
+QtOpenGL module has no shared exports.
+
+<!-- api-surface:start -->
+
+| Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| QtCore | 193 | 18 | 1,532 | 502 | 221 |
+| QtGui | 167 | 23 | 2,702 | 666 | 212 |
+| QtWidgets | 196 | 5 | 8,143 | 915 | 532 |
+| QtSvg | 4 | 0 | 167 | 4 | 4 |
+| QtPrintSupport | 7 | 0 | 477 | 11 | 23 |
+| QtOpenGL | 0 | 0 | 0 | 0 | 0 |
+
+<!-- api-surface:end -->
+
 ## QtCore
 
 | Name | Implemented / partial / missing | Notes |
@@ -58,7 +80,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QDate` | partial | Proleptic Gregorian arithmetic, Julian days and Qt-style patterns. |
 | `QDateTime` | partial | Millisecond timestamps, zone conversion and Qt patterns within Python's date range. |
 | `QDeadlineTimer` | partial | Monotonic relative deadlines, remaining time and Forever. |
-| `QDir` | partial | Common local filesystem operations and locations. |
+| `QDir` | partial | Path and listing filters, wildcard matching, basic local file operations and locations. |
 | `QDirIterator` | partial | Local paths, name filters and recursive traversal. |
 | `QDynamicPropertyChangeEvent` | implemented |  |
 | `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
@@ -240,7 +262,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QBackingStore` | partial | DPR-aware raster painting and regional flush |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
 | `QBrush` | partial | Skia raster drawing and a subset of paint operations. |
-| `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME. |
+| `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME, image and pixmap access. |
 | `QCloseEvent` | implemented |  |
 | `QColor` | implemented |  |
 | `QColorConstants` | implemented | Qt basic colors and SVG color keywords. |
@@ -274,7 +296,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QIconDragEvent` | partial | Constructible accepted event for application-supplied delivery. |
 | `QIconEngine` | partial | Subclassable icon painting and scaled pixmaps. |
-| `QImage` | partial | Raster formats, bounded writable pixel buffers and DPR-aware SVG loading. |
+| `QImage` | partial | Raster formats including RGBX8888, writable pixel buffers and DPR-aware SVG loading. |
 | `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
 | `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
 | `QImageWriter` | partial | PNG, JPEG and WebP via Skia, with PNG tEXt. |
@@ -328,7 +350,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPaintEngineState` | partial | Read-only painter snapshots passed to custom callbacks. |
 | `QPaintEvent` | implemented |  |
 | `QPainter` | partial | Skia raster drawing and a subset of paint operations. |
-| `QPainterPath` | partial | Skia geometry, contour reversal, shaped glyph outlines and Qt 5 stream extraction. |
+| `QPainterPath` | partial | Skia geometry, reserve and clear, shaped glyph outlines and Qt 5 stream extraction. |
 | `QPainterPathStroker` | partial | Vector and raster geometry built on Skia. |
 | `QPalette` | implemented |  |
 | `QPdfWriter` | implemented | Skia vector PDF pages, font resources, page layout, DPI, and title/creator. |
@@ -351,13 +373,13 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QRegularExpressionValidator` | partial | Validates complete matches and prefixes of supported PCRE2 patterns. |
 | `QResizeEvent` | implemented |  |
 | `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
-| `QScreen` | partial | Platform screen geometry, DPR, DPI notifications, refresh rate and name. |
+| `QScreen` | partial | Screen geometry and DPI, refresh rate, name and capture of KiteUI windows. |
 | `QScrollEvent` | implemented | Content position, overshoot and sequence state |
 | `QScrollPrepareEvent` | implemented | Scroll viewport and content-range negotiation |
 | `QSessionManager` | partial | Placeholder API with inert session signals. |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
-| `QStandardItem` | partial | Item roles, flags and hierarchical mutation. |
+| `QStandardItem` | partial | Item presentation roles, flags and hierarchical mutation. |
 | `QStandardItemModel` | partial | Item roles, hierarchical mutation, and Kite item MIME transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
@@ -370,7 +392,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTextBlockFormat` | partial | Paragraph format and task-list marker properties. |
 | `QTextBlockGroup` | partial | Document block membership and object format access. |
 | `QTextBlockUserData` | implemented |  |
-| `QTextCharFormat` | partial | Kite text model with Python code-point positions. |
+| `QTextCharFormat` | partial | Character formatting, family preferences, font styles and underline properties. |
 | `QTextCursor` | partial | Code-point text navigation, formatting, frames, tables, lists and inline images. |
 | `QTextDocument` | partial | Rich paragraphs, resources, paged drawing and default HTML tag and class styles. |
 | `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
@@ -456,7 +478,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QCheckBox` | implemented |  |
 | `QColorDialog` | partial | Kite-drawn choosers with common options. |
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
-| `QComboBox` | partial | Editing, completions, popups and an owned single-column item model. |
+| `QComboBox` | partial | Editing, completions and a virtualized popup with an owned model and custom item delegates. |
 | `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
 | `QCommonStyle` | partial | Kite style primitives, metrics, options and widget stylesheet polish. |
 | `QCompleter` | implemented |  |
@@ -536,7 +558,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QLayoutItem` | implemented |  |
 | `QLineEdit` | partial | Kite text engine, with common editing, completions and popup behavior. |
 | `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
-| `QListWidget` | partial | Virtualized item rendering, item search, editing, selection and model MIME drag/drop. |
+| `QListWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | partial | Compatibility placeholder for unsupported native Cocoa views. |
 | `QMainWindow` | partial | Versioned Kite state format. |
@@ -611,7 +633,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTabBar` | partial | Tab selection, closable tabs, per-tab button widgets and styled overlaps. |
 | `QTabWidget` | partial | North-facing tab strip. |
 | `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
-| `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTableWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QTableWidgetItem` | implemented |  |
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
 | `QTapAndHoldGesture` | implemented | Clock-driven single-contact hold |

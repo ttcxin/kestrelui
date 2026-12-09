@@ -1,9 +1,10 @@
 """Alignment, wrapping and direction preferences for text layout."""
 
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 from dataclasses import dataclass
 from math import isfinite
 
+from kiteui.core._signedflag import _SignedFlag
 from kiteui.core import Qt
 
 from .text import HAlign, LayoutOptions, TextDirection, WrapMode
@@ -17,13 +18,13 @@ class _WrapMode(IntEnum):
     WrapAtWordBoundaryOrAnywhere = 4
 
 
-class _Flag(IntFlag):
+class _Flag(_SignedFlag):
     ShowTabsAndSpaces = 0x01
     ShowLineAndParagraphSeparators = 0x02
     AddSpaceForLineAndParagraphSeparators = 0x04
     SuppressColors = 0x08
     ShowDocumentTerminator = 0x10
-    IncludeTrailingSpaces = 0x80000000
+    IncludeTrailingSpaces = -2147483648
 
 
 _ENGINE_WRAP = (
@@ -179,5 +180,5 @@ class QTextOption:
 
 
 for _enum in (_WrapMode, _Flag):
-    for _member in _enum:
+    for _member in _enum.__members__.values():
         setattr(QTextOption, _member.name, _member)

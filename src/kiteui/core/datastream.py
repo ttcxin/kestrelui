@@ -39,6 +39,22 @@ class QDataStream:
         Qt_5_6 = Qt_5_7 = Qt_5_8 = Qt_5_9 = Qt_5_10 = Qt_5_11 = 17
         Qt_5_12 = 18
         Qt_5_13 = Qt_5_14 = Qt_5_15 = 19
+        Qt_1_0 = 1
+        Qt_2_0 = 2
+        Qt_2_1 = 3
+        Qt_3_0 = 4
+        Qt_3_1 = 5
+        Qt_3_3 = 6
+        Qt_4_0 = 7
+        Qt_4_1 = 7
+        Qt_4_2 = 8
+        Qt_4_3 = 9
+        Qt_4_4 = 10
+        Qt_4_5 = 11
+        Qt_4_6 = 12
+        Qt_4_7 = 12
+        Qt_4_8 = 12
+        Qt_4_9 = 12
 
     class ByteOrder(IntEnum):
         """Byte order for multibyte values."""

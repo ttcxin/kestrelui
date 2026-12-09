@@ -70,8 +70,9 @@ class QHeaderView(QAbstractItemView):
         """Choose how a section obtains its size."""
 
         Interactive, Stretch, Fixed, ResizeToContents = range(4)
+        Custom = 2
 
-    Interactive, Stretch, Fixed, ResizeToContents = ResizeMode
+    locals().update(ResizeMode.__members__)
     Custom = Fixed
 
     sectionResized = Signal(int, int, int)

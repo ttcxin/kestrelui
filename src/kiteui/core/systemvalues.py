@@ -365,8 +365,9 @@ class QSysInfo:
 
         BigEndian = 0
         LittleEndian = 1
+        ByteOrder = 1
 
-    BigEndian, LittleEndian = Endian
+    locals().update(Endian.__members__)
     ByteOrder = LittleEndian if sys.byteorder == "little" else BigEndian
     WordSize = struct.calcsize("P") * 8
 

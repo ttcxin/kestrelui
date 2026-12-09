@@ -5,6 +5,8 @@ from enum import IntEnum
 from kiteui.core import QMimeData, QObject, Signal
 from kiteui.core.mimedata import TEXT
 
+from .image import QImage, QPixmap
+
 
 class QClipboard(QObject):
     """Read and write clipboard and primary-selection MIME data."""
@@ -58,6 +60,24 @@ class QClipboard(QObject):
         mime = QMimeData()
         mime.setText(text)
         self.setMimeData(mime, mode)
+
+    def image(self, mode=Clipboard):
+        """Return a copy of the image in the requested buffer."""
+        return self.mimeData(mode).imageData() or QImage()
+
+    def pixmap(self, mode=Clipboard):
+        """Convert the current buffer's image to a pixmap."""
+        return QPixmap.fromImage(QClipboard.image(self, mode))
+
+    def setImage(self, image, mode=Clipboard):
+        """Replace a buffer with an image MIME payload."""
+        mime = QMimeData()
+        mime.setImageData(image)
+        self.setMimeData(mime, mode)
+
+    def setPixmap(self, pixmap, mode=Clipboard):
+        """Replace a buffer with the pixels from a pixmap."""
+        QClipboard.setImage(self, pixmap.toImage(), mode)
 
     def setMimeData(self, data, mode=Clipboard):
         """Retain the complete MIME payload and publish its plain text."""

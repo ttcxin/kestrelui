@@ -187,6 +187,30 @@ class QWheelEvent(QInputEvent):
         """Return the rounded local cursor position."""
         return self._local.toPoint()
 
+    def posF(self):
+        """Return the subpixel position relative to the receiver."""
+        return QPointF(self._local)
+
+    def globalPosF(self):
+        """Return the subpixel position in screen coordinates."""
+        return QPointF(self._screen)
+
+    def x(self):
+        """Return the integer local x coordinate."""
+        return int(self._local.x())
+
+    def y(self):
+        """Return the integer local y coordinate."""
+        return int(self._local.y())
+
+    def globalX(self):
+        """Return the integer screen x coordinate."""
+        return int(self._screen.x())
+
+    def globalY(self):
+        """Return the integer screen y coordinate."""
+        return int(self._screen.y())
+
     def globalPos(self):
         """Return the rounded global cursor position."""
         return self._screen.toPoint()
@@ -319,6 +343,22 @@ class QEnterEvent(QEvent):
     def pos(self):
         """Return the local pointer position rounded to a logical pixel."""
         return self._local.toPoint()
+
+    def x(self):
+        """Return the integer local x coordinate."""
+        return self._local.toPoint().x()
+
+    def y(self):
+        """Return the integer local y coordinate."""
+        return self._local.toPoint().y()
+
+    def globalX(self):
+        """Return the integer screen x coordinate."""
+        return self._screen.toPoint().x()
+
+    def globalY(self):
+        """Return the integer screen y coordinate."""
+        return self._screen.toPoint().y()
 
     def globalPos(self):
         """Return the screen position rounded to a logical pixel."""

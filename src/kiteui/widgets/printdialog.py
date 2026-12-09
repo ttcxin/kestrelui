@@ -163,10 +163,10 @@ class QAbstractPrintDialog(QDialog):
         PrintShowPageSize = 0x08
         PrintCollateCopies = 0x10
         PrintCurrentPage = 0x40
+        None_ = 0
 
     PrintDialogOptions = PrintDialogOption
-    (PrintToFile, PrintSelection, PrintPageRange, PrintShowPageSize,
-     PrintCollateCopies, PrintCurrentPage) = PrintDialogOption
+    locals().update(PrintDialogOption.__members__)
     PrintRange = QPrinter.PrintRange
 
     def __init__(self, printer=None, parent=None):
