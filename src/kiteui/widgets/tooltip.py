@@ -1,0 +1,242 @@
+"""Transient tooltip windows and their hover and expiration timers."""
+
+from math import ceil
+from weakref import ref
+
+from kiteui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
+from kiteui.gui import QFont, QPalette, QTextDocumentLite
+from kiteui.gui.text import LayoutOptions, WrapMode
+
+from .application import QApplication
+from .style import QStyle, QStyleOption, QStylePainter
+from .style.kite._tooltip import TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
+from .widget import QWidget
+
+
+class QToolTip:
+    """Control the application's single transient text bubble."""
+
+    @staticmethod
+    def showText(pos, text, w=None, rect=QRect(), msecShowTime=-1):
+        """Show text near a global point, optionally limited to a widget area."""
+        _controller().show(QPoint(pos), str(text), w, QRect(rect), int(msecShowTime))
+
+    @staticmethod
+    def hideText():
+        """Hide the current tooltip and cancel any pending hover."""
+        app = QApplication.instance()
+        if app is not None and getattr(app, "_tooltip_controller", None) is not None:
+            app._tooltip_controller.hide()
+
+    @staticmethod
+    def isVisible():
+        """Return whether a tooltip window is currently visible."""
+        app = QApplication.instance()
+        manager = getattr(app, "_tooltip_controller", None)
+        return manager is not None and manager.is_visible()
+
+    @staticmethod
+    def text():
+        """Return the text of the visible tooltip."""
+        return _controller().text if QToolTip.isVisible() else ""
+
+    @staticmethod
+    def palette():
+        """Return the tooltip palette using its inactive color group."""
+        return _controller().palette()
+
+    @staticmethod
+    def setPalette(palette):
+        """Set the palette used to draw tooltip windows."""
+        manager = _controller()
+        manager.custom_palette = QPalette(palette)
+        manager.refresh()
+
+    @staticmethod
+    def font():
+        """Return the font used by the tooltip window."""
+        return _controller().font()
+
+    @staticmethod
+    def setFont(font):
+        """Set the font used to measure and draw tooltip text."""
+        manager = _controller()
+        manager.custom_font = QFont(font)
+        manager.refresh()
+
+
+def _controller():
+    app = QApplication.instance()
+    if app is None:
+        raise RuntimeError("QToolTip requires a QApplication")
+    manager = getattr(app, "_tooltip_controller", None)
+    if manager is None:
+        manager = app._tooltip_controller = _ToolTips(app)
+    return manager
+
+
+class _ToolTipEvent(QEvent):
+    """Carry local and global positions for a tooltip request."""
+
+    def __init__(self, pos, global_pos):
+        super().__init__(QEvent.ToolTip)
+        self._pos, self._global_pos = pos, global_pos
+
+    def pos(self):
+        """Return the widget-local position."""
+        return QPoint(self._pos)
+
+    def globalPos(self):
+        """Return the global cursor position."""
+        return QPoint(self._global_pos)
+
+
+class _ToolTips(QObject):
+    def __init__(self, app):
+        super().__init__(app)
+        self.text = ""
+        self.custom_font = self.custom_palette = None
+        self._hovered = self._owner = None
+        self._area = QRect()
+        self._bubble = None
+        self._pos = QPoint()
+        self._hover = QTimer(self)
+        self._hover.setSingleShot(True)
+        self._hover.timeout.connect(self._show_hover)
+        self._expiry = QTimer(self)
+        self._expiry.setSingleShot(True)
+        self._expiry.timeout.connect(self.hide)
+
+    def palette(self):
+        """Resolve tooltip colors from the override or the current theme."""
+        palette = QPalette(self.custom_palette) if self.custom_palette is not None else self.parent().palette()
+        palette.setCurrentColorGroup(QPalette.Inactive)
+        return palette
+
+    def font(self):
+        """Resolve the tooltip font independently of its owner."""
+        if self.custom_font is not None:
+            return QFont(self.custom_font)
+        font = self.parent().font()
+        font.setPixelSize(12)
+        return font
+
+    def is_visible(self):
+        """Check the transient window's effective visibility."""
+        return self._bubble is not None and not self._bubble._deleted and self._bubble.isVisible()
+
+    def hover_changed(self, widget):
+        """Begin a new dwell when the pointer changes receiver."""
+        previous = self._hovered() if self._hovered is not None else None
+        if widget is previous:
+            return
+        self.hide()
+        if widget is not None:
+            self._hovered = ref(widget)
+            self._hover.start(700)
+        else:
+            self._hovered = None
+
+    def hover_moved(self, widget):
+        """Restart a dwell when movement resumes after a dismissal."""
+        if widget is not None and not self.is_visible() and not self._hover.isActive():
+            self._hovered = ref(widget)
+            self._hover.start(700)
+
+    def follow_pointer(self, pos):
+        """Dismiss a rectangle-limited tooltip when the pointer exits."""
+        if self.is_visible() and self._owner is not None and not self._area.isEmpty():
+            owner = self._owner()
+            if owner is None or owner._deleted or not self._area.contains(owner.mapFromGlobal(pos)):
+                self.hide()
+
+    def _show_hover(self):
+        app = self.parent()
+        widget = self._hovered() if self._hovered is not None else None
+        if widget is None or widget._deleted or not widget.isVisible() or app.mouseButtons():
+            return
+        pos = app._cursor_pos
+        if pos is None:
+            return
+        for target in widget._ancestors():
+            if app._blocking_window(target.window()):
+                return
+            event = _ToolTipEvent(target.mapFromGlobal(pos), pos)
+            if app.sendEvent(target, event) and event.isAccepted():
+                return
+            if target.isWindow():
+                break
+
+    def show(self, pos, text, owner, area, duration):
+        """Place the bubble and schedule its expiration."""
+        if not text:
+            self.hide()
+            return
+        if not area.isEmpty() and owner is None:
+            raise ValueError("a tooltip rectangle requires a widget")
+        self._hover.stop()
+        if self.is_visible() and text == self.text:
+            previous = self._owner() if self._owner is not None else None
+            if previous is owner and area == self._area and (area.isEmpty() or area.contains(owner.mapFromGlobal(pos))):
+                return
+        self._owner = ref(owner) if owner is not None else None
+        self._area, self._pos, self.text = area, pos, text
+        if self._bubble is None or self._bubble._deleted:
+            self._bubble = _ToolTipWindow()
+        self.refresh()
+        self._bubble.show()
+        self._expiry.start(duration if duration >= 0 else max(10_000, 40 * len(text)))
+
+    def refresh(self):
+        """Apply appearance settings and constrain placement to the screen."""
+        if not self.text or self._bubble is None or self._bubble._deleted:
+            return
+        bubble = self._bubble
+        bubble.setFont(self.font())
+        bubble.setPalette(self.palette())
+        bubble.set_text(self.text)
+        screen = next((screen for screen in self.parent().screens() if screen.geometry().contains(self._pos)),
+                      self.parent().primaryScreen())
+        x, y = self._pos.x(), self._pos.y() + 16
+        if screen is not None:
+            bounds = screen.availableGeometry()
+            x = max(bounds.left(), min(x, bounds.right() - bubble.width() + 1))
+            if y + bubble.height() > bounds.bottom() + 1:
+                y = max(bounds.top(), self._pos.y() - bubble.height() - 16)
+        bubble.move(x, y)
+        bubble.update()
+
+    def hide(self):
+        """Cancel tooltip timers and hide the transient window."""
+        self._hover.stop()
+        self._expiry.stop()
+        self._owner = None
+        self.text = ""
+        if self.is_visible():
+            self._bubble.hide()
+
+
+class _ToolTipWindow(QWidget):
+    def __init__(self):
+        super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self._text_layout = None
+
+    def set_text(self, text):
+        """Lay out the tooltip text within the maximum content width."""
+        document = QTextDocumentLite(text, self.font(), linkColor=self.palette().color(QPalette.ToolTipText))
+        width = TOOLTIP_WIDTH - TOOLTIP_PADDING_X * 2
+        self._text_layout = document.layout(LayoutOptions(width, WrapMode.WrapAtWordBoundaryOrAnywhere))
+        size = QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
+                     ceil(self._text_layout.height) + TOOLTIP_PADDING_Y * 2)
+        self.resize(size)
+
+    def paintEvent(self, event):
+        """Draw the transient surface in its current palette."""
+        option = QStyleOption()
+        option.initFrom(self)
+        option.palette.setCurrentColorGroup(QPalette.Inactive)
+        with QStylePainter(self) as painter:
+            painter.drawPrimitive(QStyle.PE_PanelTipLabel, option)

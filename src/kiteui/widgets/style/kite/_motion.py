@@ -3,14 +3,16 @@
 from weakref import WeakKeyDictionary
 
 from kiteui.core import QEasingCurve, QEvent, QObject, QPropertyAnimation, Property, Qt, delete
+from kiteui.core import animation as _animation
 
 
 class _Transitions(QObject):
-    def __init__(self, widget):
+    def __init__(self, widget, repaint):
         super().__init__(widget)
         self._hover = float(widget.underMouse())
         self._press = 0.0
         self._animations = {}
+        self._repaint = repaint
 
     @Property(float)
     def hover(self):
@@ -19,7 +21,8 @@ class _Transitions(QObject):
     @hover.setter
     def hover(self, amount):
         self._hover = amount
-        self.parent().update()
+        if self._repaint:
+            self.parent().update()
 
     @Property(float)
     def press(self):
@@ -28,11 +31,14 @@ class _Transitions(QObject):
     @press.setter
     def press(self, amount):
         self._press = amount
-        self.parent().update()
+        if self._repaint:
+            self.parent().update()
 
     def _change(self, name, end):
-        if not self.parent()._app.isEffectEnabled(Qt.UI_General):
-            setattr(self, name, end)
+        if (not self._repaint or not _animation._animations_enabled
+                or not self.parent()._app.isEffectEnabled(Qt.UI_General)):
+            if getattr(self, name) != end:
+                setattr(self, name, end)
             return
         animation = self._animations.get(name)
         if animation is None:
@@ -68,12 +74,13 @@ class _Transitions(QObject):
 def polish(style, target):
     """Attach one motion observer to a widget."""
     from ...widget import QWidget
+    from . import KiteStyle
     if isinstance(target, QWidget):
         states = getattr(style, "_motion_states", None)
         if states is None:
             states = style._motion_states = WeakKeyDictionary()
         if target not in states:
-            state = _Transitions(target)
+            state = _Transitions(target, repaint=type(target) is not QWidget or type(style) is not KiteStyle)
             target.installEventFilter(state)
             states[target] = state
 

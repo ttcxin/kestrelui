@@ -29,6 +29,12 @@ class _MouseRouter:
         global_pos = QPointF(window.x() + raw.x, window.y() + raw.y)
         self._cursor_pos = global_pos.toPoint()
         press = isinstance(raw, MouseButtonEvent) and raw.pressed
+        tooltips = getattr(self, "_tooltip_controller", None)
+        if tooltips is not None:
+            if press:
+                tooltips.hide()
+            else:
+                tooltips.follow_pointer(self._cursor_pos)
         if press:
             self._eaten_buttons &= ~Qt.MouseButton(raw.button)
         if isinstance(raw, MouseButtonEvent) and not press and self._eaten_buttons & raw.button:
@@ -157,8 +163,11 @@ class _MouseRouter:
 
     def _transition_hover(self, target, global_pos, window_pos=None, *, moving=False):
         old = self._hover_chain
+        tooltips = getattr(self, "_tooltip_controller", None)
         if old and old[-1] is target:
             if moving:
+                if tooltips is not None:
+                    tooltips.hover_moved(target)
                 self._hover_move(old, global_pos)
             self._hover_pos = global_pos
             return
@@ -170,6 +179,8 @@ class _MouseRouter:
                 new.append(new[-1].parentWidget())
             new.reverse()
         self._hover_chain = new
+        if tooltips is not None:
+            tooltips.hover_changed(target)
         shared = 0
         while shared < min(len(old), len(new)) and old[shared] is new[shared]:
             shared += 1
@@ -395,6 +406,9 @@ class _KeyboardRouter:
             return event
 
         if raw.pressed:
+            tooltips = getattr(self, "_tooltip_controller", None)
+            if tooltips is not None:
+                tooltips.hide()
             override = make_event(QEvent.ShortcutOverride)
             widget = target
             while _available(widget):

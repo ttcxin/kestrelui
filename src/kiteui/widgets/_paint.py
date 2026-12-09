@@ -149,13 +149,24 @@ class _WidgetPaint:
             _clip(canvas, damage)
             self._paint_widget(canvas, damage, dpr, bool(root and flags & self.DrawWindowBackground))
             if flags & self.DrawChildren and not self._deleted:
-                for child in self._widget_children():
-                    if child._deleted or child.parentWidget() is not self:
+                bounds = damage.boundingRect()
+                left, top, width, height = bounds.getRect()
+                right, bottom = left + width, top + height
+                from .widget import QWidget
+
+                window_bit = int(Qt.Window)
+                for child in tuple(self._children):
+                    if not isinstance(child, QWidget):
+                        continue
+                    x, y, width, height = child._geometry.getRect()
+                    if (x >= right or y >= bottom or x + width <= left or y + height <= top
+                            or child._deleted or child.parentWidget() is not self
+                            or int(child._flags) & window_bit):
                         continue
                     child_save = canvas.save()
                     try:
-                        canvas.translate(child.x(), child.y())
-                        child._draw_subtree(canvas, damage.translated(-child.x(), -child.y()), dpr,
+                        canvas.translate(x, y)
+                        child._draw_subtree(canvas, damage.translated(-x, -y), dpr,
                                             flags, onscreen=onscreen, root=False)
                     finally:
                         canvas.restoreToCount(child_save)

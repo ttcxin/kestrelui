@@ -70,6 +70,8 @@ class QGuiApplication(QCoreApplication):
             self._input_method = QInputMethod(self)
             self._sync_screens()
             self._install_dispatcher(PlatformEventDispatcher(self))
+            if clock is not None:
+                self._thread_data._set_timer_clock(clock)
             QCursor._provider = self
         except BaseException:
             if hasattr(self, "_platform"):
@@ -315,5 +317,6 @@ class QGuiApplication(QCoreApplication):
         if not self._deleted and not self._destroying:
             if QCursor._provider is self:
                 QCursor._provider = None
+            self._thread_data._set_timer_clock(monotonic)
             super()._destroy()
             self._platform.shutdown()

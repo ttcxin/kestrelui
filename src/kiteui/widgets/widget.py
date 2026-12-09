@@ -1129,6 +1129,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setToolTip(self, text):
         """Store the widget's tooltip text."""
         self._tooltip = str(text)
+        if self._tooltip:
+            from .tooltip import _controller
+
+            _controller()
         self._send(QEvent.ToolTipChange)
 
     def toolTip(self):
@@ -1220,6 +1224,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if self.focusNextPrevChild(forward):
                     event.accept()
                     return True
+        if kind == QEvent.ToolTip and self.toolTip() and hasattr(event, "globalPos"):
+            from .tooltip import QToolTip
+
+            QToolTip.showText(event.globalPos(), self.toolTip(), self,
+                              msecShowTime=self.toolTipDuration())
+            event.accept()
+            return True
         if kind == QEvent.InputMethodQuery:
             for query in Qt.InputMethodQuery:
                 if event.queries() & query:
