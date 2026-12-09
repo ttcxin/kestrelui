@@ -65,10 +65,9 @@ class _FocusManager:
             widget = window._next_focus(None, True) if window else None
         if window is not None:
             window._window_focus = widget
-            proxy = window.focusProxy()
-            if widget is None and proxy is not None and proxy.window() is not window:
+            if widget is None and window.focusProxy() is not None:
                 widget = window._focus_target()
-                if not _focus_available(widget):
+                if not _focus_available(widget) or self._blocking_window(widget.window()):
                     widget = None
         self._set_focus(widget, reason)
 
@@ -149,24 +148,14 @@ class _WidgetFocus:
         if proxy is not None and proxy.window() is self.window():
             proxy.setFocusPolicy(policy)
 
-    def _allows_focus_proxy(self, proxy):
-        window = self.window()
-        if proxy.window() is window:
-            return True
-        owner = window.parentWidget()
-        return self is window and window.windowType() == Qt.Popup and (
-            owner is not None and proxy.window() is owner.window())
-
     def focusProxy(self):
         """Return the widget that handles this widget's focus, if set."""
         proxy = self._focus_proxy
-        return proxy if proxy is not None and not proxy._deleted and self._allows_focus_proxy(proxy) else None
+        return proxy if proxy is not None and not proxy._deleted else None
 
     def setFocusProxy(self, widget):
-        """Route focus to a widget in the same window or the popup's owner window."""
+        """Route focus to another widget, which may live in a different window."""
         proxy = widget
-        if proxy is not None and not self._allows_focus_proxy(proxy):
-            raise ValueError("focus proxy must belong to the same window or the popup's owner window")
         while proxy is not None:
             if proxy is self:
                 raise ValueError("focus proxy would create a cycle")
@@ -180,8 +169,8 @@ class _WidgetFocus:
 
     def _focus_target(self):
         widget = self
-        while widget.focusProxy() is not None:
-            widget = widget.focusProxy()
+        while (proxy := widget.focusProxy()) is not None:
+            widget = proxy
         return widget
 
     def setFocus(self, reason=Qt.OtherFocusReason):

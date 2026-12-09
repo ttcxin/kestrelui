@@ -184,12 +184,16 @@ def _paint_icon(style, option, painter, icon_rect, color, arrow, tint):
             icon_painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
             icon_painter.fillRect(QRectF(0, 0, pixmap.width() / dpr, pixmap.height() / dpr), color)
     widget = option.styleObject
-    if widget is not None and widget._qss_context is not None:
+    styled = widget is not None and widget._qss_context is not None
+    if styled:
         size = pixmap.size().scaled(icon_rect.size(), Qt.KeepAspectRatio)
-        painter.drawPixmap(_center(icon_rect, size.width(), size.height()), pixmap)
+        target = _center(icon_rect, size.width(), size.height())
     else:
-        painter.drawPixmap(_center(icon_rect, round(pixmap.width() / dpr),
-                                  round(pixmap.height() / dpr)).topLeft(), pixmap)
+        target = _center(icon_rect, round(pixmap.width() / dpr), round(pixmap.height() / dpr))
+    if dpr != painter.device().devicePixelRatio() or styled:
+        option.icon._paint_pixmap(painter, target, pixmap)
+    else:
+        painter.drawPixmap(target, pixmap)
 
 
 def _draw_content(style, option, painter, widget, rect, color, text, icon,

@@ -4,8 +4,8 @@ from functools import lru_cache
 from math import ceil
 import re
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QColor, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from kiteui.core import QRectF, QSize, Qt
+from kiteui.gui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from kiteui.gui.glyphs import GLYPHS, GRID, LARGE_STROKE_FACTOR, STROKE_WIDTH
 from kiteui.gui.tokens import tokenColor
 
@@ -87,18 +87,55 @@ _STANDARD_NAMES = {
 }
 
 
-def standard_pixmap(style, pixmap, option, widget):
-    """Render the requested standard glyph at the widget's device scale."""
+class _StandardGlyph(QIconEngine):
+    def __init__(self, name, size, palette):
+        self._name = name
+        self._size = size
+        self._palette = QPalette(palette)
+
+    def actualSize(self, size, mode, state):
+        """Fit the glyph into the requested logical rectangle."""
+        side = min(size.width(), size.height(), self._size)
+        return QSize(side, side)
+
+    def paint(self, painter, rect, mode, state):
+        """Render the glyph at the paint device's scale."""
+        palette = QPalette(self._palette)
+        if mode == QIcon.Disabled:
+            palette.setCurrentColorGroup(QPalette.Disabled)
+        draw_glyph(self._name, painter, rect, palette)
+
+    def _render(self, size, mode, state, scale):
+        return super()._render(self.actualSize(size, mode, state), mode, state, scale)
+
+
+def _standard_glyph(style, pixmap, option, widget):
     name = _STANDARD_NAMES.get(pixmap)
     if name is None:
         return None
     metric = style.PM_MessageBoxIconSize if name in ("info", "warning", "critical", "question") else style.PM_SmallIconSize
     size = style.proxy().pixelMetric(metric, option, widget)
+    palette = (option.palette if option is not None else type(widget).palette(widget)
+               if widget is not None else style.standardPalette())
+    return name, size, palette
+
+
+def standard_icon(style, icon, option, widget):
+    """Keep a standard glyph vector-backed until the icon is drawn."""
+    glyph = _standard_glyph(style, icon, option, widget)
+    return QIcon(_StandardGlyph(*glyph)) if glyph is not None else None
+
+
+def standard_pixmap(style, pixmap, option, widget):
+    """Render the requested standard glyph at the widget's device scale."""
+    glyph = _standard_glyph(style, pixmap, option, widget)
+    if glyph is None:
+        return None
+    name, size, palette = glyph
     dpr = widget.devicePixelRatio() if widget is not None else 1.0
     image = QPixmap(ceil(size * dpr), ceil(size * dpr))
     image.setDevicePixelRatio(dpr)
     image.fill(Qt.transparent)
-    palette = option.palette if option is not None else widget.palette() if widget is not None else style.standardPalette()
     with QPainter(image) as painter:
         draw_glyph(name, painter, QRectF(0, 0, size, size), palette)
     return image

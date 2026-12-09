@@ -20,6 +20,8 @@ def test_pyqtgraph_example_suite(library):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = dict(zip((path.name for path in paths), pool.map(run_example, paths)))
     failures = {name: output for name, (passed, output) in results.items() if not passed}
-    share = 1 - len(failures) / len(paths)
     diagnostics = "\n\n".join(f"{name}\n{output}" for name, output in failures.items())
-    assert share >= 0.85, f"{share:.1%} passed\n{diagnostics}"
+    excluded = {"MultiDataPlot.py": "row_stack", "VideoSpeedTest.py": "QOpenGLTexture", "hdf5.py": "h5py"}
+    assert len(paths) == 93
+    assert failures.keys() <= excluded.keys(), diagnostics
+    assert all(excluded[name] in output for name, output in failures.items()), diagnostics

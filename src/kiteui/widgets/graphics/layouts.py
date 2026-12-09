@@ -153,13 +153,24 @@ class QGraphicsLayoutItem:
             return QSizeF(self.sizeHint(which, constraint))
         key = _dimensions(constraint)
         if key not in self._hint_cache:
-            minimum = resolve(Qt.MinimumSize, 0)
-            maximum = tuple(max(lo, hi) for lo, hi in zip(minimum, resolve(Qt.MaximumSize, _MAX_SIZE)))
-            preferred = tuple(min(hi, max(lo, value)) for lo, hi, value in zip(
-                minimum, maximum, resolve(Qt.PreferredSize, 0)))
+            raw = [resolve(hint, fallback) for hint, fallback in zip(_HINTS, (0, 0, _MAX_SIZE))]
+            explicit = [_dimensions(self._layout_hints.get(hint, QSizeF())) for hint in _HINTS]
+            resolved = []
+            for (lo, pref, hi), (user_min, user_pref, user_max) in zip(zip(*raw), zip(*explicit)):
+                if user_max >= 0:
+                    lo = min(lo, user_max)
+                if user_min >= 0:
+                    hi = max(lo, hi)
+                if user_pref >= 0:
+                    if user_min < 0:
+                        lo = min(lo, pref)
+                    if user_max < 0:
+                        hi = max(hi, pref)
+                hi = max(lo, hi)
+                resolved.append((lo, min(hi, max(lo, pref)), hi))
             # Keep the last constraint only. A continuously resizing view
             # should not accumulate a cache entry for every pixel width.
-            self._hint_cache = {key: (minimum, preferred, maximum)}
+            self._hint_cache = {key: tuple(zip(*resolved))}
         chosen = self._hint_cache[key][int(which)]
         return QSizeF(*(limit if limit >= 0 else value
                         for limit, value in zip(_dimensions(constraint), chosen)))
@@ -248,6 +259,7 @@ class QGraphicsLayout(QGraphicsLayoutItem):
 
     def __init__(self, parent=None):
         super().__init__(None, True)
+        self._layout_policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self._margins = (0., 0., 0., 0.)
         self._activated = False
         if parent is not None and not parent.isLayout():
@@ -470,7 +482,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
                  if entry.item is not None]
         primary = sum(getattr(spec, measure) for _, spec in specs) + sum(self._gaps())
         cross = [getattr(_measure(item, 1 - axis), measure) for item, _ in specs]
-        secondary = (min(cross, default=_MAX_SIZE) if which == Qt.MaximumSize else max(cross, default=0))
+        secondary = max(cross, default=_MAX_SIZE if which == Qt.MaximumSize else 0)
         if which == Qt.MaximumSize and (not self._entries or any(entry.item is None for entry in self._entries)):
             primary = _MAX_SIZE
         w, h = (primary, secondary) if axis == 0 else (secondary, primary)
@@ -619,9 +631,21 @@ class QGraphicsGridLayout(QGraphicsLayout):
             else:
                 space = sum(gaps[first:first + length - 1])
                 for i, value in enumerate((spec.minimum, spec.hint, spec.maximum)):
-                    deficit = max(0., value - sum(track[i] for track in entries) - space)
-                    for track in entries:
-                        track[i] = min(_MAX_SIZE, track[i] + deficit / length)
+                    target = value - space
+                    if target <= sum(track[i] for track in entries):
+                        continue
+                    if i < 2:
+                        # A spanning label calls for more total space. Let the
+                        # existing flexible tracks satisfy it while preserving
+                        # narrow fixed tracks such as adjacent plot axes.
+                        specs = [ItemSpec(track[i], track[i], max(track[i], track[2]),
+                                          track[3], track[4], track[5]) for track in entries]
+                        for track, (_, size) in zip(entries, _distribute(specs, target, 0)):
+                            track[i] = max(track[i], size)
+                    deficit = max(0., target - sum(track[i] for track in entries))
+                    if deficit:
+                        for track in entries:
+                            track[i] = min(_MAX_SIZE, track[i] + deficit / length)
                 for track in entries:
                     for i, value in enumerate((spec.stretch, spec.grow, spec.expand, spec.shrink), 3):
                         track[i] = max(track[i], value)
@@ -629,9 +653,10 @@ class QGraphicsGridLayout(QGraphicsLayout):
             track = sizes[index]
             for i, key in enumerate(("minimum", "preferred", "maximum", "stretch")):
                 if key in config:
-                    # A track's minimum is a lower bound on its children's
-                    # requirements. A zero minimum permits an empty track.
-                    track[i] = max(track[i], config[key]) if key == "minimum" else config[key]
+                    if key in ("minimum", "preferred"):
+                        track[i] = max(track[i], config[key])
+                    else:
+                        track[i] = config[key]
             if track[2] == 0 and ("stretch" in config or "minimum" in config or "preferred" in config):
                 track[2] = _MAX_SIZE if "maximum" not in config else config["maximum"]
             if track[3]:

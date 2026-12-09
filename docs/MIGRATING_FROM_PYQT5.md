@@ -70,6 +70,9 @@ Without the [runtime alias](#runtime-alias),
   with enums registered in the class body using `Q_ENUM`. Plain callable
   methods can also be invoked. Queued arguments retain Python references,
   and blocking queued invocation can return a value through `Q_RETURN_ARG`.
+- `QThread` workers are daemon threads for Python process shutdown. Use
+  cooperative interruption or an event-loop exit, followed by `wait()`,
+  when the application needs the worker to finish cleanup before exit.
 - `QThreadPool` uses Python workers. A runnable is reclaimed according to
   Python reference lifetime once the pool releases it. Pool and process waits
   block the calling thread. A process wait on its owning thread can deliver its
@@ -146,6 +149,12 @@ Without the [runtime alias](#runtime-alias),
 ## Windows, focus, and widgets
 
 - `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KiteUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
+- `QWidget.setFocusProxy()` accepts a proxy in a separate window and
+  retains it across reparenting. A popup keeps its own keyboard routing
+  while its focus proxy preserves application focus.
+- `QProgressDialog.layout()` returns the layout supplied by application
+  code. The private default arrangement leaves the label, progress bar, and
+  cancel button available as direct children for a custom layout.
 - `QComboBox.model()` exposes the owned single-column model, including edits, removals, and an item interface. Supplying an external combo model remains outside this subset.
 - `QTreeView.resizeColumnToContents()` measures the header and up to 1,000 visible tree rows.
 
@@ -391,6 +400,14 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 - `QColorSpace` supports RGB matrix profiles understood by Skia. `QImage.setColorSpace` assigns the profile, while `convertToColorSpace` converts pixels if both profiles are valid. `QColorTransform.map` uses the same 8-bit conversion path.
 - `QIcon(QIconEngine)` renders custom icons at logical sizes and device pixel ratios. Engines that override `pixmap()` receive physical sizes when the default `scaledPixmap()` adapts them for high DPI.
+- Kite's vector standard icons rasterize at the destination scale. A
+  single-resolution pixmap icon retains its logical size at other screen
+  scales. Painting uses smooth interpolation where a denser bitmap is
+  unavailable.
+- Graphics View grids and linear layouts use Kite spacing and subpixel
+  stretch allocation. Explicit size bounds constrain virtual hints, and
+  nested layouts participate in surplus distribution with an expanding
+  default policy.
 - `QPicture` saves a versioned Kite format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
 - `QPaintDevice.paintEngine()` identifies the backend and exposes feature flags. Custom engines receive text and pixmap operations with painter state snapshots. Other painter primitives use the native Skia path.
 - `QImage.pixelFormat()` describes Kite's raster formats. `QRawFont` exposes resolved face metrics and glyph outlines, grayscale glyph coverage and HarfBuzz tables. Raw glyph kerning uses HarfBuzz when nominal characters map back to the same glyph IDs and uses the typeface’s kerning pairs otherwise. `QTextLayout.glyphRuns()` uses the same shaped glyphs as the painter.

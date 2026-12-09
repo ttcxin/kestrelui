@@ -177,8 +177,10 @@ class QGraphicsScene(QObject):
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
+            from .view import QGraphicsView
+
             for view in self.views():
-                view.setScene(None)
+                QGraphicsView.setScene(view, None)
             self.clear()
         super()._destroy()
 
@@ -785,7 +787,7 @@ class QGraphicsScene(QObject):
         """Ask the topmost hit item for help at the current position."""
         viewport = event.widget()
         view = viewport.parentWidget() if viewport is not None else None
-        if view is not None and view.scene() is self:
+        if view is not None and getattr(view, "_graphics_scene", None) is self:
             hits = view.items(view.viewportTransform().map(event.scenePos()).toPoint())
         else:
             hits = self.items(event.scenePos())

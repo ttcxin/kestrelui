@@ -150,7 +150,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         members = self._remove_focus_members()
         self._destroy_native()
         if old is not parent and old is not None:
-            layout = type(old).layout(old)
+            layout = old._layout
             if layout is not None:
                 layout._remove_widget(self)
         self._flags = flags
@@ -497,7 +497,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._layout_show_pending = False
             parent = self.parentWidget()
             if parent is not None:
-                layout = type(parent).layout(parent)
+                layout = parent._layout
                 if layout is not None and _layout_contains(layout, self):
                     self._set_visible(True, explicit=False)
 
@@ -510,7 +510,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _invalidate_parent_layout(self):
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
-            layout = type(parent).layout(parent)
+            layout = parent._layout
             if layout is not None:
                 layout.invalidate()
 
