@@ -85,6 +85,8 @@ class QGraphicsItem:
         self._pos = QPointF()
         self._origin = QPointF()
         self._transform = QTransform()
+        self._transformations = []
+        self._gesture_grabs = {}
         self._z = self._rotation = 0.
         self._scale = self._opacity = 1.
         self._local_cache = self._scene_transform = self._inverse = None
@@ -324,6 +326,27 @@ class QGraphicsItem:
         """Reset the explicit local base transform."""
         self.setTransform(QTransform())
 
+    def transformations(self):
+        """Return the list of transformations applied to the item."""
+        return self._transformations.copy()
+
+    def setTransformations(self, transformations):
+        """Install a sequence of QGraphicsTransform operations."""
+        from .transforms import QGraphicsTransform
+
+        transforms = list(transformations)
+        if any(not isinstance(transform, QGraphicsTransform) for transform in transforms):
+            raise TypeError("expected QGraphicsTransform objects")
+        if transforms == self._transformations:
+            return
+        for transform in self._transformations:
+            transform._items.discard(self)
+        self._transformations = transforms
+        for transform in transforms:
+            transform._items.add(self)
+        self._invalidate_transform()
+        self.update()
+
     def _invalidate_transform(self):
         self._local_cache = None
         subtree = tuple(self._subtree()) if self._child_items else (self,)
@@ -338,6 +361,13 @@ class QGraphicsItem:
     def _item_matrix(self):
         if self._local_cache is None:
             matrix = self._transform
+            if self._transformations:
+                from kiteui.gui import QMatrix4x4
+
+                combined = QMatrix4x4()
+                for transform in self._transformations:
+                    transform.applyTo(combined)
+                matrix = matrix * combined.toTransform()
             if self._rotation or self._scale != 1:
                 x, y = self._origin.x(), self._origin.y()
                 matrix = (QTransform().translate(x, y).rotate(self._rotation)
@@ -787,6 +817,42 @@ class QGraphicsItem:
         getattr(self, handler)(event)
         return True
 
+    def dragEnterEvent(self, event):
+        """Accept the drag on an item that has enabled drops."""
+        event.accept()
+
+    def dragMoveEvent(self, event):
+        """Accept movement of a drag previously accepted on entry."""
+        event.accept()
+
+    def dragLeaveEvent(self, event):
+        """Handle a drag leaving the item."""
+
+    def dropEvent(self, event):
+        """Handle a drop that was accepted while moving over the item."""
+
+    def grabGesture(self, type, flags=Qt.GestureFlags(0)):
+        """Subscribe to gestures starting over this graphics item."""
+        self._gesture_grabs[Qt.GestureType(type)] = Qt.GestureFlags(flags)
+
+    def ungrabGesture(self, type):
+        """Remove a gesture subscription from this graphics item."""
+        self._gesture_grabs.pop(type, None)
+
+    def gestureEvent(self, event):
+        """Handle a subscribed gesture. The default allows it to propagate."""
+        event.ignore()
+
+    def helpEvent(self, event):
+        """Show the item's tooltip, if any, at the help position."""
+        from ..tooltip import QToolTip
+
+        if self.toolTip():
+            QToolTip.showText(event.screenPos(), self.toolTip(), event.widget())
+            event.accept()
+        else:
+            event.ignore()
+
     def mousePressEvent(self, event):
         """Select an item and start drag tracking for movable items."""
         group = self.group()
@@ -869,6 +935,9 @@ class QGraphicsItem:
 
 
 _HANDLERS = {
+    QEvent.GraphicsSceneDragEnter: "dragEnterEvent", QEvent.GraphicsSceneDragMove: "dragMoveEvent",
+    QEvent.GraphicsSceneDragLeave: "dragLeaveEvent", QEvent.GraphicsSceneDrop: "dropEvent",
+    QEvent.GraphicsSceneHelp: "helpEvent", QEvent.Gesture: "gestureEvent",
     QEvent.GraphicsSceneMousePress: "mousePressEvent",
     QEvent.GraphicsSceneMouseMove: "mouseMoveEvent",
     QEvent.GraphicsSceneMouseRelease: "mouseReleaseEvent",

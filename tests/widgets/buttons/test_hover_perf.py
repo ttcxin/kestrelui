@@ -31,7 +31,7 @@ def _sweep(dpr, columns):
             assert host.width() == 600
         else:
             assert host.width() >= 2200
-        window = host.windowHandle()
+        window = host._platform_window
         assert window.grab() is not None
         start = perf_counter()
         for button in buttons[:100]:
@@ -65,7 +65,7 @@ def test_hover_presents_only_button_and_ring_pixels(dpr, monkeypatch):
 
     with offscreen(dpr=dpr) as app:
         host, buttons = _show_grid(app, 25)
-        window = host.windowHandle()
+        window = host._platform_window
         before = window.grab()
         assert before is not None and app.focusWidget() is buttons[0]
         monkeypatch.setattr(skia.Surface, "writePixels", count_pixels)

@@ -207,7 +207,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QAbstractOpenGLFunctions` | missing | Not planned for 0.1. |
 | `QAbstractTextDocumentLayout` | partial | Document extents, page and hit geometry, paint contexts, and inline handlers. |
 | `QActionEvent` | implemented |  |
-| `QBackingStore` | missing |  |
+| `QBackingStore` | partial | DPR-aware raster painting and regional flush |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
 | `QBrush` | partial | Skia raster drawing and a subset of paint operations. |
 | `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME. |
@@ -227,8 +227,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QDragMoveEvent` | implemented | Reports movement with optional answer rectangles. |
 | `QDropEvent` | implemented | Position, payload, actions, modifiers, and source. |
 | `QEnterEvent` | implemented |  |
-| `QExposeEvent` | missing |  |
-| `QFileOpenEvent` | missing |  |
+| `QExposeEvent` | implemented | Exposed logical region |
+| `QFileOpenEvent` | partial | File and URL payloads, windowless SDL file-open delivery |
 | `QFocusEvent` | implemented |  |
 | `QFont` | partial | Kite text engine and system font resolution. |
 | `QFontDatabase` | partial | Kite text engine and system font resolution. |
@@ -238,7 +238,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QGlyphRun` | missing |  |
 | `QGradient` | implemented |  |
 | `QGuiApplication` | partial | Kite event dispatcher and platform integration. |
-| `QHelpEvent` | missing |  |
+| `QHelpEvent` | implemented | Tooltip and context-help coordinates |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
 | `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
@@ -292,7 +292,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPageSize` | partial | Common ISO, JIS, North American, and custom physical page sizes. |
 | `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
 | `QPaintDevice` | partial | Skia raster drawing and a subset of paint operations. |
-| `QPaintDeviceWindow` | missing |  |
+| `QPaintDeviceWindow` | implemented | Damage-coalesced window paint device |
 | `QPaintEngine` | missing |  |
 | `QPaintEngineState` | missing |  |
 | `QPaintEvent` | implemented |  |
@@ -307,13 +307,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPixelFormat` | missing |  |
 | `QPixmap` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
-| `QPlatformSurfaceEvent` | missing |  |
-| `QPointingDeviceUniqueId` | missing |  |
+| `QPlatformSurfaceEvent` | implemented | Native window surface lifecycle |
+| `QPointingDeviceUniqueId` | partial | Numeric ID value type |
 | `QPolygon` | implemented |  |
 | `QPolygonF` | implemented |  |
 | `QQuaternion` | implemented | Rotations, conversions and interpolation. |
 | `QRadialGradient` | implemented |  |
-| `QRasterWindow` | missing |  |
+| `QRasterWindow` | implemented | QPainter raster window |
 | `QRawFont` | missing |  |
 | `QRegExpValidator` | partial | Validates complete matches and prefixes of supported QRegExp patterns. |
 | `QRegion` | partial | Vector and raster geometry built on Skia. |
@@ -321,8 +321,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QResizeEvent` | implemented |  |
 | `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
 | `QScreen` | partial | Platform screen geometry, DPR, refresh rate and name. |
-| `QScrollEvent` | missing |  |
-| `QScrollPrepareEvent` | missing |  |
+| `QScrollEvent` | implemented | Content position, overshoot and sequence state |
+| `QScrollPrepareEvent` | implemented | Scroll viewport and content-range negotiation |
 | `QSessionManager` | missing |  |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
@@ -331,8 +331,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | partial | Shared interaction settings and fixed platform defaults. |
-| `QSurface` | missing |  |
-| `QSurfaceFormat` | missing |  |
+| `QSurface` | partial | Raster surfaces, other surface types stored |
+| `QSurfaceFormat` | partial | Value semantics and stored format preferences |
 | `QSyntaxHighlighter` | implemented |  |
 | `QTabletEvent` | missing |  |
 | `QTextBlock` | partial | Code-point positions, fragment iteration, public layout and list membership. |
@@ -363,8 +363,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextTableCell` | partial | Live cell coordinates, spans, formatting and content cursors. |
 | `QTextTableCellFormat` | partial | Cell padding, background and per-side border properties. |
 | `QTextTableFormat` | partial | Column length constraints, table box styling and repeating headers. |
-| `QTouchDevice` | missing |  |
-| `QTouchEvent` | missing |  |
+| `QTouchDevice` | partial | Discovered SDL devices and registered test devices |
+| `QTouchEvent` | partial | Contact positions, pressure, state and sequence delivery |
 | `QTransform` | partial | Vector and raster geometry built on Skia. |
 | `QValidator` | implemented |  |
 | `QVector2D` | implemented | Vector arithmetic, geometry and coordinate conversions. |
@@ -372,7 +372,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QVector4D` | implemented | Vector arithmetic, geometry and coordinate conversions. |
 | `QWhatsThisClickedEvent` | implemented |  |
 | `QWheelEvent` | implemented |  |
-| `QWindow` | missing |  |
+| `QWindow` | partial | SDL and offscreen raster window lifecycle, geometry and input |
 | `QWindowStateChangeEvent` | implemented |  |
 
 ## QtPrintSupport
@@ -440,9 +440,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QFontDialog` | partial | Kite-drawn choosers with common options. |
 | `QFormLayout` | implemented |  |
 | `QFrame` | partial | Kite windowing, painting, focus and local style sheets. See the migration guide. |
-| `QGesture` | missing |  |
-| `QGestureEvent` | missing |  |
-| `QGestureRecognizer` | missing |  |
+| `QGesture` | implemented | Gesture state, hot spot and cancellation policy |
+| `QGestureEvent` | implemented | Per-gesture acceptance and scene mapping |
+| `QGestureRecognizer` | partial | Custom touch recognizers and result flags |
 | `QGraphicsAnchor` | partial | Spacing and stored sizing policy for same-axis anchors. |
 | `QGraphicsAnchorLayout` | partial | Simple edge and center anchors on each layout axis. |
 | `QGraphicsBlurEffect` | implemented | Skia Gaussian blur with radius and stored quality hints. |
@@ -464,13 +464,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QGraphicsPolygonItem` | implemented | Vertices, fill rule, stroke and fill hit geometry. |
 | `QGraphicsProxyWidget` | partial | Embed a QWidget subtree with painting, mouse and key delivery. |
 | `QGraphicsRectItem` | implemented | Rectangle geometry, styling, and painting. |
-| `QGraphicsRotation` | missing |  |
-| `QGraphicsScale` | missing |  |
+| `QGraphicsRotation` | implemented | Axis and origin-relative rotation |
+| `QGraphicsScale` | implemented | Origin-relative 3D scaling |
 | `QGraphicsScene` | partial | Indexed scene, stacking, selection, collision queries, focus, and rendering. |
 | `QGraphicsSceneContextMenuEvent` | implemented | Context-menu reason, position, and modifiers. |
-| `QGraphicsSceneDragDropEvent` | missing |  |
+| `QGraphicsSceneDragDropEvent` | implemented | MIME data and item-local drag/drop delivery |
 | `QGraphicsSceneEvent` | implemented | Base event with originating widget and timestamp. |
-| `QGraphicsSceneHelpEvent` | missing |  |
+| `QGraphicsSceneHelpEvent` | implemented | Scene help position and item tooltip dispatch |
 | `QGraphicsSceneHoverEvent` | implemented | Current and previous hover positions across coordinate spaces. |
 | `QGraphicsSceneMouseEvent` | implemented | Pointer coordinates, button state, and per-button press positions. |
 | `QGraphicsSceneMoveEvent` | implemented | Previous and current graphics-widget positions. |
@@ -478,7 +478,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QGraphicsSceneWheelEvent` | implemented | Wheel delta, orientation, modifiers, buttons, and positions. |
 | `QGraphicsSimpleTextItem` | partial | Plain text, font, brush, and optional pen color. |
 | `QGraphicsTextItem` | partial | QTextDocument layout, editing, selection, hyperlinks, and wrapping. |
-| `QGraphicsTransform` | missing |  |
+| `QGraphicsTransform` | implemented | Composable item transform operations |
 | `QGraphicsView` | partial | Scroll-area projection, interaction, render hints, background caching, and redraw modes. |
 | `QGraphicsWidget` | partial | Sized graphics object with graphics layouts and move/resize events. |
 | `QGridLayout` | implemented |  |
@@ -508,8 +508,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
 | `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
 | `QOpenGLWidget` | missing | Not planned for 0.1. |
-| `QPanGesture` | missing |  |
-| `QPinchGesture` | missing |  |
+| `QPanGesture` | implemented | Touch translation and acceleration |
+| `QPinchGesture` | implemented | Pinch scale, rotation and center |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
 | `QPlainTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QProgressBar` | implemented |  |
@@ -520,8 +520,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRubberBand` | implemented | Line and rectangular overlays with blank-space item-view drag selection. |
 | `QScrollArea` | implemented |  |
 | `QScrollBar` | implemented |  |
-| `QScroller` | missing |  |
-| `QScrollerProperties` | missing |  |
+| `QScroller` | partial | Touch and mouse kinetic scrolling and programmatic animation |
+| `QScrollerProperties` | partial | Scroll metrics, easing and overshoot policies |
 | `QShortcut` | implemented |  |
 | `QSizeGrip` | implemented |  |
 | `QSizePolicy` | implemented |  |
@@ -567,7 +567,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStyleOptionViewItem` | implemented |  |
 | `QStylePainter` | partial | Kite style primitives, metrics and options. |
 | `QStyledItemDelegate` | implemented |  |
-| `QSwipeGesture` | missing |  |
+| `QSwipeGesture` | implemented | Direction and angle from a touch flick |
 | `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
 | `QTabBar` | partial | North-facing tab strip. |
 | `QTabWidget` | partial | North-facing tab strip. |
@@ -575,8 +575,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidgetItem` | implemented |  |
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
-| `QTapAndHoldGesture` | missing |  |
-| `QTapGesture` | missing |  |
+| `QTapAndHoldGesture` | implemented | Clock-driven single-contact hold |
+| `QTapGesture` | implemented | Single-contact tap recognition |
 | `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |

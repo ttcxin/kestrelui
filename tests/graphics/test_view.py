@@ -127,7 +127,14 @@ def test_hover_and_scene_filter_deliver_to_visible_targets(app):
     view = show_view(app, scene)
     QTest.mouseMove(view.viewport(), viewport_pos(view, 35, 45))
     assert view.viewport().cursor().shape() == Qt.PointingHandCursor
-    assert view.viewport().toolTip() == "Node"
+    from kiteui.gui import QHelpEvent
+    from kiteui.widgets import QToolTip
+
+    point = viewport_pos(view, 35, 45)
+    help_event = QHelpEvent(QEvent.ToolTip, point, view.viewport().mapToGlobal(point))
+    assert app.sendEvent(view.viewport(), help_event)
+    assert QToolTip.text() == "Node"
+    QToolTip.hideText()
     assert target.events[:2] == [(QEvent.GraphicsSceneHoverEnter, QPointF(15, 15)),
                                 (QEvent.GraphicsSceneHoverMove, QPointF(15, 15))]
     QTest.mouseClick(view.viewport(), pos=viewport_pos(view, 35, 45))

@@ -13,9 +13,9 @@ from kiteui.port import main
     ("from PyQt5.QtCore import QTimer, QUrl as URL, QCborStreamReader as Cbor", {"PyQt5.QtCore.QCborStreamReader"}),
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", set()),
     ("import PyQt5.QtWidgets as W; W.QCalendarWidget(); W.QWidget()", set()),
-    ("import PyQt5.QtWidgets as W; W.QScroller(); W.QWidget()", {"PyQt5.QtWidgets.QScroller"}),
+    ("import PyQt5.QtWidgets as W; W.QScroller(); W.QWidget()", set()),
     ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", set()),
-    ("import PyQt5 as qt; qt.QtWidgets.QGraphicsTransform()", {"PyQt5.QtWidgets.QGraphicsTransform"}),
+    ("import PyQt5 as qt; qt.QtWidgets.QGraphicsTransform()", set()),
     ("from PyQt5.QtNetwork import QTcpSocket", {"PyQt5.QtNetwork.QTcpSocket"}),
     ("from PyQt5 import sip; sip.isdeleted(None)", set()),
     ("from PyQt5 import sip; sip.wrapinstance(0, type)", {"PyQt5.sip.wrapinstance"}),
@@ -27,7 +27,7 @@ from kiteui.port import main
     ("from somewhere.PyQt5 import QUrl; print('from PyQt5 import QtCore')", set()),
     ("from PyQt5.QtCore import QCborStreamWriter; from PyQt5.QtCore import QCborStreamWriter", {"PyQt5.QtCore.QCborStreamWriter"}),
     ("from PyQt5.QtWidgets import *; QCalendarWidget(); QWidget()", set()),
-    ("from PyQt5.QtWidgets import *; QScroller(); QWidget()", {"PyQt5.QtWidgets.QScroller"}),
+    ("from PyQt5.QtWidgets import *; QScroller(); QWidget()", set()),
     ("from PyQt5.QtWidgets import *; QCustomWidget = QWidget; QCustomWidget()", set()),
 ])
 def test_unsupported_names(source, expected, tmp_path, capsys):
@@ -43,7 +43,7 @@ def test_cli_scans_nested_files_without_running_them(tmp_path):
     nested = tmp_path / "nested"
     nested.mkdir()
     (nested / "alpha.py").write_text(
-        "from PyQt5.QtWidgets import (\n    QApplication,\n    QCalendarWidget,\n    QScroller,\n)\n"
+        "from PyQt5.QtWidgets import (\n    QApplication,\n    QCalendarWidget,\n    QScroller,\n    QOpenGLWidget,\n)\n"
         "raise RuntimeError('never run this')\n", encoding="utf-8",
     )
     (tmp_path / "beta.py").write_bytes(
@@ -54,10 +54,10 @@ def test_cli_scans_nested_files_without_running_them(tmp_path):
         capture_output=True, text=True, timeout=10, env=os.environ,
     )
     assert result.returncode == 0, result.stderr
-    assert "from kiteui.QtWidgets import QApplication, QCalendarWidget, QScroller" in result.stdout
+    assert "from kiteui.QtWidgets import QApplication, QCalendarWidget, QScroller, QOpenGLWidget" in result.stdout
     assert "from kiteui import QtCore" in result.stdout
     assert result.stdout.split("Unsupported names:\n")[1].splitlines() == [
-        "  PyQt5.QtWidgets.QScroller",
+        "  PyQt5.QtWidgets.QOpenGLWidget",
     ]
 
 

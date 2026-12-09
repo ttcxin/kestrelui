@@ -4,10 +4,11 @@ from enum import IntEnum
 from time import monotonic
 from warnings import warn
 
-from kiteui.core import QEventLoop, QPoint, Qt, QTimer
+from kiteui.core import QEventLoop, QPoint, QPointF, Qt, QTimer
 from kiteui.gui import QKeySequence
+from kiteui.gui.touch import QTouchDevice
 from kiteui.platform.base import (
-    ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, TextEditingEvent, TextInputEvent,
+    ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, TextEditingEvent, TextInputEvent, TouchContact, TouchEvent,
 )
 from kiteui.platform.offscreen import OffscreenPlatform
 from kiteui.widgets import QApplication
@@ -30,8 +31,11 @@ def _inject(widget, make_events, delay=-1):
 
 def _mouse(widget, button, modifier, pos, delay, sequence):
     modifier |= getattr(widget._app, "_test_held_modifiers", Qt.NoModifier)
-    local = widget.rect().center() if pos is None else QPoint(pos)
-    point = widget.mapTo(widget.window(), local)
+    if hasattr(widget, "window"):
+        local = widget.rect().center() if pos is None else QPoint(pos)
+        point = widget.mapTo(widget.window(), local)
+    else:
+        point = QPoint(widget.width() // 2, widget.height() // 2) if pos is None else QPoint(pos)
 
     def make_events(window_id):
         held = widget._app.mouseButtons()
@@ -65,6 +69,21 @@ def _wait_for(predicate, timeout):
 
 class QTest:
     """Inject platform input and wait for event-loop conditions."""
+
+    @staticmethod
+    def createTouchDevice(type=QTouchDevice.TouchScreen):
+        """Create and register an offscreen touch device."""
+        device = QTouchDevice()
+        device.setType(type)
+        device.setName("QTest touch device")
+        app = QApplication.instance()
+        app._touch_devices[id(device)] = device
+        return device
+
+    @staticmethod
+    def touchEvent(widget, device, autoCommit=True):
+        """Build a batch of offscreen contact changes for a widget or window."""
+        return _TouchSequence(widget, device, autoCommit)
 
     @staticmethod
     def mouseClick(widget, button=Qt.LeftButton, modifier=Qt.NoModifier, pos=None, delay=-1):
@@ -108,7 +127,7 @@ class QTest:
     def qWaitForWindowExposed(widget, timeout=5000):
         """Wait until the widget's window is visible and exposed."""
         def is_exposed():
-            window = widget.windowHandle()
+            window = widget.windowHandle() if hasattr(widget, "windowHandle") else widget
             return widget.isVisible() and window is not None and window.isExposed()
 
         return _wait_for(is_exposed, timeout)
@@ -116,7 +135,7 @@ class QTest:
     @staticmethod
     def qWaitForWindowActive(widget, timeout=5000):
         """Wait for the containing window to become active."""
-        return _wait_for(widget.isActiveWindow, timeout)
+        return _wait_for(widget.isActiveWindow if hasattr(widget, "isActiveWindow") else widget.isActive, timeout)
 
 
     class KeyAction(IntEnum):
@@ -209,6 +228,58 @@ class QTest:
         """Ignore one matching warning emitted by qWarn."""
         if int(messageType) == 1:
             _ignored_warnings.append(message.decode() if isinstance(message, bytes) else message)
+
+
+class _TouchSequence:
+    """Collect changes made together in a single platform event."""
+
+    def __init__(self, widget, device, auto_commit):
+        self._widget, self._device = widget, device
+        self._auto_commit = auto_commit
+        self._contacts = {}
+
+    def __del__(self):
+        if self._auto_commit and self._contacts and not self._widget._deleted:
+            self.commit()
+
+    def _change(self, id, state, pos, widget, pressure):
+        window = self._widget.window() if hasattr(self._widget, "window") else self._widget
+        source = self._widget if widget is None else widget
+        point = window.mapFromGlobal(source.mapToGlobal(QPointF(pos)))
+        self._contacts[id] = TouchContact(int(id), state, point.x() / max(1, window.width()),
+                                          point.y() / max(1, window.height()), float(pressure))
+        return self
+
+    def press(self, touchId, pos, widget=None, *, pressure=1.):
+        """Add a finger at a local point."""
+        return self._change(touchId, Qt.TouchPointPressed, pos, widget, pressure)
+
+    def move(self, touchId, pos, widget=None, *, pressure=1.):
+        """Move an existing finger to a local point."""
+        return self._change(touchId, Qt.TouchPointMoved, pos, widget, pressure)
+
+    def release(self, touchId, pos, widget=None):
+        """Release a finger at a local point."""
+        return self._change(touchId, Qt.TouchPointReleased, pos, widget, 0.)
+
+    def stationary(self, touchId):
+        """Leave a finger at its most recent position for this batch."""
+        return self
+
+    def commit(self, processEvents=True):
+        """Inject the batched contacts and optionally process queued events."""
+        widget, device = self._widget, self._device
+        app = widget._app
+        if not isinstance(app._platform, OffscreenPlatform):
+            raise RuntimeError("QTest touch input requires the offscreen platform")
+        app._touch_devices[id(device)] = device
+        if self._contacts:
+            event = TouchEvent(widget.winId(), id(device), tuple(self._contacts.values()), device.type())
+            self._contacts.clear()
+            app._platform.inject(event)
+        if processEvents:
+            app.processEvents()
+        return self
 
 
 _ignored_warnings = []

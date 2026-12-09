@@ -2,6 +2,7 @@
 
 from kiteui.core import QEvent, QObject, QPoint, QRect, Qt
 from kiteui.gui import QCursor, QKeySequence
+from kiteui.gui.windowevents import QHelpEvent
 
 from .action import QAction
 from .application import QApplication
@@ -20,8 +21,8 @@ class _Help(QObject):
     def inspect(self, target, point):
         if isinstance(target, QWidget):
             for widget in target._ancestors():
-                if widget.whatsThis():
-                    QWhatsThis.showText(point, widget.whatsThis(), widget)
+                event = QHelpEvent(QEvent.WhatsThis, widget.mapFromGlobal(point), point)
+                if self.parent().sendEvent(widget, event) and event.isAccepted():
                     return
                 if widget.isWindow():
                     break

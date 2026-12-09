@@ -21,3 +21,7 @@ from .shapes import (
 )
 from .text import QGraphicsTextItem
 from .view import QGraphicsView
+
+# --- p9_gui_b exports ---
+from .events import QGraphicsSceneDragDropEvent, QGraphicsSceneHelpEvent
+from .transforms import QGraphicsRotation, QGraphicsScale, QGraphicsTransform

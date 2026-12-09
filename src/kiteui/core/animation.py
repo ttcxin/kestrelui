@@ -32,6 +32,7 @@ class _AnimationDriver:
     def __init__(self):
         self._clock = monotonic
         self._running = {}
+        self._callbacks = {}
         self._timer = QTimer()
         self._timer.setInterval(16)
         self._timer.setTimerType(Qt.PreciseTimer)
@@ -55,7 +56,9 @@ class _AnimationDriver:
             driver._running[animation] = (now, animation.currentTime())
 
     def _timestamp(self):
-        return round(self._clock() * 1_000_000)
+        app = QCoreApplication.instance()
+        clock = app._clock if self._clock is monotonic and hasattr(app, "_clock") else self._clock
+        return round(clock() * 1_000_000)
 
     def _add(self, animation):
         self._running[animation] = (self._timestamp(), animation.currentTime())
@@ -64,7 +67,17 @@ class _AnimationDriver:
 
     def _remove(self, animation):
         self._running.pop(animation, None)
-        if not self._running:
+        if not self._running and not self._callbacks:
+            self._timer.stop()
+
+    def _add_tick(self, callback):
+        self._callbacks[callback] = None
+        if not self._timer.isActive():
+            self._timer.start()
+
+    def _remove_tick(self, callback):
+        self._callbacks.pop(callback, None)
+        if not self._running and not self._callbacks:
             self._timer.stop()
 
     def _tick(self):
@@ -80,6 +93,12 @@ class _AnimationDriver:
                 animation._seek(position + elapsed, finish=True)
             except Exception:
                 _report_exception()
+        for callback in tuple(self._callbacks):
+            if callback in self._callbacks:
+                try:
+                    callback(now / 1_000_000)
+                except Exception:
+                    _report_exception()
 
 
 class _FinishEvent(QEvent):

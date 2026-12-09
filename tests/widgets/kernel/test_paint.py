@@ -41,7 +41,7 @@ def test_damage_coalescing(offscreen, damage):
     offscreen.processEvents()
     offscreen.processEvents()
     root.damage.clear()
-    native = root.windowHandle()
+    native = root._platform_window
     initial = native.flushCount
     root.update(*damage)
     root.update(*damage)
@@ -132,9 +132,9 @@ def test_translucent_window_and_disabled_updates(offscreen):
     assert grabWindow(root).pixelColor(25, 25).alpha() == 0
     assert grabWindow(root).pixelColor(10, 10) == QColor("red")
     root.setUpdatesEnabled(False)
-    flushes = root.windowHandle().flushCount
+    flushes = root._platform_window.flushCount
     child.repaint()
-    assert root.windowHandle().flushCount == flushes
+    assert root._platform_window.flushCount == flushes
     root.setUpdatesEnabled(True)
     child.hide()
     offscreen.processEvents()

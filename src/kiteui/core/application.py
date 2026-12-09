@@ -4,6 +4,7 @@ import os
 from threading import RLock
 import weakref
 
+from .qt import Qt
 from .eventloop import QEventLoop, _current_data, _routing_lock
 from .events import QEvent
 from .object import QObject
@@ -213,6 +214,19 @@ class QCoreApplication(QObject):
     def processEvents(flags=QEventLoop.AllEvents, maximumTime=None):
         """Process pending work in the calling thread, with an optional time limit."""
         QEventLoop().processEvents(flags, maximumTime)
+
+    _attributes = {Qt.AA_SynthesizeMouseForUnhandledTouchEvents}
+
+    @staticmethod
+    def setAttribute(attribute, on=True):
+        """Enable or disable an application-wide preference."""
+        attributes = QCoreApplication._attributes
+        (attributes.add if on else attributes.discard)(int(attribute))
+
+    @staticmethod
+    def testAttribute(attribute):
+        """Return whether this application preference is enabled."""
+        return int(attribute) in QCoreApplication._attributes
 
     @staticmethod
     def sendEvent(receiver, event):

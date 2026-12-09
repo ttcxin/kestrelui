@@ -378,3 +378,16 @@ __all__ += [
 from .widgets import QPlainTextDocumentLayout
 
 __all__ += ["QPlainTextDocumentLayout"]
+
+# --- p9_gui_b exports ---
+from .widgets import (
+    QGesture, QGestureEvent, QGestureRecognizer, QGraphicsRotation, QGraphicsScale, QGraphicsSceneDragDropEvent,
+    QGraphicsSceneHelpEvent, QGraphicsTransform, QPanGesture, QPinchGesture, QScroller, QScrollerProperties,
+    QSwipeGesture, QTapAndHoldGesture, QTapGesture,
+)
+
+__all__ += [
+    "QGesture", "QGestureEvent", "QGestureRecognizer", "QGraphicsRotation", "QGraphicsScale",
+    "QGraphicsSceneDragDropEvent", "QGraphicsSceneHelpEvent", "QGraphicsTransform", "QPanGesture",
+    "QPinchGesture", "QScroller", "QScrollerProperties", "QSwipeGesture", "QTapAndHoldGesture", "QTapGesture",
+]

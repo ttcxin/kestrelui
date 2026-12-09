@@ -307,8 +307,8 @@ def test_splash_pixmap_message_and_dismissal(alignment, dpr, close):
         splash.show()
         app.processEvents()
         assert splash.width() == 200 and splash.height() == 120
-        assert splash.windowHandle().flags & WindowFlags.SKIP_TASKBAR
-        assert splash.windowHandle().flags & WindowFlags.FRAMELESS
+        assert splash._platform_window.flags & WindowFlags.SKIP_TASKBAR
+        assert splash._platform_window.flags & WindowFlags.FRAMELESS
         initial = splash.grab().toImage()
         changes = QSignalSpy(splash.messageChanged)
         splash.showMessage("Loading", alignment, QColor("white"))

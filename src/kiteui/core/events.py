@@ -91,6 +91,7 @@ class QEvent:
         ActionChanged = 113
         ActionAdded = 114
         ActionRemoved = 115
+        FileOpen = 116
         Shortcut = 117
         WhatsThisClicked = 118
         ToolBarChange = 120
@@ -112,6 +113,11 @@ class QEvent:
         GraphicsSceneHoverEnter = 160
         GraphicsSceneHoverMove = 161
         GraphicsSceneHoverLeave = 162
+        GraphicsSceneHelp = 163
+        GraphicsSceneDragEnter = 164
+        GraphicsSceneDragMove = 165
+        GraphicsSceneDragLeave = 166
+        GraphicsSceneDrop = 167
         GraphicsSceneWheel = 168
         KeyboardLayoutChange = 169
         DynamicPropertyChange = 170

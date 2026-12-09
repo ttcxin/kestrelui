@@ -2,11 +2,11 @@
 
 from collections import defaultdict, deque
 from time import monotonic
-from weakref import WeakValueDictionary, ref
+from weakref import WeakKeyDictionary, WeakValueDictionary, ref
 
-from kiteui.core import AbstractEventDispatcher, QCoreApplication, QPoint, Qt, Signal
+from kiteui.core import AbstractEventDispatcher, QCoreApplication, QEvent, QPoint, Qt, Signal
 from kiteui.platform import createPlatform
-from kiteui.platform.base import ClipboardChangedEvent, ScreensChangedEvent, WakeUpEvent
+from kiteui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitRequestedEvent, ScreensChangedEvent, TouchEvent, WakeUpEvent
 
 from .clipboard import QClipboard
 from .cursor import QCursor
@@ -15,6 +15,9 @@ from .inputmethod import QInputMethod
 from .palette import QPalette, kiteLightPalette
 from .screen import QScreen
 from .stylehints import QStyleHints
+from .touch import _route_touch
+from .window import QWindow
+from .windowevents import QFileOpenEvent
 
 
 class PlatformEventDispatcher(AbstractEventDispatcher):
@@ -74,6 +77,9 @@ class QGuiApplication(QCoreApplication):
             self._platform = createPlatform() if platform is None else platform
             self._clock = monotonic if clock is None else clock
             self._windows = WeakValueDictionary()
+            self._gui_windows = WeakKeyDictionary()
+            self._native_focus = self._cursor_window = None
+            self._touch_devices, self._touch_sequences = {}, {}
             self._screens = []
             self._cursor_stack = []
             self._cursor_shape = None
@@ -126,10 +132,41 @@ class QGuiApplication(QCoreApplication):
             self._handleRawEvent(events.popleft())
 
     def _handleRawEvent(self, event):
-        if isinstance(event, ScreensChangedEvent):
+        window = self._windows.get(getattr(event, "window_id", None))
+        if isinstance(event, FileDropEvent) and event.phase == "file" and event.window_id == 0:
+            self.sendEvent(self, QFileOpenEvent(event.text))
+        elif isinstance(event, TouchEvent) and window is not None:
+            _route_touch(self, window, event)
+        elif isinstance(window, QWindow):
+            window._raw_event(event)
+        elif isinstance(event, QuitRequestedEvent):
+            if self._close_gui_windows():
+                self.quit()
+        elif isinstance(event, ScreensChangedEvent):
             self._sync_screens()
+            for window in self.topLevelWindows():
+                window._check_screen()
         elif isinstance(event, ClipboardChangedEvent):
             self._clipboard._native_changed()
+
+    def _touch_target(self, window, position):
+        return None if self._window_input_blocked(window) else window
+
+    def _touch_receivers(self, target):
+        yield target
+
+    def _recognize_touch(self, target, event):
+        return False
+
+    def _touch_mouse(self, window, event):
+        window._raw_event(event)
+
+    def _cancel_touch(self, target):
+        for (window_id, device_id), sequence in tuple(self._touch_sequences.items()):
+            if target in (sequence.window, sequence.target, sequence.receiver):
+                window = self._windows.get(window_id)
+                if window is not None:
+                    _route_touch(self, window, TouchEvent(window_id, device_id, (), cancel=True))
 
     def _set_application_state(self, state):
         if state != self._application_state:
@@ -260,17 +297,68 @@ class QGuiApplication(QCoreApplication):
 
     @staticmethod
     def focusWindow():
-        """Return the platform handle of the window receiving keyboard input."""
+        """Return the QWindow receiving keyboard input."""
         app = QGuiApplication.instance()
+        if app._native_focus is not None:
+            return app._native_focus
         keyboard_window = getattr(app, "_keyboard_window", None)
         window = keyboard_window() if keyboard_window is not None else app._active_window
         return window.windowHandle() if window is not None else None
 
     @staticmethod
     def topLevelWindows():
-        """Return handles for every created window."""
-        return [widget._platform_window
-                for widget in QGuiApplication.instance()._windows.values()]
+        """Return the application's top-level QWindow objects."""
+        app = QGuiApplication.instance()
+        widgets = [obj.windowHandle() for obj in app._windows.values() if not isinstance(obj, QWindow)]
+        return widgets + [w for w in app._gui_windows if w.parent() is None and w._container is None]
+
+    def notify(self, receiver, event):
+        """Dispatch GUI events, clearing pending window updates before delivery."""
+        if isinstance(receiver, QWindow):
+            receiver._before_event(event)
+        return super().notify(receiver, event)
+
+    def _set_gui_focus(self, window, active):
+        previous = self._native_focus
+        if active:
+            self._native_focus = window
+            if previous is not None and previous is not window:
+                previous._focus_changed(False)
+            window._focus_changed(True)
+        elif previous is window:
+            self._native_focus = None
+            window._focus_changed(False)
+        self._set_application_state(
+            Qt.ApplicationActive if self._native_focus or self._active_window else Qt.ApplicationInactive)
+
+    def _window_input_blocked(self, window):
+        for modal in reversed(tuple(self._gui_windows)):
+            if modal is window or not modal.isVisible() or not modal.isModal():
+                continue
+            owner = window.transientParent()
+            while owner is not None and owner is not modal:
+                owner = owner.transientParent()
+            if owner is modal:
+                continue
+            if modal.modality() == Qt.ApplicationModal or modal.transientParent() is window:
+                return True
+        return False
+
+    def _close_gui_windows(self):
+        for window in reversed(tuple(self._gui_windows)):
+            if window.isVisible() and not window.close():
+                return False
+        return True
+
+    def _closed_gui_window(self, window):
+        auxiliary = (Qt.Popup, Qt.ToolTip, Qt.Tool)
+        if window.type() in auxiliary or window._container is not None:
+            return
+        if any(w.isVisible() and w.type() not in auxiliary for w in self.topLevelWindows()):
+            return
+        self.lastWindowClosed.emit()
+        if self._quit_on_last:
+            self.quit()
 
     @staticmethod
     def setQuitOnLastWindowClosed(enabled):
@@ -374,6 +462,8 @@ class QGuiApplication(QCoreApplication):
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
+            for window in tuple(self._gui_windows):
+                window._destroy()
             if QCursor._provider is self:
                 QCursor._provider = None
             self._thread_data._set_timer_clock(monotonic)

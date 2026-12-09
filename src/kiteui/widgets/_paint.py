@@ -272,7 +272,7 @@ class _WidgetPaint:
         finally:
             canvas.restoreToCount(save)
             self._painting_window = False
-        if self.windowHandle() is handle and self._visible:
+        if self._platform_window is handle and self._visible:
             handle.flush([_physical_rect(rect, dpr) for rect in dirty.rects()])
 
     def _draw_subtree(self, canvas, damage, dpr, flags, *, onscreen, offset=None,

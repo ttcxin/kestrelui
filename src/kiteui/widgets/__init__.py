@@ -184,3 +184,12 @@ from .eventtransitions import (
 
 # --- p8_richtext exports ---
 from ..gui.textdocumentlayout import QPlainTextDocumentLayout
+
+# --- p9_gui_b exports ---
+from .gestures import (
+    QGesture, QGestureEvent, QGestureRecognizer, QPanGesture, QPinchGesture,
+    QSwipeGesture, QTapAndHoldGesture, QTapGesture,
+)
+from .graphics.events import QGraphicsSceneDragDropEvent, QGraphicsSceneHelpEvent
+from .graphics.transforms import QGraphicsRotation, QGraphicsScale, QGraphicsTransform
+from .scroller import QScroller, QScrollerProperties

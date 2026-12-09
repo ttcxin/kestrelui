@@ -118,6 +118,14 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 
 ## Windows, focus, and widgets
 
+- A top-level widget's `windowHandle()` returns its `QWindow` after native creation. The handle shares geometry, title, and the underlying surface with the widget. Client and frame geometry coincide. Window states and opacity depend on backend support. Native lowering is available offscreen. The resize base and increment are stored sizing hints. SDL receives non-empty window icons.
+- `QSurfaceFormat` stores requested preferences. KiteUI renders with Skia raster surfaces, so OpenGL version, profile, buffer sizes, samples, and swap settings do not configure an OpenGL context.
+- `QWidget.createWindowContainer()` composes a `QRasterWindow` into the parent paint pass and forwards ordinary input. The embedded window has no native ID. Native foreign windows, OpenGL containers, and native reparenting are outside this API.
+- On macOS an SDL startup `SDL_DROPFILE` without a window becomes a `QFileOpenEvent`. SDL supplies the payload and the application bundle controls file associations. Before SDL 2.0.5 there are no drop phase or window-target fields for distinguishing window drops, so there is no independent Apple open-document event path. Without a startup `SDL_DROPFILE`, older SDL releases never deliver this event.
+- Touch devices are discovered when SDL first reports a finger. Their contact limit is the highest observed simultaneous count. SDL touch-mouse emulation is suppressed, and an unhandled touch can produce mouse events with the Qt synthesis source. SDL trackpad pinch falls back to the driver's incremental distance and angle where individual fingers are unavailable.
+- Built-in gestures and custom recognizers use touch input. SDL multi-gesture fallback uses a short inactivity timeout to end a pinch. Graphics item grabs route touch gestures through the viewport of the starting contact. Handle item tooltips through scene help or use `QGraphicsItem.setToolTip()`.
+- Kinetic scrolling uses the toolkit animation clock. Grabbing an item view switches its scroll bars to pixel units. Scroll receivers receive clamped origins and separate overshoot distances. Standard scroll areas keep their content clipped at the boundary. Advanced click-through and accelerated-flick settings are stored preferences.
+
 - SDL2 provides ordinary window opacity where the video driver supports
   it. Per-pixel transparent top-level windows are unavailable, so popups
   have opaque chrome and a border. Native desktop modality, pointer
