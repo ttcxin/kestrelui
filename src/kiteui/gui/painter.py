@@ -127,7 +127,6 @@ class QPainter:
 
     def __init__(self, device=None):
         self._device = self._canvas = None
-        self._state = _PainterState()
         self._stack = []
         self._dpr = 1.
         self._base_matrix = self._matrix = skia.Matrix.I()
@@ -135,8 +134,8 @@ class QPainter:
         self._identity_matrix = True
         self._stroke_cache = None
         self._fill_cache = {}
-        if device is not None:
-            self.begin(device)
+        if device is None or not self.begin(device):
+            self._state = _PainterState()
 
     def __enter__(self):
         return self
@@ -173,7 +172,11 @@ class QPainter:
             device._painter_started(self)
         self._stack.clear()
         self._invalidate_paints()
-        self._update_matrix()
+        self._matrix = self._base_matrix
+        if self._dpr != 1.:
+            self._matrix = skia.Matrix.Concat(self._base_matrix, skia.Matrix.Scale(self._dpr, self._dpr))
+            canvas.setMatrix(self._matrix)
+        self._identity_matrix = self._matrix.isIdentity()
         device._painting = True
         return True
 

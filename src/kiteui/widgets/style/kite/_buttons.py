@@ -215,15 +215,16 @@ def _draw_content(style, option, painter, widget, rect, color, text, icon,
     _label(style, option, painter, widget, text_rect, color, text)
 
 
-def _push_chrome(style, option, widget, dark):
+def _push_chrome(style, option, widget):
     p = option.palette
     if not option.state & QStyle.State_Enabled:
-        return p.color(QPalette.Window), tokenColor("divider", dark), p.color(QPalette.ButtonText)
+        return p.color(QPalette.Window), tokenColor("divider", _dark_palette(p)), p.color(QPalette.ButtonText)
     hover, press = _motion(style, option, widget)
     if option.features & QStyleOptionButton.DefaultButton:
         accent = p.color(QPalette.Highlight)
         if not hover and not press:
             return accent, None, p.color(QPalette.HighlightedText)
+        dark = _dark_palette(p)
         fill = _blend(accent, tokenColor("accent-hover", dark), hover)
         return _blend(fill, tokenColor("accent-pressed", dark), press), None, p.color(QPalette.HighlightedText)
     surface = p.color(QPalette.Button)
@@ -232,21 +233,22 @@ def _push_chrome(style, option, widget, dark):
     if not (hover or press or checked):
         return (None if flat else surface, None if flat else p.color(QPalette.Mid),
                 p.color(QPalette.ButtonText))
-    accent = p.color(QPalette.Highlight)
+    dark = _dark_palette(p)
     rest = p.color(QPalette.Window) if flat else surface
     fill = _blend(rest, tokenColor("hover", dark), hover)
     fill = _blend(fill, tokenColor("pressed", dark), press)
     if checked:
         fill = _blend(fill, _accent_soft(p, surface, dark), checked * (1 - .35 * press))
     border = _blend(p.color(QPalette.Mid), p.color(QPalette.Dark), hover)
-    return fill, _blend(border, accent, checked) if not flat or checked else None, p.color(QPalette.ButtonText)
+    if checked:
+        border = _blend(border, p.color(QPalette.Highlight), checked)
+    return fill, border if not flat or checked else None, p.color(QPalette.ButtonText)
 
 
 @register_control(QStyle.CE_PushButton)
 def _push(style, option, painter, widget):
-    dark = _dark_palette(option.palette)
     rect = option.rect
-    fill, border, text_color = _push_chrome(style, option, widget, dark)
+    fill, border, text_color = _push_chrome(style, option, widget)
     painter.setRenderHint(painter.Antialiasing)
     if fill is not None:
         _shape(painter, rect, CONTROL_RADIUS, fill, border)

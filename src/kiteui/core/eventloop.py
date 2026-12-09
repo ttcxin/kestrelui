@@ -311,11 +311,16 @@ class ThreadData:
             excluded.add(QEvent.SockAct)
         timers = not flags & QEventLoop.X11ExcludeTimers
         cutoff = next(_timer_sequence)
-        delivered = self._send_posted(excluded=excluded)
+        paint_after_native = getattr(self.dispatcher, "_paint_after_native", False)
+        posted_excluded = excluded | {QEvent.UpdateRequest} if paint_after_native else excluded
+        delivered = self._send_posted(excluded=posted_excluded)
         fired = self._fire_timers(cutoff) if timers else False
         can_wait = wait and (not (delivered or fired) if loop is None else loop._running)
         timeout = self._timeout(excluded, timers) if can_wait else 0
         native = self.dispatcher.processNative(timeout)
+        if paint_after_native:
+            # Merge expose and input damage with the queued frame.
+            delivered |= self._send_posted(event_type=QEvent.UpdateRequest)
         return delivered or fired or native
 
 

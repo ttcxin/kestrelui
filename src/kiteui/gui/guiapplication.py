@@ -19,6 +19,8 @@ from .screen import QScreen
 class PlatformEventDispatcher(AbstractEventDispatcher):
     """Feed a platform event batch to the GUI application."""
 
+    _paint_after_native = True
+
     def __init__(self, app):
         self._app = ref(app)
         self._platform = app._platform

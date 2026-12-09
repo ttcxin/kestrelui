@@ -243,6 +243,7 @@ class _WidgetPaint:
                 bounds = damage.boundingRect()
                 left, top, width, height = bounds.getRect()
                 right, bottom = left + width, top + height
+                disjoint = damage.rectCount() > 1
                 from .widget import QWidget
 
                 window_bit = int(Qt.Window)
@@ -252,7 +253,8 @@ class _WidgetPaint:
                     x, y, width, height = child._geometry.getRect()
                     if (x >= right or y >= bottom or x + width <= left or y + height <= top
                             or child._deleted or child.parentWidget() is not self
-                            or int(child._flags) & window_bit):
+                            or int(child._flags) & window_bit
+                            or (disjoint and not damage.intersects(child._geometry))):
                         continue
                     child_save = canvas.save()
                     try:

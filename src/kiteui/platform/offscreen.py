@@ -212,7 +212,6 @@ class OffscreenWindow(PlatformWindow):
         self._surface: skia.Surface | None = None
         self._front: skia.Surface | None = None
         self._last_frame: skia.Image | None = None
-        self._frame_matches_surface = False
         self.flushCount = 0
 
     def _require_alive(self) -> None:
@@ -250,7 +249,6 @@ class OffscreenWindow(PlatformWindow):
             if self._front is not None and self._last_frame is None:
                 self._last_frame = self._front.makeImageSnapshot()
             self._surface = self._front = None
-            self._frame_matches_surface = False
 
     def geometry(self) -> _Rect:
         """Return the current logical geometry."""
@@ -350,29 +348,31 @@ class OffscreenWindow(PlatformWindow):
     def flush(self, dirty: list[_Rect] | None) -> None:
         """Present the whole backing store or copy only its dirty regions."""
         surface = self.backingStore()
+        w, h = surface.width(), surface.height()
+        if self._front is None:
+            self._front = _make_surface(w, h)
+        pixels = skia.Pixmap()
+        if not surface.peekPixels(pixels):
+            raise RuntimeError("Could not access the offscreen backing store pixels")
         if dirty is None:
-            self._front = None
-            self._last_frame = surface.makeImageSnapshot()
+            self._front.writePixels(pixels, 0, 0)
         else:
-            w, h = surface.width(), surface.height()
-            if self._front is None:
-                self._front = _make_surface(w, h)
-                if self._frame_matches_surface:
-                    self._front.getCanvas().drawImage(self._last_frame, 0, 0)
-            canvas = self._front.getCanvas()
-            replace = skia.Paint(BlendMode=skia.BlendMode.kSrc)
+            subset = skia.Pixmap()
             for rect in _clipped_rects(dirty, w, h):
-                image = surface.makeImageSnapshot(skia.IRect.MakeXYWH(*rect))
-                canvas.drawImage(image, rect[0], rect[1], paint=replace)
-            self._last_frame = None
-        self._frame_matches_surface = True
+                if pixels.extractSubset(subset, skia.IRect.MakeXYWH(*rect)):
+                    self._front.writePixels(subset, rect[0], rect[1])
+        self._last_frame = None
         self.flushCount += 1
 
     def grab(self) -> skia.Image | None:
         """Return the last presented image, or None before the first flush."""
         self._require_alive()
         if self._last_frame is None and self._front is not None:
-            self._last_frame = self._front.makeImageSnapshot()
+            # Copy on capture so later updates never copy the full front buffer.
+            pixels = skia.Pixmap()
+            if not self._front.peekPixels(pixels):
+                raise RuntimeError("Could not access the offscreen front buffer pixels")
+            self._last_frame = skia.Image.MakeRasterCopy(pixels)
         return self._last_frame
 
     def destroy(self) -> None:
