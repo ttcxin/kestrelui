@@ -12,6 +12,9 @@ from ..style.kite._graphics import draw_selection
 from .item import QGraphicsItem, _enums, _rect_path
 
 
+_DEFAULT_PEN, _DEFAULT_BRUSH = QPen(), QBrush()
+
+
 def _parent_arg(args, parent):
     if args and (isinstance(args[-1], QGraphicsItem) or args[-1] is None):
         return args[:-1], args[-1]
@@ -33,8 +36,10 @@ class QAbstractGraphicsShapeItem(QGraphicsItem):
     """Base for items with a pen and fill brush."""
 
     def __init__(self, parent=None):
-        self._pen = QPen()
-        self._brush = QBrush()
+        # These defaults are read-only internally. Setters replace them with
+        # copies and the public getters always return copies.
+        self._pen = _DEFAULT_PEN
+        self._brush = _DEFAULT_BRUSH
         self._shape_cache = None
         self._local_bounds = None
         super().__init__(parent)

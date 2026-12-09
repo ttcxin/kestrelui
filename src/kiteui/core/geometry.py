@@ -20,7 +20,7 @@ class _Components:
             values = values[0]._values
         if len(values) != len(self._default):
             raise TypeError(f"invalid arguments for {type(self).__name__}")
-        self._values = tuple(self._convert(value) for value in values)
+        self._values = tuple(map(self._convert, values))
 
     def _set(self, index, value):
         values = list(self._values)

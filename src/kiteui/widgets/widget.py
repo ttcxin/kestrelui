@@ -15,6 +15,7 @@ from ._input import _WidgetKeyboard, _WidgetMouse
 from ._paint import _WidgetPaint
 from .application import QApplication
 from .layout import QLayout, QSizePolicy
+from .layouts.items import _measurement_pass
 
 _MAX_SIZE = 16777215
 
@@ -521,6 +522,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         else:
             self._invalidate_parent_layout()
 
+    @_measurement_pass()
     def _apply_layout_bounds(self, width):
         layout = self._layout
         low, high = self._user_minimum, self._user_maximum
@@ -552,9 +554,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         self._laying_out = True
         try:
-            self._apply_layout_bounds(self.width())
-            self._apply_geometry(self.geometry())
-            self._layout.activate()
+            with _measurement_pass():
+                self._apply_layout_bounds(self.width())
+                self._apply_geometry(self.geometry())
+                self._layout.activate()
         finally:
             self._laying_out = False
 

@@ -10,7 +10,10 @@ import skia
 import uharfbuzz as hb
 
 from .bidi import resolve_bidi
-from .fonts import FontMetricsData, FontResolver, FontSpec, _FaceKey, _IGNORABLE, _SCRIPT, _scale_x, defaultLocale
+from .fonts import (
+    FontMetricsData, FontResolver, FontSpec, _FaceKey, _IGNORABLE, _SCRIPT,
+    _scale_x, _skia_font, defaultLocale,
+)
 from .graphemes import grapheme_boundaries
 
 _COMMON = {"Zyyy", "Zinh", "Zzzz"}
@@ -45,6 +48,12 @@ def _hb_font(key, size, stretch):
     return font, owner
 
 
+@lru_cache(maxsize=128)
+def _blob_font(spec, key):
+    # Only the builder reads this font. Public font requests remain mutable copies.
+    return _skia_font(spec, key.face)
+
+
 @dataclass(frozen=True, slots=True)
 class ShapedRun:
     """A glyph run in visual order, with a parallel list of logical advances.
@@ -68,7 +77,7 @@ class ShapedRun:
             return None
         builder = skia.TextBlobBuilder()
         builder.allocRunPos(
-            FontResolver().skiaFont(spec, self.typeface), self.glyphs,
+            _blob_font(spec, _FaceKey(self.typeface)), self.glyphs,
             [skia.Point(x, y) for x, y in self.positions],
         )
         return builder.make()
@@ -173,7 +182,11 @@ def _shape_cached(text, spec, key, rtl, script, locale):
     scale_x = _scale_x(spec, key.face)
     font, _owner = _hb_font(key, spec.pixel_size, scale_x)
     buffer = hb.Buffer()
-    buffer.add_codepoints([cp if not 0xD800 <= cp <= 0xDFFF else 0xFFFD for cp in map(ord, text)])
+    ascii_printable = text.isascii() and text.isprintable()
+    if ascii_printable:
+        buffer.add_str(text)
+    else:
+        buffer.add_codepoints([cp if not 0xD800 <= cp <= 0xDFFF else 0xFFFD for cp in map(ord, text)])
     buffer.direction = "rtl" if rtl else "ltr"
     buffer.script = script
     buffer.language = locale
@@ -188,7 +201,21 @@ def _shape_cached(text, spec, key, rtl, script, locale):
     advances = [0.] * (len(boundaries) - 1)
     glyphs, points, clusters = [], [], []
     infos, positions = buffer.glyph_infos or (), buffer.glyph_positions or ()
-    if infos:
+    if (ascii_printable and not rtl and len(infos) == len(text)
+            and all(info.cluster == i for i, info in enumerate(infos))):
+        # The simple case has one glyph per grapheme in logical order.
+        # Ligatures, decompositions and reordered glyphs use cluster grouping.
+        x = 0.
+        for i, (info, pos) in enumerate(zip(infos, positions)):
+            word_space = spec.word_spacing if text[i] == " " else 0.
+            advance = max(0., pos.x_advance / _UNITS * spec.letter_spacing_factor
+                          + spec.letter_spacing + word_space)
+            advances[i] = advance
+            glyphs.append(info.codepoint)
+            points.append((x + pos.x_offset / _UNITS, -pos.y_offset / _UNITS))
+            x += advance
+        clusters = range(len(text))
+    elif infos:
         records = [
             (bisect_right(boundaries, info.cluster) - 1, info.codepoint, pos)
             for info, pos in zip(infos, positions)

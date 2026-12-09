@@ -55,6 +55,8 @@ class QTransform:
 
     def type(self):
         """Classify the matrix by its most general transformation."""
+        if self._matrix is _IDENTITY:
+            return self.TxNone
         a, b, c, d, e, f, g, h, i = self._matrix
         close = lambda x, y=0.: math.isclose(x, y, abs_tol=1e-12)
         if not (close(c) and close(f) and close(i, 1)):

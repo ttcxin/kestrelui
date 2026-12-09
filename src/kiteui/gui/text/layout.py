@@ -150,6 +150,7 @@ class _Block:
             advance for shape in self.shapes for advance in ((None,) if shape is None else shape.advances)
         )
         self.tab_fields = {}
+        self._whole_parts = None
         if "\t" in text:
             self._measure_tab_fields()
 
@@ -168,6 +169,11 @@ class _Block:
             else:
                 width += advance
                 delimiters[self.text[offset]] = width
+
+    def whole_parts(self):
+        if self._whole_parts is None:
+            self._whole_parts = self.parts(0, len(self.text))
+        return self._whole_parts
 
     def parts(self, start, end):
         if start == end:
@@ -270,7 +276,7 @@ def _short_plain_block(text, base, spec, locale, revision):
 def _paragraph_blocks(text, base, spec, locale, revision, spans=()):
     # Width probes (such as elision) and the ensuing paint can share the
     # same shaped paragraph even though their layout options differ.
-    if not spans and len(text) <= 96 and text.isascii() and text.isprintable():
+    if not spans and len(text) <= 96 and text.isprintable():
         yield 0, _short_plain_block(text, base, spec, locale, revision), False
         return
     span_starts = tuple(span.start for span in spans)
@@ -480,7 +486,8 @@ def _wrap(block, word_stops, opts, tab_width, first_parts, first_line=0):
         line += 1
 
 
-def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mapping=None, trim_at=None, indent=0.):
+def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width,
+                mapping=None, trim_at=None, indent=0., *, ink_only=False):
     left, right = _visible_extents(parts, tab_width, trim_at)
     separator_space = primary.avg_char_width if hard and opts.space_for_separator else 0.
     width = right - left + separator_space
@@ -519,6 +526,10 @@ def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mappi
             max(ascent, metrics.ascent), max(descent, metrics.descent), max(leading, metrics.leading)
         )
         indices = range(len(advances) - 1, -1, -1) if rtl_run else range(len(advances))
+        if ink_only:
+            for i in indices:
+                pen += advances[i]
+            continue
         for i in indices:
             first, last = index(part.start + bounds[i]), index(part.start + bounds[i + 1])
             next_pen = pen + advances[i]
@@ -526,12 +537,12 @@ def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width, mappi
                 cells.append(_Cell(first, last, pen, next_pen))
                 carets[first], trailing[first] = (next_pen, pen) if rtl_run else (pen, next_pen)
             pen = next_pen
+    if not parts:
+        ascent, descent, leading = primary.ascent, primary.descent, primary.leading
     if cells:
         last_cell = max(cells, key=lambda cell: cell.end)
         carets[last_cell.end] = trailing[last_cell.start]
-    else:
-        if not parts:
-            ascent, descent, leading = primary.ascent, primary.descent, primary.leading
+    elif not ink_only:
         carets[start] = x
     height = (
         ascent + descent + leading if opts.line_height is None
@@ -573,7 +584,7 @@ def _elided_block(display, mapping, start, level, spec, locale, spans):
     return next(_paragraph_blocks(display, level, spec, locale, FontResolver()._revision, display_spans))[1]
 
 
-def _build_layout(text, spec, opts, locale, revision, spans=()):
+def _build_layout(text, spec, opts, locale, revision, spans=(), *, ink_only=False):
     primary = FontResolver().metrics(spec, FontResolver().primary(spec, locale))
     tab_width = opts.tab_width or 8 * _space_advance(spec, locale, revision)
     if opts.tab_stops:
@@ -583,10 +594,11 @@ def _build_layout(text, spec, opts, locale, revision, spans=()):
     pending = []
     for offset, block, hard in _paragraph_blocks(text, base, spec, locale, revision, spans):
         block_end = len(block.text)
-        whole = block.parts(0, block_end)
-        word_stops = _word_stops(block)
-        natural = max(natural, _part_width(whole, tab_width))
-        minimum = max(minimum, _intrinsic(block, word_stops, tab_width))
+        whole = block.whole_parts()
+        word_stops = () if ink_only and opts.wrap == WrapMode.NoWrap else _word_stops(block)
+        if not ink_only:
+            natural = max(natural, _part_width(whole, tab_width))
+            minimum = max(minimum, _intrinsic(block, word_stops, tab_width))
         for start, end, parts, width in _wrap(block, word_stops, opts, tab_width, whole, len(pending)):
             trim = _trim_offset(block.text, start, end, opts)
             shifted = _shift_parts(parts, -start)
@@ -633,7 +645,8 @@ def _build_layout(text, spec, opts, locale, revision, spans=()):
             mapping = tuple(start + index for index in mapping)
             hard = hard and not force
         indent = opts.line_offsets[i] if i < len(opts.line_offsets) else 0.
-        line = _place_line(start, end, parts, hard, bool(level), y, line_options, primary, tab_width, mapping, trim, indent)
+        line = _place_line(start, end, parts, hard, bool(level), y, line_options, primary,
+                           tab_width, mapping, trim, indent, ink_only=ink_only)
         lines.append(line)
         y += line.height
     return _Layout(
@@ -656,7 +669,7 @@ def _natural_width(text, spec, locale, revision):
 @lru_cache(maxsize=512)
 def _measure(text, spec, locale, level, tab_width, revision):
     return max(
-        _part_width(block.parts(0, len(block.text)), tab_width)
+        _part_width(block.whole_parts(), tab_width)
         for _, block, _ in _paragraph_blocks(text, level, spec, locale, revision)
     )
 
@@ -813,6 +826,12 @@ class TextLayout:
         if self._data is None:
             build = _short_layout if len(self._text) <= 96 else _build_layout
             self._data = build(self._text, self._spec, self._opts, defaultLocale(), FontResolver()._revision, self._spans)
+
+    def _prepare_ink(self, locale, revision):
+        # Painter text boxes only use line metrics and glyph runs. Callers
+        # that need carets (including mnemonic ranges) use full layout.
+        self._data = _build_layout(self._text, self._spec, self._opts, locale, revision,
+                                   self._spans, ink_only=True)
 
     @property
     def width(self) -> float:

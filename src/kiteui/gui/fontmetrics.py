@@ -61,20 +61,23 @@ def _box(text, font, width, flags=0, *, option=None, tab_stops=0, text_format=Qt
     spec, caps = font._spec(), font.capitalization()
     locale, revision = defaultLocale(), _RESOLVER._revision
     replace_tabs = point or (option is None and not flags & Qt.TextExpandTabs)
-    if option is None:
-        option = _flag_option(flags, tab_stops)
     line_height = _line_height(spec, locale, revision)
-    options = option._engine_options(width, line_height)
+    if option is None:
+        options = _flag_options(flags, tab_stops, width, line_height)
+        suppress_colors = False
+    else:
+        options = option._engine_options(width, line_height)
+        suppress_colors = bool(option.flags() & QTextOption.SuppressColors)
     return _prepare(
         text, spec, caps, options, flags & (Qt.TextSingleLine | Qt.TextShowMnemonic | Qt.TextHideMnemonic),
-        _is_rich(text, text_format), bool(option.flags() & QTextOption.SuppressColors),
+        _is_rich(text, text_format), suppress_colors,
         replace_tabs, locale, revision,
     )
 
 
-@lru_cache(maxsize=128)
-def _flag_option(flags, tab_stops):
-    return QTextOption._from_text_flags(flags, tab_stops)
+@lru_cache(maxsize=256)
+def _flag_options(flags, tab_stops, width, line_height):
+    return QTextOption._from_text_flags(flags, tab_stops)._engine_options(width, line_height)
 
 
 @lru_cache(maxsize=512)
@@ -96,6 +99,8 @@ def _build_box(text, spec, caps, options, flags, rich, suppress_colors, replace_
     if replace_tabs:
         display = display.replace("\t", " ")
     layout = TextLayout(display, spec, options, spans=spans)
+    if not marks and not (spec.underline or spec.strikeout or spec.overline):
+        layout._prepare_ink(locale, revision)
     lines = layout.lines
     return _TextBox(
         layout, min(line.x for line in lines), max(line.x + line.width for line in lines),
@@ -157,7 +162,12 @@ class QFontMetricsF:
             self._spec, self._caps = self._font._spec(), self._font.capitalization()
             self._face = _RESOLVER.primary(self._spec)
             self._metrics = _RESOLVER.metrics(self._spec, self._face)
+            self._sk_font = None
+
+    def _bearing_font(self):
+        if self._sk_font is None:
             self._sk_font = _RESOLVER.skiaFont(self._spec, self._face)
+        return self._sk_font
 
     def _number(self, value):
         return _round(value) if self._integer else value
@@ -200,12 +210,13 @@ class QFontMetricsF:
 
     def minLeftBearing(self):
         """Approximate the most negative left overhang using the face extents."""
-        return self._number(self._sk_font.getMetrics().fXMin)
+        return self._number(self._bearing_font().getMetrics().fXMin)
 
     def minRightBearing(self):
         """Approximate the smallest right bearing over printable ASCII glyphs."""
-        glyphs = self._sk_font.textToGlyphs(_BEARING_SAMPLE)
-        widths, bounds = self._sk_font.getWidthsBounds(glyphs)
+        font = self._bearing_font()
+        glyphs = font.textToGlyphs(_BEARING_SAMPLE)
+        widths, bounds = font.getWidthsBounds(glyphs)
         return self._number(min(
             (width - rect.right() for glyph, width, rect in zip(glyphs, widths, bounds) if glyph),
             default=0.,
@@ -299,7 +310,7 @@ class QFontMetricsF:
         """Return the distance from the character origin to the left ink edge."""
         if len(char) != 1:
             raise ValueError("leftBearing expects one character")
-        bounds = self._sk_font.getBounds([self._face.unicharToGlyph(ord(char))])[0]
+        bounds = self._bearing_font().getBounds([self._face.unicharToGlyph(ord(char))])[0]
         return self._number(bounds.left())
 
     def rightBearing(self, char):
@@ -307,7 +318,7 @@ class QFontMetricsF:
         if len(char) != 1:
             raise ValueError("rightBearing expects one character")
         glyph = self._face.unicharToGlyph(ord(char))
-        widths, bounds = self._sk_font.getWidthsBounds([glyph])
+        widths, bounds = self._bearing_font().getWidthsBounds([glyph])
         return self._number(widths[0] - bounds[0].right())
 
 

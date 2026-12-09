@@ -486,10 +486,11 @@ class QGraphicsScene(QObject):
             return
         matrix = item._scene_matrix()
         local_box = _box(bounds)
-        if matrix.type() <= QTransform.TxTranslate:
+        translated = matrix.type() <= QTransform.TxTranslate
+        if translated:
             x, y = matrix.dx(), matrix.dy()
             l, t, r, b = local_box
-            scene_box = l + x, t + y, r + x, b + y
+            scene_box = (l + x, t + y, r + x, b + y) if x or y else local_box
         else:
             scene_box = _box(matrix.mapRect(bounds))
         effect = item._effect
@@ -503,12 +504,12 @@ class QGraphicsScene(QObject):
             self._unscaled.discard(item)
             return
         item._bounds_cache = scene_box, paint_box, bounds
-        item._option_rect = bounds.toAlignedRect()
+        item._option_rect = None
         if isinstance(item, QGraphicsRectItem):
             item._scene_rect_path = None
-            if matrix.type() <= QTransform.TxTranslate and not item._rect.isEmpty():
-                x, y, w, h = item._rect.getRect()
-                item._scene_rect_path = skia.Path.Rect(skia.Rect.MakeXYWH(x + matrix.dx(), y + matrix.dy(), w, h))
+            # Keep the indexed geometry for this paint pass even if another
+            # item's paint callback changes the rectangle before it is drawn.
+            item._indexed_rect = (item._rect, x, y) if translated and not item._rect.isEmpty() else None
         self._growing_bounds = _unite(self._growing_bounds, scene_box)
         if item._ignores_transform():
             self._unscaled.add(item)
@@ -1087,6 +1088,8 @@ class QGraphicsScene(QObject):
         if self._hover_item is item:
             option.state |= QStyle.State_MouseOver
         bounds = item._bounds_cache[2]
+        if item._option_rect is None:
+            item._option_rect = bounds.toAlignedRect()
         option.rect = QRect(item._option_rect)
         if rectangles is not None and isinstance(item, QGraphicsRectItem) and rectangles.supports(item):
             option._rectangle_painter = rectangles
@@ -1154,7 +1157,7 @@ class _RectanglePainter:
     @staticmethod
     def supports(item):
         if (item._parent_item is not None or item._flags or item._selected or item._effect is not None
-                or item._opacity != 1 or item._cache_mode != item.NoCache or item._scene_rect_path is None):
+                or item._opacity != 1 or item._cache_mode != item.NoCache or item._indexed_rect is None):
             return False
         pen, brush = item._pen, item._brush
         return (brush._style in (Qt.NoBrush, Qt.SolidPattern)
@@ -1177,8 +1180,13 @@ class _RectanglePainter:
     def draw(self, item):
         painter, canvas = self.painter, self.canvas
         pen, brush = item._pen, item._brush
+        path = item._scene_rect_path
+        if path is None:
+            rect, dx, dy = item._indexed_rect
+            x, y, w, h = rect.getRect()
+            path = item._scene_rect_path = skia.Path.Rect(skia.Rect.MakeXYWH(x + dx, y + dy, w, h))
         if brush._style == Qt.SolidPattern:
-            canvas.drawPath(item._scene_rect_path, painter._solid_fill_paint(brush._color._skia()))
+            canvas.drawPath(path, painter._solid_fill_paint(brush._color._skia()))
         if pen._style == Qt.NoPen:
             return
         key = (pen._brush._color._skia(), pen._width, pen._cap, pen._join, pen._miter)
@@ -1191,7 +1199,7 @@ class _RectanglePainter:
         paint, adjusted = stored
         if adjusted is not None:
             canvas.setMatrix(adjusted)
-        canvas.drawPath(item._scene_rect_path, paint)
+        canvas.drawPath(path, paint)
         if adjusted is not None:
             canvas.setMatrix(painter._matrix)
 
