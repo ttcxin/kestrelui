@@ -377,7 +377,7 @@ def _single(name, raw):
         return low
     if name in ("background-position", "subcontrol-position", "image-position", "text-align"):
         return alignment(raw)
-    if name in ("background-image", "image"):
+    if name in ("background-image", "image", "titlebar-close-icon", "titlebar-normal-icon"):
         return url(raw)
     if name == "border-image":
         return _border_image(raw)
@@ -403,7 +403,7 @@ def _single(name, raw):
 def _expanded(name, raw):
     if name in ("margin", "padding"):
         return {f"{name}-{side}": value for side, value in
-                zip(SIDES, edges(length(part, negative=name == "margin") for part in words(raw)))}
+                zip(SIDES, edges(length(part, negative=True) for part in words(raw)))}
     if name in ("border", *(f"border-{side}" for side in SIDES)):
         sides = SIDES if name == "border" else (name[7:],)
         return {f"border-{side}-{field}": value for field, value in _border(raw).items() for side in sides}
@@ -415,7 +415,7 @@ def _expanded(name, raw):
         return font(raw)
     for prefix in ("margin", "padding"):
         if name in tuple(f"{prefix}-{side}" for side in SIDES):
-            return {name: length(raw, negative=prefix == "margin")}
+            return {name: length(raw, negative=True)}
     if name.startswith("border-"):
         field = name.rsplit("-", 1)[-1]
         if field in ("width", "style", "color"):

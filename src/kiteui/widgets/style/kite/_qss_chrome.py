@@ -4,7 +4,8 @@ from kiteui.core import QRect, QSize, Qt
 from kiteui.gui import QFont, QFontMetrics, QPalette
 from kiteui.gui.tokens import tokenColor
 
-from ..._qss.computed import EMPTY, resolve_brush
+from ..._qss.computed import Computed, EMPTY, resolve_brush
+from ..._qss.render import draw_box, draw_image
 from ..base import QStyle as S
 from ._base import _dark_palette
 from ._qss_parts import glyph, paint, place, rule
@@ -43,17 +44,45 @@ def dock_buttons(option, widget):
     """Position the available title buttons within the title's chosen box."""
     title = rule(widget, "title")
     frame = option.rect
-    features = widget.features()
-    for name, flag, element, offset in (
-            ("close-button", widget.DockWidgetClosable, S.SE_DockWidgetCloseButton, 4),
-            ("float-button", widget.DockWidgetFloatable, S.SE_DockWidgetFloatButton, 30)):
+    features = type(widget).features(widget)
+    custom = type(widget).titleBarWidget(widget) is not None
+    align = Qt.AlignRight | Qt.AlignVCenter
+    title_box = title.metrics(widget)
+    spacing = max(0, title_box.length("spacing", 2))
+    placed = QRect()
+    for name, flag, element in (
+            ("close-button", widget.DockWidgetClosable, S.SE_DockWidgetCloseButton),
+            ("float-button", widget.DockWidgetFloatable, S.SE_DockWidgetFloatButton)):
         part = rule(widget, name)
-        default = S.alignedRect(option.direction, Qt.AlignRight | Qt.AlignVCenter, QSize(24, 24),
-                                frame.adjusted(offset, 0, -offset, 0))
-        button = place(widget, title, part, frame, default, Qt.AlignRight | Qt.AlignVCenter)
-        if widget.titleBarWidget() is not None or not features & flag or (offset == 30 and not part.values):
-            button = QRect()
+        if custom or not features & flag or (name == "float-button" and not part.values
+                                            and not dock_icon(widget, name)):
+            yield element, QRect()
+            continue
+        edge = part.metrics(widget)
+        owner_size = rule(widget).metrics(widget).length("icon-size", 0)
+        size = edge.length("icon-size", owner_size) or (24 if not part.values else 16)
+        default = S.alignedRect(option.direction, align, QSize(size, size),
+                                title_box.rects(frame)["content"] if title.values
+                                else frame.adjusted(4, 0, -4, 0))
+        explicit_size = part.get("icon-size") is not None or owner_size > 0
+        button = place(widget, title, part, frame, default, align, intrinsic=not explicit_size)
+        if button.intersects(placed):
+            # Keep the close button anchored and pack the float button inward.
+            left, right = QRect(button), QRect(button)
+            left.moveRight(placed.left() - spacing - 1)
+            right.moveLeft(placed.right() + spacing + 1)
+            if placed.center().x() < frame.center().x():
+                left, right = right, left
+            button = left if frame.contains(left) or not frame.contains(right) else right
+        button = button.intersected(frame)
         yield element, button
+        placed = button
+
+
+def dock_icon(widget, part):
+    """Return the standard title-bar art used when a button has no image."""
+    name = "titlebar-close-icon" if part == "close-button" else "titlebar-normal-icon"
+    return rule(widget).get(name)
 
 
 def dock_title_rect(option, widget):
@@ -87,7 +116,7 @@ def dock_draw(option, painter, widget):
     ink = part.get("color")
     painter.setPen(option.palette.color(QPalette.WindowText) if ink is None else resolve_brush(ink, option.palette).color())
     align = S.visualAlignment(option.direction, part.get("text-align", Qt.AlignLeft | Qt.AlignVCenter))
-    title = QFontMetrics(font).elidedText(widget.windowTitle(), Qt.ElideRight, max(0, area.width()))
+    title = QFontMetrics(font).elidedText(type(widget).windowTitle(widget), Qt.ElideRight, max(0, area.width()))
     painter.drawText(area, align | Qt.AlignVCenter, title)
 
 
@@ -99,11 +128,22 @@ def dock_button_draw(base, option, painter, widget):
         return False
     part = rule(owner, name, {"hover": widget.underMouse(), "pressed": widget.isDown(),
                               "disabled": not widget.isEnabled(), "enabled": widget.isEnabled()})
-    if not part.values:
+    source = dock_icon(owner, name)
+    if not part.values and not source:
         return False
-    paint(painter, owner, part, option.rect)
-    if part.get("image") is None:
-        rect = part.metrics(owner).rects(option.rect)["content"] if part.box else option.rect
+    metrics = part.metrics(owner)
+    rect = metrics.rects(option.rect)["content"]
+    if part.box:
+        draw_box(painter, owner, part, option.rect)
+    icon_size = metrics.length("icon-size", rule(owner).metrics(owner).length("icon-size"))
+    if icon_size > 0:
+        align = part.get("image-position", Qt.AlignCenter)
+        rect = S.alignedRect(option.direction, align, QSize(icon_size, icon_size).boundedTo(rect.size()), rect)
+    if "image" in part.values:
+        draw_image(painter, part, rect, fit=True)
+    elif source:
+        draw_image(painter, Computed({"image": source}), rect, fit=True)
+    else:
         target = S.alignedRect(option.direction, Qt.AlignCenter, QSize(16, 16).boundedTo(rect.size()), rect)
         glyph(base, painter, widget, EMPTY, target, widget._glyph, option.palette,
               option.palette.color(QPalette.PlaceholderText))

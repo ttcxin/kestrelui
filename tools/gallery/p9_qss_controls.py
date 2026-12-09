@@ -134,8 +134,8 @@ def _configure(widget, label, state):
         widget.setLayoutDirection(Qt.RightToLeft)
     if state == "Disabled":
         widget.setEnabled(False)
-    if state == "Checked":
-        widget.setChecked(True)
+    if state in ("Checked", "Unchecked"):
+        widget.setChecked(state == "Checked")
     if state == "Partial":
         widget.setCheckState(Qt.PartiallyChecked)
     if state == "Read-only":

@@ -41,7 +41,8 @@ def _edges(values, rect):
 class Computed:
     """A cascade result shared by widgets with equivalent selector inputs."""
 
-    __slots__ = ("values", "box", "insets", "focus_border", "font", "palette", "properties", "geometry")
+    __slots__ = ("values", "box", "insets", "focus_border", "font", "palette", "properties", "geometry",
+                 "_without_panel")
 
     def __init__(self, values, *, focus_border=False):
         self.values = values
@@ -60,6 +61,15 @@ class Computed:
                               if name.startswith(("margin-", "padding-", "min-", "max-"))
                               or name.startswith("border-") and name.endswith(("-width", "-style"))
                               or name in ("spacing", "icon-size", "border-image"))
+        self._without_panel = None
+
+    def without_panel(self):
+        """Keep text and spacing rules when a containing widget owns the panel."""
+        if self._without_panel is None:
+            values = {name: value for name, value in self.values.items()
+                      if not name.startswith(("background-", "border-"))}
+            self._without_panel = Computed(values) if len(values) != len(self.values) else self
+        return self._without_panel
 
     def get(self, name, default=None):
         """Read a normalized declaration."""

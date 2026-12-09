@@ -43,17 +43,26 @@ metadata is unchanged.
   OpenGL contexts, and pyqtgraph paths that wrap arrays of native Qt objects
   are outside this subset. The pinned runner uses Python 3.12, which
   provides the buffer protocol needed by `QByteArray` for segmented curves.
-- Each QDarkStyle palette produces 472 parsed rules and 20 reported drops.
-  The dropped declarations fall into these categories.
+- Each QDarkStyle 3.2.3 palette produces 480 parsed rules and 10 reported
+  drops. Both palettes use the same declaration shapes. Offscreen probes
+  against the system Qt 5.15.18 runtime verified the results below.
 
-  | Diagnostic | Unsupported input |
-  | --- | --- |
-  | Two `background-color` declarations | Multiple color values in a single color declaration |
-  | `background-image` | A bare transparent color as an image |
-  | Border shorthands | A bare transparent token in the style position |
-  | Negative top and right padding | Negative box padding |
-  | Two title-bar icon properties | `titlebar-close-icon` and `titlebar-normal-icon` overrides |
-  | Whole header rule bodies | Chained pseudo-subcontrols for horizontal and vertical header sections |
+  | Drops per palette | Input | Qt 5.15.18 behavior |
+  | --- | --- | --- |
+  | 2 | `background-color: transparent <color>` in spin-button rules | Two colors form no usable brush for this single-brush property. The probe painted no CSS background from that declaration. |
+  | 2 | `background-image: transparent` on dock buttons | The color token supplies no image. Qt keeps an earlier image. Use `none` to clear one. |
+  | 5 | `border: <length> transparent <color>` on menu items, the table corner, headers and frames | `transparent` is a color, and the shorthand supplies no valid border style. Qt paints no stylesheet border. If replacing an earlier border, set `border: none` explicitly for both engines. |
+  | 1 | `QSlider::add-page:vertical :disabled` | The space starts a descendant selector. A subcontrol is a paint region, so no disabled descendant matches. A second colon-state on the same compound needs to be adjacent. |
+
+  The engine accepts Qt 5's chained header states such as
+  `::section::horizontal::first`, signed padding and the two dock title-bar
+  icon declarations. The containing widgets paint the spin, date and
+  editable combo panels. Their internal line edits keep text and selection
+  styling while using the containing panel. This also avoids duplicate
+  panels with PyQtDarkTheme's shared input rules. See the
+  [style sheet reference](https://doc.qt.io/qt-5/stylesheet-reference.html),
+  [style sheet syntax](https://doc.qt.io/qt-5/stylesheet-syntax.html) and
+  [PyQtDarkTheme stylesheet guide](https://pyqtdarktheme.readthedocs.io/en/stable/how_to_use.html#use-stylesheet).
 
 ## Run and capture
 

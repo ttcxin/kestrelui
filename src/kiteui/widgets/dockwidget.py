@@ -195,13 +195,12 @@ class QDockWidget(QWidget):
         if self._title_bar is not None:
             self._title_bar.setGeometry(frame.x(), frame.y(), frame.width(), height)
         close = self._title_bar is None and bool(self._features & self.DockWidgetClosable)
-        if self._close_button.isHidden() == close:
-            self._close_button.setVisible(close)
         if self._qss_context is not None:
             from .style.kite._qss_chrome import dock_buttons
 
             for element, rect in dock_buttons(self._title_option(), self):
                 if element == QStyle.SE_DockWidgetCloseButton:
+                    close = not rect.isEmpty()
                     if not rect.isEmpty():
                         self._close_button.setFixedSize(rect.size())
                         self._close_button.setGeometry(rect)
@@ -222,6 +221,8 @@ class QDockWidget(QWidget):
                 rect = QRect(max(0, self.width() - 28), 2, 24, 24)
                 self._close_button.setFixedSize(24, 24)
                 self._close_button.setGeometry(QStyle.visualRect(self.layoutDirection(), self.rect(), rect))
+        if self._close_button.isHidden() == close:
+            self._close_button.setVisible(close)
 
     def _title_option(self):
         option = QStyleOption()

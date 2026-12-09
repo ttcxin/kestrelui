@@ -64,14 +64,12 @@ def slider_parts(base, option, widget):
         return groove, track, handle, native, native
     if not groove.values:
         start, _, length, _ = _axis(frame, horizontal)
-    # A handle with negative cross-axis margins grows around the groove.
-    cross_default = _axis(native, horizontal)[3]
-    if groove.values and any(handle.metrics(widget).margin):
-        top, right, bottom, left = handle.metrics(widget).insets
-        cross_default = breadth - (top + bottom if horizontal else left + right)
-    size = dimensions(widget, handle, QSize(18, cross_default) if horizontal else QSize(cross_default, 18),
-                      intrinsic=True)
+    size = dimensions(widget, handle, native.size(), intrinsic=True)
     main, across = (size.width(), size.height()) if horizontal else (size.height(), size.width())
+    # With a styled groove, the handle's margin box spans the groove across
+    # the track. Its own cross-axis margins expand or inset the painted box.
+    if groove.values and handle.values:
+        across = breadth
     main = min(main, length)
     offset = S.sliderPositionFromValue(option.minimum, option.maximum, option.sliderPosition,
                                        max(0, length - main), option.upsideDown)

@@ -96,6 +96,12 @@ class Context:
 
     def resolve(self, widget, part="", overrides=None):
         """Return the cascade result for this widget or one of its parts."""
+        computed = self._resolve(widget, part, overrides)
+        if not part and getattr(widget, "_embedded", False):
+            return computed.without_panel()
+        return computed
+
+    def _resolve(self, widget, part, overrides):
         if self.suspended or part not in self.plan.groups:
             return EMPTY
         if self.busy and not part:

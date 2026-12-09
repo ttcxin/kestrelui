@@ -445,8 +445,9 @@ class QComboBox(QWidget):
         if self._editor is not None:
             self._retire_editor()
         self._editor = editor
-        editor.setParent(self)
         editor._embedded = True
+        QLineEdit.setFrame(editor, False)
+        editor.setParent(self)
         self._select(self._current)
         editor.textChanged.connect(self._edit_changed)
         editor.installEventFilter(self)
