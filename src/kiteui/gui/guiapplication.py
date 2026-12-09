@@ -14,6 +14,7 @@ from .font import QFont
 from .inputmethod import QInputMethod
 from .palette import QPalette, kiteLightPalette
 from .screen import QScreen
+from .stylehints import QStyleHints
 
 
 class PlatformEventDispatcher(AbstractEventDispatcher):
@@ -53,8 +54,6 @@ class QGuiApplication(QCoreApplication):
     _desktop_settings_aware = True
     _display_name = None
     _double_click_distance = 8
-    _drag_distance = 10
-    _drag_time = 500
 
     def __init__(self, argv, *, platform=None, clock=None):
         super().__init__(argv)
@@ -76,6 +75,7 @@ class QGuiApplication(QCoreApplication):
             self._palette_explicit = False
             self._clipboard = QClipboard(self)
             self._input_method = QInputMethod(self)
+            self._style_hints = QStyleHints(self)
             self._sync_screens()
             self._install_dispatcher(PlatformEventDispatcher(self))
             if clock is not None:
@@ -275,44 +275,69 @@ class QGuiApplication(QCoreApplication):
         return QGuiApplication.instance()._application_state
 
     @staticmethod
+    def styleHints():
+        """Return the active GUI application's shared style hints."""
+        return getattr(QGuiApplication.instance(), "_style_hints", None)
+
+    @staticmethod
     def doubleClickInterval():
         """Return the double-click interval in milliseconds."""
-        return 400
+        return QStyleHints._settings["mouseDoubleClickInterval"]
 
     @staticmethod
     def startDragDistance():
         """Return the pointer movement threshold in logical pixels."""
-        return QGuiApplication._drag_distance
+        return QStyleHints._settings["startDragDistance"]
 
     @staticmethod
     def setStartDragDistance(distance):
         """Set the drag threshold in logical pixels."""
-        QGuiApplication._drag_distance = max(0, int(distance))
+        QStyleHints._set("startDragDistance", max(0, int(distance)))
 
     @staticmethod
     def startDragTime():
         """Return the drag time hint in milliseconds."""
-        return QGuiApplication._drag_time
+        return QStyleHints._settings["startDragTime"]
 
     @staticmethod
     def setStartDragTime(milliseconds):
         """Set the drag time hint in milliseconds."""
-        QGuiApplication._drag_time = max(0, int(milliseconds))
+        QStyleHints._set("startDragTime", max(0, int(milliseconds)))
 
     @staticmethod
     def cursorFlashTime():
         """Return the cursor flash interval in milliseconds."""
-        return 1060
+        return QStyleHints._settings["cursorFlashTime"]
 
     @staticmethod
     def wheelScrollLines():
         """Return the standard number of lines per wheel notch."""
-        return 3
+        return QStyleHints._settings["wheelScrollLines"]
 
     @staticmethod
     def keyboardInputInterval():
         """Return the keyboard input interval in milliseconds."""
-        return 400
+        return QStyleHints._settings["keyboardInputInterval"]
+
+    @staticmethod
+    def setDoubleClickInterval(milliseconds):
+        """Set the double-click interval in milliseconds."""
+        QStyleHints._set("mouseDoubleClickInterval", max(0, int(milliseconds)))
+
+    @staticmethod
+    def setCursorFlashTime(milliseconds):
+        """Set the text cursor blink cycle in milliseconds."""
+        QStyleHints._set("cursorFlashTime", max(0, int(milliseconds)))
+
+    @staticmethod
+    def setWheelScrollLines(lines):
+        """Set the number of lines moved by a wheel notch."""
+        QStyleHints._set("wheelScrollLines", max(0, int(lines)))
+
+    @staticmethod
+    def setKeyboardInputInterval(milliseconds):
+        """Set the keyboard input interval in milliseconds."""
+        QStyleHints._set("keyboardInputInterval", max(0, int(milliseconds)))
 
     @staticmethod
     def setApplicationDisplayName(name):

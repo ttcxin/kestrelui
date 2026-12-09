@@ -79,3 +79,35 @@ __all__ += ["QDrag", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QD
 from .pagedpaint import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
 
 __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
+
+
+# --- p8_gui_a exports ---
+from .colorconstants import QColorConstants, QRgba64
+from .imageio import QImageIOHandler, QImageReader, QImageWriter
+from .matrices import (
+    QMatrix2x2, QMatrix2x3, QMatrix2x4, QMatrix3x2, QMatrix3x3, QMatrix3x4,
+    QMatrix4x2, QMatrix4x3, QMatrix4x4,
+)
+from .movie import QMovie
+from .pixmapcache import QPixmapCache
+from .quaternion import QQuaternion
+from .stylehints import QStyleHints
+from .svg import QSvgGenerator, QSvgRenderer
+from .vectors import QVector2D, QVector3D, QVector4D
+
+__all__ += [
+    "QColorConstants", "QGraphicsSvgItem", "QImageIOHandler", "QImageReader", "QImageWriter",
+    "QMatrix2x2", "QMatrix2x3", "QMatrix2x4", "QMatrix3x2", "QMatrix3x3", "QMatrix3x4",
+    "QMatrix4x2", "QMatrix4x3", "QMatrix4x4", "QMovie", "QPixmapCache", "QQuaternion",
+    "QRgba64", "QStyleHints", "QSvgGenerator", "QSvgRenderer", "QSvgWidget", "QVector2D",
+    "QVector3D", "QVector4D",
+]
+
+
+def __getattr__(name):
+    """Load SVG widget exports on demand to preserve the GUI import boundary."""
+    if name in ("QGraphicsSvgItem", "QSvgWidget"):
+        from kiteui.widgets import svg
+
+        return getattr(svg, name)
+    raise AttributeError(name)

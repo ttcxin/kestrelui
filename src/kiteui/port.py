@@ -10,7 +10,7 @@ import sys
 import tokenize
 
 
-_COMPAT_MODULES = frozenset({"QtCore", "QtGui", "QtWidgets", "sip"})
+_COMPAT_MODULES = frozenset({"QtCore", "QtGui", "QtWidgets", "QtSvg", "sip"})
 _QT_NAME = re.compile(r"(?:Q[A-Z]\w*|Qt|pyqt\w+|q[A-Z]\w*|QT_VERSION_STR|PYQT_VERSION_STR)")
 
 

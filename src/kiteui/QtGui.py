@@ -177,3 +177,18 @@ __all__ = [
 from .gui import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
 
 __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
+
+
+# --- p8_gui_a exports ---
+from kiteui.gui import (
+    QColorConstants, QImageIOHandler, QImageReader, QImageWriter, QMatrix2x2, QMatrix2x3,
+    QMatrix2x4, QMatrix3x2, QMatrix3x3, QMatrix3x4, QMatrix4x2, QMatrix4x3, QMatrix4x4,
+    QMovie, QPixmapCache, QQuaternion, QRgba64, QStyleHints, QVector2D, QVector3D, QVector4D,
+)
+
+__all__ += [
+    "QColorConstants", "QImageIOHandler", "QImageReader", "QImageWriter", "QMatrix2x2",
+    "QMatrix2x3", "QMatrix2x4", "QMatrix3x2", "QMatrix3x3", "QMatrix3x4",
+    "QMatrix4x2", "QMatrix4x3", "QMatrix4x4", "QMovie", "QPixmapCache", "QQuaternion",
+    "QRgba64", "QStyleHints", "QVector2D", "QVector3D", "QVector4D",
+]

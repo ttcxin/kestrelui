@@ -68,8 +68,17 @@ class QIcon:
     def addFile(self, filename, size=None, mode=Normal, state=Off):
         """Load a file and any adjacent high-DPI variants for this icon."""
         filename = os.fspath(filename)
-        pixmap = QPixmap(filename)
         stem, suffix = os.path.splitext(filename)
+        if suffix.lower() == ".svg":
+            from .svg import QSvgRenderer
+
+            renderer = QSvgRenderer(filename)
+            if renderer.isValid():
+                size = size if size is not None and not size.isEmpty() else renderer.defaultSize()
+                variants = self._entries.setdefault((self.Mode(mode), self.State(state)), {})
+                variants[size.width(), size.height(), 0.] = renderer
+            return
+        pixmap = QPixmap(filename)
         match = re.search(r"@([2-9])x$", stem)
         if match:
             pixmap.setDevicePixelRatio(int(match[1]))
@@ -108,6 +117,8 @@ class QIcon:
 
                 def score(entry):
                     ew, eh, dpr = entry
+                    if dpr == 0.:
+                        return False, 0, 0, abs(ew-w) + abs(eh-h), 0
                     raw_w, raw_h = ew*dpr, eh*dpr
                     deficit = max(w*ratio-raw_w, 0) + max(h*ratio-raw_h, 0)
                     distance = abs(raw_w-w*ratio) + abs(raw_h-h*ratio)
@@ -138,6 +149,12 @@ class QIcon:
         if size.isEmpty() or self.isNull():
             return QPixmap()
         pixmap, actual_mode = self._best(size, mode, state, ratio or 1.)
+        if not isinstance(pixmap, QPixmap):
+            natural = pixmap.defaultSize()
+            target = natural.scaled(size, Qt.KeepAspectRatio)
+            if target.isEmpty():
+                return QPixmap()
+            pixmap = QPixmap.fromImage(pixmap._rasterize(target, ratio or 1.))
         ratio = ratio or pixmap.devicePixelRatio()
         w, h = _round(size.width()*ratio), _round(size.height()*ratio)
         if pixmap.width() > w or pixmap.height() > h:
