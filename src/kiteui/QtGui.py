@@ -172,3 +172,8 @@ __all__ = [
     "kiteDarkPalette",
     "kiteLightPalette",
 ]
+
+# --- p7_graphics exports ---
+from .gui import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
+
+__all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]

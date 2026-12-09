@@ -74,3 +74,8 @@ __all__ += ["QStandardItem", "QStandardItemModel"]
 from .drag import QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
 
 __all__ += ["QDrag", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QDropEvent"]
+
+# --- p7_graphics exports ---
+from .pagedpaint import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
+
+__all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]

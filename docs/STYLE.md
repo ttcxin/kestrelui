@@ -273,6 +273,13 @@ a 320 px maximum width.
 Follow the target's Kite focus-ring path using the 2 px ring and 1 px exterior
 offset. An already visible keyboard ring supplies the same outline.
 
+### Graphics View
+
+- Default shape-item paint keeps the item's pen and fill. A selected item
+  has a solid 1-px accent outline 2 px outside its bounds.
+- The rubber band has a 1-px accent outline and a 12% accent fill in both
+  themes. Embedded widgets keep their own control style and focus treatment.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

@@ -104,6 +104,15 @@ class QEvent:
         HoverMove = 129
         ParentAboutToChange = 131
         AcceptDropsChange = 152
+        GraphicsSceneMouseMove = 155
+        GraphicsSceneMousePress = 156
+        GraphicsSceneMouseRelease = 157
+        GraphicsSceneMouseDoubleClick = 158
+        GraphicsSceneContextMenu = 159
+        GraphicsSceneHoverEnter = 160
+        GraphicsSceneHoverMove = 161
+        GraphicsSceneHoverLeave = 162
+        GraphicsSceneWheel = 168
         KeyboardLayoutChange = 169
         DynamicPropertyChange = 170
         NonClientAreaMouseMove = 173
@@ -111,6 +120,8 @@ class QEvent:
         NonClientAreaMouseButtonRelease = 175
         NonClientAreaMouseButtonDblClick = 176
         ContentsRectChange = 178
+        GraphicsSceneResize = 181
+        GraphicsSceneMove = 182
         CursorChange = 183
         ToolTipChange = 184
         GrabMouse = 186

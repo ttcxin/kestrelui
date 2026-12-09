@@ -120,3 +120,41 @@ from .toolbox import QToolBox
 from .whatsthis import QWhatsThis
 from .wizard import QWizard, QWizardPage
 # --- end p7_widgets_a exports ---
+
+# --- p7_graphics exports ---
+from .graphics import (
+    QAbstractGraphicsShapeItem,
+    QGraphicsAnchor,
+    QGraphicsAnchorLayout,
+    QGraphicsBlurEffect,
+    QGraphicsColorizeEffect,
+    QGraphicsDropShadowEffect,
+    QGraphicsEffect,
+    QGraphicsEllipseItem,
+    QGraphicsGridLayout,
+    QGraphicsItem,
+    QGraphicsItemGroup,
+    QGraphicsLayout,
+    QGraphicsLayoutItem,
+    QGraphicsLineItem,
+    QGraphicsLinearLayout,
+    QGraphicsObject,
+    QGraphicsOpacityEffect,
+    QGraphicsPathItem,
+    QGraphicsPixmapItem,
+    QGraphicsPolygonItem,
+    QGraphicsProxyWidget,
+    QGraphicsRectItem,
+    QGraphicsScene,
+    QGraphicsSceneContextMenuEvent,
+    QGraphicsSceneEvent,
+    QGraphicsSceneHoverEvent,
+    QGraphicsSceneMouseEvent,
+    QGraphicsSceneMoveEvent,
+    QGraphicsSceneResizeEvent,
+    QGraphicsSceneWheelEvent,
+    QGraphicsSimpleTextItem,
+    QGraphicsTextItem,
+    QGraphicsView,
+    QGraphicsWidget,
+)

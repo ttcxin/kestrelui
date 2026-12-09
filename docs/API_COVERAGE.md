@@ -288,9 +288,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QOpenGLVersionProfile` | missing |  |
 | `QOpenGLVertexArrayObject` | missing |  |
 | `QOpenGLWindow` | missing |  |
-| `QPageLayout` | missing |  |
-| `QPageSize` | missing |  |
-| `QPagedPaintDevice` | missing |  |
+| `QPageLayout` | implemented | Page orientation, units, margins, and printable geometry. |
+| `QPageSize` | partial | Common ISO, JIS, North American, and custom physical page sizes. |
+| `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
 | `QPaintDevice` | partial | Skia raster drawing and a subset of paint operations. |
 | `QPaintDeviceWindow` | missing |  |
 | `QPaintEngine` | missing |  |
@@ -300,7 +300,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPainterPath` | partial | Vector and raster geometry built on Skia. |
 | `QPainterPathStroker` | partial | Vector and raster geometry built on Skia. |
 | `QPalette` | implemented |  |
-| `QPdfWriter` | missing |  |
+| `QPdfWriter` | implemented | Skia vector PDF pages, font resources, page layout, DPI, and title/creator. |
 | `QPen` | implemented |  |
 | `QPicture` | missing |  |
 | `QPictureIO` | missing |  |
@@ -380,7 +380,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
 | `QAbstractButton` | implemented |  |
-| `QAbstractGraphicsShapeItem` | missing |  |
+| `QAbstractGraphicsShapeItem` | implemented | Pen, brush, path geometry, and default selection painting. |
 | `QAbstractItemDelegate` | implemented |  |
 | `QAbstractItemView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QAbstractScrollArea` | implemented |  |
@@ -421,44 +421,44 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QGesture` | missing |  |
 | `QGestureEvent` | missing |  |
 | `QGestureRecognizer` | missing |  |
-| `QGraphicsAnchor` | missing |  |
-| `QGraphicsAnchorLayout` | missing |  |
-| `QGraphicsBlurEffect` | missing |  |
-| `QGraphicsColorizeEffect` | missing |  |
-| `QGraphicsDropShadowEffect` | missing |  |
-| `QGraphicsEffect` | missing |  |
-| `QGraphicsEllipseItem` | missing |  |
-| `QGraphicsGridLayout` | missing |  |
-| `QGraphicsItem` | missing |  |
-| `QGraphicsItemGroup` | missing |  |
-| `QGraphicsLayout` | missing |  |
-| `QGraphicsLayoutItem` | missing |  |
-| `QGraphicsLineItem` | missing |  |
-| `QGraphicsLinearLayout` | missing |  |
-| `QGraphicsObject` | missing |  |
-| `QGraphicsOpacityEffect` | missing |  |
-| `QGraphicsPathItem` | missing |  |
-| `QGraphicsPixmapItem` | missing |  |
-| `QGraphicsPolygonItem` | missing |  |
-| `QGraphicsProxyWidget` | missing |  |
-| `QGraphicsRectItem` | missing |  |
+| `QGraphicsAnchor` | partial | Spacing and stored sizing policy for same-axis anchors. |
+| `QGraphicsAnchorLayout` | partial | Simple edge and center anchors on each layout axis. |
+| `QGraphicsBlurEffect` | implemented | Skia Gaussian blur with radius and stored quality hints. |
+| `QGraphicsColorizeEffect` | implemented | Skia luminance-based tint with color and strength. |
+| `QGraphicsDropShadowEffect` | implemented | Skia drop shadow with offset, color, and blur radius. |
+| `QGraphicsEffect` | partial | Item and widget source drawing, effect bounds, lifecycle, and enable state. |
+| `QGraphicsEllipseItem` | implemented | Ellipse and pie-sector geometry, hit shape, and drawing. |
+| `QGraphicsGridLayout` | implemented | Rows, columns, spanning items, spacing, sizing, stretch, and alignment. |
+| `QGraphicsItem` | partial | Hierarchy, transforms, geometry, state, selection, caching, and scene input hooks. |
+| `QGraphicsItemGroup` | implemented | Groups items and preserves their scene transforms during reparenting. |
+| `QGraphicsLayout` | implemented | Graphics layout base for size hints, ownership, and geometry activation. |
+| `QGraphicsLayoutItem` | implemented | Floating layout geometry, constraints, policies, and size hints. |
+| `QGraphicsLineItem` | implemented | Line segment, stroke shape, pen, and painting. |
+| `QGraphicsLinearLayout` | implemented | Orientation, spacing, stretch, alignment, and nested graphics layouts. |
+| `QGraphicsObject` | implemented | Graphics items with QObject signals and animatable geometry properties. |
+| `QGraphicsOpacityEffect` | implemented | Opacity and brush alpha masks for a composited graphics source. |
+| `QGraphicsPathItem` | implemented | Custom painter path, stroke and fill hit geometry. |
+| `QGraphicsPixmapItem` | partial | Pixmap offsets and sampling, with bounds and alpha-mask hit modes. |
+| `QGraphicsPolygonItem` | implemented | Vertices, fill rule, stroke and fill hit geometry. |
+| `QGraphicsProxyWidget` | partial | Embed a QWidget subtree with painting, mouse and key delivery. |
+| `QGraphicsRectItem` | implemented | Rectangle geometry, styling, and painting. |
 | `QGraphicsRotation` | missing |  |
 | `QGraphicsScale` | missing |  |
-| `QGraphicsScene` | missing |  |
-| `QGraphicsSceneContextMenuEvent` | missing |  |
+| `QGraphicsScene` | partial | Indexed scene, stacking, selection, collision queries, focus, and rendering. |
+| `QGraphicsSceneContextMenuEvent` | implemented | Context-menu reason, position, and modifiers. |
 | `QGraphicsSceneDragDropEvent` | missing |  |
-| `QGraphicsSceneEvent` | missing |  |
+| `QGraphicsSceneEvent` | implemented | Base event with originating widget and timestamp. |
 | `QGraphicsSceneHelpEvent` | missing |  |
-| `QGraphicsSceneHoverEvent` | missing |  |
-| `QGraphicsSceneMouseEvent` | missing |  |
-| `QGraphicsSceneMoveEvent` | missing |  |
-| `QGraphicsSceneResizeEvent` | missing |  |
-| `QGraphicsSceneWheelEvent` | missing |  |
-| `QGraphicsSimpleTextItem` | missing |  |
-| `QGraphicsTextItem` | missing |  |
+| `QGraphicsSceneHoverEvent` | implemented | Current and previous hover positions across coordinate spaces. |
+| `QGraphicsSceneMouseEvent` | implemented | Pointer coordinates, button state, and per-button press positions. |
+| `QGraphicsSceneMoveEvent` | implemented | Previous and current graphics-widget positions. |
+| `QGraphicsSceneResizeEvent` | implemented | Previous and current graphics-widget sizes. |
+| `QGraphicsSceneWheelEvent` | implemented | Wheel delta, orientation, modifiers, buttons, and positions. |
+| `QGraphicsSimpleTextItem` | partial | Plain text, font, brush, and optional pen color. |
+| `QGraphicsTextItem` | partial | QTextDocument layout, editing, selection, hyperlinks, and wrapping. |
 | `QGraphicsTransform` | missing |  |
-| `QGraphicsView` | missing |  |
-| `QGraphicsWidget` | missing |  |
+| `QGraphicsView` | partial | Scroll-area projection, interaction, render hints, background caching, and redraw modes. |
+| `QGraphicsWidget` | partial | Sized graphics object with graphics layouts and move/resize events. |
 | `QGridLayout` | implemented |  |
 | `QGroupBox` | implemented |  |
 | `QHBoxLayout` | implemented |  |
@@ -524,7 +524,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStyleOptionDockWidget` | implemented |  |
 | `QStyleOptionFocusRect` | implemented |  |
 | `QStyleOptionFrame` | implemented |  |
-| `QStyleOptionGraphicsItem` | partial | Basic option state and exposed rectangle. Graphics View is unavailable. |
+| `QStyleOptionGraphicsItem` | implemented | Item state, exposed rectangle, and transform level of detail. |
 | `QStyleOptionGroupBox` | implemented |  |
 | `QStyleOptionHeader` | implemented |  |
 | `QStyleOptionMenuItem` | implemented |  |

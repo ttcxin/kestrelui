@@ -174,6 +174,27 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   widget locale for decimal input and output. `setGroupSeparatorShown(True)`
   enables grouped display for decimal values.
 
+- Graphics View uses a uniform spatial grid for `BspTreeIndex`; the depth
+  hint is stored. Floating-point inputs to `mapFromScene` preserve point
+  precision. `QGraphicsView` does not zoom on the wheel by default.
+- Graphics item drag-and-drop and touch delivery are deferred. Scene event
+  filters, selection, and keyboard focus work through the view. Scene
+  focus is shared by the views attached to it.
+- `QGraphicsTextItem` uses Kite's rich text subset. The editor supports
+  cursor movement, selection, clipboard, and committed input-method text.
+  Pixmap heuristic masks use alpha coverage, and simple text uses pen
+  color when a pen is set.
+- Graphics proxy widgets embed a parentless widget and its child controls
+  for painting and basic input. Native child windows and popup embedding
+  are outside the subset. Anchor layouts support simple edge and center
+  relations with fixed gaps.
+- Graphics effects use Skia raster layers. Blur radii and shadow offsets
+  are measured in the source coordinate system. Selection uses Kite's
+  solid accent outline.
+- `QPdfWriter` supports vector paths and embedded fonts with Skia. It writes
+  to a file path or a writable binary device. `QPageSize` covers common ISO,
+  JIS, and North American formats plus user-supplied dimensions.
+
 ## Settings and files
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
@@ -210,8 +231,8 @@ filesystem watcher.
 ## Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
-QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. Graphics View and
-OpenGL widgets are also unavailable. Code written for a Qt binary ABI,
+QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QtPrintSupport,
+including QPrinter, QPicture recording, and OpenGL widgets are unavailable. Code written for a Qt binary ABI,
 generated UI tooling, or platform-native Qt classes needs separate work.
 
 ## Porting scanner

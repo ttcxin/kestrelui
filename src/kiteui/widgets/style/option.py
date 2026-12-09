@@ -400,10 +400,25 @@ class QStyleOptionRubberBand(QStyleOption):
 
 
 class QStyleOptionGraphicsItem(QStyleOption):
-    """Reserve the style option type for future graphics items."""
+    """Describe a graphics item and the portion exposed to painting."""
 
     Type = _OptionType.SO_GraphicsItem
     _defaults = dict(exposedRect=QRectF)
+
+    @staticmethod
+    def levelOfDetailFromTransform(transform):
+        """Return the geometric mean of the two mapped unit-axis lengths."""
+        from math import hypot, sqrt
+
+        if transform.isAffine():
+            return sqrt(hypot(transform.m11(), transform.m12()) *
+                        hypot(transform.m21(), transform.m22()))
+        from kiteui.core import QPointF
+
+        origin = transform.map(QPointF())
+        x = transform.map(QPointF(1, 0)) - origin
+        y = transform.map(QPointF(0, 1)) - origin
+        return sqrt(hypot(x.x(), x.y()) * hypot(y.x(), y.y()))
 
 
 for _cls, _types in (
