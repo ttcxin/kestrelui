@@ -94,6 +94,7 @@ class QGraphicsLayoutItem:
         self._layout_geometry = QRectF()
         self._layout_policy = QSizePolicy()
         self._layout_hints = {}
+        self._hint_cache = {}
 
     def isLayout(self):
         """Return whether this layout item is itself a layout."""
@@ -150,11 +151,16 @@ class QGraphicsLayoutItem:
 
         if which not in _HINTS:
             return QSizeF(self.sizeHint(which, constraint))
-        minimum = resolve(Qt.MinimumSize, 0)
-        maximum = tuple(max(lo, hi) for lo, hi in zip(minimum, resolve(Qt.MaximumSize, _MAX_SIZE)))
-        preferred = tuple(min(hi, max(lo, value)) for lo, hi, value in zip(
-            minimum, maximum, resolve(Qt.PreferredSize, 0)))
-        chosen = (minimum, preferred, maximum)[int(which)]
+        key = _dimensions(constraint)
+        if key not in self._hint_cache:
+            minimum = resolve(Qt.MinimumSize, 0)
+            maximum = tuple(max(lo, hi) for lo, hi in zip(minimum, resolve(Qt.MaximumSize, _MAX_SIZE)))
+            preferred = tuple(min(hi, max(lo, value)) for lo, hi, value in zip(
+                minimum, maximum, resolve(Qt.PreferredSize, 0)))
+            # Keep the last constraint only. A continuously resizing view
+            # should not accumulate a cache entry for every pixel width.
+            self._hint_cache = {key: (minimum, preferred, maximum)}
+        chosen = self._hint_cache[key][int(which)]
         return QSizeF(*(limit if limit >= 0 else value
                         for limit, value in zip(_dimensions(constraint), chosen)))
 
@@ -190,6 +196,7 @@ class QGraphicsLayoutItem:
 
     def updateGeometry(self):
         """Invalidate the parent layout after a size-hint change."""
+        self._hint_cache.clear()
         parent = self._parent_layout_item
         if parent is not None:
             parent.invalidate() if parent.isLayout() else parent.updateGeometry()
@@ -464,7 +471,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
         primary = sum(getattr(spec, measure) for _, spec in specs) + sum(self._gaps())
         cross = [getattr(_measure(item, 1 - axis), measure) for item, _ in specs]
         secondary = (min(cross, default=_MAX_SIZE) if which == Qt.MaximumSize else max(cross, default=0))
-        if which == Qt.MaximumSize and any(entry.item is None for entry in self._entries):
+        if which == Qt.MaximumSize and (not self._entries or any(entry.item is None for entry in self._entries)):
             primary = _MAX_SIZE
         w, h = (primary, secondary) if axis == 0 else (secondary, primary)
         l, t, r, b = self._margins
@@ -637,7 +644,8 @@ class QGraphicsGridLayout(QGraphicsLayout):
         if which not in _HINTS:
             return super().sizeHint(which, constraint)
         field = ("minimum", "hint", "maximum")[int(which)]
-        axes = [sum(getattr(track, field) for track in specs) + sum(gaps)
+        axes = [(_MAX_SIZE if which == Qt.MaximumSize and not specs
+                 else sum(getattr(track, field) for track in specs) + sum(gaps))
                 for specs, gaps in (self._sizes(0), self._sizes(1))]
         l, t, r, b = self._margins
         return QSizeF(min(_MAX_SIZE, axes[0] + l + r), min(_MAX_SIZE, axes[1] + t + b))

@@ -53,6 +53,13 @@ class QFileDialog(QDialog):
 
         Detail, List = range(2)
 
+    class DialogLabel(IntEnum):
+        """Identify the standard labels in the chooser."""
+
+        LookIn, FileName, FileType, Accept, Reject = range(5)
+
+    locals().update(DialogLabel.__members__)
+
     class Option(IntFlag):
         """Control directory filtering and overwrite confirmation."""
 

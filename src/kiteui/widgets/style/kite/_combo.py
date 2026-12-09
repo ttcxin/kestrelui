@@ -98,7 +98,7 @@ def _popup(style, option, painter, widget):
         painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
     for index in range(widget._top, min(combo.count(), widget._top + widget._rows)):
         row = widget._row_rect(index)
-        item = combo._items[index]
+        item = combo._item(index)
         if item.separator:
             painter.fillRect(QRect(row.x() + 8, row.center().y(), max(0, row.width() - 16), 1),
                              tokenColor("divider", dark))

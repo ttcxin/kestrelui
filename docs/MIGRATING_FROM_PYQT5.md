@@ -14,11 +14,15 @@ bound signal. Implemented enum members are available as both
 points still accept `exec_()`. `PYQT_VERSION_STR` equals
 `kiteui.__version__`, including the `rc1` suffix in `0.1.0rc1`, even
 when the runtime alias is active. The packed `PYQT_VERSION` carries the numeric
-components `0.1.0`. Without the [runtime alias](#runtime-alias),
+components `0.1.0` in the native namespace before installing the runtime alias.
+Without the [runtime alias](#runtime-alias),
 `QT_VERSION_STR`, `QT_VERSION`, `qVersion()`, and
 `QLibraryInfo.version()` also report the KiteUI version.
 
 ## Core behavior
+
+- On Python 3.12 and later, the runtime alias reports the packed binding feature level 5.15.7 so consumers can select SIP primitive arrays. `sip.array` exposes writable packed doubles for `QPointF`, `QLineF`, `QRectF` and `QPainter.PixmapFragment`. Indexing and slicing return Python value snapshots. Native Qt object pointers remain unavailable.
+- `voidptr.setsize()` validates the size of its bounded backing view. Size changes require constructing another view.
 
 - `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
 - `QRegularExpression` translates PCRE2 named groups and backreferences, literal spans,
@@ -140,6 +144,10 @@ components `0.1.0`. Without the [runtime alias](#runtime-alias),
 - `QCalendar` converts Gregorian, Julian, Milankovic, arithmetic Jalali, and Islamic Civil dates using `dateFromParts` and `partsFromDate`. `QDate(year, month, day, calendar)` converts to the same Gregorian-backed date value. Month and weekday labels use Kite's locale table. Jalali month labels use English transliteration, and Islamic Civil labels support Arabic and English.
 
 ## Windows, focus, and widgets
+
+- `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KiteUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
+- `QComboBox.model()` exposes the owned single-column model, including edits, removals, and an item interface. Supplying an external combo model remains outside this subset.
+- `QTreeView.resizeColumnToContents()` measures the header and up to 1,000 visible tree rows.
 
 - A top-level widget's `windowHandle()` returns its `QWindow` after native creation. The handle shares geometry, title, and the underlying surface with the widget. Client and frame geometry coincide. Window states and opacity depend on backend support. Native lowering is available offscreen. The resize base and increment are stored sizing hints. SDL receives non-empty window icons.
 - `QWidget.nativeEvent` is unavailable. Use ordinary widget events for
@@ -356,6 +364,9 @@ See the [theme switcher](../examples/theme_switcher.py), the
 [property reference](https://doc.qt.io/archives/qt-5.15/stylesheet-reference.html).
 
 ## Text, painting, and model/view
+
+- `QImage.bits()` exposes a writable sized byte buffer. `memoryview(image.bits())` gives the Python memoryview interface.
+- `QPainterPath.addText()` adds shaped vector glyph outlines. Bitmap-only glyphs and font decorations have no outline in this path.
 
 - `QPainterPath` can read Qt 5 path records from `QDataStream`. The
   renderer stores geometry at Skia precision. Writable `QPolygonF.data()`

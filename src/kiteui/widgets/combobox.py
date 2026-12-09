@@ -5,8 +5,8 @@ from enum import IntEnum
 from fnmatch import fnmatchcase
 import re
 
-from kiteui.core import QEvent, QSize, Qt, Signal
-from kiteui.gui import QIcon, QPainter
+from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QSize, Qt, Signal
+from kiteui.gui import QIcon, QPainter, QStandardItem
 from kiteui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
@@ -29,6 +29,88 @@ class _Item:
     icon: QIcon = field(default_factory=QIcon)
     roles: dict = field(default_factory=dict)
     separator: bool = False
+    flags: Qt.ItemFlag = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+    model_item: object = None
+
+
+class _ComboStandardItem(QStandardItem):
+    """Expose item operations while keeping the combo's row as the source."""
+
+    def __init__(self, model, item):
+        super().__init__()
+        self._combo_model_ref = model
+        self._combo_item = item
+        self._flags = item.flags
+
+    def index(self):
+        model = self._combo_model_ref
+        combo = model.parent()
+        if combo is not None:
+            for row, item in enumerate(combo._combo_items):
+                if item is self._combo_item:
+                    return model.index(row, 0)
+        return QModelIndex()
+
+    def data(self, role=Qt.UserRole + 1):
+        index = self.index()
+        return index.data(role) if index.isValid() else super().data(role)
+
+    def setData(self, value, role=Qt.UserRole + 1):
+        index = self.index()
+        if index.isValid():
+            index.model().setData(index, value, role)
+        else:
+            super().setData(value, role)
+
+    def flags(self):
+        return self._combo_item.flags
+
+    def setFlags(self, flags):
+        item = self._combo_item
+        self._flags = item.flags = Qt.ItemFlag(flags)
+        index = self.index()
+        if index.isValid():
+            model = index.model()
+            model.dataChanged.emit(index, index, [])
+            model.parent()._request_update()
+
+
+class _ComboItemModel(QAbstractListModel):
+    """Expose the combo's items through the standard model protocol."""
+
+    def item(self, row, column=0):
+        """Return the standard-item interface for a row in the combo."""
+        entry = self.parent()._item(row) if column == 0 else None
+        if entry is None:
+            return None
+        if entry.model_item is None:
+            entry.model_item = _ComboStandardItem(self, entry)
+        return entry.model_item
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.parent()._combo_items)
+
+    def data(self, index, role=Qt.DisplayRole):
+        return self.parent().itemData(index.row(), role) if index.model() is self and index.isValid() else None
+
+    def setData(self, index, value, role=Qt.EditRole):
+        if not index.isValid() or index.model() is not self:
+            return False
+        self.parent().setItemData(index.row(), value, role)
+        return True
+
+    def flags(self, index):
+        if not index.isValid() or index.model() is not self:
+            return Qt.NoItemFlags
+        entry = self.parent()._item(index.row())
+        return Qt.NoItemFlags if entry is None or entry.separator else entry.flags
+
+    def removeRows(self, row, count, parent=QModelIndex()):
+        combo = self.parent()
+        if parent.isValid() or count <= 0 or row < 0 or row + count > combo.count():
+            return False
+        combo._remove_items(row, count)
+        return True
 
 
 class QComboBox(QWidget):
@@ -69,7 +151,8 @@ class QComboBox(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._items = []
+        self._combo_items = []
+        self._combo_model = None
         self._current = -1
         self._editor = self._popup = None
         self._editor_sync = False
@@ -89,17 +172,23 @@ class QComboBox(QWidget):
         self.setFocusPolicy(Qt.WheelFocus)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
 
+    def model(self):
+        """Return the owned, single-column item model used by this combo."""
+        if self._combo_model is None:
+            self._combo_model = _ComboItemModel(self)
+        return self._combo_model
+
     def count(self):
         """Return the number of rows, including separators."""
-        return len(self._items)
+        return len(self._combo_items)
 
     def addItem(self, *args, userData=None):
         """Append a text item, optionally with an icon and user data."""
-        self.insertItem(self.count(), *args, userData=userData)
+        QComboBox.insertItem(self, self.count(), *args, userData=userData)
 
     def addItems(self, texts):
         """Append a sequence of text items."""
-        self.insertItems(self.count(), texts)
+        QComboBox.insertItems(self, self.count(), texts)
 
     def insertItem(self, index, *args, userData=None):
         """Insert an item using the text or icon-and-text overload."""
@@ -133,8 +222,19 @@ class QComboBox(QWidget):
             return
         old = self._snapshot()
         current_item = self._item(self._current)
-        self._items[index:index] = items
-        del self._items[self._max_count:]
+        model = self._combo_model
+        overflow = max(0, self.count() + len(items) - self._max_count)
+        if overflow and model is not None:
+            start = self.count() - overflow
+            model.beginRemoveRows(QModelIndex(), start, self.count() - 1)
+            del self._combo_items[start:]
+            model.endRemoveRows()
+        if model is not None:
+            model.beginInsertRows(QModelIndex(), index, index + len(items) - 1)
+        self._combo_items[index:index] = items
+        del self._combo_items[self._max_count:]
+        if model is not None:
+            model.endInsertRows()
         if current_item is None:
             index = self._neighbor(0, 1)
             self._select(index)
@@ -148,21 +248,29 @@ class QComboBox(QWidget):
 
     def clear(self):
         """Remove all rows and clear the current entry."""
-        old = self._snapshot()
-        self._items.clear()
-        self._select(-1)
-        self._items_changed(old)
+        if self._combo_items:
+            self._remove_items(0, len(self._combo_items))
+        else:
+            self.setCurrentIndex(-1)
+            self.clearEditText()
 
     def removeItem(self, index):
         """Remove a row and choose its nearest neighbor when needed."""
-        if self._item(index) is None:
-            return
+        if self._item(index) is not None:
+            self._remove_items(index, 1)
+
+    def _remove_items(self, index, count):
         old = self._snapshot()
-        del self._items[index]
-        if index < self._current:
-            self._current -= 1
-        elif index == self._current:
+        model = self._combo_model
+        if model is not None:
+            model.beginRemoveRows(QModelIndex(), index, index + count - 1)
+        del self._combo_items[index:index + count]
+        if self._current >= index + count:
+            self._current -= count
+        elif self._current >= index or not self._combo_items:
             self._select(self._replacement(min(index, self.count() - 1)))
+        if model is not None:
+            model.endRemoveRows()
         self._items_changed(old)
 
     def _replacement(self, index):
@@ -177,10 +285,12 @@ class QComboBox(QWidget):
         self._notify(old)
 
     def _item(self, index):
-        return self._items[index] if 0 <= index < self.count() else None
+        return self._combo_items[index] if 0 <= index < self.count() else None
 
     def _selectable(self, index):
-        return 0 <= index < self.count() and not self._items[index].separator
+        item = self._item(index)
+        selectable = Qt.ItemIsEnabled | Qt.ItemIsSelectable
+        return item is not None and not item.separator and item.flags & selectable == selectable
 
     def itemText(self, index):
         """Return the display text of a row."""
@@ -225,6 +335,11 @@ class QComboBox(QWidget):
             item.icon = QIcon(value)
         else:
             item.roles[role] = value
+        model = self._combo_model
+        if model is not None:
+            changed = model.index(index, 0)
+            roles = [Qt.DisplayRole, Qt.EditRole] if role in (Qt.DisplayRole, Qt.EditRole) else [role]
+            model.dataChanged.emit(changed, changed, roles)
         self._items_changed(old)
 
     def currentIndex(self):
@@ -333,12 +448,9 @@ class QComboBox(QWidget):
 
     def setMaxCount(self, maxItems):
         """Limit the number of rows and trim any items past the bound."""
-        old = self._snapshot()
         self._max_count = max(0, int(maxItems))
-        del self._items[self._max_count:]
-        if self._current >= self.count():
-            self._select(self._replacement(self.count() - 1))
-        self._items_changed(old)
+        if self.count() > self._max_count:
+            self._remove_items(self._max_count, self.count() - self._max_count)
 
     def insertPolicy(self):
         """Return the policy for committing newly typed text."""
@@ -488,7 +600,7 @@ class QComboBox(QWidget):
 
     def _refresh_completions(self):
         if self._default_completer is not None:
-            self._default_completer.model().setStringList(item.text for item in self._items if not item.separator)
+            self._default_completer.model().setStringList(item.text for item in self._combo_items if not item.separator)
 
     def _completion_activated(self, text):
         index = self.findText(text, Qt.MatchFixedString)
@@ -536,7 +648,7 @@ class QComboBox(QWidget):
             self._activate(current)
             return
         if policy == self.InsertAlphabetically:
-            index = next((i for i, item in enumerate(self._items)
+            index = next((i for i, item in enumerate(self._combo_items)
                           if not item.separator and item.text.casefold() > text.casefold()), self.count())
         else:
             index = {
@@ -783,6 +895,6 @@ class QComboBox(QWidget):
             metrics = self.fontMetrics()
             icon = self.iconSize().width() + 6
             content = max((metrics.horizontalAdvance(item.text) + (0 if item.icon.isNull() else icon)
-                           for item in self._items), default=0)
+                           for item in self._combo_items), default=0)
             width = max(width, content + ARROW_WIDTH + 16)
         return QSize(width, max(hint.height(), self.iconSize().height() + 8))

@@ -224,7 +224,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
                 pass
         super()._editor_edited(text)
 
-    def _interpret(self):
+    def _interpret_spinbox_text(self):
         text = self.text()
         if not self._editor.hasAcceptableInput():
             fixed = self.fixup(text)
@@ -254,7 +254,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         """Apply signed steps and wrap when starting at an endpoint."""
         if not steps or self._read_only:
             return
-        self._interpret()
+        self._interpret_spinbox_text()
         value = self._value
         step = self._single_step if self._step_type == self.DefaultStepType else self._adaptive(steps)
         if self._wrapping and ((steps > 0 and value == self._max) or (steps < 0 and value == self._min)):

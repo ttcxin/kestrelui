@@ -103,3 +103,59 @@ def test_embedded_canvas(library, backend, dpr, tmp_path):
             for dialog in dialogs:
                 dialog.reject()
         window.close()
+
+
+@pytest.mark.parametrize("dpr", [1, 2])
+def test_pick_key_bindings_and_toolbar_dialogs(library, dpr):
+    mpl = library("matplotlib")
+    mpl.use("QtAgg")
+    from matplotlib import pyplot as plt
+    from PyQt5.QtCore import QPoint, Qt
+    from PyQt5.QtWidgets import QDialog, QDoubleSpinBox, QPushButton
+
+    with offscreen(dpr) as app:
+        try:
+            fig, axes = plt.subplots()
+            canvas = fig.canvas
+            manager = canvas.manager
+            line, = axes.plot([0, 1, 2], [0, 1, 0], "o-", picker=8)
+            picked = []
+            canvas.mpl_connect("pick_event", picked.append)
+            manager.show()
+            canvas.draw()
+            app.processEvents()
+            x, y = axes.transData.transform((1, 1)) / dpr
+            QTest.mouseClick(canvas, Qt.LeftButton, pos=QPoint(round(x), canvas.height() - round(y)))
+            assert picked[0].artist is line
+            assert list(picked[0].ind) == [1]
+            assert not any(g.get_visible() for g in axes.get_xgridlines())
+            canvas.setFocus()
+            QTest.keyClick(canvas, Qt.Key_G)
+            assert all(g.get_visible() for g in axes.get_xgridlines())
+
+            toolbar = manager.toolbar
+
+            def open_dialog(action_name):
+                action = next(action for action in toolbar.actions() if action.text() == action_name)
+                QTest.mouseClick(toolbar.widgetForAction(action))
+                return next(widget for widget in app.topLevelWidgets()
+                            if isinstance(widget, QDialog) and widget.isVisible())
+
+            options = open_dialog("Customize")
+            assert options.windowTitle() == "Figure options"
+            assert options.reject() is None
+            subplots = open_dialog("Subplots")
+            assert subplots.objectName() == "SubplotTool"
+            spins = subplots.findChildren(QDoubleSpinBox)
+            assert len(spins) == 6
+            before = fig.subplotpars.top
+            box = spins[0]
+            box.lineEdit().setFocus()
+            QTest.keyClick(box.lineEdit(), Qt.Key_Up)
+            assert fig.subplotpars.top == pytest.approx(before + box.singleStep())
+            close = next(button for button in subplots.findChildren(QPushButton)
+                         if button.text() == "Close")
+            QTest.mouseClick(close)
+            assert not subplots.isVisible()
+        finally:
+            plt.close("all")

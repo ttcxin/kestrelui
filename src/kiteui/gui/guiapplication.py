@@ -11,13 +11,14 @@ from kiteui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitReque
 from .clipboard import QClipboard
 from .cursor import QCursor
 from .font import QFont
+from .icon import QIcon
 from .inputmethod import QInputMethod
 from .palette import QPalette, kiteLightPalette
 from .platformcompat import QSessionManager
 from .screen import QScreen
 from .stylehints import QStyleHints
 from .touch import _route_touch
-from .window import QWindow
+from .window import QWindow, _set_native_icon
 from .windowevents import QFileOpenEvent
 
 
@@ -74,6 +75,7 @@ class QGuiApplication(QCoreApplication):
     _desktop_settings_aware = True
     _display_name = None
     _double_click_distance = 8
+    _dpi_rounding_policy = Qt.PassThrough
 
     def __init__(self, argv, *, platform=None, clock=None):
         super().__init__(argv)
@@ -94,6 +96,7 @@ class QGuiApplication(QCoreApplication):
             self._application_state = Qt.ApplicationInactive
             self._quit_on_last = True
             self._font = QFont()
+            self._window_icon = QIcon()
             self._palette = kiteLightPalette()
             self._palette_explicit = False
             self._clipboard = QClipboard(self)
@@ -109,6 +112,34 @@ class QGuiApplication(QCoreApplication):
                 self._platform.shutdown()
             super()._destroy()
             raise
+
+    @staticmethod
+    def setHighDpiScaleFactorRoundingPolicy(policy):
+        """Store the requested policy; the backend supplies its native scale."""
+        QGuiApplication._dpi_rounding_policy = Qt.HighDpiScaleFactorRoundingPolicy(policy)
+
+    @staticmethod
+    def highDpiScaleFactorRoundingPolicy():
+        """Return the requested DPI scale factor rounding policy."""
+        return QGuiApplication._dpi_rounding_policy
+
+    @staticmethod
+    def setWindowIcon(icon):
+        """Set the default icon for application windows without their own icon."""
+        app = QGuiApplication.instance()
+        app._window_icon = QIcon(icon)
+        for window in list(app._windows.values()):
+            if isinstance(window, QWindow):
+                if window._icon.isNull():
+                    _set_native_icon(window._native, app._window_icon)
+            elif window._window_icon.isNull():
+                _set_native_icon(window._platform_window, app._window_icon)
+
+    @staticmethod
+    def windowIcon():
+        """Return a copy of the application window icon."""
+        app = QGuiApplication.instance()
+        return QIcon() if app is None else QIcon(app._window_icon)
 
     def _sync_screens(self):
         previous = defaultdict(deque)

@@ -137,6 +137,27 @@ class QTreeView(QAbstractItemView):
         """Set a column's width."""
         self.header().resizeSection(column, width)
 
+    def _header_content_size(self, orientation, section):
+        model = self.model()
+        if model is None or orientation != Qt.Horizontal:
+            return 0
+        width = 0
+        option = self._style_option()
+        for slot in range(min(self._tree_size, 1000)):
+            row, parent, depth = self._row_info(slot)
+            index = model.index(row, section, parent)
+            delegate = self.itemDelegate(index)
+            if index.isValid() and delegate is not None:
+                indentation = self._indentation * (depth + self._root_decorated) if section == 0 else 0
+                width = max(width, indentation + delegate.sizeHint(option, index).width())
+        return width
+
+    def resizeColumnToContents(self, column):
+        """Resize a column to the header and sampled visible cells."""
+        header = self.header()
+        if 0 <= column < header.count():
+            header.resizeSection(column, header.sectionSizeFromContents(column).width())
+
     def _model_structure(self, *args):
         for name in ("_expanded_items", "_hidden_items", "_spanned_items"):
             tracker = getattr(self, name)

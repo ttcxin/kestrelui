@@ -831,6 +831,9 @@ class QGraphicsScene(QObject):
         if item._scene is not self or not item.isEnabled() and event.type() not in (
                 QEvent.FocusOut, QEvent.UngrabMouse, QEvent.UngrabKeyboard):
             return False
+        for receiver in _ancestors(item):
+            if receiver._filter_child_events and receiver.sceneEventFilter(item, event):
+                return True
         for receiver in tuple(item._filters):
             if receiver._scene is self and receiver.isEnabled() and receiver.sceneEventFilter(item, event):
                 return True

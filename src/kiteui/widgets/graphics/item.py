@@ -100,6 +100,7 @@ class QGraphicsItem:
         self._tooltip_item = ""
         self._item_data = {}
         self._filters = []
+        self._filter_child_events = False
         self._effect = None
         self._cache_mode = self.NoCache
         self._cache_size = None
@@ -279,6 +280,10 @@ class QGraphicsItem:
             if old.y() != self.y():
                 self._signal("y")
 
+    def moveBy(self, dx, dy):
+        """Move relative to the current position in parent coordinates."""
+        self.setPos(self._pos + QPointF(dx, dy))
+
     def scenePos(self):
         """Return the position of the local origin in scene coordinates."""
         return self._scene_matrix().map(QPointF())
@@ -444,18 +449,44 @@ class QGraphicsItem:
         """Map scene geometry to local coordinates."""
         return _mapped(self._scene_inverse()[0], value, args)
 
+    def _transform_to_item(self, other):
+        # Work from the common ancestor when available. A temporary zero scale
+        # there (for example during a layout resize) can be canceled without
+        # trying to invert the singular scene scale.
+        scene_inverse, invertible = other._scene_inverse()
+        if invertible:
+            return self._scene_matrix() * scene_inverse, True
+        transforms = {}
+        matrix = QTransform()
+        current = self
+        while current is not None:
+            transforms[current] = matrix
+            matrix = matrix * current._parent_matrix()
+            current = current._parent_item
+        scene_matrix = matrix
+        matrix = QTransform()
+        current = other
+        while current is not None and current not in transforms:
+            matrix = matrix * current._parent_matrix()
+            current = current._parent_item
+        inverse, ok = matrix.inverted()
+        if not ok:
+            return QTransform(), False
+        return (scene_matrix if current is None else transforms[current]) * inverse, True
+
     def itemTransform(self, other):
         """Return the transform to another item and whether it is available."""
         if other is None:
             return QTransform(), False
-        inverse, ok = other._scene_inverse()
-        return (self._scene_matrix() * inverse, True) if ok else (QTransform(), False)
+        return self._transform_to_item(other)
 
     def mapToItem(self, item, value, *args):
         """Map local geometry to another item, or to the scene for None."""
-        matrix = self._scene_matrix()
-        if item is not None:
-            matrix = matrix * item._scene_inverse()[0]
+        if item is None:
+            return self.mapToScene(value, *args)
+        matrix, ok = self._transform_to_item(item)
+        if not ok:
+            matrix = self._scene_matrix() * item._scene_inverse()[0]
         return _mapped(matrix, value, args)
 
     def mapFromItem(self, item, value, *args):
@@ -813,6 +844,14 @@ class QGraphicsItem:
         """Release this item's keyboard grab."""
         if self._scene is not None:
             self._scene._remove_grabber("keyboard", self)
+
+    def setFiltersChildEvents(self, enabled):
+        """Set whether this item filters scene events sent to its descendants."""
+        self._filter_child_events = bool(enabled)
+
+    def filtersChildEvents(self):
+        """Return whether this item filters its descendants' scene events."""
+        return self._filter_child_events
 
     def installSceneEventFilter(self, item):
         """Ask another item in this scene to filter incoming events."""

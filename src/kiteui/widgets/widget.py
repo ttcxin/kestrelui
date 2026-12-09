@@ -49,10 +49,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
         self._geometry = QRect(0, 0, 640, 480) if parent is None else QRect(0, 0, 100, 30)
         self._explicit_position = self._explicit_size = False
-        self._minimum = QSize(0, 0)
-        self._maximum = QSize(_MAX_SIZE, _MAX_SIZE)
-        self._user_minimum = QSize(self._minimum)
-        self._user_maximum = QSize(self._maximum)
+        self._widget_minimum_size = QSize(0, 0)
+        self._widget_maximum_size = QSize(_MAX_SIZE, _MAX_SIZE)
+        self._user_minimum = QSize(self._widget_minimum_size)
+        self._user_maximum = QSize(self._widget_maximum_size)
         self._base_size = QSize(0, 0)
         self._size_increment = QSize(0, 0)
         self._size_policy = QSizePolicy()
@@ -237,8 +237,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _apply_geometry(self, rect, *, native=False):
         if self._layout is not None and self.isWindow() and not self._laying_out:
             self._apply_layout_bounds(rect.width())
-        rect.setWidth(max(self._minimum.width(), min(self._maximum.width(), rect.width())))
-        rect.setHeight(max(self._minimum.height(), min(self._maximum.height(), rect.height())))
+        rect.setWidth(max(self._widget_minimum_size.width(), min(self._widget_maximum_size.width(), rect.width())))
+        rect.setHeight(max(self._widget_minimum_size.height(), min(self._widget_maximum_size.height(), rect.height())))
         old = self._geometry
         if rect == old:
             return
@@ -263,27 +263,27 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def minimumSize(self):
         """Return the effective minimum size."""
-        return QSize(self._minimum)
+        return QSize(self._widget_minimum_size)
 
     def maximumSize(self):
         """Return the effective maximum size."""
-        return QSize(self._maximum)
+        return QSize(self._widget_maximum_size)
 
     def minimumWidth(self):
         """Return the effective minimum width."""
-        return self._minimum.width()
+        return self._widget_minimum_size.width()
 
     def minimumHeight(self):
         """Return the effective minimum height."""
-        return self._minimum.height()
+        return self._widget_minimum_size.height()
 
     def maximumWidth(self):
         """Return the effective maximum width."""
-        return self._maximum.width()
+        return self._widget_maximum_size.width()
 
     def maximumHeight(self):
         """Return the effective maximum height."""
-        return self._maximum.height()
+        return self._widget_maximum_size.height()
 
     def setMinimumSize(self, *args):
         """Set the lower size bound."""
@@ -337,9 +337,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _set_bounds(self, minimum, maximum):
         maximum = maximum.expandedTo(minimum)
-        if minimum != self._minimum or maximum != self._maximum:
-            old_minimum, old_maximum = self._minimum, self._maximum
-            self._minimum, self._maximum = minimum, maximum
+        if minimum != self._widget_minimum_size or maximum != self._widget_maximum_size:
+            old_minimum, old_maximum = self._widget_minimum_size, self._widget_maximum_size
+            self._widget_minimum_size, self._widget_maximum_size = minimum, maximum
             self._sync_native_bounds()
             if self._window_handle is not None:
                 self._window_handle._bound_changed("minimum", old_minimum)
@@ -562,7 +562,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Run the widget's initial style polish once."""
         if not self._polished:
             self._polished = True
-            style = self.style()
+            style = type(self).style(self)
             if style is not None:
                 style.polish(self)
             self._send(QEvent.Polish)
@@ -720,7 +720,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         else:
             native_kind = WindowKind.NORMAL
         flags = WindowFlags(0)
-        if window._minimum != window._maximum:
+        if window._widget_minimum_size != window._widget_maximum_size:
             flags |= WindowFlags.RESIZABLE
         for flag, native_flag in ((Qt.FramelessWindowHint, WindowFlags.FRAMELESS),
                                   (Qt.WindowStaysOnTopHint, WindowFlags.STAYS_ON_TOP)):
@@ -741,12 +741,23 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if window._window_state:
             native.setWindowState(window._window_state)
         window._sync_native_modality()
-        if not window._window_icon.isNull():
-            _set_native_icon(native, window._window_icon)
+        icon = QWidget.windowIcon(window)
+        if not icon.isNull():
+            _set_native_icon(native, icon)
         if window._window_handle is None:
             window._window_handle = QWindow(_widget=window)
         window._window_handle._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceCreated))
         window._send(QEvent.WinIdChange)
+
+    def destroy(self, destroyWindow=True, destroySubWindows=True):
+        """Release native window resources while leaving the widget usable."""
+        if destroySubWindows:
+            for child in self.findChildren(QWidget):
+                if child.isWindow() and child._platform_window is not None:
+                    QWidget.destroy(child, destroyWindow=True, destroySubWindows=False)
+        if destroyWindow and self._platform_window is not None:
+            QWidget.hide(self)
+            self._destroy_native()
 
     def _destroy_native(self):
         native = self._platform_window
@@ -833,13 +844,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setWindowIcon(self, icon):
         """Set the icon stored for this window."""
         self._window_icon = QIcon(icon)
-        _set_native_icon(self._platform_window, self._window_icon)
+        _set_native_icon(self._platform_window, QWidget.windowIcon(self))
         self._send(QEvent.WindowIconChange)
         self.windowIconChanged.emit(QIcon(icon))
 
     def windowIcon(self):
         """Return the window icon."""
-        return QIcon(self._window_icon)
+        return self._app.windowIcon() if self._window_icon.isNull() else QIcon(self._window_icon)
 
     def setWindowModality(self, modality):
         """Set how the window blocks input to other windows."""
@@ -1225,7 +1236,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
         option = QStyleOption()
         option.initFrom(self)
-        self.style().drawPrimitive(QStyle.PE_Widget, option, painter, self)
+        type(self).style(self).drawPrimitive(QStyle.PE_Widget, option, painter, self)
 
     def style(self):
         """Return the widget's explicit style or the current application style."""
@@ -1312,12 +1323,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setStyle(self, style):
         """Set a style for this widget, or use the application style."""
-        old = self.style()
+        old = type(self).style(self)
         if self._polished and old is not None:
             old.unpolish(self)
         self._style_override = style
-        if self._polished and self.style() is not None:
-            self.style().polish(self)
+        if self._polished and type(self).style(self) is not None:
+            type(self).style(self).polish(self)
         self._send(QEvent.StyleChange)
         self.updateGeometry()
         self._request_update()
@@ -1579,7 +1590,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if not self._deleted and not self._destroying:
             if self._visible:
                 self._set_visible(False, explicit=False)
-            style = self.style()
+            style = type(self).style(self)
             if self._polished and style is not None and not style._deleted:
                 style.unpolish(self)
             for action in self.actions():

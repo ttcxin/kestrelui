@@ -15,12 +15,12 @@ class QTimer(QObject):
 
     timeout = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, interval=0, singleShot=False, timerType=Qt.CoarseTimer):
         super().__init__(parent)
         self._timer_id = 0
-        self._interval = 0
-        self._single_shot = False
-        self._timer_type = Qt.CoarseTimer
+        self._interval = int(interval)
+        self._single_shot = bool(singleShot)
+        self._timer_type = Qt.TimerType(timerType)
 
     def start(self, msec=None):
         """Start or restart this timer, optionally setting a new interval."""

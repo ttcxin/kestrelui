@@ -93,6 +93,10 @@ def install(names=("PyQt5",), qtpy=True):
             QtCore.QLibraryInfo._compat_version = QT_COMPAT_VERSION
             QtCore.QT_VERSION_STR = QT_COMPAT_VERSION
             QtCore.QT_VERSION = (5 << 16) | (15 << 8) | 2
+            # Feature checks for SIP's buffer-backed primitive arrays use the
+            # numeric binding version independently of the Qt runtime version.
+            if sys.version_info >= (3, 12):
+                QtCore.PYQT_VERSION = (5 << 16) | (15 << 8) | 7
             sys.meta_path.insert(0, _finder)
         _finder.roots.update(roots)
 
@@ -118,4 +122,4 @@ def uninstall():
         _finder.roots.clear()
         QtCore.QLibraryInfo._compat_version = None
         QtCore.QT_VERSION_STR = __version__
-        QtCore.QT_VERSION = QT_VERSION
+        QtCore.QT_VERSION = QtCore.PYQT_VERSION = QT_VERSION

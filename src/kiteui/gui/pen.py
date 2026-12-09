@@ -12,12 +12,13 @@ from .path import _CAPS, _DASHES, _JOINS, _stroke_paint
 class QPen:
     """A stroke brush, width, cap, join and dash pattern."""
 
-    __slots__ = ("_brush", "_width", "_style", "_cap", "_join", "_miter", "_cosmetic",
-                 "_dashes", "_offset")
+    _value_fields = ("_brush", "_width", "_style", "_cap", "_join", "_miter", "_cosmetic",
+                     "_dashes", "_offset")
+    __slots__ = (*_value_fields, "__dict__")
 
     def __init__(self, value=None, width=1., style=Qt.SolidLine, cap=Qt.SquareCap, join=Qt.BevelJoin):
         if isinstance(value, QPen):
-            for attr in self.__slots__:
+            for attr in QPen._value_fields:
                 setattr(self, attr, getattr(value, attr))
             self._brush = QBrush(value._brush)
             return
@@ -147,4 +148,4 @@ class QPen:
     def __eq__(self, other):
         if not isinstance(other, QPen):
             return NotImplemented
-        return all(getattr(self, attr) == getattr(other, attr) for attr in self.__slots__)
+        return all(getattr(self, attr) == getattr(other, attr) for attr in QPen._value_fields)
