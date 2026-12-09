@@ -4,9 +4,12 @@ from dataclasses import replace
 from enum import IntEnum
 
 from ._textdoc_blocks import Paragraph, at_format, plain_paragraphs
-from ._textdoc_markup import parse_html, to_html
+from ._textdoc_markup import parse_html, to_html, to_markdown
 from .textblock import QTextBlock
-from .textformat import QTextBlockFormat, QTextCharFormat
+from .textformat import (
+    QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextImageFormat, QTextListFormat, QTextTableFormat,
+)
+from .textobjects import _Cell, _Container
 
 
 class QTextDocumentFragment:
@@ -44,6 +47,19 @@ class QTextDocumentFragment:
         """Return the fragment as HTML."""
         return to_html(self._blocks)
 
+    @classmethod
+    def fromMarkdown(cls, markdown, features=None):
+        """Construct a fragment from supported Markdown."""
+        from ._textdoc_markup import parse_markdown
+
+        result = cls()
+        result._blocks = parse_markdown(markdown, features)
+        return result
+
+    def toMarkdown(self, features=None):
+        """Return the fragment as Markdown."""
+        return to_markdown(self._blocks, features)
+
     def isEmpty(self):
         """Return whether the fragment has any text or paragraph separators."""
         return not self._blocks or len(self._blocks) == 1 and not self._blocks[0].text
@@ -64,6 +80,7 @@ class QTextCursor:
         PreviousBlock, PreviousCharacter, PreviousWord, Left, WordLeft = range(6, 11)
         End, Down, EndOfLine, EndOfWord, EndOfBlock = range(11, 16)
         NextBlock, NextCharacter, NextWord, Right, WordRight = range(16, 21)
+        NextCell, PreviousCell, NextRow, PreviousRow = range(21, 25)
 
     class SelectionType(IntEnum):
         """Identify the range to select around the cursor."""
@@ -129,18 +146,38 @@ class QTextCursor:
             n -= 1
         for _ in range(max(0, int(n))):
             previous = self._position
-            position, hint, x = self._step(operation)
+            if operation >= self.NextCell:
+                position, hint, x = self._table_step(operation), None, None
+            else:
+                position, hint, x = self._step(operation)
             if position == previous and hint == self._line_hint:
                 return False
             self._move(position, mode, hint, x)
         return True
+
+    def _table_step(self, operation):
+        table = self.currentTable()
+        if table is None:
+            return self._position
+        cell = table.cellAt(self)
+        cells = tuple(table._cell_entries())
+        if operation in (self.NextCell, self.PreviousCell):
+            index = cells.index(cell._key) + (1 if operation == self.NextCell else -1)
+            if 0 <= index < len(cells):
+                return table._cell(table._cell_entries()[cells[index]][0]).firstPosition()
+        else:
+            row = cell.row() + (1 if operation == self.NextRow else -1)
+            target = table.cellAt(row, 0 if operation == self.NextRow else table.columns() - 1)
+            if target.isValid():
+                return target.firstPosition()
+        return self._position
 
     def _geometry(self, block):
         editor = None if self._view is None else self._view()
         if editor is not None and editor.document() is self._document:
             return editor._paragraph_geometry(block._record)
         layout = self._document.documentLayout()
-        return layout._geometry(block._record, layout._width())
+        return layout._block_geometry(block._record)
 
     def _visible_neighbor(self, block, step):
         result = block.next() if step > 0 else block.previous()
@@ -183,7 +220,22 @@ class QTextCursor:
                 x = self._line_x(geometry, local, number) + geometry.left
             target_line = number + direction
             if not 0 <= target_line < len(geometry.lines):
-                other = self._visible_neighbor(block, direction)
+                table = self.currentTable()
+                if table is not None:
+                    cell = table.cellAt(self)
+                    row = cell.row() - 1 if direction < 0 else cell.row() + cell.rowSpan()
+                    adjacent = table.cellAt(row, cell.column())
+                    sequential = self._visible_neighbor(block, direction)
+                    if sequential.isValid() and table.cellAt(sequential.position()) == cell:
+                        other = sequential
+                    elif adjacent.isValid():
+                        caret = adjacent.firstCursorPosition() if direction > 0 else adjacent.lastCursorPosition()
+                        other = caret.block()
+                    else:
+                        position = table.lastPosition() + 1 if direction > 0 else table.firstPosition() - 1
+                        other = self._document.findBlock(position)
+                else:
+                    other = self._visible_neighbor(block, direction)
                 if not other.isValid():
                     return pos, self._line_hint, x
                 geometry = self._geometry(other)
@@ -294,6 +346,9 @@ class QTextCursor:
         return QTextDocumentFragment(self)
 
     def _selected_blocks(self):
+        selection = self.selectedTableCells()
+        if selection[0] >= 0:
+            return self.currentTable()._selection_fragment(*selection)
         return self._document._fragment(self.selectionStart(), self.selectionEnd())
 
     def selectedText(self):
@@ -307,12 +362,43 @@ class QTextCursor:
     def removeSelectedText(self):
         """Delete the selected range and collapse the cursor at its start."""
         if self.hasSelection():
-            self._document._replace(self.selectionStart(), self.selectionEnd(), (Paragraph(),), self)
+            if self.hasComplexSelection():
+                self._clear_table_selection()
+            else:
+                self._document._replace(self.selectionStart(), self.selectionEnd(), (Paragraph(),), self)
+
+    def _clear_table_selection(self):
+        row, rows, column, columns = self.selectedTableCells()
+        table = self.currentTable()
+        cells = {cell.key: cell for r in range(row, row + rows) for c in range(column, column + columns)
+                 if (cell := table._grid().get((r, c))) is not None}
+        handles = sorted((table._cell(cell) for cell in cells.values()), key=lambda handle: handle.firstPosition())
+        first = handles[0].firstPosition()
+        self.beginEditBlock()
+        try:
+            for cell in reversed(handles):
+                self._document._replace(cell.firstPosition(), cell.lastPosition(), (Paragraph(),))
+            self._move(first, self.MoveAnchor)
+            if self._document._command.changes:
+                self._document._command.after_cursor = first, first
+        finally:
+            self.endEditBlock()
 
     def insertText(self, text, format=None):
         """Replace the selection with text using the supplied or current format."""
         if not self.isNull():
             fmt = self.charFormat() if format is None else QTextCharFormat(format)
+            if format is None and fmt.objectType():
+                for prop in (fmt.ObjectType, fmt.ObjectIndex, fmt.ImageName, fmt.ImageWidth, fmt.ImageHeight, fmt.ImageQuality):
+                    fmt.clearProperty(prop)
+            if self.hasComplexSelection():
+                self.beginEditBlock()
+                try:
+                    self._clear_table_selection()
+                    self.insertText(text, fmt)
+                finally:
+                    self.endEditBlock()
+                return
             paragraphs = plain_paragraphs(text, fmt)
             if len(paragraphs) > 1:
                 block_fmt = self.blockFormat()
@@ -330,6 +416,127 @@ class QTextCursor:
                                     (Paragraph(), Paragraph(format=block, char_format=char)), self)
             self._format = char
 
+    def currentList(self):
+        """Return the list at the caret, if any."""
+        return self.block().textList()
+
+    def createList(self, format):
+        """Place the current or selected paragraphs in a new list."""
+        if self.isNull():
+            return None
+        if not isinstance(format, QTextListFormat):
+            style = format
+            format = QTextListFormat()
+            format.setStyle(style)
+        descriptor = _Container(QTextListFormat(format))
+        doc = self._document
+        first = doc.findBlock(self.selectionStart()).blockNumber()
+        last, offset = doc._positions.locate(self.selectionEnd())
+        if self.hasSelection() and not offset:
+            last -= 1
+        doc._change_structure({i: replace(doc._records[i].data, listing=descriptor) for i in range(first, last + 1)}, self)
+        return doc._object_for(descriptor)
+
+    def insertList(self, format):
+        """Insert a new paragraph and start a list there."""
+        if self.isNull():
+            return None
+        self.beginEditBlock()
+        try:
+            self.insertBlock()
+            return self.createList(format)
+        finally:
+            self.endEditBlock()
+
+    def currentFrame(self):
+        """Return the innermost frame at the caret."""
+        if self.isNull():
+            return None
+        path = self.block()._record.data.path
+        node = next((node for node in reversed(path) if isinstance(node, _Container)), None)
+        return self._document._object_for(node)
+
+    def currentTable(self):
+        """Return the innermost enclosing table, if any."""
+        if self.isNull():
+            return None
+        path = self.block()._record.data.path
+        node = next((node for node in reversed(path) if isinstance(node, _Container) and node.rows), None)
+        return self._document._object_for(node) if node else None
+
+    def _insert_container(self, descriptor, contents, *, selected=False):
+        from .textdocument import _Change
+
+        doc = self._document
+        start, end = self.selectionStart(), self.selectionEnd()
+        first, left = doc._positions.locate(start)
+        last, right = doc._positions.locate(end)
+        before = tuple(record.data for record in doc._records[first:last + 1])
+        prefix = doc._fragment(start - left, start)[0]
+        suffix = doc._fragment(end, end - right + len(before[-1].text))[-1]
+        path = prefix.path
+        if selected:
+            contents = [replace(block, path=(*path, descriptor, *block.path[len(path):]))
+                        for block in doc._fragment(start, end)]
+        else:
+            contents = [replace(block, path=(*path, descriptor, *block.path)) for block in contents]
+        after = (prefix, *contents, suffix)
+        added = sum(len(block.text) + 1 for block in contents) + 1
+        target = (start + 1,) * 2
+        doc._edit(_Change(first, before, after, start, end - start, added), self, target)
+        self._format = None
+        return doc._object_for(descriptor)
+
+    def insertFrame(self, format):
+        """Wrap the selection in a new frame or create an empty frame at the caret."""
+        if self.isNull():
+            return None
+        return self._insert_container(_Container(QTextFrameFormat(format)), [Paragraph()], selected=self.hasSelection())
+
+    def insertTable(self, rows, columns, format=None):
+        """Insert a rows-by-columns table and move into its first cell."""
+        if self.isNull() or rows < 1 or columns < 1:
+            return None
+        fmt = QTextTableFormat(format)
+        fmt.setColumns(columns)
+        table = _Container(fmt, rows=rows)
+        blocks = [Paragraph(path=(_Cell(row, column),)) for row in range(rows) for column in range(columns)]
+        return self._insert_container(table, blocks)
+
+    def selectedTableCells(self):
+        """Return first row, row count, first column and column count for a cell selection."""
+        table = self.currentTable()
+        if table is not None and self.hasSelection():
+            first, last = table.cellAt(self.selectionStart()), table.cellAt(self.selectionEnd())
+            if first.isValid() and last.isValid() and first != last:
+                top, left = min(first.row(), last.row()), min(first.column(), last.column())
+                bottom = max(first.row() + first.rowSpan(), last.row() + last.rowSpan())
+                right = max(first.column() + first.columnSpan(), last.column() + last.columnSpan())
+                return top, bottom - top, left, right - left
+        return -1, -1, -1, -1
+
+    def hasComplexSelection(self):
+        """Return whether the selection covers more than one table cell."""
+        return self.selectedTableCells()[0] >= 0
+
+    def insertImage(self, format, name=None):
+        """Insert an image format, resource name, or image with an optional resource name."""
+        if self.isNull():
+            return
+        if isinstance(format, QTextImageFormat):
+            image = QTextImageFormat(format)
+        else:
+            image = QTextImageFormat()
+            if isinstance(format, str):
+                image.setName(format)
+            else:
+                resource = str(name or f"image-{id(format):x}")
+                self._document.addResource(self._document.ImageResource, resource, format)
+                image.setName(resource)
+        current = self.charFormat()
+        self.insertText("\ufffc", image)
+        self._format = current
+
     def insertHtml(self, html):
         """Replace the selection with the parsed HTML subset."""
         self.insertFragment(QTextDocumentFragment.fromHtml(html))
@@ -337,8 +544,24 @@ class QTextCursor:
     def insertFragment(self, fragment):
         """Replace the selection with a formatted fragment."""
         if not self.isNull() and not fragment.isEmpty():
+            fresh = {}
+            path = self._document.findBlock(self.selectionStart())._record.data.path
+
+            def clone(node):
+                if node is None:
+                    return None
+                if node.key not in fresh:
+                    fresh[node.key] = replace(node, key=object())
+                return fresh[node.key]
+
+            blocks = tuple(replace(block, path=(*path, *map(clone, block.path)), listing=clone(block.listing))
+                           for block in fragment._blocks)
+            if fragment._blocks[0].path:
+                blocks = (Paragraph(path=path), *blocks)
+            if fragment._blocks[-1].path:
+                blocks = (*blocks, Paragraph(path=path))
             self._format = None
-            self._document._replace(self.selectionStart(), self.selectionEnd(), fragment._blocks, self)
+            self._document._replace(self.selectionStart(), self.selectionEnd(), blocks, self)
 
     def _delete(self, operation):
         if not self.isNull():
@@ -347,8 +570,10 @@ class QTextCursor:
                 return
             target, _, _ = self._step(operation)
             if target != self._position:
-                self._document._replace(min(target, self._position), max(target, self._position),
-                                        (Paragraph(),), self)
+                other = self._document.findBlock(target)
+                if other._record.data.path == self.block()._record.data.path:
+                    self._document._replace(min(target, self._position), max(target, self._position),
+                                            (Paragraph(),), self)
 
     def deleteChar(self):
         """Delete the selected range or the next grapheme."""

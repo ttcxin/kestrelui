@@ -205,7 +205,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
 | `QAbstractOpenGLFunctions` | missing |  |
-| `QAbstractTextDocumentLayout` | missing |  |
+| `QAbstractTextDocumentLayout` | partial | Document extents, page and hit geometry, paint contexts, and inline handlers. |
 | `QActionEvent` | implemented |  |
 | `QBackingStore` | missing |  |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
@@ -335,34 +335,34 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSurfaceFormat` | missing |  |
 | `QSyntaxHighlighter` | implemented |  |
 | `QTabletEvent` | missing |  |
-| `QTextBlock` | partial | Kite text model with Python code-point positions. |
-| `QTextBlockFormat` | partial | Kite text model with Python code-point positions. |
-| `QTextBlockGroup` | missing |  |
+| `QTextBlock` | partial | Code-point positions, fragment iteration, public layout and list membership. |
+| `QTextBlockFormat` | partial | Paragraph format and task-list marker properties. |
+| `QTextBlockGroup` | partial | Document block membership and object format access. |
 | `QTextBlockUserData` | implemented |  |
 | `QTextCharFormat` | partial | Kite text model with Python code-point positions. |
-| `QTextCursor` | partial | Kite text model with Python code-point positions. |
-| `QTextDocument` | partial | Kite text model with Python code-point positions and paged printing. |
-| `QTextDocumentFragment` | partial | Kite text model with Python code-point positions. |
-| `QTextDocumentWriter` | missing |  |
-| `QTextFormat` | partial | Kite text model with Python code-point positions. |
+| `QTextCursor` | partial | Code-point text navigation, formatting, frames, tables, lists and inline images. |
+| `QTextDocument` | partial | Rich paragraph storage, structure history, resources, pages and paged drawing. |
+| `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
+| `QTextDocumentWriter` | partial | UTF-8 plaintext, HTML and Markdown to paths or binary devices. |
+| `QTextFormat` | partial | Sparse value formats with conversions and object, image and box properties. |
 | `QTextFragment` | partial | Kite text model with Python code-point positions. |
-| `QTextFrame` | missing |  |
-| `QTextFrameFormat` | missing |  |
-| `QTextImageFormat` | missing |  |
-| `QTextInlineObject` | missing |  |
+| `QTextFrame` | partial | Nested frame queries, immediate child iteration and boundary cursors. |
+| `QTextFrameFormat` | partial | Borders, margins, length constraints, float position and page-break preferences. |
+| `QTextImageFormat` | partial | Inline image resource name, size and quality metadata. |
+| `QTextInlineObject` | partial | Inline metrics and format information. |
 | `QTextItem` | missing |  |
-| `QTextLayout` | missing |  |
-| `QTextLength` | missing |  |
-| `QTextLine` | missing |  |
-| `QTextList` | missing |  |
-| `QTextListFormat` | missing |  |
-| `QTextObject` | missing |  |
-| `QTextObjectInterface` | missing |  |
-| `QTextOption` | partial | Kite text model with Python code-point positions. |
-| `QTextTable` | missing |  |
-| `QTextTableCell` | missing |  |
-| `QTextTableCellFormat` | missing |  |
-| `QTextTableFormat` | missing |  |
+| `QTextLayout` | partial | Engine-backed visual lines, formats, selections, bidi carets and preedit. |
+| `QTextLength` | implemented | Variable, fixed and percentage lengths. |
+| `QTextLine` | partial | Visual line geometry, drawing and cursor edges at code-point offsets. |
+| `QTextList` | implemented | Live paragraph membership and numbered or bullet marker text. |
+| `QTextListFormat` | implemented | Marker style, nesting indent and numeric decorations. |
+| `QTextObject` | partial | Document-owned object, format and index queries. |
+| `QTextObjectInterface` | implemented | Inline intrinsic-size and drawing callbacks. |
+| `QTextOption` | partial | Wrapping, alignment, direction, tabs and visible formatting marks. |
+| `QTextTable` | partial | Table grids, editing, merges, cell-index lookup and row cursors. |
+| `QTextTableCell` | partial | Live cell coordinates, spans, formatting and content cursors. |
+| `QTextTableCellFormat` | partial | Cell padding, background and per-side border properties. |
+| `QTextTableFormat` | partial | Column length constraints, table box styling and repeating headers. |
 | `QTouchDevice` | missing |  |
 | `QTouchEvent` | missing |  |
 | `QTransform` | partial | Vector and raster geometry built on Skia. |
@@ -510,7 +510,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QOpenGLWidget` | missing |  |
 | `QPanGesture` | missing |  |
 | `QPinchGesture` | missing |  |
-| `QPlainTextDocumentLayout` | missing |  |
+| `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
 | `QPlainTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QProgressBar` | implemented |  |
 | `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |

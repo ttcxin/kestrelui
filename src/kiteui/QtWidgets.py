@@ -372,3 +372,9 @@ __all__ += [
     "QKeyEventTransition",
     "QMouseEventTransition",
 ]
+
+
+# --- p8_richtext exports ---
+from .widgets import QPlainTextDocumentLayout
+
+__all__ += ["QPlainTextDocumentLayout"]

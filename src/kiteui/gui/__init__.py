@@ -121,3 +121,19 @@ __all__ += ["QPrinter", "QPrinterInfo"]
 from .validator import QRegExpValidator
 
 __all__ += ["QRegExpValidator"]
+
+# --- p8_richtext exports ---
+from .textdocumentlayout import QAbstractTextDocumentLayout, QTextInlineObject, QTextObjectInterface
+from .textdocumentwriter import QTextDocumentWriter
+from .textformat import (
+    QTextFrameFormat, QTextImageFormat, QTextLength, QTextListFormat, QTextTableCellFormat, QTextTableFormat,
+)
+from .textlayout import QTextLayout, QTextLine
+from .textobjects import QTextBlockGroup, QTextFrame, QTextList, QTextObject, QTextTable, QTextTableCell
+
+__all__ += [
+    "QAbstractTextDocumentLayout", "QTextBlockGroup", "QTextDocumentWriter", "QTextFrame",
+    "QTextFrameFormat", "QTextImageFormat", "QTextInlineObject", "QTextLayout", "QTextLength",
+    "QTextLine", "QTextList", "QTextListFormat", "QTextObject", "QTextObjectInterface",
+    "QTextTable", "QTextTableCell", "QTextTableCellFormat", "QTextTableFormat",
+]

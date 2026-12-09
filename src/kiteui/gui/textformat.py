@@ -1,6 +1,7 @@
 """Value types for document character and paragraph formatting."""
 
-from enum import IntEnum
+from enum import IntEnum, IntFlag
+from dataclasses import dataclass
 
 from kiteui.core import Qt
 
@@ -15,6 +16,52 @@ class QTextFormat:
         """Property identifiers for the supported text formats."""
 
         ObjectIndex = 0
+        ObjectType = 0x2f00
+        CssFloat = 0x800
+        LayoutDirection = 0x801
+        PageBreakPolicy = 0x7000
+        ImageQuality = 0x5014
+        BlockMarker = 0x10a0
+        BlockTrailingHorizontalRulerWidth = 0x1060
+        ListStyle = 0x3000
+        ListIndent = 0x3001
+        ListNumberPrefix = 0x3002
+        ListNumberSuffix = 0x3003
+        FrameBorder = 0x4000
+        FrameMargin = 0x4001
+        FramePadding = 0x4002
+        FrameWidth = 0x4003
+        FrameHeight = 0x4004
+        FrameTopMargin = 0x4005
+        FrameBottomMargin = 0x4006
+        FrameLeftMargin = 0x4007
+        FrameRightMargin = 0x4008
+        FrameBorderBrush = 0x4009
+        TableColumns = 0x4100
+        TableColumnWidthConstraints = 0x4101
+        TableCellSpacing = 0x4102
+        TableCellPadding = 0x4103
+        TableHeaderRowCount = 0x4104
+        TableBorderCollapse = 0x4105
+        TableCellRowSpan = 0x4810
+        TableCellColumnSpan = 0x4811
+        TableCellTopPadding = 0x4812
+        TableCellBottomPadding = 0x4813
+        TableCellLeftPadding = 0x4814
+        TableCellRightPadding = 0x4815
+        TableCellTopBorder = 0x4816
+        TableCellBottomBorder = 0x4817
+        TableCellLeftBorder = 0x4818
+        TableCellRightBorder = 0x4819
+        TableCellTopBorderStyle = 0x481a
+        TableCellBottomBorderStyle = 0x481b
+        TableCellLeftBorderStyle = 0x481c
+        TableCellRightBorderStyle = 0x481d
+        TableCellTopBorderBrush = 0x481e
+        TableCellBottomBorderBrush = 0x481f
+        TableCellLeftBorderBrush = 0x4820
+        TableCellRightBorderBrush = 0x4821
+        FrameBorderStyle = 0x4010
         BackgroundBrush = 0x820
         ForegroundBrush = 0x821
         BlockAlignment = 0x1010
@@ -46,6 +93,24 @@ class QTextFormat:
         InvalidFormat = -1
         BlockFormat = 1
         CharFormat = 2
+        ListFormat = 3
+        FrameFormat = 5
+        UserFormat = 100
+
+    class ObjectTypes(IntEnum):
+        """Object identifiers stored in a text format."""
+
+        NoObject, ImageObject, TableObject, TableCellObject = range(4)
+        UserObject = 0x1000
+
+    class PageBreakFlag(IntFlag):
+        """Page-break preferences for block-level objects."""
+
+        PageBreak_Auto = 0
+        PageBreak_AlwaysBefore = 1
+        PageBreak_AlwaysAfter = 16
+
+    PageBreakFlags = PageBreakFlag
 
     def __init__(self, other=None):
         if isinstance(other, QTextFormat):
@@ -109,6 +174,71 @@ class QTextFormat:
         """Overlay the explicitly assigned properties of another format."""
         self._props.update(other.properties())
 
+
+    def objectIndex(self):
+        """Return the index of the associated document object."""
+        return self._props.get(self.ObjectIndex, -1)
+
+    def setObjectIndex(self, index):
+        """Set the associated document object index."""
+        self.setProperty(self.ObjectIndex, int(index))
+
+    def objectType(self):
+        """Return the inline or structural object type."""
+        return self._props.get(self.ObjectType, self.NoObject)
+
+    def setObjectType(self, type):
+        """Set the inline or structural object type."""
+        self.setProperty(self.ObjectType, int(type))
+
+    def isListFormat(self):
+        """Return whether this describes a list."""
+        return self.type() == self.ListFormat
+
+    def toListFormat(self):
+        """Return a list format copy."""
+        return QTextListFormat(self if self.isListFormat() else None)
+
+    def isFrameFormat(self):
+        """Return whether this describes a frame."""
+        return self.type() == self.FrameFormat
+
+    def toFrameFormat(self):
+        """Return a frame format copy."""
+        return QTextFrameFormat(self if self.isFrameFormat() else None)
+
+    def isTableFormat(self):
+        """Return whether this describes a table."""
+        return self.isFrameFormat() and self.objectType() == self.TableObject
+
+    def toTableFormat(self):
+        """Return a table format copy."""
+        return QTextTableFormat(self if self.isTableFormat() else None)
+
+    def isTableCellFormat(self):
+        """Return whether this describes a tablecell."""
+        return self.isCharFormat() and self.objectType() == self.TableCellObject
+
+    def toTableCellFormat(self):
+        """Return a tablecell format copy."""
+        return QTextTableCellFormat(self if self.isTableCellFormat() else None)
+
+    def isImageFormat(self):
+        """Return whether this describes a image."""
+        return self.isCharFormat() and self.objectType() == self.ImageObject
+
+    def toImageFormat(self):
+        """Return a image format copy."""
+        return QTextImageFormat(self if self.isImageFormat() else None)
+
+    def layoutDirection(self):
+        """Return the explicitly assigned layout direction or automatic direction."""
+        return self._props.get(self.LayoutDirection, Qt.LayoutDirectionAuto)
+
+    def setLayoutDirection(self, direction):
+        """Set the layout direction for this format."""
+        self.setProperty(self.LayoutDirection, Qt.LayoutDirection(direction))
+
     def foreground(self):
         """Return the text brush."""
         return self.property(self.ForegroundBrush) or QBrush()
@@ -137,8 +267,8 @@ class QTextFormat:
         return isinstance(other, QTextFormat) and self._type == other._type and self._props == other._props
 
 
-for _enum in (QTextFormat.Property, QTextFormat.FormatType):
-    for _member in _enum:
+for _enum in (QTextFormat.Property, QTextFormat.FormatType, QTextFormat.ObjectTypes, QTextFormat.PageBreakFlag):
+    for _member in _enum.__members__.values():
         setattr(QTextFormat, _member.name, _member)
 
 
@@ -229,7 +359,13 @@ _FONT_PROPERTIES = (
 class QTextBlockFormat(QTextFormat):
     """Alignment, indentation, spacing and metadata for a paragraph."""
 
+    class MarkerType(IntEnum):
+        """Task-list marker shown beside a paragraph."""
+
+        NoMarker, Unchecked, Checked = range(3)
+
     _type = QTextFormat.BlockFormat
+    marker, setMarker = _accessors(QTextFormat.BlockMarker, MarkerType.NoMarker, MarkerType, "task marker")
     SingleHeight, ProportionalHeight, FixedHeight, MinimumHeight, LineDistanceHeight = range(5)
     alignment, setAlignment = _accessors(QTextFormat.BlockAlignment, Qt.AlignLeft, Qt.AlignmentFlag, "alignment")
     indent, setIndent = _accessors(QTextFormat.BlockIndent, 0, int, "indent level")
@@ -259,3 +395,204 @@ class QTextBlockFormat(QTextFormat):
     def lineHeightType(self):
         """Return the unit policy associated with the stored height."""
         return self._props.get(self.LineHeightType, self.SingleHeight)
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class QTextLength:
+    """Width or height measured in pixels, percentage, or remaining space."""
+
+    class Type(IntEnum):
+        """Unit used by the length."""
+
+        VariableLength, FixedLength, PercentageLength = range(3)
+
+    VariableLength, FixedLength, PercentageLength = Type
+    _type: Type
+    _value: float
+
+    def __init__(self, type=Type.VariableLength, value=0):
+        object.__setattr__(self, "_type", type.type() if isinstance(type, QTextLength) else self.Type(type))
+        object.__setattr__(self, "_value", type.rawValue() if isinstance(type, QTextLength) else float(value))
+
+    def type(self):
+        """Return the unit of the length."""
+        return self._type
+
+    def rawValue(self):
+        """Return the value in the length's own unit."""
+        return self._value
+
+    def value(self, maximumLength):
+        """Resolve the length against the supplied available size."""
+        if self._type == self.FixedLength:
+            return self._value
+        if self._type == self.PercentageLength:
+            return maximumLength * self._value / 100
+        return maximumLength
+
+
+def _length(value):
+    return value if isinstance(value, QTextLength) else QTextLength(QTextLength.FixedLength, value)
+
+
+class QTextListFormat(QTextFormat):
+    """Marker style, nesting depth and numeric marker decorations."""
+
+    class Style(IntEnum):
+        """Bullet and numbering styles."""
+
+        ListDisc = -1
+        ListCircle = -2
+        ListSquare = -3
+        ListDecimal = -4
+        ListLowerAlpha = -5
+        ListUpperAlpha = -6
+        ListLowerRoman = -7
+        ListUpperRoman = -8
+        ListStyleUndefined = 0
+
+    _type = QTextFormat.ListFormat
+    style, setStyle = _accessors(QTextFormat.ListStyle, Style.ListStyleUndefined, Style, "marker style")
+    indent, setIndent = _accessors(QTextFormat.ListIndent, 1, int, "list nesting level")
+    numberPrefix, setNumberPrefix = _accessors(QTextFormat.ListNumberPrefix, "", str, "number prefix")
+    numberSuffix, setNumberSuffix = _accessors(QTextFormat.ListNumberSuffix, ".", str, "number suffix")
+
+
+class QTextFrameFormat(QTextFormat):
+    """Box geometry, border, flow and pagination preferences for a frame."""
+
+    class Position(IntEnum):
+        """Position of the frame in the text flow."""
+
+        InFlow, FloatLeft, FloatRight = range(3)
+
+    class BorderStyle(IntEnum):
+        """Line treatment for the frame border."""
+
+        BorderStyle_None, BorderStyle_Dotted, BorderStyle_Dashed, BorderStyle_Solid, BorderStyle_Double = range(5)
+        BorderStyle_DotDash, BorderStyle_DotDotDash, BorderStyle_Groove = range(5, 8)
+        BorderStyle_Ridge, BorderStyle_Inset, BorderStyle_Outset = range(8, 11)
+
+    _type = QTextFormat.FrameFormat
+    position, setPosition = _accessors(QTextFormat.CssFloat, Position.InFlow, Position, "flow position")
+    width, setWidth = _accessors(QTextFormat.FrameWidth, QTextLength(), _length, "frame width")
+    height, setHeight = _accessors(QTextFormat.FrameHeight, QTextLength(), _length, "frame height")
+    margin, setMargin = _accessors(QTextFormat.FrameMargin, 0., float, "common margin")
+    padding, setPadding = _accessors(QTextFormat.FramePadding, 0., float, "inner padding")
+    border, setBorder = _accessors(QTextFormat.FrameBorder, 0., float, "border width")
+    borderStyle, setBorderStyle = _accessors(
+        QTextFormat.FrameBorderStyle, BorderStyle.BorderStyle_Outset, BorderStyle, "border style")
+    pageBreakPolicy, setPageBreakPolicy = _accessors(
+        QTextFormat.PageBreakPolicy, QTextFormat.PageBreak_Auto, QTextFormat.PageBreakFlags, "page break policy")
+
+    def borderBrush(self):
+        """Return a copy of the frame's border brush."""
+        return self.property(self.FrameBorderBrush) or QBrush(Qt.darkGray)
+
+    def setBorderBrush(self, brush):
+        """Set the frame's border brush."""
+        self.setProperty(self.FrameBorderBrush, QBrush(brush))
+
+
+def _install_sides(format_class, prefix, suffix, default, convert):
+    for side in ("Top", "Bottom", "Left", "Right"):
+        key = getattr(QTextFormat, prefix + side + suffix)
+        name = side + suffix
+        get, setter = _accessors(key, default, convert, name.lower())
+        if suffix == "Margin":
+            def get(self, key=key):
+                """Return this side's margin, falling back to the common margin."""
+                return self._props.get(key, self.margin())
+        elif convert is QBrush:
+            def get(self, key=key):
+                """Return a copy of this side's brush."""
+                return self.property(key) or QBrush()
+        setattr(format_class, name[0].lower() + name[1:], get)
+        setattr(format_class, "set" + name, setter)
+
+
+_install_sides(QTextFrameFormat, "Frame", "Margin", 0., float)
+
+
+class QTextTableFormat(QTextFrameFormat):
+    """Frame formatting with column constraints and table cell defaults."""
+
+    def __init__(self, other=None):
+        super().__init__(other)
+        self.setObjectType(self.TableObject)
+
+    columns, setColumns = _accessors(QTextFormat.TableColumns, 1, int, "column count")
+    cellPadding, setCellPadding = _accessors(QTextFormat.TableCellPadding, 0., float, "cell padding")
+    cellSpacing, setCellSpacing = _accessors(QTextFormat.TableCellSpacing, 2., float, "cell spacing")
+    border, setBorder = _accessors(QTextFormat.FrameBorder, 1., float, "table border width")
+    alignment, setAlignment = _accessors(QTextFormat.BlockAlignment, Qt.AlignLeft, Qt.AlignmentFlag, "table alignment")
+    headerRowCount, setHeaderRowCount = _accessors(QTextFormat.TableHeaderRowCount, 0, int, "header row count")
+    borderCollapse, setBorderCollapse = _accessors(QTextFormat.TableBorderCollapse, False, bool, "collapsed border flag")
+
+    def columnWidthConstraints(self):
+        """Return a copy of the column length constraints."""
+        return list(self._props.get(self.TableColumnWidthConstraints, ()))
+
+    def setColumnWidthConstraints(self, constraints):
+        """Set the column length constraints in column order."""
+        self.setProperty(self.TableColumnWidthConstraints, tuple(map(QTextLength, constraints)))
+
+    def clearColumnWidthConstraints(self):
+        """Return all columns to variable width."""
+        self.clearProperty(self.TableColumnWidthConstraints)
+
+
+class QTextTableCellFormat(QTextCharFormat):
+    """Background, padding and per-side borders for a cell."""
+
+    def __init__(self, other=None):
+        super().__init__(other)
+        self.setObjectType(self.TableCellObject)
+
+    def setPadding(self, padding):
+        """Set padding on all four sides of the cell."""
+        for side in (self.setTopPadding, self.setBottomPadding, self.setLeftPadding, self.setRightPadding):
+            side(padding)
+
+    def setBorder(self, width):
+        """Set border width on all four sides of the cell."""
+        for side in (self.setTopBorder, self.setBottomBorder, self.setLeftBorder, self.setRightBorder):
+            side(width)
+
+    def setBorderStyle(self, style):
+        """Set the border style on all four sides of the cell."""
+        for side in (self.setTopBorderStyle, self.setBottomBorderStyle, self.setLeftBorderStyle, self.setRightBorderStyle):
+            side(style)
+
+    def setBorderBrush(self, brush):
+        """Set the border brush on all four sides of the cell."""
+        for side in (self.setTopBorderBrush, self.setBottomBorderBrush, self.setLeftBorderBrush, self.setRightBorderBrush):
+            side(brush)
+
+
+_install_sides(QTextTableCellFormat, "TableCell", "Padding", 0., float)
+_install_sides(QTextTableCellFormat, "TableCell", "Border", 0., float)
+_install_sides(QTextTableCellFormat, "TableCell", "BorderStyle", QTextFrameFormat.BorderStyle.BorderStyle_None,
+               QTextFrameFormat.BorderStyle)
+_install_sides(QTextTableCellFormat, "TableCell", "BorderBrush", None, QBrush)
+
+
+class QTextImageFormat(QTextCharFormat):
+    """Resource name, display size and encoding quality of an inline image."""
+
+    def __init__(self, other=None):
+        super().__init__(other)
+        self.setObjectType(self.ImageObject)
+
+    name, setName = _accessors(QTextFormat.ImageName, "", str, "image resource name")
+    width, setWidth = _accessors(QTextFormat.ImageWidth, 0., float, "image width")
+    height, setHeight = _accessors(QTextFormat.ImageHeight, 0., float, "image height")
+    quality, setQuality = _accessors(QTextFormat.ImageQuality, 100, int, "image encoding quality")
+
+
+for _class, _enums in ((QTextListFormat, (QTextListFormat.Style,)),
+                       (QTextFrameFormat, (QTextFrameFormat.Position, QTextFrameFormat.BorderStyle)),
+                       (QTextBlockFormat, (QTextBlockFormat.MarkerType,))):
+    for _enum in _enums:
+        for _member in _enum:
+            setattr(_class, _member.name, _member)

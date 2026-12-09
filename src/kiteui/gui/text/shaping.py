@@ -1,7 +1,7 @@
 """HarfBuzz shaping and logical itemization for the text layout engine."""
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import groupby
 from threading import RLock
@@ -82,6 +82,7 @@ class TextSpan:
     end: int
     font: FontSpec
     color: int | None = None
+    object_size: tuple[float, float, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,6 +215,14 @@ def _shape_cached(text, spec, key, rtl, script, locale):
 def _shape(text, spec, item, locale):
     if item.style is not None:
         spec = item.style.font
+        if item.style.object_size is not None:
+            width, ascent, descent = item.style.object_size
+            boundaries = grapheme_boundaries(text)
+            metrics = FontResolver().metrics(spec, item.face.face)
+            metrics = replace(metrics, ascent=ascent, descent=descent, leading=0.,
+                              height=ascent + descent, line_spacing=ascent + descent)
+            advances = (width,) * (len(boundaries) - 1)
+            return ShapedRun(item.face.face, metrics, boundaries, advances, (), (), (), sum(advances))
     return _shape_cached(text, spec, item.face, bool(item.level % 2), item.script, locale)
 
 

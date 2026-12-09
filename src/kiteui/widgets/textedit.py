@@ -2,7 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core import Qt, Signal
+from kiteui.core import QEvent, Qt, Signal
 from kiteui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
 
 from .plaintextedit import QPlainTextEdit
@@ -39,6 +39,7 @@ class QTextEdit(QPlainTextEdit):
             self.format = QTextCharFormat(format)
 
     currentCharFormatChanged = Signal(QTextCharFormat)
+    _plain_layout = False
 
     def __init__(self, text="", parent=None):
         if text is None or isinstance(text, QWidget):
@@ -49,6 +50,30 @@ class QTextEdit(QPlainTextEdit):
         super().__init__(parent=parent)
         if text:
             self.setHtml(text)
+
+    def event(self, event):
+        """Handle Tab and Backtab inside an editable table."""
+        kind = event.type()
+        if (kind in (QEvent.ShortcutOverride, QEvent.KeyPress) and hasattr(self, "_cursor")
+                and event.key() in (Qt.Key_Tab, Qt.Key_Backtab) and not self._tab_focus and not self._read_only
+                and not event.modifiers() & ~Qt.ShiftModifier):
+            table = self._cursor.currentTable()
+            if table is not None:
+                if kind == QEvent.KeyPress:
+                    cursor = self._cursor
+                    backward = event.key() == Qt.Key_Backtab or event.modifiers() & Qt.ShiftModifier
+                    if not cursor.movePosition(cursor.PreviousCell if backward else cursor.NextCell) and not backward:
+                        row = table.rows()
+                        cursor.beginEditBlock()
+                        try:
+                            table.appendRows(1)
+                            cursor.setPosition(table.cellAt(row, 0).firstPosition())
+                        finally:
+                            cursor.endEditBlock()
+                    self.setTextCursor(cursor)
+                event.accept()
+                return True
+        return super().event(event)
 
     def setHtml(self, html):
         """Replace all text with a parsed HTML document."""
@@ -259,7 +284,6 @@ class QTextEdit(QPlainTextEdit):
                     for left, top, width, height in geometry.engine.selectionRects(run.start, run.end)
                 ):
                     return href
-            break
         return ""
 
     def loadResource(self, type, name):

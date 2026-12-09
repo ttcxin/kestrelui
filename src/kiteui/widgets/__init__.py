@@ -180,3 +180,7 @@ from .eventtransitions import (
     QKeyEventTransition,
     QMouseEventTransition,
 )
+
+
+# --- p8_richtext exports ---
+from ..gui.textdocumentlayout import QPlainTextDocumentLayout

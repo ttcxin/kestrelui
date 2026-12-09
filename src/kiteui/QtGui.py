@@ -192,3 +192,17 @@ __all__ += [
     "QMatrix4x2", "QMatrix4x3", "QMatrix4x4", "QMovie", "QPixmapCache", "QQuaternion",
     "QRgba64", "QStyleHints", "QVector2D", "QVector3D", "QVector4D",
 ]
+
+# --- p8_richtext exports ---
+from .gui import (
+    QAbstractTextDocumentLayout, QTextBlockGroup, QTextDocumentWriter, QTextFrame, QTextFrameFormat,
+    QTextImageFormat, QTextInlineObject, QTextLayout, QTextLength, QTextLine, QTextList, QTextListFormat,
+    QTextObject, QTextObjectInterface, QTextTable, QTextTableCell, QTextTableCellFormat, QTextTableFormat,
+)
+
+__all__ += [
+    "QAbstractTextDocumentLayout", "QTextBlockGroup", "QTextDocumentWriter", "QTextFrame",
+    "QTextFrameFormat", "QTextImageFormat", "QTextInlineObject", "QTextLayout", "QTextLength",
+    "QTextLine", "QTextList", "QTextListFormat", "QTextObject", "QTextObjectInterface",
+    "QTextTable", "QTextTableCell", "QTextTableCellFormat", "QTextTableFormat",
+]
