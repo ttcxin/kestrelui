@@ -90,6 +90,12 @@ class _PainterState:
     clip: skia.Path | None = None
     clipping: bool = False
 
+    def __copy__(self):
+        # Public setters replace these members, so a shallow snapshot suffices.
+        return _PainterState(self.pen, self.font, self.brush, self.background, self.background_mode,
+                             self.origin, self.opacity, self.hints, self.blend, self.world, self.world_enabled,
+                             self.viewport, self.window, self.view_enabled, self.clip, self.clipping)
+
 
 def _from_sk_matrix(matrix):
     a, d, g, b, e, h, c, f, i = matrix.get9()
@@ -212,8 +218,12 @@ class QPainter:
         if self._stack:
             old, self._state = self._state, self._stack.pop()
             self._invalidate_paints()
-            self._update_matrix()
-            if old.clip is not self._state.clip or old.clipping != self._state.clipping:
+            state = self._state
+            if (old.world is not state.world or old.world_enabled != state.world_enabled
+                    or old.view_enabled != state.view_enabled or old.window is not state.window
+                    or old.viewport is not state.viewport):
+                self._update_matrix()
+            if old.clip is not state.clip or old.clipping != state.clipping:
                 self._update_clip()
 
     def _invalidate_paints(self):

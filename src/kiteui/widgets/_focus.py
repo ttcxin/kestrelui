@@ -165,6 +165,10 @@ class _WidgetFocus:
         if not target.isEnabled():
             return
         window = target.window()
+        if window._graphics_proxy is not None:
+            window._graphics_proxy.setFocus(reason)
+            window._graphics_proxy._focus_target(target, reason)
+            return
         if reason in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason):
             window._set_keyboard_focus_mode(True)
         window._window_focus = target
@@ -175,6 +179,11 @@ class _WidgetFocus:
         """Clear focus from this widget or its proxy."""
         target = self._focus_target()
         window = target.window()
+        if window._graphics_proxy is not None:
+            proxy = window._graphics_proxy
+            if proxy._widget_focus is target:
+                proxy._focus_target(None, Qt.OtherFocusReason)
+            return
         if window._window_focus is target:
             window._window_focus = None
         if self._app._focus is target:
@@ -182,7 +191,11 @@ class _WidgetFocus:
 
     def hasFocus(self):
         """Return whether this widget or its proxy receives keyboard focus."""
-        return self._app._focus is self._focus_target()
+        target = self._focus_target()
+        proxy = target.window()._graphics_proxy
+        if proxy is not None:
+            return proxy.hasFocus() and proxy._widget_focus is target
+        return self._app._focus is target
 
     def focusWidget(self):
         """Return the last focus widget for this widget's window."""

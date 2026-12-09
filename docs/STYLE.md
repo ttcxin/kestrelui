@@ -206,6 +206,13 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 - **Tool bar:** 40 px tall, `window` background, holding tool buttons. Separators are 1 × 20 `divider` lines.
 - **Splitter handle:** 6 px wide with an invisible line. On hover it shows a 2-px `accent` @ 50 % line in the centre.
 
+### Graphics View
+
+- Default shape-item paint keeps the item's pen and fill. A selected item
+  has a solid 1-px accent outline 2 px outside its bounds.
+- The rubber band has a 1-px accent outline and a 12% accent fill in both
+  themes. Embedded widgets keep their own control style and focus treatment.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

@@ -527,6 +527,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._hidden = not visible
         if changed:
             self._invalidate_parent_layout()
+        if self._graphics_proxy is not None:
+            self._set_tree_visible(bool(visible))
+            return
         if self.isWindow():
             if visible and not self._visible:
                 active = self._app.activeWindow()
@@ -607,7 +610,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._app._mouse_widget_lost(self)
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
-            parent.update(self.geometry())
+            parent.update(self._effect_geometry(self.geometry()))
+
+    def graphicsProxyWidget(self):
+        """Return the proxy embedding this top-level widget, if any."""
+        return self._graphics_proxy
 
     def show(self):
         """Make the widget visible when its parent is visible."""
@@ -1298,6 +1305,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self.removeAction(action)
             self._remove_focus_members()
             self._destroy_native()
+            if self._effect is not None:
+                self._effect._destroy()
+            if self._graphics_proxy is not None:
+                self._graphics_proxy.setWidget(None)
             self._app._widgets.pop(self, None)
             super()._destroy()
 

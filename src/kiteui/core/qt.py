@@ -168,6 +168,11 @@ _install("ItemDataRole", {
 _flags("ItemFlag", NoItemFlags=0, ItemIsSelectable=1, ItemIsEditable=2, ItemIsDragEnabled=4,
        ItemIsDropEnabled=8, ItemIsUserCheckable=16, ItemIsEnabled=32, ItemIsAutoTristate=64,
        ItemIsTristate=64, ItemNeverHasChildren=128, ItemIsUserTristate=256)
+_enum("ItemSelectionMode", "ContainsItemShape IntersectsItemShape ContainsItemBoundingRect IntersectsItemBoundingRect")
+_enum("ItemSelectionOperation", "ReplaceSelection AddToSelection")
+_enum("AnchorPoint", "AnchorLeft AnchorHorizontalCenter AnchorRight AnchorTop AnchorVerticalCenter AnchorBottom")
+_enum("SizeHint", "MinimumSize PreferredSize MaximumSize MinimumDescent NSizeHints")
+_enum("CoordinateSystem", "DeviceCoordinates LogicalCoordinates")
 _enum("SortOrder", "AscendingOrder DescendingOrder")
 _flags("DropAction", IgnoreAction=0, CopyAction=1, MoveAction=2, LinkAction=4,
        ActionMask=255, TargetMoveAction=32770)

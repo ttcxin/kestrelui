@@ -69,3 +69,8 @@ __all__ += [
 from .standarditemmodel import QStandardItem, QStandardItemModel
 
 __all__ += ["QStandardItem", "QStandardItemModel"]
+
+# --- p7_graphics exports ---
+from .pagedpaint import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
+
+__all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]

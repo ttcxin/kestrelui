@@ -7,7 +7,7 @@ from warnings import warn
 
 import skia
 
-from kiteui.core import QEvent, QPoint, QRect, Qt
+from kiteui.core import QEvent, QPoint, QRect, QRectF, Qt
 from kiteui.gui import QColor, QImage, QPainter, QPainterPath, QPalette, QPixmap, QRegion
 from kiteui.gui.events import QPaintEvent
 
@@ -75,6 +75,8 @@ class _WidgetPaint:
     _focus_ring_for_text_input = False
 
     def _init_paint(self):
+        self._effect = None
+        self._graphics_proxy = None
         self._dirty = QRegion()
         self._presented_focus_ring = None
         self._focus_ring_owner_rect = QRect()
@@ -101,6 +103,27 @@ class _WidgetPaint:
         if enabled and not previous:
             self.update()
 
+    def graphicsEffect(self):
+        """Return the effect installed on this widget."""
+        return self._effect
+
+    def setGraphicsEffect(self, effect):
+        """Composite the widget and its children through the supplied effect."""
+        from .graphics.effects import _set_effect
+
+        _set_effect(self, effect)
+
+    def _effect_rect(self, rect):
+        if self._effect is None or not self._effect.isEnabled():
+            return rect
+        return self._effect.boundingRectFor(QRectF(rect)).toAlignedRect()
+
+    def _effect_geometry(self, geometry):
+        return self._effect_rect(QRect(QPoint(), geometry.size())).translated(geometry.topLeft())
+
+    def _effect_changed(self):
+        self.update()
+
     def update(self, *args):
         """Queue a repaint of the specified local damage, or the entire widget."""
         self._queue_damage(args)
@@ -111,10 +134,16 @@ class _WidgetPaint:
         damage = _region(args, self.rect())
         widget = self
         while damage and not widget.isWindow():
+            if widget._effect is not None and widget._effect.isEnabled():
+                widget._effect.sourceChanged(widget._effect.SourceInvalidated)
+                damage = QRegion(widget._effect_rect(widget.rect()))
             damage.translate(widget.x(), widget.y())
             widget = widget.parentWidget()
             damage = damage.intersected(widget.rect())
         if not damage:
+            return
+        if widget._graphics_proxy is not None:
+            widget._graphics_proxy.update()
             return
         widget._dirty = widget._dirty.united(damage)
         if immediate and not widget._painting_window:
@@ -145,7 +174,7 @@ class _WidgetPaint:
                 self.update()
                 self._schedule_focus_ring_update()
             else:
-                self.parentWidget().update(old.united(self.geometry()))
+                self.parentWidget().update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
                 focus = self._app._focus
                 if focus is self or (focus is not None and self.isAncestorOf(focus)):
                     self.window()._schedule_focus_ring_update()
@@ -174,7 +203,8 @@ class _WidgetPaint:
         if widget.width() <= 1 or widget.height() <= 1:
             return None
         position = widget.mapTo(self, QPoint())
-        clip = self.rect()
+        clip = (self.rect().adjusted(-4, -4, 4, 4) if not onscreen and self._graphics_proxy is not None
+                else self.rect())
         visible = widget.rect().translated(position).intersected(clip)
         clip_found = False
         for ancestor in widget._ancestors():
@@ -242,11 +272,35 @@ class _WidgetPaint:
         if self.windowHandle() is handle and self._visible:
             handle.flush([_physical_rect(rect, dpr) for rect in dirty.rects()])
 
-    def _draw_subtree(self, canvas, damage, dpr, flags, *, onscreen, offset=None):
+    def _draw_subtree(self, canvas, damage, dpr, flags, *, onscreen, offset=None,
+                      apply_effect=True, background=None):
         root = offset is None
         if self._deleted or (onscreen and (not self._visible or Qt.WA_DontShowOnScreen in self._attrs)):
             return
         if not root and self._hidden:
+            return
+        if background is None:
+            background = bool(root and flags & self.DrawWindowBackground)
+        effect = self._effect
+        if apply_effect and effect is not None and effect.isEnabled():
+            if not damage.intersects(self._effect_rect(self.rect())):
+                return
+            from kiteui.gui.paintdevice import _SkiaCanvasDevice
+            from .graphics.effects import _layer
+
+            save = canvas.save()
+            try:
+                if offset is not None:
+                    canvas.translate(*offset)
+                _clip(canvas, damage)
+                device = _SkiaCanvasDevice(canvas, self.width(), self.height())
+                with QPainter(device) as painter:
+                    def draw_source(source):
+                        self._draw_subtree(source._canvas, QRegion(self.rect()), dpr, flags,
+                                           onscreen=onscreen, apply_effect=False, background=background)
+                    _layer(painter, effect, QRectF(self.rect()), draw_source)
+            finally:
+                canvas.restoreToCount(save)
             return
         damage = damage.intersected(self.rect())
         if not damage:
@@ -256,7 +310,7 @@ class _WidgetPaint:
             if offset is not None:
                 canvas.translate(*offset)
             _clip(canvas, damage)
-            self._paint_widget(canvas, damage, dpr, bool(root and flags & self.DrawWindowBackground))
+            self._paint_widget(canvas, damage, dpr, background)
             if flags & self.DrawChildren and not self._deleted:
                 bounds = damage.boundingRect()
                 left, top, width, height = bounds.getRect()
@@ -269,13 +323,15 @@ class _WidgetPaint:
                     if not isinstance(child, QWidget):
                         continue
                     geometry = child._geometry
-                    x, y, width, height = geometry.getRect()
+                    extent = geometry if child._effect is None else child._effect_geometry(geometry)
+                    x, y, width, height = extent.getRect()
                     if (x >= right or y >= bottom or x + width <= left or y + height <= top
                             or width <= 0 or height <= 0
                             or child._deleted or child.parentWidget() is not self
                             or int(child._flags) & window_bit
-                            or (disjoint and not damage.intersects(geometry))):
+                            or (disjoint and not damage.intersects(extent))):
                         continue
+                    x, y = geometry.x(), geometry.y()
                     child._draw_subtree(canvas, damage.translated(-x, -y), dpr,
                                         flags, onscreen=onscreen, offset=(x, y))
         finally:
@@ -346,12 +402,13 @@ class _WidgetPaint:
         try:
             canvas.translate(offset.x() - origin.x(), offset.y() - origin.y())
             self._draw_subtree(canvas, damage, painter._dpr, flags, onscreen=False)
-            focus = self._app._focus
+            proxy = self._graphics_proxy
+            focus = self._app._focus if proxy is None else proxy._widget_focus
             target = focus._focus_ring_target() if focus is not None else None
             if flags & self.DrawChildren or target is self:
                 ring = self._focus_ring(target, onscreen=False)
                 if ring is not None:
-                    ring.paint(canvas, damage)
+                    ring.paint(canvas, damage if proxy is None else damage.united(ring.bounds))
         finally:
             canvas.restoreToCount(save)
 

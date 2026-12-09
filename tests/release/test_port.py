@@ -14,7 +14,7 @@ from kiteui.port import main
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", {"PyQt5.QtGui.QMovie"}),
     ("import PyQt5.QtWidgets as W; W.QWizard(); W.QWidget()", {"PyQt5.QtWidgets.QWizard"}),
     ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", {"PyQt5.QtCore.QTime"}),
-    ("import PyQt5 as qt; qt.QtWidgets.QGraphicsView()", {"PyQt5.QtWidgets.QGraphicsView"}),
+    ("import PyQt5 as qt; qt.QtWidgets.QGraphicsTransform()", {"PyQt5.QtWidgets.QGraphicsTransform"}),
     ("from PyQt5.QtNetwork import QTcpSocket", {"PyQt5.QtNetwork.QTcpSocket"}),
     ("from PyQt5 import sip; sip.isdeleted(None)", set()),
     ("from PyQt5 import sip; sip.wrapinstance(0, type)", {"PyQt5.sip.wrapinstance"}),
