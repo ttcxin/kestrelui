@@ -204,7 +204,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
-| `QAbstractOpenGLFunctions` | missing |  |
+| `QAbstractOpenGLFunctions` | missing | Not planned for 0.1. |
 | `QAbstractTextDocumentLayout` | partial | Document extents, page and hit geometry, paint contexts, and inline handlers. |
 | `QActionEvent` | implemented |  |
 | `QBackingStore` | missing |  |
@@ -270,24 +270,24 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMovie` | implemented | Timer playback, seeking, scaling and frame caches. |
 | `QNativeGestureEvent` | missing |  |
 | `QOffscreenSurface` | missing |  |
-| `QOpenGLBuffer` | missing |  |
-| `QOpenGLContext` | missing |  |
-| `QOpenGLContextGroup` | missing |  |
-| `QOpenGLDebugLogger` | missing |  |
-| `QOpenGLDebugMessage` | missing |  |
-| `QOpenGLFramebufferObject` | missing |  |
-| `QOpenGLFramebufferObjectFormat` | missing |  |
-| `QOpenGLPaintDevice` | missing |  |
-| `QOpenGLPixelTransferOptions` | missing |  |
-| `QOpenGLShader` | missing |  |
-| `QOpenGLShaderProgram` | missing |  |
-| `QOpenGLTexture` | missing |  |
-| `QOpenGLTextureBlitter` | missing |  |
-| `QOpenGLTimeMonitor` | missing |  |
-| `QOpenGLTimerQuery` | missing |  |
-| `QOpenGLVersionProfile` | missing |  |
-| `QOpenGLVertexArrayObject` | missing |  |
-| `QOpenGLWindow` | missing |  |
+| `QOpenGLBuffer` | missing | Not planned for 0.1. |
+| `QOpenGLContext` | missing | Not planned for 0.1. |
+| `QOpenGLContextGroup` | missing | Not planned for 0.1. |
+| `QOpenGLDebugLogger` | missing | Not planned for 0.1. |
+| `QOpenGLDebugMessage` | missing | Not planned for 0.1. |
+| `QOpenGLFramebufferObject` | missing | Not planned for 0.1. |
+| `QOpenGLFramebufferObjectFormat` | missing | Not planned for 0.1. |
+| `QOpenGLPaintDevice` | missing | Not planned for 0.1. |
+| `QOpenGLPixelTransferOptions` | missing | Not planned for 0.1. |
+| `QOpenGLShader` | missing | Not planned for 0.1. |
+| `QOpenGLShaderProgram` | missing | Not planned for 0.1. |
+| `QOpenGLTexture` | missing | Not planned for 0.1. |
+| `QOpenGLTextureBlitter` | missing | Not planned for 0.1. |
+| `QOpenGLTimeMonitor` | missing | Not planned for 0.1. |
+| `QOpenGLTimerQuery` | missing | Not planned for 0.1. |
+| `QOpenGLVersionProfile` | missing | Not planned for 0.1. |
+| `QOpenGLVertexArrayObject` | missing | Not planned for 0.1. |
+| `QOpenGLWindow` | missing | Not planned for 0.1. |
 | `QPageLayout` | implemented | Page orientation, units, margins, and printable geometry. |
 | `QPageSize` | partial | Common ISO, JIS, North American, and custom physical page sizes. |
 | `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
@@ -507,7 +507,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMenuBar` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
 | `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
-| `QOpenGLWidget` | missing |  |
+| `QOpenGLWidget` | missing | Not planned for 0.1. |
 | `QPanGesture` | missing |  |
 | `QPinchGesture` | missing |  |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
