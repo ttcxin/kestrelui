@@ -8,5 +8,6 @@ from .layout import (
 
 # --- kernel exports ---
 from .application import QApplication
+from .shortcut import QShortcut
 from .widget import QWidget
 # --- end kernel exports ---

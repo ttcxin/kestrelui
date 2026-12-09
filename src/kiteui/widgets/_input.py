@@ -22,9 +22,6 @@ class _MouseRouter:
         self._implicit_grabber = None
         self._last_press = None
 
-    def _mouse_target_window(self, window, global_pos, press):
-        return window
-
     def _mouse_event(self, window, raw):
         self._modifiers = Qt.KeyboardModifier(raw.modifiers)
         if not isinstance(raw, WheelEvent):
@@ -32,15 +29,25 @@ class _MouseRouter:
         global_pos = QPointF(window.x() + raw.x, window.y() + raw.y)
         self._cursor_pos = global_pos.toPoint()
         press = isinstance(raw, MouseButtonEvent) and raw.pressed
+        if press:
+            self._eaten_buttons &= ~Qt.MouseButton(raw.button)
+        if isinstance(raw, MouseButtonEvent) and not press and self._eaten_buttons & raw.button:
+            self._eaten_buttons &= ~Qt.MouseButton(raw.button)
+            return
         window = self._mouse_target_window(window, global_pos, press)
         if window is None:
+            if press:
+                self._eaten_buttons |= Qt.MouseButton(raw.button)
             return
         window_pos = QPointF(global_pos.x() - window.x(), global_pos.y() - window.y())
         target = None
         if _contains(window, window_pos) and not window.testAttribute(Qt.WA_TransparentForMouseEvents):
             target = window._child_at(window_pos.x(), window_pos.y()) or window
 
+        popup = window.windowType() == Qt.Popup
         if isinstance(raw, WheelEvent):
+            if target is None and popup:
+                target = window
             if _available(target):
                 self._focus_from_pointer(target, Qt.WheelFocus)
                 self._send_wheel(target, raw, global_pos)
@@ -51,10 +58,7 @@ class _MouseRouter:
             grabber = None
             self._transition_hover(target, global_pos, window_pos,
                                    moving=isinstance(raw, MouseMoveEvent))
-        receiver = grabber or target
-        if (receiver is None and isinstance(raw, MouseButtonEvent) and
-                window.windowType() == Qt.Popup):
-            receiver = window
+        receiver = grabber or target or (window if popup else None)
 
         if _available(receiver):
             if isinstance(raw, MouseMoveEvent):
@@ -357,7 +361,7 @@ class _KeyboardRouter:
                 paired = events[index]
                 if isinstance(paired, TextInputEvent) and paired.window_id == raw.window_id:
                     window = self._windows.get(raw.window_id)
-                    if window is not None and window._visible:
+                    if window is not None and window._visible and not self._blocking_window(window):
                         target = self._keyboard_receiver(window)
                         if target.testAttribute(Qt.WA_InputMethodEnabled):
                             self._key_event(window, raw, paired.text)
@@ -372,7 +376,7 @@ class _KeyboardRouter:
         self._modifiers = Qt.KeyboardModifier(raw.modifiers)
         if raw.key == Qt.Key_CapsLock and raw.pressed and not raw.repeat:
             self._caps_lock = not self._caps_lock
-        if not _available(target):
+        if not _available(target) or self._blocking_window(target.window()):
             return
         key = raw.key
         if key == Qt.Key_Tab and raw.modifiers & Qt.ShiftModifier:
@@ -419,7 +423,8 @@ class _KeyboardRouter:
         from kiteui.platform.base import TextInputEvent
 
         target = self._keyboard_receiver(source)
-        if not _available(target) or not target.testAttribute(Qt.WA_InputMethodEnabled):
+        if (not _available(target) or self._blocking_window(target.window())
+                or not target.testAttribute(Qt.WA_InputMethodEnabled)):
             return
         if isinstance(raw, TextInputEvent):
             event = QInputMethodEvent()
@@ -434,12 +439,6 @@ class _KeyboardRouter:
             ])
         event._spontaneous = True
         self.sendEvent(target, event)
-
-    def _shortcut_key(self, target, key, raw):
-        return False
-
-    def _cancel_shortcut_sequence(self):
-        pass
 
 
 class _WidgetKeyboard:

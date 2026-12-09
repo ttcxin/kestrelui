@@ -12,9 +12,11 @@ from kiteui.platform.base import (
 
 from ._focus import _FocusManager
 from ._input import _KeyboardRouter, _MouseRouter
+from ._popup import _WindowRouting
+from ._shortcut import _ShortcutMap
 
 
-class QApplication(_FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
+class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
     """Run a widget application and manage its windows."""
 
     focusChanged = Signal(object, object)
@@ -29,6 +31,8 @@ class QApplication(_FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication
         self._init_mouse()
         self._init_focus()
         self._init_keyboard()
+        self._init_window_routing()
+        self._init_shortcuts()
 
     @staticmethod
     def allWidgets():
@@ -131,7 +135,7 @@ class QApplication(_FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication
                 self._mouse_event(window, event)
         elif isinstance(event, (KeyEvent, TextInputEvent, TextEditingEvent)):
             window = self._windows.get(event.window_id)
-            if window is not None and window._visible:
+            if window is not None and window._visible and not self._blocking_window(window):
                 if isinstance(event, KeyEvent):
                     self._key_event(window, event)
                 else:
@@ -146,10 +150,13 @@ class QApplication(_FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication
     def _window_event(self, window, event):
         kind = event.kind
         if kind is Kind.CLOSE_REQUESTED:
-            window.close()
-        elif kind is Kind.FOCUS_IN and window.isVisible():
+            if not self._blocking_window(window):
+                window.close()
+        elif (kind is Kind.FOCUS_IN and window.isVisible() and window.windowType() != Qt.Popup
+              and (self.activePopupWidget() is None or self._active_window is None)
+              and not self._blocking_window(window)):
             self._set_active_window(window)
-        elif kind is Kind.FOCUS_OUT and window is self._active_window:
+        elif kind is Kind.FOCUS_OUT and window is self._active_window and self.activePopupWidget() is None:
             self._set_active_window(None)
         elif kind is Kind.MOVED and event.data:
             window._apply_geometry(window.geometry().translated(

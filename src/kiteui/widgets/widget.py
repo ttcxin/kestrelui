@@ -545,7 +545,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self._app._shown_windows[self] = None
                 if not self.testAttribute(Qt.WA_DontShowOnScreen):
                     self._platform_window.setVisible(True)
-                    if not self.testAttribute(Qt.WA_ShowWithoutActivating) and not self._flags & Qt.WindowDoesNotAcceptFocus:
+                    if (self.windowType() not in (Qt.Popup, Qt.ToolTip)
+                            and not self.testAttribute(Qt.WA_ShowWithoutActivating)
+                            and not self._flags & Qt.WindowDoesNotAcceptFocus):
                         self._platform_window.activate()
                 self._set_tree_visible(True)
                 if self._visible:
@@ -560,9 +562,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._set_tree_visible(bool(visible))
 
     def _window_shown(self):
-        pass
+        self._app._window_did_show(self)
 
     def _window_hidden(self):
+        self._app._window_did_hide(self)
         if self._app.activeWindow() is self:
             self._app._set_active_window(None)
 
@@ -757,6 +760,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Set how the window blocks input to other windows."""
         self._modality = Qt.WindowModality(modality)
         self._sync_native_modality()
+        self._app._modality_changed(self)
 
     def _sync_native_modality(self):
         parent = self.parentWidget()

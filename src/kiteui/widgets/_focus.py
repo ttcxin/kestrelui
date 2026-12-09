@@ -27,14 +27,12 @@ class _FocusManager:
         app = QApplication.instance()
         return app._focus if app is not None else None
 
-    def _keyboard_window(self):
-        return self._active_window
-
     def _set_active_window(self, window):
         previous = self._active_window
         if window is previous:
             return
         self._active_window = window
+        self._cancel_shortcut_sequence()
         if previous is not None:
             self._notify_activation(previous, QEvent.WindowDeactivate)
         if window is not None:
@@ -231,6 +229,8 @@ class _WidgetFocus:
 
     def _focus_widget_lost(self):
         window = self.window()
+        if window in self._app._popups and not window._visible:
+            return
         if window._window_focus is self and not _focus_available(self):
             replacement = window._next_focus(self, True)
             window._window_focus = replacement
