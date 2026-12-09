@@ -319,6 +319,14 @@ opacity, and dates outside the range use `text-disabled`. Weekends follow the sa
 The navigation bar uses `window` with a 1 px `divider` below the month and year controls. Optional
 ISO week numbers and weekday names use secondary text.
 
+### SVG and movie previews
+
+SVG widgets and movie labels use their artwork as the content. They add no
+control chrome and preserve the artwork's colors in light and dark themes.
+A movie label uses its normal content alignment or fits the available area
+when scaled contents are enabled. Media controls use the standard 32 px
+Kite buttons and inputs.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

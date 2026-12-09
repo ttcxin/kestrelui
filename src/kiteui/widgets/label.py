@@ -37,6 +37,7 @@ class QLabel(_ButtonProperties, QFrame):
         super().__init__(parent, flags)
         self._text = ""
         self._pixmap = None
+        self._movie = None
         self._format = Qt.AutoText
         self._alignment = Qt.AlignLeft | Qt.AlignVCenter
         self._wrap = self._scaled = self._open_external = False
@@ -59,6 +60,7 @@ class QLabel(_ButtonProperties, QFrame):
 
     def setText(self, text):
         """Replace the current content with a string."""
+        self._disconnect_movie()
         self._text = str(text)
         self._pixmap = None
         self._content_changed()
@@ -113,13 +115,48 @@ class QLabel(_ButtonProperties, QFrame):
 
     def pixmap(self):
         """Return a copy of the current pixmap, or None when absent."""
-        return QPixmap(self._pixmap) if self._pixmap is not None else None
+        return QPixmap(self._pixmap) if self._pixmap is not None and self._movie is None else None
 
     def setPixmap(self, pixmap):
         """Replace the text or previous pixmap with a pixmap."""
+        self._disconnect_movie()
         self._text = ""
         self._pixmap = QPixmap(pixmap)
         self._content_changed()
+
+    def movie(self):
+        """Return the attached movie, if any."""
+        return self._movie
+
+    def setMovie(self, movie):
+        """Display frames from a movie without starting or stopping its playback."""
+        if movie is self._movie:
+            return
+        self._disconnect_movie()
+        self._text = ""
+        self._movie = movie
+        self._pixmap = None if movie is None else movie.currentPixmap()
+        if movie is not None:
+            movie.frameChanged.connect(self._movie_frame)
+            movie.destroyed.connect(self._movie_destroyed)
+        self._content_changed()
+
+    def _disconnect_movie(self):
+        if self._movie is not None:
+            self._movie.frameChanged.disconnect(self._movie_frame)
+            self._movie.destroyed.disconnect(self._movie_destroyed)
+            self._movie = None
+
+    def _movie_destroyed(self, *_):
+        self._movie = self._pixmap = None
+        self._invalidate_layout()
+
+    def _movie_frame(self, number):
+        previous = self._pixmap_size()
+        self._pixmap = self._movie.currentPixmap()
+        if previous != self._pixmap_size():
+            self.updateGeometry()
+        self.update()
 
     def setNum(self, number):
         """Display an integer or a decimal number using general formatting."""

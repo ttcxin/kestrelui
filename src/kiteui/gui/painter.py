@@ -681,8 +681,12 @@ class QPainter:
             rect = QRectF(center.x()-rx, center.y()-ry, 2*rx, 2*ry)
         else:
             rect = _rect(args)
-        if not rect.isEmpty():
-            self._draw_shape(skia.Path.Oval(_sk_rect(rect)), rect)
+        if self.isActive() and not rect.isEmpty():
+            oval = _sk_rect(rect)
+            paint = self._brush_paint(self._state.brush, rect)
+            if paint is not None:
+                self._canvas.drawOval(oval, paint)
+            self._draw_stroke(skia.Path.Oval(oval), rect)
 
     def _draw_arc(self, args, kind):
         if not self.isActive():

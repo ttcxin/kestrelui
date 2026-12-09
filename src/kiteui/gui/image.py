@@ -61,7 +61,7 @@ def _scaled_size(width, height, target, aspect):
 
 
 def _format_name(value):
-    return value.encode("ascii").upper() if isinstance(value, str) else (value or b"").upper()
+    return value.encode("ascii").upper() if isinstance(value, str) else bytes(value or b"").upper()
 
 
 def _packed(rgba):
@@ -85,7 +85,7 @@ class QImage(QPaintDevice):
      Format_ARGB32_Premultiplied, Format_RGB888, Format_RGBA8888,
      Format_RGBA8888_Premultiplied, Format_Grayscale8) = Format
 
-    def __init__(self, *args):
+    def __init__(self, *args, size=None, devicePixelRatio=1.):
         super().__init__()
         self._width = self._height = self._stride = 0
         self._format = self.Format_Invalid
@@ -99,7 +99,7 @@ class QImage(QPaintDevice):
         if len(args) == 1 and isinstance(first, QImage):
             self._replace(first)
         elif isinstance(first, (str, os.PathLike)):
-            self.load(*args)
+            self.load(*args, size=size, devicePixelRatio=devicePixelRatio)
         elif isinstance(first, QSize):
             self._allocate(first.width(), first.height(), args[1])
         elif len(args) == 3:
@@ -565,45 +565,54 @@ class QImage(QPaintDevice):
             result._array()[...] = self._array()[rows, cols]
         return result
 
-    def load(self, filename, format=None):
-        """Read an image from a file, clearing this image if decoding fails."""
+    def load(self, filename, format=None, *, size=None, devicePixelRatio=1.):
+        """Read a file, optionally choosing an SVG raster size and device-pixel ratio."""
         if self.paintingActive():
             return False
+        if not format and os.fsdecode(filename).lower().endswith(".svg"):
+            format = b"svg"
         try:
             if os.fsdecode(filename).startswith(":/"):
                 from kiteui.core.resource import QResource
 
-                return self.loadFromData(QResource._read(filename), format)
+                return self.loadFromData(QResource._read(filename), format, size=size,
+                                         devicePixelRatio=devicePixelRatio)
             with open(filename, "rb") as file:
-                return self.loadFromData(file.read(), format)
+                return self.loadFromData(file.read(), format, size=size, devicePixelRatio=devicePixelRatio)
         except OSError:
             self._replace(QImage(), share=True)
             return False
 
-    def loadFromData(self, data, format=None):
+    def loadFromData(self, data, format=None, *, size=None, devicePixelRatio=1.):
         """Decode encoded image data and return whether it succeeded."""
         if self.paintingActive():
             return False
         result = QImage()
         try:
             name = _format_name(format)
-            codec = skia.Codec.MakeFromData(data)
-            if codec is not None and (not name or name in _encoded_names(codec.getEncodedFormat())):
-                w, h = codec.dimensions()
-                rgba = np.empty((h, w, 4), np.uint8)
-                info = skia.ImageInfo.Make(w, h, skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType)
-                if codec.getPixels(info, rgba, w*4) == skia.Codec.kSuccess:
-                    result = self._from_rgba(rgba, _decoded_format(data, codec, rgba))
+            data = bytes(data)
+            if name == b"SVG" or not name and data and data[:256].lstrip().startswith((b"<", b"\xef\xbb\xbf<")):
+                from .svg import QSvgRenderer
+
+                result = QSvgRenderer(data)._rasterize(size, devicePixelRatio)
+            else:
+                codec = skia.Codec.MakeFromData(data)
+                if codec is not None and (not name or name in _encoded_names(codec.getEncodedFormat())):
+                    w, h = codec.dimensions()
+                    rgba = np.empty((h, w, 4), np.uint8)
+                    info = skia.ImageInfo.Make(w, h, skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType)
+                    if codec.getPixels(info, rgba, w * 4) == skia.Codec.kSuccess:
+                        result = self._from_rgba(rgba, _decoded_format(data, codec, rgba))
         except (RuntimeError, ValueError, TypeError, OverflowError):
             pass
         self._replace(result, share=True)
         return not self.isNull()
 
     @classmethod
-    def fromData(cls, data, format=None):
+    def fromData(cls, data, format=None, *, size=None, devicePixelRatio=1.):
         """Create an image from encoded data."""
         result = cls()
-        result.loadFromData(data, format)
+        result.loadFromData(data, format, size=size, devicePixelRatio=devicePixelRatio)
         return result
 
     def save(self, destination, format=None, quality=-1):
@@ -649,7 +658,8 @@ def _coordinates(args):
 
 def _encoded_names(format):
     names = {skia.kPNG: (b"PNG",), skia.kJPEG: (b"JPEG", b"JPG"), skia.kWEBP: (b"WEBP",),
-             skia.kBMP: (b"BMP",), skia.kGIF: (b"GIF",)}
+             skia.kBMP: (b"BMP",), skia.kGIF: (b"GIF",), skia.kICO: (b"ICO",),
+             skia.kWBMP: (b"WBMP",)}
     return names.get(format, ())
 
 
@@ -678,14 +688,14 @@ class QPixmap(QPaintDevice):
 
     __slots__ = ("_image",)
 
-    def __init__(self, *args):
+    def __init__(self, *args, size=None, devicePixelRatio=1.):
         super().__init__()
         if not args:
             self._image = QImage()
         elif isinstance(args[0], QPixmap):
             self._image = QImage(args[0]._image)
         elif isinstance(args[0], (str, os.PathLike)):
-            self._image = QImage(*args)
+            self._image = QImage(*args, size=size, devicePixelRatio=devicePixelRatio)
         else:
             self._image = QImage(*args, QImage.Format_ARGB32_Premultiplied)
 
@@ -756,13 +766,17 @@ class QPixmap(QPaintDevice):
         """Resize to a height while preserving aspect ratio."""
         return type(self).fromImage(self._image.scaledToHeight(height, mode))
 
-    def load(self, filename, format=None, flags=0):
+    def load(self, filename, format=None, flags=0, *, size=None, devicePixelRatio=1.):
         """Load a pixmap from an image file."""
-        return False if self.paintingActive() else self._image.load(filename, format)
+        if self.paintingActive():
+            return False
+        return self._image.load(filename, format, size=size, devicePixelRatio=devicePixelRatio)
 
-    def loadFromData(self, data, format=None, flags=0):
+    def loadFromData(self, data, format=None, flags=0, *, size=None, devicePixelRatio=1.):
         """Decode a pixmap from encoded bytes."""
-        return False if self.paintingActive() else self._image.loadFromData(data, format)
+        if self.paintingActive():
+            return False
+        return self._image.loadFromData(data, format, size=size, devicePixelRatio=devicePixelRatio)
 
     def save(self, destination, format=None, quality=-1):
         """Encode the pixmap to a filename or binary stream."""

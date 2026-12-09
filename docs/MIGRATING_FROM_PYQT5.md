@@ -1,7 +1,7 @@
 # Migrating from PyQt5
 
-Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, and
-`QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
+Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`,
+`QtSvg`, and `QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
 `from kiteui import QtCore, QtWidgets`. The
 [coverage table](API_COVERAGE.md) shows where each class belongs and which
 classes have material limitations. The [six standalone examples](../examples/pyqt5_style)
@@ -214,6 +214,35 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QColumnView` uses list views and supports explicit column widths and a leaf preview.
 - `QTreeWidgetItemIterator` supports built-in item flags and follows live sibling order.
   Recreate an iterator if its current item is removed.
+
+- `QImageReader` reads GIF, WebP and APNG animations. Input is buffered
+  on the first metadata query. The APNG container is parsed in KiteUI when
+  Skia exposes only a still PNG. Frame pixels still use the Skia decoder.
+  The reader supports Latin-1 PNG `tEXt` fields.
+- `QImageWriter` encodes PNG, JPEG and WebP. Compression, optimized write
+  and progressive scan preferences are stored because Skia's encoder
+  binding exposes only quality. PNG text is stored as Latin-1 `tEXt`.
+  `QImageIOHandler` can be subclassed independently of the built-in codecs.
+- `QMovie` uses the toolkit's event-loop timers, including when
+  `KITEUI_NO_ANIMATIONS` is set. That flag skips subtracting decode
+  time from timer intervals. For deterministic frame advancement, create
+  the offscreen application with an injected clock and pump its events
+  after advancing the clock. A buffered source supports seeking and repeats
+  in both cache modes.
+- `kiteui.QtSvg` renders static SVG through Skia. Skia determines which
+  SVG features are available. Bounds for complex nodes are estimated from a
+  sampled raster. Graphics SVG items paint from the vector document and
+  store their maximum cache size hint. SVG generation follows Skia SVGCanvas
+  and can approximate edge coverage when SVG is rasterized.
+- Set an explicit logical size and `devicePixelRatio` on SVG image and
+  pixmap loads when they need a particular resolution. SVG icons render
+  each request directly at the requested physical size.
+- `QStyleHints` and `QApplication` share input timing and drag settings.
+  Platform-specific read-only hints use KiteUI defaults. Tab focus behavior
+  is stored as a hint while widget focus policies control actual traversal.
+- Vector and matrix calculations use double precision. Vector equality
+  tolerates small rounding errors. The matrix data methods return Python
+  lists with column-major `data()` and row-major `copyDataTo()`.
 
 ## Settings and files
 

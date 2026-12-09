@@ -11,7 +11,7 @@ from kiteui.port import main
 
 @pytest.mark.parametrize("source,expected", [
     ("from PyQt5.QtCore import QTimer, QUrl as URL, QTextCodec as Codec", {"PyQt5.QtCore.QTextCodec"}),
-    ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", {"PyQt5.QtGui.QMovie"}),
+    ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", set()),
     ("import PyQt5.QtWidgets as W; W.QCalendarWidget(); W.QWidget()", set()),
     ("import PyQt5.QtWidgets as W; W.QScroller(); W.QWidget()", {"PyQt5.QtWidgets.QScroller"}),
     ("import PyQt5.QtCore; PyQt5.QtCore.QTime()", set()),
@@ -21,7 +21,7 @@ from kiteui.port import main
     ("from PyQt5 import sip; sip.wrapinstance(0, type)", {"PyQt5.sip.wrapinstance"}),
     ("from PyQt5.QtGui import QAction", {"PyQt5.QtGui.QAction"}),
     ("from PyQt5.QtWidgets import QAction", set()),
-    ("import os, PyQt5.QtGui as G; G.QMovie()", {"PyQt5.QtGui.QMovie"}),
+    ("import os, PyQt5.QtGui as G; G.QMovie(); G.QPicture()", {"PyQt5.QtGui.QPicture"}),
     ("from PyQt5.QtCore import Qt; Qt.AlignLeft", set()),
     ("from PyQt5.QtCore import QTimer as Timer; Timer.singleShot(1, None)", set()),
     ("from somewhere.PyQt5 import QUrl; print('from PyQt5 import QtCore')", set()),

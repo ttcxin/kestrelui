@@ -213,7 +213,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME. |
 | `QCloseEvent` | implemented |  |
 | `QColor` | implemented |  |
-| `QColorConstants` | missing |  |
+| `QColorConstants` | implemented | Qt basic colors and SVG color keywords. |
 | `QColorSpace` | missing |  |
 | `QColorTransform` | missing |  |
 | `QConicalGradient` | implemented |  |
@@ -241,13 +241,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QHelpEvent` | missing |  |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
-| `QIcon` | partial | Raster formats and in-memory image operations. |
+| `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QIconDragEvent` | missing |  |
 | `QIconEngine` | missing |  |
-| `QImage` | partial | Raster formats and in-memory image operations. |
-| `QImageIOHandler` | missing |  |
-| `QImageReader` | missing |  |
-| `QImageWriter` | missing |  |
+| `QImage` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
+| `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
+| `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
+| `QImageWriter` | partial | PNG, JPEG and WebP via Skia, with PNG tEXt. |
 | `QInputEvent` | implemented |  |
 | `QInputMethod` | partial | SDL2 text input and IME bridge. |
 | `QInputMethodEvent` | implemented |  |
@@ -256,18 +256,18 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QKeyEvent` | implemented |  |
 | `QKeySequence` | partial | Common key sequences and platform shortcut conventions. |
 | `QLinearGradient` | implemented |  |
-| `QMatrix2x2` | missing |  |
-| `QMatrix2x3` | missing |  |
-| `QMatrix2x4` | missing |  |
-| `QMatrix3x2` | missing |  |
-| `QMatrix3x3` | missing |  |
-| `QMatrix3x4` | missing |  |
-| `QMatrix4x2` | missing |  |
-| `QMatrix4x3` | missing |  |
-| `QMatrix4x4` | missing |  |
+| `QMatrix2x2` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix2x3` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix2x4` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix3x2` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix3x3` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix3x4` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix4x2` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix4x3` | implemented | Matrix arithmetic, transpose and column-major data. |
+| `QMatrix4x4` | implemented | 4D transforms, projections, mapping and inverse. |
 | `QMouseEvent` | implemented |  |
 | `QMoveEvent` | implemented |  |
-| `QMovie` | missing |  |
+| `QMovie` | implemented | Timer playback, seeking, scaling and frame caches. |
 | `QNativeGestureEvent` | missing |  |
 | `QOffscreenSurface` | missing |  |
 | `QOpenGLBuffer` | missing |  |
@@ -305,13 +305,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPicture` | missing |  |
 | `QPictureIO` | missing |  |
 | `QPixelFormat` | missing |  |
-| `QPixmap` | partial | Raster formats and in-memory image operations. |
-| `QPixmapCache` | missing |  |
+| `QPixmap` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
+| `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
 | `QPlatformSurfaceEvent` | missing |  |
 | `QPointingDeviceUniqueId` | missing |  |
 | `QPolygon` | implemented |  |
 | `QPolygonF` | implemented |  |
-| `QQuaternion` | missing |  |
+| `QQuaternion` | implemented | Rotations, conversions and interpolation. |
 | `QRadialGradient` | implemented |  |
 | `QRasterWindow` | missing |  |
 | `QRawFont` | missing |  |
@@ -319,7 +319,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRegion` | partial | Vector and raster geometry built on Skia. |
 | `QRegularExpressionValidator` | partial | Uses Python regular expressions. |
 | `QResizeEvent` | implemented |  |
-| `QRgba64` | missing |  |
+| `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
 | `QScreen` | partial | Platform screen geometry, DPR, refresh rate and name. |
 | `QScrollEvent` | missing |  |
 | `QScrollPrepareEvent` | missing |  |
@@ -330,7 +330,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStandardItemModel` | partial | Item roles, hierarchical mutation, and Kite item MIME transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
-| `QStyleHints` | missing |  |
+| `QStyleHints` | partial | Shared interaction settings and fixed platform defaults. |
 | `QSurface` | missing |  |
 | `QSurfaceFormat` | missing |  |
 | `QSyntaxHighlighter` | implemented |  |
@@ -367,13 +367,22 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTouchEvent` | missing |  |
 | `QTransform` | partial | Vector and raster geometry built on Skia. |
 | `QValidator` | implemented |  |
-| `QVector2D` | missing |  |
-| `QVector3D` | missing |  |
-| `QVector4D` | missing |  |
+| `QVector2D` | implemented | Vector arithmetic, geometry and coordinate conversions. |
+| `QVector3D` | implemented | Vector arithmetic, geometry and coordinate conversions. |
+| `QVector4D` | implemented | Vector arithmetic, geometry and coordinate conversions. |
 | `QWhatsThisClickedEvent` | implemented |  |
 | `QWheelEvent` | implemented |  |
 | `QWindow` | missing |  |
 | `QWindowStateChangeEvent` | implemented |  |
+
+## QtSvg
+
+| Name | Status | Notes |
+| --- | --- | --- |
+| `QGraphicsSvgItem` | partial | Static SVG scene item and shared renderer. |
+| `QSvgGenerator` | partial | Skia SVGCanvas recording and document metadata. |
+| `QSvgRenderer` | partial | Static SVG DOM rendering, element selection and view boxes. |
+| `QSvgWidget` | implemented | Display a static SVG document in a widget. |
 
 ## QtWidgets
 
