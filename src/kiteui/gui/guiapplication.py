@@ -1,0 +1,309 @@
+"""Application-wide GUI services and the platform event dispatcher."""
+
+from collections import defaultdict, deque
+from time import monotonic
+from weakref import WeakValueDictionary, ref
+
+from kiteui.core import AbstractEventDispatcher, QCoreApplication, QPoint, Qt, Signal
+from kiteui.platform import createPlatform
+from kiteui.platform.base import ClipboardChangedEvent, ScreensChangedEvent, WakeUpEvent
+
+from .clipboard import QClipboard
+from .cursor import QCursor
+from .font import QFont
+from .inputmethod import QInputMethod
+from .palette import QPalette, kiteLightPalette
+from .screen import QScreen
+
+
+class PlatformEventDispatcher(AbstractEventDispatcher):
+    """Feed a platform event batch to the GUI application."""
+
+    def __init__(self, app):
+        self._app = ref(app)
+        self._platform = app._platform
+
+    def processNative(self, timeout):
+        """Wait for native events and deliver the drained batch."""
+        events = [event for event in self._platform.waitEvents(timeout)
+                  if not isinstance(event, WakeUpEvent)]
+        app = self._app()
+        if events and app is not None and not app._deleted:
+            app._handle_raw_batch(events)
+        return bool(events)
+
+    def wakeUp(self):
+        """Interrupt a wait for native events."""
+        self._platform.wakeUp()
+
+
+class QGuiApplication(QCoreApplication):
+    """Own the GUI platform, screens, and shared GUI settings."""
+
+    screenAdded = Signal(object)
+    screenRemoved = Signal(object)
+    lastWindowClosed = Signal()
+    applicationStateChanged = Signal(object)
+
+    _desktop_settings_aware = True
+    _display_name = None
+
+    def __init__(self, argv, *, platform=None, clock=None):
+        super().__init__(argv)
+        try:
+            self._platform = createPlatform() if platform is None else platform
+            self._clock = monotonic if clock is None else clock
+            self._windows = WeakValueDictionary()
+            self._screens = []
+            self._cursor_stack = []
+            self._cursor_shape = None
+            self._cursor_pos = None
+            self._modifiers = Qt.NoModifier
+            self._mouse_buttons = Qt.NoButton
+            self._active_window = None
+            self._application_state = Qt.ApplicationInactive
+            self._quit_on_last = True
+            self._font = QFont()
+            self._palette = kiteLightPalette()
+            self._clipboard = QClipboard(self)
+            self._input_method = QInputMethod(self)
+            self._sync_screens()
+            self._install_dispatcher(PlatformEventDispatcher(self))
+            QCursor._provider = self
+        except BaseException:
+            if hasattr(self, "_platform"):
+                self._platform.shutdown()
+            super()._destroy()
+            raise
+
+    def _sync_screens(self):
+        previous = defaultdict(deque)
+        for screen in self._screens:
+            previous[screen.name()].append(screen)
+        screens, added = [], []
+        for info in self._platform.screens():
+            if previous[info.name]:
+                screen = previous[info.name].popleft()
+                screen._info = info
+            else:
+                screen = QScreen(info, self)
+                added.append(screen)
+            screens.append(screen)
+        self._screens = screens
+        for screens in previous.values():
+            for screen in screens:
+                self.screenRemoved.emit(screen)
+                screen.deleteLater()
+        for screen in added:
+            self.screenAdded.emit(screen)
+
+    def _handle_raw_batch(self, events):
+        for event in events:
+            if self._deleted:
+                break
+            self._handleRawEvent(event)
+
+    def _handleRawEvent(self, event):
+        if isinstance(event, ScreensChangedEvent):
+            self._sync_screens()
+        elif isinstance(event, ClipboardChangedEvent):
+            self._clipboard.dataChanged.emit()
+
+    def _set_application_state(self, state):
+        if state != self._application_state:
+            self._application_state = state
+            self.applicationStateChanged.emit(state)
+
+    @staticmethod
+    def screens():
+        """Return the current screens in platform order."""
+        return list(QGuiApplication.instance()._screens)
+
+    @staticmethod
+    def primaryScreen():
+        """Return the primary screen, if present."""
+        return next(iter(QGuiApplication.screens()), None)
+
+    @staticmethod
+    def clipboard():
+        """Return the shared clipboard."""
+        return QGuiApplication.instance()._clipboard
+
+    @staticmethod
+    def keyboardModifiers():
+        """Return the modifier state of the most recent input event."""
+        return QGuiApplication.instance()._modifiers
+
+    @staticmethod
+    def queryKeyboardModifiers():
+        """Return the latest modifier state available from the dispatcher."""
+        app = QGuiApplication.instance()
+        query = getattr(app._platform, "keyboardModifiers", None)
+        return Qt.KeyboardModifier(query()) if query else app._modifiers
+
+    @staticmethod
+    def mouseButtons():
+        """Return the current logical button mask."""
+        return QGuiApplication.instance()._mouse_buttons
+
+    @staticmethod
+    def setOverrideCursor(cursor):
+        """Push a cursor onto the application's override stack."""
+        app = QGuiApplication.instance()
+        app._cursor_stack.append(QCursor(cursor))
+        app._update_cursor()
+
+    @staticmethod
+    def changeOverrideCursor(cursor):
+        """Replace the top override cursor if the stack is nonempty."""
+        app = QGuiApplication.instance()
+        if app._cursor_stack:
+            app._cursor_stack[-1] = QCursor(cursor)
+            app._update_cursor()
+
+    @staticmethod
+    def restoreOverrideCursor():
+        """Pop the top override cursor, restoring the previous cursor."""
+        app = QGuiApplication.instance()
+        if app._cursor_stack:
+            app._cursor_stack.pop()
+            app._update_cursor()
+
+    @staticmethod
+    def overrideCursor():
+        """Return the current override cursor, if set."""
+        stack = QGuiApplication.instance()._cursor_stack
+        return QCursor(stack[-1]) if stack else None
+
+    def _update_cursor(self, fallback=Qt.ArrowCursor):
+        cursor = self.overrideCursor()
+        shape = cursor.shape() if cursor else fallback
+        if shape != self._cursor_shape:
+            self._platform.setCursor(int(shape))
+            self._cursor_shape = shape
+
+    def pos(self):
+        """Return the global cursor position."""
+        if self._cursor_pos is not None:
+            return QPoint(self._cursor_pos)
+        _, x, y = self._platform.mouseButtonsAndPosition()
+        return QPoint(round(x), round(y))
+
+    def setPos(self, point):
+        """Set the global cursor position through the platform when supported."""
+        self._cursor_pos = QPoint(point)
+        warp = getattr(self._platform, "setCursorPosition", None)
+        if warp is not None:
+            warp(point.x(), point.y())
+
+    @staticmethod
+    def inputMethod():
+        """Return the application's text input service."""
+        return QGuiApplication.instance()._input_method
+
+    @staticmethod
+    def font():
+        """Return a copy of the application font."""
+        return QFont(QGuiApplication.instance()._font)
+
+    @staticmethod
+    def setFont(font):
+        """Replace the application font."""
+        app = QGuiApplication.instance()
+        old = app._font
+        app._font = QFont(font)
+        app._appearance_changed(old, font, "font")
+
+    @staticmethod
+    def palette():
+        """Return a copy of the application palette."""
+        return QPalette(QGuiApplication.instance()._palette)
+
+    @staticmethod
+    def setPalette(palette):
+        """Replace the application palette."""
+        app = QGuiApplication.instance()
+        old = app._palette
+        app._palette = QPalette(palette)
+        app._appearance_changed(old, palette, "palette")
+
+    def _appearance_changed(self, old, new, kind):
+        pass
+
+    @staticmethod
+    def focusWindow():
+        """Return the current window that receives keyboard focus."""
+        return QGuiApplication.instance()._active_window
+
+    @staticmethod
+    def topLevelWindows():
+        """Return handles for every created window."""
+        return [widget._platform_window
+                for widget in QGuiApplication.instance()._windows.values()]
+
+    @staticmethod
+    def setQuitOnLastWindowClosed(enabled):
+        """Control whether closing the last primary window quits the event loop."""
+        QGuiApplication.instance()._quit_on_last = bool(enabled)
+
+    @staticmethod
+    def quitOnLastWindowClosed():
+        """Return whether closing the last primary window quits the loop."""
+        return QGuiApplication.instance()._quit_on_last
+
+    @staticmethod
+    def applicationState():
+        """Return the current application activation state."""
+        return QGuiApplication.instance()._application_state
+
+    @staticmethod
+    def doubleClickInterval():
+        """Return the double-click interval in milliseconds."""
+        return 400
+
+    @staticmethod
+    def startDragDistance():
+        """Return the pointer movement threshold in logical pixels."""
+        return 8
+
+    @staticmethod
+    def cursorFlashTime():
+        """Return the cursor flash interval in milliseconds."""
+        return 1060
+
+    @staticmethod
+    def wheelScrollLines():
+        """Return the standard number of lines per wheel notch."""
+        return 3
+
+    @staticmethod
+    def keyboardInputInterval():
+        """Return the keyboard input interval in milliseconds."""
+        return 400
+
+    @staticmethod
+    def setApplicationDisplayName(name):
+        """Set the human-readable application name."""
+        QGuiApplication._display_name = str(name)
+
+    @staticmethod
+    def applicationDisplayName():
+        """Return the human-readable application name."""
+        return QGuiApplication._display_name or QCoreApplication.applicationName()
+
+    @staticmethod
+    def setDesktopSettingsAware(enabled):
+        """Record whether to use desktop appearance settings."""
+        QGuiApplication._desktop_settings_aware = bool(enabled)
+
+    @staticmethod
+    def desktopSettingsAware():
+        """Return whether desktop settings awareness is enabled."""
+        return QGuiApplication._desktop_settings_aware
+
+    def _destroy(self):
+        if not self._deleted and not self._destroying:
+            if QCursor._provider is self:
+                QCursor._provider = None
+            super()._destroy()
+            self._platform.shutdown()

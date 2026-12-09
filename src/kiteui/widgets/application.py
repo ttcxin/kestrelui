@@ -1,0 +1,163 @@
+"""The application registry and widget-specific platform dispatch."""
+
+from weakref import WeakKeyDictionary
+
+from kiteui.core import QEvent, Qt, Signal
+from kiteui.gui import QGuiApplication
+from kiteui.platform.base import QuitRequestedEvent, WindowEvent, WindowEventKind as Kind
+
+
+class QApplication(QGuiApplication):
+    """Run a widget application and manage its windows."""
+
+    focusChanged = Signal(object, object)
+
+    def __init__(self, argv, **kwargs):
+        super().__init__(argv, **kwargs)
+        self._widgets = WeakKeyDictionary()
+        self._shown_windows = {}
+        self._style = None
+        self._style_sheet = ""
+        self._effects = set()
+
+    @staticmethod
+    def allWidgets():
+        """Return all live widgets."""
+        return list(QApplication.instance()._widgets)
+
+    @staticmethod
+    def topLevelWidgets():
+        """Return the widgets that act as windows."""
+        return [widget for widget in QApplication.allWidgets() if widget.isWindow()]
+
+    @staticmethod
+    def widgetAt(*args):
+        """Return the topmost widget at a global point."""
+        from kiteui.core import QPoint
+
+        for window in reversed(tuple(QApplication.instance()._shown_windows)):
+            point = window.mapFromGlobal(QPoint(*args))
+            if window.rect().contains(point) and not window.testAttribute(Qt.WA_TransparentForMouseEvents):
+                return window.childAt(point) or window
+        return None
+
+    @staticmethod
+    def activeWindow():
+        """Return the currently active widget window."""
+        return QApplication.instance()._active_window
+
+    @staticmethod
+    def setActiveWindow(widget):
+        """Change the active window to the one containing the widget."""
+        app = QApplication.instance()
+        app._set_active_window(widget.window() if widget else None)
+
+    def _set_active_window(self, window):
+        if window is not self._active_window:
+            self._active_window = window
+            self._set_application_state(Qt.ApplicationActive if window else Qt.ApplicationInactive)
+
+    @staticmethod
+    def closeAllWindows():
+        """Close visible windows until one rejects its close event."""
+        app = QApplication.instance()
+        for window in reversed(tuple(app._shown_windows)):
+            if not window._deleted and window.isVisible() and not window.close():
+                return
+
+    def _closed_window(self, window):
+        if window._is_primary() and not any(w._is_primary() for w in self._shown_windows):
+            self.lastWindowClosed.emit()
+            if self._quit_on_last and not any(w._is_primary() for w in self._shown_windows):
+                self.quit()
+
+    @staticmethod
+    def beep():
+        """Request the platform alert sound when one is provided."""
+        beep = getattr(QApplication.instance()._platform, "beep", None)
+        if beep is not None:
+            beep()
+
+    @staticmethod
+    def setEffectEnabled(effect, enable=True):
+        """Enable or disable a GUI effect preference."""
+        effects = QApplication.instance()._effects
+        (effects.add if enable else effects.discard)(effect)
+
+    @staticmethod
+    def isEffectEnabled(effect):
+        """Return whether a GUI effect preference is enabled."""
+        return effect in QApplication.instance()._effects
+
+    @staticmethod
+    def style():
+        """Return the application style."""
+        return QApplication.instance()._style
+
+    @staticmethod
+    def setStyle(style):
+        """Install an application style."""
+        QApplication.instance()._style = style
+
+    def setStyleSheet(self, sheet):
+        """Store the application style sheet."""
+        self._style_sheet = str(sheet)
+
+    def styleSheet(self):
+        """Return the stored style sheet."""
+        return self._style_sheet
+
+    def _appearance_changed(self, old, new, kind):
+        if old != new:
+            app_event = QEvent.ApplicationFontChange if kind == "font" else QEvent.ApplicationPaletteChange
+            for widget in self.allWidgets():
+                if not widget._deleted:
+                    self.sendEvent(widget, QEvent(app_event))
+                    widget._appearance_event(kind)
+
+    def _handleRawEvent(self, event):
+        if isinstance(event, WindowEvent):
+            window = self._windows.get(event.window_id)
+            if window is not None and not window._deleted:
+                self._window_event(window, event)
+        elif isinstance(event, QuitRequestedEvent):
+            self.closeAllWindows()
+            if not self._shown_windows:
+                self.quit()
+        else:
+            super()._handleRawEvent(event)
+
+    def _window_event(self, window, event):
+        kind = event.kind
+        if kind is Kind.CLOSE_REQUESTED:
+            window.close()
+        elif kind is Kind.FOCUS_IN and window.isVisible():
+            self._set_active_window(window)
+        elif kind is Kind.FOCUS_OUT and window is self._active_window:
+            self._set_active_window(None)
+        elif kind is Kind.MOVED and event.data:
+            window._apply_geometry(window.geometry().translated(
+                event.data[0] - window.x(), event.data[1] - window.y()), native=True)
+        elif kind is Kind.RESIZED and event.data:
+            rect = window.geometry()
+            rect.setWidth(event.data[0])
+            rect.setHeight(event.data[1])
+            window._apply_geometry(rect, native=True)
+        elif kind in (Kind.MINIMIZED, Kind.MAXIMIZED, Kind.RESTORED):
+            state = {Kind.MINIMIZED: Qt.WindowMinimized, Kind.MAXIMIZED: Qt.WindowMaximized,
+                     Kind.RESTORED: Qt.WindowNoState}[kind]
+            window._apply_window_state(state, native=True)
+        elif kind is Kind.DPR_CHANGED:
+            for widget in window._subtree():
+                self.sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
+                self.sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
+            window.update()
+        elif kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED):
+            window.update()
+
+    def _destroy(self):
+        if not self._deleted and not self._destroying:
+            for widget in self.topLevelWidgets():
+                if not widget._deleted:
+                    widget._destroy()
+            super()._destroy()

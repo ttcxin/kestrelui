@@ -5,3 +5,8 @@ from .layout import (
     setDefaultLayoutMetrics,
 )
 # --- end layout exports ---
+
+# --- kernel exports ---
+from .application import QApplication
+from .widget import QWidget
+# --- end kernel exports ---

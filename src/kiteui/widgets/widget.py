@@ -1,0 +1,1236 @@
+"""The widget tree, window lifecycle, geometry, and layout host."""
+
+from kiteui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui.gui import QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
+from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
+from kiteui.platform.base import WindowFlags, WindowKind
+
+from .application import QApplication
+from .layout import QLayout, QSizePolicy
+
+_MAX_SIZE = 16777215
+
+
+class QWidget(QObject, QPaintDevice):
+    """A lightweight rectangular GUI object or a native top-level window."""
+
+    windowTitleChanged = Signal(str)
+    windowIconChanged = Signal(object)
+    customContextMenuRequested = Signal(QPoint)
+
+    def __init__(self, parent=None, flags=Qt.Widget):
+        app = QApplication.instance()
+        if not isinstance(app, QApplication):
+            raise RuntimeError("Must construct a QApplication before a QWidget")
+        if parent is not None and not isinstance(parent, QWidget):
+            raise TypeError("parent must be a QWidget or None")
+        QObject.__init__(self)
+        QPaintDevice.__init__(self)
+        self._app = app
+        self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
+        self._geometry = QRect(0, 0, 640, 480) if parent is None else QRect(0, 0, 100, 30)
+        self._explicit_position = self._explicit_size = False
+        self._minimum = QSize(0, 0)
+        self._maximum = QSize(_MAX_SIZE, _MAX_SIZE)
+        self._user_minimum = QSize(self._minimum)
+        self._user_maximum = QSize(self._maximum)
+        self._base_size = QSize(0, 0)
+        self._size_increment = QSize(0, 0)
+        self._size_policy = QSizePolicy()
+        self._margins = QMargins()
+        self._layout = None
+        self._layout_posted = False
+        self._laying_out = False
+        self._layout_show_pending = False
+        self._attrs = {Qt.WA_QuitOnClose, Qt.WA_PendingMoveEvent, Qt.WA_PendingResizeEvent}
+        self._pending_pos = QPoint()
+        self._pending_size = QSize()
+        self._visible = False
+        self._hidden = parent is None or bool(self._flags & Qt.Window) or parent.isVisible()
+        self._polished = self._closing = False
+        self._platform_window = None
+        self._title = ""
+        self._icon = QIcon()
+        self._opacity = 1.0
+        self._modality = Qt.NonModal
+        self._window_state = Qt.WindowNoState
+        self._font_value = QFont()
+        self._palette_value = QPalette()
+        self._foreground_role = QPalette.WindowText
+        self._background_role = QPalette.Window
+        self._auto_fill = False
+        self._style_override = None
+        self._tooltip = self._status_tip = self._whats_this = ""
+        self._tooltip_duration = -1
+        self._context_policy = Qt.DefaultContextMenu
+        self._actions = []
+        self._direction = Qt.LayoutDirectionAuto
+        app._widgets[self] = None
+        if parent is not None:
+            QObject.setParent(self, parent)
+
+    def parentWidget(self):
+        """Return the widget's parent, if any."""
+        return self.parent()
+
+    def isWindow(self):
+        """Return whether the widget draws to a separate native window."""
+        return self.parentWidget() is None or bool(self._flags & Qt.Window)
+
+    def window(self):
+        """Return the window that contains this widget."""
+        widget = self
+        while not widget.isWindow():
+            widget = widget.parentWidget()
+        return widget
+
+    def _widget_children(self):
+        return (child for child in tuple(self._children)
+                if isinstance(child, QWidget) and not child.isWindow())
+
+    def _subtree(self):
+        yield self
+        for child in self._widget_children():
+            yield from child._subtree()
+
+    def isAncestorOf(self, child):
+        """Return whether the widget is an ancestor in the same window."""
+        while child is not None and not child.isWindow():
+            child = child.parentWidget()
+            if child is self:
+                return True
+        return False
+
+    def setParent(self, parent, flags=Qt.Widget):
+        """Reparent the widget and hide it until it is shown again."""
+        if parent is not None and not isinstance(parent, QWidget):
+            raise TypeError("parent must be a QWidget or None")
+        if parent is self or (parent is not None and self in tuple(parent._ancestors())):
+            raise ValueError("parenting would create a cycle")
+        flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
+        old = self.parentWidget()
+        if old is parent and self._flags == flags:
+            return
+        self._send(QEvent.ParentAboutToChange)
+        self._set_tree_visible(False)
+        self._destroy_native()
+        if old is not parent and old is not None and old.layout() is not None:
+            old.layout()._remove_widget(self)
+        self._flags = flags
+        self._hidden = self.isWindow() if parent is None else bool(flags & Qt.Window) or parent.isVisible()
+        self._attrs.discard(Qt.WA_WState_ExplicitShowHide)
+        QObject.setParent(self, parent)
+        self._send(QEvent.ParentChange)
+        self._appearance_event("font")
+        self._appearance_event("palette")
+
+    def _ancestors(self):
+        node = self
+        while node is not None:
+            yield node
+            node = node.parentWidget()
+
+    def _send(self, event):
+        if not self._deleted:
+            return self._app.sendEvent(self, QEvent(event) if isinstance(event, int) else event)
+        return False
+
+    def geometry(self):
+        """Return a copy of the widget's geometry."""
+        self._check_alive()
+        return QRect(self._geometry)
+
+    frameGeometry = geometry
+
+    def rect(self):
+        """Return the local client rectangle."""
+        return QRect(0, 0, self.width(), self.height())
+
+    def pos(self):
+        """Return the upper-left position."""
+        return self.geometry().topLeft()
+
+    def size(self):
+        """Return the widget dimensions in logical pixels."""
+        return self.geometry().size()
+
+    def x(self):
+        """Return the horizontal position."""
+        return self._geometry.x()
+
+    def y(self):
+        """Return the vertical position."""
+        return self._geometry.y()
+
+    def width(self):
+        """Return the logical width."""
+        return self._geometry.width()
+
+    def height(self):
+        """Return the logical height."""
+        return self._geometry.height()
+
+    def setGeometry(self, *args):
+        """Move and resize the widget using a rectangle or four integers."""
+        self._explicit_position = self._explicit_size = True
+        self._apply_geometry(QRect(*args))
+
+    def move(self, *args):
+        """Move to a point in parent or global window coordinates."""
+        point = QPoint(*args)
+        self._explicit_position = True
+        self._apply_geometry(QRect(point, self.size()))
+
+    def resize(self, *args):
+        """Set the widget size, clamped to its bounds."""
+        self._explicit_size = True
+        self._apply_geometry(QRect(self.pos(), QSize(*args)))
+
+    def _apply_geometry(self, rect, *, native=False):
+        if self._layout is not None and self.isWindow() and not self._laying_out:
+            self._apply_layout_bounds(rect.width())
+        rect.setWidth(max(self._minimum.width(), min(self._maximum.width(), rect.width())))
+        rect.setHeight(max(self._minimum.height(), min(self._maximum.height(), rect.height())))
+        old = self._geometry
+        if rect == old:
+            return
+        self._geometry = rect
+        if self._platform_window is not None and not native:
+            self._platform_window.setGeometry(rect.x(), rect.y(), rect.width(), rect.height())
+        if rect.size() != old.size():
+            self._activate_layout()
+        if rect.topLeft() != old.topLeft():
+            if self._visible:
+                self._send(QMoveEvent(rect.topLeft(), old.topLeft()))
+            else:
+                self._attrs.add(Qt.WA_PendingMoveEvent)
+        if rect.size() != old.size():
+            if self._visible:
+                self._send(QResizeEvent(rect.size(), old.size()))
+            else:
+                self._attrs.add(Qt.WA_PendingResizeEvent)
+        self._geometry_changed(old)
+
+    def _geometry_changed(self, old):
+        pass
+
+    def minimumSize(self):
+        """Return the effective minimum size."""
+        return QSize(self._minimum)
+
+    def maximumSize(self):
+        """Return the effective maximum size."""
+        return QSize(self._maximum)
+
+    def minimumWidth(self):
+        """Return the effective minimum width."""
+        return self._minimum.width()
+
+    def minimumHeight(self):
+        """Return the effective minimum height."""
+        return self._minimum.height()
+
+    def maximumWidth(self):
+        """Return the effective maximum width."""
+        return self._maximum.width()
+
+    def maximumHeight(self):
+        """Return the effective maximum height."""
+        return self._maximum.height()
+
+    def setMinimumSize(self, *args):
+        """Set the lower size bound."""
+        self._user_minimum = QSize(*args).expandedTo(QSize(0, 0)).boundedTo(QSize(_MAX_SIZE, _MAX_SIZE))
+        self._user_maximum = self._user_maximum.expandedTo(self._user_minimum)
+        self._size_bounds_changed()
+
+    def setMaximumSize(self, *args):
+        """Set the upper size bound."""
+        self._user_maximum = QSize(*args).expandedTo(QSize(0, 0)).boundedTo(QSize(_MAX_SIZE, _MAX_SIZE))
+        self._user_minimum = self._user_minimum.boundedTo(self._user_maximum)
+        self._size_bounds_changed()
+
+    def setMinimumWidth(self, width):
+        """Set the lower width bound."""
+        self.setMinimumSize(width, self._user_minimum.height())
+
+    def setMinimumHeight(self, height):
+        """Set the lower height bound."""
+        self.setMinimumSize(self._user_minimum.width(), height)
+
+    def setMaximumWidth(self, width):
+        """Set the upper width bound."""
+        self.setMaximumSize(width, self._user_maximum.height())
+
+    def setMaximumHeight(self, height):
+        """Set the upper height bound."""
+        self.setMaximumSize(self._user_maximum.width(), height)
+
+    def setFixedSize(self, *args):
+        """Set equal lower and upper size bounds."""
+        size = QSize(*args).expandedTo(QSize(0, 0)).boundedTo(QSize(_MAX_SIZE, _MAX_SIZE))
+        self._user_minimum, self._user_maximum = size, QSize(size)
+        self._explicit_size = True
+        self._size_bounds_changed()
+
+    def setFixedWidth(self, width):
+        """Fix the width and leave the height resizable."""
+        self.setMinimumWidth(width)
+        self.setMaximumWidth(width)
+
+    def setFixedHeight(self, height):
+        """Fix the height and leave the width resizable."""
+        self.setMinimumHeight(height)
+        self.setMaximumHeight(height)
+
+    def _size_bounds_changed(self):
+        self._apply_layout_bounds(self.width())
+        self._apply_geometry(self.geometry())
+        self.updateGeometry()
+
+    def _set_bounds(self, minimum, maximum):
+        maximum = maximum.expandedTo(minimum)
+        if minimum != self._minimum or maximum != self._maximum:
+            self._minimum, self._maximum = minimum, maximum
+            self._sync_native_bounds()
+
+    def _sync_native_bounds(self):
+        native = self._platform_window
+        if native is not None:
+            native.setMinimumSize(self.minimumWidth(), self.minimumHeight())
+            native.setMaximumSize(self.maximumWidth(), self.maximumHeight())
+
+    def setSizeIncrement(self, *args):
+        """Store the preferred resize step."""
+        self._size_increment = QSize(*args)
+
+    def sizeIncrement(self):
+        """Return a copy of the preferred resize step."""
+        return QSize(self._size_increment)
+
+    def setBaseSize(self, *args):
+        """Store the base size for size increments."""
+        self._base_size = QSize(*args)
+
+    def baseSize(self):
+        """Return the base size for size increments."""
+        return QSize(self._base_size)
+
+    def sizeHint(self):
+        """Return the natural size reported by the installed layout."""
+        return self._host_hint("totalSizeHint")
+
+    def minimumSizeHint(self):
+        """Return the minimum size reported by the installed layout."""
+        return self._host_hint("totalMinimumSize")
+
+    def _host_hint(self, getter):
+        if self._layout is None:
+            return QSize()
+        size = getattr(self._layout, getter)()
+        left, top, right, bottom = self.getContentsMargins()
+        return size + QSize(left + right, top + bottom)
+
+    def hasHeightForWidth(self):
+        """Return whether the widget has a width-dependent preferred height."""
+        return self._layout.hasHeightForWidth() if self._layout else self._size_policy.hasHeightForWidth()
+
+    def heightForWidth(self, width):
+        """Return the layout's height for the supplied widget width."""
+        if not self._layout:
+            return -1
+        left, top, right, bottom = self.getContentsMargins()
+        height = self._layout.totalHeightForWidth(max(0, width - left - right))
+        return height + top + bottom if height >= 0 else -1
+
+    def sizePolicy(self):
+        """Return a copy of the layout size policy."""
+        return QSizePolicy(self._size_policy)
+
+    def setSizePolicy(self, *args):
+        """Set a size policy or a pair of horizontal and vertical policies."""
+        self._size_policy = QSizePolicy(*args)
+        self.updateGeometry()
+
+    def contentsMargins(self):
+        """Return the margins around the content area."""
+        return QMargins(self._margins)
+
+    def getContentsMargins(self):
+        """Return the four content margins in left, top, right, bottom order."""
+        margins = self.contentsMargins()
+        return margins.left(), margins.top(), margins.right(), margins.bottom()
+
+    def contentsRect(self):
+        """Return the widget rectangle less its content margins."""
+        left, top, right, bottom = self.getContentsMargins()
+        return QRect(left, top, max(0, self.width() - left - right), max(0, self.height() - top - bottom))
+
+    def setContentsMargins(self, *args):
+        """Set the margins around the content area."""
+        margins = QMargins(*args)
+        if margins != self._margins:
+            self._margins = margins
+            self._contents_changed()
+
+    def _contents_changed(self):
+        self.updateGeometry()
+        self._activate_layout()
+        self._send(QEvent.ContentsRectChange)
+        self.update()
+
+    def adjustSize(self):
+        """Resize to the preferred content size, within the desktop bounds."""
+        hint = self.sizeHint()
+        if not hint.isValid():
+            bounds = self.childrenRect()
+            if bounds.isEmpty():
+                return
+            hint = QSize(bounds.right() + 1, bounds.bottom() + 1)
+        if self.hasHeightForWidth():
+            height = self.heightForWidth(hint.width())
+            if height >= 0:
+                hint.setHeight(height)
+        screen = self.screen()
+        if self.isWindow() and screen is not None:
+            available = screen.availableGeometry()
+            hint = hint.boundedTo(QSize(available.width() * 2 // 3, available.height() * 2 // 3))
+        self._apply_geometry(QRect(self.pos(), hint))
+
+    def childrenRect(self):
+        """Return the bounds of visible non-window children in local coordinates."""
+        result = QRect()
+        for child in self._widget_children():
+            if not child.isHidden():
+                result = result.united(child.geometry())
+        return result
+
+    def layout(self):
+        """Return the installed layout."""
+        return self._layout
+
+    def setLayout(self, layout):
+        """Install a root layout and adopt its managed widgets."""
+        if layout is None or layout is self._layout:
+            return
+        if not isinstance(layout, QLayout):
+            raise TypeError("layout must be a QLayout")
+        if self._layout is not None:
+            raise ValueError("widget already has a layout")
+        old_host = layout.parent()
+        if isinstance(old_host, QLayout):
+            raise ValueError("cannot install a nested layout")
+        self._layout = layout
+        layout._reparentChildWidgets(self)
+        self._layoutChanged()
+        self._invalidate_parent_layout()
+
+    def _layoutAddedChild(self, child):
+        explicitly_hidden = child.testAttribute(Qt.WA_WState_ExplicitShowHide) and child.isHidden()
+        if child.parentWidget() is not self or child.isWindow():
+            child.setParent(self)
+        if explicitly_hidden:
+            child.hide()
+        elif self.isVisible():
+            child._layout_show_pending = True
+            QTimer.singleShot(0, child._finish_layout_show)
+        else:
+            child._hidden = False
+
+    def _finish_layout_show(self):
+        if self._layout_show_pending and not self._deleted:
+            self._layout_show_pending = False
+            parent = self.parentWidget()
+            if parent is not None and parent.layout() is not None and _layout_contains(parent.layout(), self):
+                self._set_visible(True, explicit=False)
+
+    def _layoutChanged(self):
+        if not self._layout_posted and not self._deleted and not self._destroying:
+            self._layout_posted = True
+            self._app.postEvent(self, QEvent(QEvent.LayoutRequest))
+            self._invalidate_parent_layout()
+
+    def _invalidate_parent_layout(self):
+        parent = self.parentWidget()
+        if parent is not None and parent.layout() is not None and not self.isWindow():
+            parent.layout().invalidate()
+
+    def updateGeometry(self):
+        """Invalidate layout measurements affected by this widget."""
+        if self._layout is not None:
+            self._layout.invalidate()
+        else:
+            self._invalidate_parent_layout()
+
+    def _apply_layout_bounds(self, width):
+        layout = self._layout
+        low, high = self._user_minimum, self._user_maximum
+        if self.isWindow() and layout is not None and layout.isEnabled():
+            constraint = layout.sizeConstraint()
+            if constraint == QLayout.SetFixedSize:
+                low = high = self.sizeHint().expandedTo(low).boundedTo(high)
+            else:
+                if constraint in (QLayout.SetDefaultConstraint, QLayout.SetMinimumSize, QLayout.SetMinAndMaxSize):
+                    minimum = self.minimumSizeHint()
+                    if layout.hasHeightForWidth():
+                        left, top, right, bottom = self.getContentsMargins()
+                        effective_width = max(minimum.width(), low.width(), min(width, high.width()))
+                        height = layout.minimumHeightForWidth(max(0, effective_width - left - right))
+                        minimum.setHeight(max(minimum.height(), height + top + bottom))
+                    if constraint == QLayout.SetDefaultConstraint:
+                        low = QSize(low.width() or minimum.width(), low.height() or minimum.height())
+                    else:
+                        low = low.expandedTo(minimum)
+                    low = low.boundedTo(high)
+                if constraint in (QLayout.SetDefaultConstraint, QLayout.SetMaximumSize, QLayout.SetMinAndMaxSize):
+                    high = high.boundedTo(self._host_hint("totalMaximumSize"))
+        self._set_bounds(low, high)
+
+    def _activate_layout(self):
+        if self._layout is None or self._laying_out:
+            return
+        self._laying_out = True
+        try:
+            self._apply_layout_bounds(self.width())
+            self._apply_geometry(self.geometry())
+            self._layout.activate()
+        finally:
+            self._laying_out = False
+
+    def ensurePolished(self):
+        """Run the widget's initial style polish once."""
+        if not self._polished:
+            self._polished = True
+            style = self.style()
+            if style is not None:
+                style.polish(self)
+            self._send(QEvent.Polish)
+
+    def setVisible(self, visible):
+        """Show or explicitly hide the widget."""
+        self._set_visible(visible, explicit=True)
+
+    def _set_visible(self, visible, *, explicit):
+        self._check_alive()
+        if explicit:
+            self._layout_show_pending = False
+            self._attrs.add(Qt.WA_WState_ExplicitShowHide)
+        changed = self._hidden == bool(visible)
+        self._hidden = not visible
+        if changed:
+            self._invalidate_parent_layout()
+        if self.isWindow():
+            if visible and not self._visible:
+                self.ensurePolished()
+                if not self._explicit_size:
+                    self.adjustSize()
+                if not self._explicit_position:
+                    owner = self.parentWidget()
+                    screen = self.screen()
+                    area = owner.window().geometry() if owner else screen.availableGeometry() if screen else QRect()
+                    self._apply_geometry(QRect(
+                        area.x() + (area.width() - self.width()) // 2,
+                        area.y() + (area.height() - self.height()) // 2,
+                        self.width(), self.height()))
+                self._activate_layout()
+                self.create()
+                self._app._shown_windows[self] = None
+                if not self.testAttribute(Qt.WA_DontShowOnScreen):
+                    self._platform_window.setVisible(True)
+                    if not self.testAttribute(Qt.WA_ShowWithoutActivating) and not self._flags & Qt.WindowDoesNotAcceptFocus:
+                        self._platform_window.activate()
+                self._set_tree_visible(True)
+                if self._visible:
+                    self._window_shown()
+            elif not visible and self._visible:
+                self._set_tree_visible(False)
+                self._app._shown_windows.pop(self, None)
+                if self._platform_window is not None:
+                    self._platform_window.setVisible(False)
+                self._window_hidden()
+        elif not visible or self.parentWidget().isVisible():
+            self._set_tree_visible(bool(visible))
+
+    def _window_shown(self):
+        pass
+
+    def _window_hidden(self):
+        if self._app.activeWindow() is self:
+            self._app._set_active_window(None)
+
+    def _set_tree_visible(self, visible):
+        if visible == self._visible or self._deleted:
+            return
+        self._visible = visible
+        if visible:
+            self.ensurePolished()
+            self._activate_layout()
+            if Qt.WA_PendingMoveEvent in self._attrs:
+                self._attrs.discard(Qt.WA_PendingMoveEvent)
+                self._send(QMoveEvent(self.pos(), self._pending_pos))
+            if Qt.WA_PendingResizeEvent in self._attrs:
+                self._attrs.discard(Qt.WA_PendingResizeEvent)
+                self._send(QResizeEvent(self.size(), self._pending_size))
+            self._send(QShowEvent())
+            if self._visible and not self._deleted:
+                for child in self._widget_children():
+                    if not child.isHidden():
+                        child._set_tree_visible(True)
+                self.update()
+        else:
+            self._pending_pos, self._pending_size = self.pos(), self.size()
+            for child in self._widget_children():
+                child._set_tree_visible(False)
+            self._send(QHideEvent())
+            self._visibility_lost()
+
+    def _visibility_lost(self):
+        pass
+
+    def show(self):
+        """Make the widget visible when its parent is visible."""
+        self.setVisible(True)
+
+    def hide(self):
+        """Explicitly hide the widget."""
+        self.setVisible(False)
+
+    def isVisible(self):
+        """Return whether the widget is effectively visible."""
+        self._check_alive()
+        return self._visible
+
+    def isHidden(self):
+        """Return whether the widget itself is in a hidden state."""
+        self._check_alive()
+        return self._hidden
+
+    def isVisibleTo(self, ancestor):
+        """Return whether this widget would be visible if the ancestor were shown."""
+        widget = self
+        while widget is not ancestor:
+            if widget is None:
+                return False
+            if widget.isHidden():
+                return False
+            widget = None if widget.isWindow() else widget.parentWidget()
+        return True
+
+    def create(self):
+        """Create the containing window's platform handle if needed."""
+        window = self.window()
+        if window._platform_window is not None:
+            return
+        parent = window.parentWidget()
+        kind = window.windowType()
+        if kind == Qt.Popup:
+            native_kind = WindowKind.POPUP
+        elif kind == Qt.ToolTip:
+            native_kind = WindowKind.TOOLTIP
+        elif kind == Qt.Dialog or parent is not None:
+            native_kind = WindowKind.DIALOG
+        else:
+            native_kind = WindowKind.NORMAL
+        flags = WindowFlags(0)
+        if window._minimum != window._maximum:
+            flags |= WindowFlags.RESIZABLE
+        for flag, native_flag in ((Qt.FramelessWindowHint, WindowFlags.FRAMELESS),
+                                  (Qt.WindowStaysOnTopHint, WindowFlags.STAYS_ON_TOP)):
+            if window._flags & flag:
+                flags |= native_flag
+        if window.testAttribute(Qt.WA_TranslucentBackground):
+            flags |= WindowFlags.TRANSPARENT
+        native = self._app._platform.createWindow(
+            native_kind, window._title, window.x(), window.y(),
+            max(1, window.width()), max(1, window.height()), flags)
+        window._platform_window = native
+        self._app._windows[native.id] = window
+        window._sync_native_bounds()
+        if window._opacity != 1.0:
+            native.setOpacity(window._opacity)
+        if window._window_state:
+            native.setWindowState(window._window_state)
+        window._sync_native_modality()
+        window._send(QEvent.WinIdChange)
+
+    def _destroy_native(self):
+        native = self._platform_window
+        if native is not None:
+            self._platform_window = None
+            self._app._windows.pop(native.id, None)
+            native.destroy()
+
+    def winId(self):
+        """Return the platform id of the containing window."""
+        self.create()
+        return self.window()._platform_window.id
+
+    def windowHandle(self):
+        """Return the existing platform window handle."""
+        return self.window()._platform_window
+
+    def screen(self):
+        """Return the screen containing the window centre or the primary screen."""
+        center = self.window().geometry().center()
+        screens = self._app.screens()
+        return next((screen for screen in screens if screen.geometry().contains(center)),
+                    screens[0] if screens else None)
+
+    def devicePixelRatio(self):
+        """Return the device-pixel ratio of the containing window."""
+        native = self.windowHandle()
+        screen = self.screen() if native is None else None
+        return native.devicePixelRatio() if native else screen.devicePixelRatio() if screen else 1.0
+
+    def setWindowFlags(self, flags):
+        """Set the window flags and recreate a visible native window."""
+        flags = Qt.WindowType(flags) | (Qt.Window if self.parentWidget() is None else Qt.Widget)
+        if flags == self._flags:
+            return
+        visible = self.isVisible()
+        self._set_visible(False, explicit=False)
+        self._destroy_native()
+        self._flags = flags
+        if visible:
+            self._set_visible(True, explicit=False)
+
+    def setWindowFlag(self, flag, on=True):
+        """Turn a window flag on or off."""
+        self.setWindowFlags(self._flags | flag if on else self._flags & ~flag)
+
+    def windowFlags(self):
+        """Return the window type and hints."""
+        return self._flags
+
+    def windowType(self):
+        """Return just the window type."""
+        return self._flags & Qt.WindowType_Mask
+
+    def setWindowTitle(self, title):
+        """Set the widget's window title."""
+        title = str(title)
+        if title != self._title:
+            self._title = title
+            if self._platform_window is not None:
+                self._platform_window.setTitle(title)
+            self._send(QEvent.WindowTitleChange)
+            self.windowTitleChanged.emit(title)
+
+    def windowTitle(self):
+        """Return the title stored on this widget."""
+        return self._title
+
+    def setWindowIcon(self, icon):
+        """Set the icon stored for this window."""
+        self._icon = QIcon(icon)
+        self._send(QEvent.WindowIconChange)
+        self.windowIconChanged.emit(QIcon(icon))
+
+    def windowIcon(self):
+        """Return the window icon."""
+        return QIcon(self._icon)
+
+    def setWindowModality(self, modality):
+        """Set how the window blocks input to other windows."""
+        self._modality = Qt.WindowModality(modality)
+        self._sync_native_modality()
+
+    def _sync_native_modality(self):
+        parent = self.parentWidget()
+        if self._platform_window is not None and self.windowType() != Qt.Popup:
+            owner = parent.windowHandle() if parent and self.isModal() else None
+            self._platform_window.setModalFor(owner)
+
+    def windowModality(self):
+        """Return the window's modality setting."""
+        return self._modality
+
+    def isModal(self):
+        """Return whether the window has a modal setting."""
+        return self._modality != Qt.NonModal
+
+    def setWindowOpacity(self, opacity):
+        """Set window opacity, clamped between zero and one."""
+        self._opacity = max(0.0, min(1.0, float(opacity)))
+        if self._platform_window is not None:
+            self._platform_window.setOpacity(self._opacity)
+
+    def windowOpacity(self):
+        """Return the requested window opacity."""
+        return self._opacity
+
+    def setWindowState(self, state):
+        """Request a top-level window state."""
+        self.window()._apply_window_state(Qt.WindowState(state))
+
+    def _apply_window_state(self, state, *, native=False):
+        if native and self._window_state & Qt.WindowFullScreen:
+            state |= Qt.WindowFullScreen
+        if state != self._window_state:
+            old = self._window_state
+            self._window_state = state
+            if self._platform_window is not None and not native:
+                self._platform_window.setWindowState(state)
+            self._send(QWindowStateChangeEvent(old))
+
+    def windowState(self):
+        """Return the containing window's state flags."""
+        return self.window()._window_state
+
+    def isMaximized(self):
+        """Return whether the containing window is maximized."""
+        return bool(self.windowState() & Qt.WindowMaximized)
+
+    def isMinimized(self):
+        """Return whether the containing window is minimized."""
+        return bool(self.windowState() & Qt.WindowMinimized)
+
+    def isFullScreen(self):
+        """Return whether the containing window is full-screen."""
+        return bool(self.windowState() & Qt.WindowFullScreen)
+
+    def showMaximized(self):
+        """Show the window in maximized state."""
+        self.setWindowState(Qt.WindowMaximized)
+        self.show()
+
+    def showMinimized(self):
+        """Show the window in minimized state."""
+        self.setWindowState(Qt.WindowMinimized)
+        self.show()
+
+    def showFullScreen(self):
+        """Show the window full-screen."""
+        self.setWindowState(Qt.WindowFullScreen)
+        self.show()
+
+    def showNormal(self):
+        """Show the window with its normal state."""
+        self.setWindowState(Qt.WindowNoState)
+        self.show()
+
+    def activateWindow(self):
+        """Request native activation of the containing window."""
+        native = self.windowHandle()
+        if native is not None:
+            native.activate()
+
+    def isActiveWindow(self):
+        """Return whether the containing window is active."""
+        return self.window() is self._app.activeWindow()
+
+    def _is_primary(self):
+        return self.isWindow() and self.windowType() not in (Qt.Popup, Qt.ToolTip, Qt.Tool) and self.testAttribute(Qt.WA_QuitOnClose)
+
+    def close(self):
+        """Deliver a close request and hide the widget if accepted."""
+        self._check_alive()
+        if self._closing:
+            return True
+        self._closing = True
+        try:
+            was_visible = self.isVisible()
+            event = QCloseEvent()
+            self._send(event)
+            if not event.isAccepted():
+                return False
+            if not self._deleted:
+                self.hide()
+                if self.testAttribute(Qt.WA_DeleteOnClose):
+                    self.deleteLater()
+            if was_visible and not self._deleted:
+                self._app._closed_window(self)
+            return True
+        finally:
+            self._closing = False
+
+    def mapToParent(self, point):
+        """Translate a point to parent coordinates."""
+        return type(point)(point.x() + self.x(), point.y() + self.y())
+
+    def mapFromParent(self, point):
+        """Translate a point from parent coordinates."""
+        return type(point)(point.x() - self.x(), point.y() - self.y())
+
+    def mapToGlobal(self, point):
+        """Translate a local point to global desktop coordinates."""
+        widget = self
+        while True:
+            point = widget.mapToParent(point)
+            if widget.isWindow():
+                return point
+            widget = widget.parentWidget()
+
+    def mapFromGlobal(self, point):
+        """Translate a global desktop point to widget coordinates."""
+        origin = self.mapToGlobal(QPoint())
+        return type(point)(point.x() - origin.x(), point.y() - origin.y())
+
+    def mapTo(self, parent, point):
+        """Translate a local point into another widget's coordinates."""
+        point = self.mapToGlobal(point)
+        return parent.mapFromGlobal(point) if parent is not None else point
+
+    def mapFrom(self, parent, point):
+        """Translate another widget's point into local coordinates."""
+        return self.mapFromGlobal(parent.mapToGlobal(point) if parent is not None else point)
+
+    def childAt(self, *args):
+        """Find the topmost visible mouse-sensitive child at a local point."""
+        point = args[0] if len(args) == 1 else QPoint(*args)
+        x, y = point.x(), point.y()
+        if 0 <= x < self.width() and 0 <= y < self.height():
+            return self._child_at(x, y)
+        return None
+
+    def _child_at(self, x, y):
+        for child in reversed(self._children):
+            if not isinstance(child, QWidget) or not child._visible or child._flags & Qt.Window:
+                continue
+            if Qt.WA_TransparentForMouseEvents in child._attrs:
+                continue
+            cx, cy = x - child.x(), y - child.y()
+            if 0 <= cx < child.width() and 0 <= cy < child.height():
+                return child._child_at(cx, cy) or child
+        return None
+
+    def underMouse(self):
+        """Return whether the pointer is over this widget or a child."""
+        return self.testAttribute(Qt.WA_UnderMouse)
+
+    def _restack(self, index):
+        siblings = self._app._shown_windows if self.isWindow() else self.parentWidget()._children
+        if isinstance(siblings, dict):
+            if self in siblings:
+                siblings.pop(self)
+                order = list(siblings)
+                order.insert(index, self)
+                siblings.clear()
+                siblings.update(dict.fromkeys(order))
+        else:
+            siblings.remove(self)
+            siblings.insert(index, self)
+        self._send(QEvent.ZOrderChange)
+        self.update()
+
+    def raise_(self):
+        """Place the widget above its siblings."""
+        self._restack(2**31)
+        if self._platform_window is not None:
+            self._platform_window.raise_()
+
+    def lower(self):
+        """Place the widget below its siblings."""
+        self._restack(0)
+
+    def stackUnder(self, widget):
+        """Place this widget just below the given sibling."""
+        if widget is not self and widget.parentWidget() is self.parentWidget() and widget.isWindow() == self.isWindow():
+            siblings = list(self._app._shown_windows) if self.isWindow() else self.parentWidget()._children
+            if self in siblings and widget in siblings:
+                self._restack(siblings.index(widget) - int(siblings.index(self) < siblings.index(widget)))
+
+    def setEnabled(self, enabled):
+        """Set whether the widget and its descendants may receive input."""
+        before = [(widget, widget.isEnabled()) for widget in self._subtree()]
+        self._set_attr(Qt.WA_Disabled, not enabled)
+        for widget, old in before:
+            if not widget._deleted and old != widget.isEnabled():
+                widget._send(QEvent.EnabledChange)
+                widget.update()
+                if not widget.isEnabled():
+                    widget._visibility_lost()
+
+    def setDisabled(self, disabled):
+        """Disable or enable the widget."""
+        self.setEnabled(not disabled)
+
+    def isEnabled(self):
+        """Return whether the widget and all relevant ancestors are enabled."""
+        return self.isEnabledTo(None)
+
+    def isEnabledTo(self, ancestor):
+        """Return whether the path up to the ancestor is enabled."""
+        for widget in self._ancestors():
+            if widget is ancestor:
+                break
+            if Qt.WA_Disabled in widget._attrs:
+                return False
+            if widget.isWindow():
+                break
+        return True
+
+    def _appearance_event(self, kind):
+        self._send(QEvent.FontChange if kind == "font" else QEvent.PaletteChange)
+        if kind == "font":
+            self.updateGeometry()
+        self.update()
+
+    def _set_appearance(self, kind, value, attr):
+        widgets = [(widget, getattr(widget, kind)()) for widget in self._subtree()]
+        setattr(self, f"_{kind}_value", value)
+        self._set_attr(attr, bool(value.resolve()))
+        for widget, old in widgets:
+            if not widget._deleted and getattr(widget, kind)() != old:
+                widget._appearance_event(kind)
+
+    def font(self):
+        """Return this widget's font with inherited attributes resolved."""
+        parent = self.parentWidget()
+        return self._font_value.resolve(parent.font() if parent else self._app.font())
+
+    def setFont(self, font):
+        """Set the explicit font attributes for this widget."""
+        self._set_appearance("font", QFont(font), Qt.WA_SetFont)
+
+    def fontMetrics(self):
+        """Return metrics for the resolved widget font."""
+        return QFontMetrics(self.font(), self)
+
+    def fontInfo(self):
+        """Return information about the resolved widget font."""
+        return QFontInfo(self.font())
+
+    def palette(self):
+        """Return this widget's palette with inherited roles resolved."""
+        parent = self.parentWidget()
+        palette = self._palette_value.resolve(parent.palette() if parent else self._app.palette())
+        palette.setCurrentColorGroup(QPalette.Active if self.isEnabled() else QPalette.Disabled)
+        return palette
+
+    def setPalette(self, palette):
+        """Set the explicit palette roles for this widget."""
+        self._set_appearance("palette", QPalette(palette), Qt.WA_SetPalette)
+
+    def setForegroundRole(self, role):
+        """Set the palette role for foreground content."""
+        self._foreground_role = role
+        self.update()
+
+    def foregroundRole(self):
+        """Return the widget's foreground palette role."""
+        return self._foreground_role
+
+    def setBackgroundRole(self, role):
+        """Set the palette role used for background filling."""
+        self._background_role = role
+        self.update()
+
+    def backgroundRole(self):
+        """Return the widget's background palette role."""
+        return self._background_role
+
+    def setAutoFillBackground(self, enabled):
+        """Control whether the palette brush fills the widget before painting."""
+        self._auto_fill = bool(enabled)
+        self.update()
+
+    def autoFillBackground(self):
+        """Return whether the widget fills its palette background."""
+        return self._auto_fill
+
+    def _set_attr(self, attribute, enabled):
+        (self._attrs.add if enabled else self._attrs.discard)(attribute)
+
+    def setAttribute(self, attribute, on=True):
+        """Set a widget attribute."""
+        self._check_alive()
+        if attribute == Qt.WA_Disabled:
+            self.setDisabled(on)
+        else:
+            self._set_attr(attribute, on)
+            self._attribute_changed(attribute)
+
+    def _attribute_changed(self, attribute):
+        pass
+
+    def testAttribute(self, attribute):
+        """Return whether the widget attribute is set."""
+        if attribute == Qt.WA_WState_Visible:
+            return self.isVisible()
+        if attribute == Qt.WA_WState_Hidden:
+            return self.isHidden()
+        return attribute in self._attrs
+
+    def style(self):
+        """Return the widget's explicit style or the current application style."""
+        return self._style_override or self._app.style()
+
+    def setStyle(self, style):
+        """Set a style for this widget, or use the application style."""
+        old = self.style()
+        if self._polished and old is not None:
+            old.unpolish(self)
+        self._style_override = style
+        if self._polished and self.style() is not None:
+            self.style().polish(self)
+        self._send(QEvent.StyleChange)
+        self.updateGeometry()
+        self.update()
+
+    def layoutDirection(self):
+        """Return the resolved direction for laying out content."""
+        if self._direction != Qt.LayoutDirectionAuto:
+            return self._direction
+        parent = self.parentWidget()
+        return parent.layoutDirection() if parent else Qt.LeftToRight
+
+    def setLayoutDirection(self, direction):
+        """Set the direction used to lay out content."""
+        self._direction = Qt.LayoutDirection(direction)
+        self._send(QEvent.LayoutDirectionChange)
+        self.updateGeometry()
+
+    def unsetLayoutDirection(self):
+        """Inherit the layout direction from the parent."""
+        self.setLayoutDirection(Qt.LayoutDirectionAuto)
+
+    def setToolTip(self, text):
+        """Store the widget's tooltip text."""
+        self._tooltip = str(text)
+        self._send(QEvent.ToolTipChange)
+
+    def toolTip(self):
+        """Return the widget's tooltip text."""
+        return self._tooltip
+
+    def setToolTipDuration(self, duration):
+        """Set the tooltip duration in milliseconds."""
+        self._tooltip_duration = int(duration)
+
+    def toolTipDuration(self):
+        """Return the requested tooltip duration."""
+        return self._tooltip_duration
+
+    def setStatusTip(self, text):
+        """Store a short description for the status area."""
+        self._status_tip = str(text)
+
+    def statusTip(self):
+        """Return the status area description."""
+        return self._status_tip
+
+    def setWhatsThis(self, text):
+        """Store contextual help text."""
+        self._whats_this = str(text)
+
+    def whatsThis(self):
+        """Return the contextual help text."""
+        return self._whats_this
+
+    def addAction(self, action):
+        """Associate an action with the widget."""
+        self.insertAction(None, action)
+
+    def addActions(self, actions):
+        """Associate several actions with the widget."""
+        self.insertActions(None, actions)
+
+    def insertActions(self, before, actions):
+        """Associate several actions before the supplied action."""
+        for action in actions:
+            self.insertAction(before, action)
+
+    def insertAction(self, before, action):
+        """Associate an action before an existing one, or append it."""
+        from kiteui.gui.events import QActionEvent
+
+        if before is action:
+            return
+        if action in self._actions:
+            self.removeAction(action)
+        self._actions.insert(self._actions.index(before) if before in self._actions else len(self._actions), action)
+        self._send(QActionEvent(QEvent.ActionAdded, action, before))
+
+    def removeAction(self, action):
+        """Remove the widget's association with an action."""
+        from kiteui.gui.events import QActionEvent
+
+        if action in self._actions:
+            self._actions.remove(action)
+            self._send(QActionEvent(QEvent.ActionRemoved, action))
+
+    def actions(self):
+        """Return the actions in insertion order."""
+        return self._actions.copy()
+
+    def setContextMenuPolicy(self, policy):
+        """Set how the widget handles context-menu requests."""
+        self._context_policy = Qt.ContextMenuPolicy(policy)
+
+    def contextMenuPolicy(self):
+        """Return the widget's context-menu policy."""
+        return self._context_policy
+
+    def update(self, *args):
+        """Schedule a widget repaint."""
+
+    def event(self, event):
+        """Dispatch generic widget events to their virtual handlers."""
+        kind = event.type()
+        if kind == QEvent.LayoutRequest:
+            self._layout_posted = False
+            self._activate_layout()
+            return True
+        handler = _WIDGET_EVENTS.get(kind)
+        if handler is not None:
+            getattr(self, handler)(event)
+            return True
+        return super().event(event)
+
+    def moveEvent(self, event):
+        """Handle a change in widget position."""
+
+    def resizeEvent(self, event):
+        """Handle a change in widget size."""
+
+    def showEvent(self, event):
+        """Handle the widget becoming visible."""
+
+    def hideEvent(self, event):
+        """Handle the widget becoming invisible."""
+
+    def closeEvent(self, event):
+        """Accept a close request by default."""
+        event.accept()
+
+    def changeEvent(self, event):
+        """Handle a change in widget state or settings."""
+
+    def childEvent(self, event):
+        """Discard a layout or layout item when its owner detaches it."""
+        if event.removed():
+            child = event.child()
+            if child is self._layout:
+                self._layout = None
+                if not self._destroying:
+                    self._size_bounds_changed()
+            elif not self._destroying and isinstance(child, QWidget) and self._layout is not None:
+                self._layout._remove_widget(child)
+        super().childEvent(event)
+
+    def _destroy(self):
+        if not self._deleted and not self._destroying:
+            if self._visible:
+                self._set_visible(False, explicit=False)
+            self._destroy_native()
+            self._app._widgets.pop(self, None)
+            super()._destroy()
+
+
+_WIDGET_EVENTS = {
+    QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
+    QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
+    **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,
+                    QEvent.ActivationChange, QEvent.StyleChange, QEvent.WindowStateChange,
+                    QEvent.LayoutDirectionChange), "changeEvent"),
+}
+
+def _layout_contains(layout, widget):
+    if layout.indexOf(widget) >= 0:
+        return True
+    for index in range(layout.count()):
+        nested = layout.itemAt(index).layout()
+        if nested is not None and _layout_contains(nested, widget):
+            return True
+    return False

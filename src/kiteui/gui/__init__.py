@@ -34,3 +34,14 @@ __all__ += [
     "QFont", "QFontDatabase", "QFontInfo", "QFontMetrics", "QFontMetricsF",
     "QStaticText", "QTextDocumentLite", "QTextOption",
 ]
+
+# --- guiapplication exports ---
+from .clipboard import QClipboard
+from .cursor import QCursor
+from .guiapplication import QGuiApplication
+from .inputmethod import QInputMethod
+from .keysequence import QKeySequence
+from .screen import QScreen
+
+__all__ += ["QClipboard", "QCursor", "QGuiApplication", "QInputMethod", "QKeySequence", "QScreen"]
+# --- end guiapplication exports ---
