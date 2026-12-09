@@ -56,3 +56,62 @@ OpenGL, QML, Qt Multimedia, and Qt WebEngine are outside this corpus. The
 [coverage table](API_COVERAGE.md) describes the toolkit's available API and
 known gaps. Runs verified Linux headless behavior. The corpus contains no
 external app code and requires no extra dependencies or PyQt5 installation.
+
+## Advanced corpus
+
+The 28 standalone applications in `tests/compat/apps2/` exercise
+subclass overrides and other PyQt5 extension points. The
+[advanced harness](../tests/compat/test_corpus2.py) runs each application
+via the runtime alias and via a clean, rewritten copy. Each route runs at
+DPR 1, 1.5, and 2 with animations disabled and enabled. The port checker
+reports zero unsupported imports and verifies the rewrite is idempotent.
+
+| App | Scripted workflow | Runtime alias | Rewritten |
+| --- | --- | --- | --- |
+| Accent rules | Install a proxy style, override metrics and hints, and render button, branch and focus primitives | Pass | Pass |
+| Accession wizard | Reject an invalid field and read the corrected value on the confirmation page | Pass | Pass |
+| Beacon export | Animate a graphics object and render the scene to a PDF printer | Pass | Pass |
+| Capacity flow | Reflow custom layout items, remove a spacer, and click a wrapped reservation | Pass | Pass |
+| Cargo manifest | Drag a container to a different tree branch through a custom MIME model and preserve its persistent index | Pass | Pass |
+| Channel console | Use style-painted combo and button subclasses to route an input | Pass | Pass |
+| Delivery signals | Use an overload, mapper, named signal, partial, captured lambda and dynamic property, then disconnect one receiver | Pass | Pass |
+| Dock command | Switch exclusive actions, restore tabified docks, and select an overflowed toolbar action | Pass | Pass |
+| Editor inspector | Remap a key globally, inspect child hover, and filter wheel, tooltip, polish and layout events | Pass | Pass |
+| Field report | Build frames, tables, lists and formatted paragraphs with a cursor and round-trip an HTML fragment | Pass | Pass |
+| Forecast header | Click a section and verify its custom style-painted review mark | Pass | Pass |
+| Gate notices | Build and install a QM catalog, switch layout direction, format German values and sort gate numbers | Pass | Pass |
+| Label workshop | Accept custom ink, typeface, text and integer input through non-native dialogs | Pass | Pass |
+| Level indicator | Animate a notified property and observe deferred object destruction | Pass | Pass |
+| Loading queue | Submit two jobs to a mutex- and condition-protected consumer | Pass | Pass |
+| Message queue | Reserve a shortcut in an event override and verify immediate and posted custom-event ordering | Pass | Pass |
+| Monitor wall | Tile MDI subwindows and adjust an LCD readout with a dial | Pass | Pass |
+| Patrol signoff | Edit an in-cell button and a checkable cell through row and column delegates | Pass | Pass |
+| Rail canvas | Rubber-band select custom shapes, snap positions, detect collision and render an image | Pass | Pass |
+| Raster badges | Swap physical-density artwork in a fixed logical footprint and enumerate icon sizes | Pass | Pass |
+| Recipe editor | Verify multi-line highlighter states and a current-line extra selection | Pass | Pass |
+| Seed bank | Fetch a lazy tree branch, update tri-state checks and retain a persistent index during a reorder | Pass | Pass |
+| Shift reservation | Inspect a formatted calendar day and adjust an hour section independently | Pass | Pass |
+| Species notes | Complete a word in a text editor while preserving the surrounding note | Pass | Pass |
+| Supply budget | Open a custom spin editor, check its geometry and commit a new model value | Pass | Pass |
+| Survey zoom | Keep the surveyed scene point under the mouse while zooming and reset the transform | Pass | Pass |
+| Telemetry worker | Invoke a timer-equipped worker via a queued call and collect a blocking slot return | Pass | Pass |
+| Tuning board | Paint native-style tabs and a slider and resolve the handle where it overlaps the groove | Pass | Pass |
+
+### Advanced incompatibilities fixed
+
+| Finding | KiteUI change and regression coverage |
+| --- | --- |
+| A model's required `parent(index)` callback intercepted QObject ownership and thread migration. | Internal ownership uses the QObject implementation directly. [Core regressions](../tests/core/test_p11_compat2.py) |
+| A custom layout's `addItem`, `itemAt`, and `count` overrides kept its widgets outside host ownership and geometry management. | Base layout operations honor virtual item storage, register late and pre-existing widgets, and use the subclass height for width as its minimum fallback. [Widget regressions](../tests/widgets/test_p11_compat2.py) |
+| Lazy tree branches ignored Plus and Minus. Model-defined MIME could be rejected or bypassed during an internal move. | Tree navigation expands and collapses through the normal view path. Internal moves can use the model's MIME handler, with removal suppressed if it already moved the source rows. [Widget regressions](../tests/widgets/test_p11_compat2.py) |
+| Header drawing bypassed `paintSection`, and the groove won a slider hit that overlapped the handle. | Header drawing uses the section virtual and exposes `initStyleOption`. The slider handle takes priority over the groove. [Widget regressions](../tests/widgets/test_p11_compat2.py) |
+| A completer discarded explicit popup selection and assigned the entire text of a rich editor. | Keyboard acceptance uses the popup's current index, and custom editors control completion insertion through `activated`. [Widget regressions](../tests/widgets/test_p11_compat2.py) |
+| The font chooser lacked the non-native option and reusable input dialogs lacked value editors and selection signals. | Added font chooser flags and text, integer and decimal input modes with independent retained values. [Widget regressions](../tests/widgets/test_p11_compat2.py) |
+| A valid binary catalog could not be loaded. | `QTranslator` loads QM records retaining their source and context. [Core regressions](../tests/core/test_p11_compat2.py) |
+| A process-wide display scale had no effect offscreen, and icon enumeration collapsed physical variants into a single size. | Offscreen startup honors `QT_SCALE_FACTOR`, and icon enumeration reports distinct raster sizes. [GUI regressions](../tests/gui/test_p11_compat2.py) |
+
+The advanced corpus uses Qt-facing imports throughout and depends only on
+the Python standard library and the toolkit under test. Linux headless
+verification covers both migration routes. Native-window events, platform
+styles, system tray integration and native chooser backends retain the
+limits in the [migration guide](MIGRATING_FROM_PYQT5.md).
