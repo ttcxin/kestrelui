@@ -85,13 +85,49 @@ For APIs in the shared subset, change the import prefix on each line.
 +from kiteui.QtWidgets import QApplication, QWidget
 ```
 
-The [coverage table](docs/API_COVERAGE.md) lists classes by module.
-KiteUI covers everyday widgets and layouts, raster painting, signals
-and slots, timers, dialogs, text editors, and common model/view
-workflows. Graphics View, OpenGL, QML, WebEngine, multimedia, and Qt
-networking are outside the supported subset. The
+The [coverage table](docs/API_COVERAGE.md) lists classes by module. The
 [migration guide](docs/MIGRATING_FROM_PYQT5.md) explains behavior differences
 and the `python -m kiteui.port` scanner.
+
+## Features
+
+- **Desktop UI** — Widgets, layouts, menus, dialogs, tool boxes, wizards,
+  docked and MDI windows, date and time editors, calendars, undo stacks,
+  splash and progress dialogs, font and key-sequence controls, and context help.
+- **Models and editing** — Lists, trees, tables, column views, item models,
+  data-widget mapping, sorting, filtering, and table concatenation and
+  transposition. Rich text supports frames, lists, tables, inline images,
+  document layout and export, and syntax highlighting.
+- **Graphics and output** — Skia painting, Graphics View scenes, items,
+  layouts and effects, SVG rendering and generation, image I/O and
+  animated images, pixmap caching, vector, matrix and quaternion math,
+  vector PDF output, print dialogs and previews.
+- **Data and text** — Byte and bit arrays, byte-pattern search, URLs, JSON,
+  UUIDs, dates and time zones, locales and calendars, collation, text
+  boundaries, legacy regular expressions and codecs, hashing and HMAC,
+  MIME detection, streaming XML, and binary data streams.
+- **Application services** — Signals, timers and state machines, thread
+  pools and locks, settings, I/O devices, processes, file watching and
+  resources, translations, meta-object inspection, command-line parsing,
+  logging, system and version information, random generation, native event
+  filters, socket notifications, native libraries and Python plugins.
+- **Input and presentation** — Light and dark Kite palettes, HiDPI, keyboard
+  focus, bidirectional text, IME, MIME clipboard data, drag and drop, and
+  headless testing. The tray API records state on SDL2.
+
+Stylesheets, the public window and gesture APIs, and the remaining
+non-OpenGL compatibility classes are in progress. [OpenGL](docs/OPENGL.md),
+QML, WebEngine, Qt Multimedia, and Qt Network are outside the supported subset.
+
+## Tutorials
+
+1. [First window and layouts](docs/tutorials/01-first-window.md)
+2. [Signals and slots](docs/tutorials/02-signals-and-slots.md)
+3. [Build a model/view table](docs/tutorials/03-model-view.md)
+4. [Custom painting](docs/tutorials/04-custom-painting.md)
+5. [Dialogs and settings](docs/tutorials/05-dialogs-and-settings.md)
+6. [Styling with palettes, fonts and style sheets](docs/tutorials/06-styling.md)
+7. [Port a PyQt5 app](docs/tutorials/07-porting-pyqt5.md)
 
 ## Platforms and development
 
@@ -109,6 +145,15 @@ env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
     KITEUI_ANIMATIONS=0 .venv/bin/python -m pytest
 env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
     KITEUI_PLATFORM=offscreen .venv/bin/python examples/pyqt5_style/calculator.py --frames 30
+```
+
+Build and serve the documentation from an installed checkout. The build
+renders the examples offscreen and writes the site to `tmp/site`. Serving
+it over HTTP enables the search index.
+
+```sh
+python tools/docs/build.py --out tmp/site
+python -m http.server --bind 127.0.0.1 --directory tmp/site
 ```
 
 ## License

@@ -1,0 +1,48 @@
+name: Publish documentation
+
+"on":
+  push:
+    tags: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+env:
+  SDL_VIDEODRIVER: offscreen
+  KITEUI_PLATFORM: offscreen
+  KITEUI_ANIMATIONS: '0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Install KiteUI
+        run: |
+          uv venv --python 3.12
+          uv pip install -e .
+      - name: Build documentation
+        run: uv run --no-project python tools/docs/build.py --out tmp/site
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: tmp/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
