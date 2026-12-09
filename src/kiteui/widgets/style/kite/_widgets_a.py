@@ -6,11 +6,14 @@ from kiteui.gui import QFont, QPalette, QPen
 from ..base import QStyle
 from . import register_control, register_primitive
 from ._base import elided_mnemonic, mnemonic_flags
+from ._ranges import _token
 
 TOOLBOX_HEADER = QStyle.CE_CustomBase + 31
 COMMAND_LINK = QStyle.CE_CustomBase + 32
 LCD_DISPLAY = QStyle.PE_CustomBase + 31
 RUBBER_BAND = QStyle.PE_CustomBase + 32
+TOOLBOX_INSET = 12
+TOOLBOX_ICON_GAP = 8
 
 _SEGMENTS = (
     (0.16, 0.04, 0.68, 0.09), (0.80, 0.14, 0.13, 0.32),
@@ -35,6 +38,8 @@ def _button_surface(style, option, painter, widget):
 def _toolbox(style, option, painter, widget):
     _button_surface(style, option, painter, widget)
     rect = option.rect
+    if widget.divided:
+        painter.fillRect(rect.x(), rect.y(), rect.width(), 1, _token(option, "divider"))
     rtl = option.direction == Qt.RightToLeft
     icon = QStyle.visualRect(option.direction, rect, QRect(rect.right() - 23, rect.y() + 15, 10, 10))
     center = QRectF(icon).center()
@@ -45,14 +50,14 @@ def _toolbox(style, option, painter, widget):
     style.drawGlyph("chevron-left" if rtl else "chevron-right", painter, icon, option.palette,
                     option.palette.color(QPalette.ButtonText))
     painter.restore()
-    text = QStyle.visualRect(option.direction, rect, rect.adjusted(12, 0, -36, 0))
+    text = QStyle.visualRect(option.direction, rect, rect.adjusted(TOOLBOX_INSET, 0, -36, 0))
     if not option.icon.isNull():
         size = option.iconSize
         logical = QRect(text.x(), text.y() + (text.height() - size.height()) // 2, size.width(), size.height())
         icon_rect = QStyle.visualRect(option.direction, text, logical)
         mode = option.icon.Disabled if not widget.isEnabled() else option.icon.Normal
         painter.drawPixmap(icon_rect, option.icon.pixmap(size, mode=mode, devicePixelRatio=widget.devicePixelRatio()))
-        inset = size.width() + 8
+        inset = size.width() + TOOLBOX_ICON_GAP
         if rtl:
             text.adjust(0, 0, -inset, 0)
         else:

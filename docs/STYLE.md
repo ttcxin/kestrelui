@@ -162,6 +162,7 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 
 ### Tabs (`QTabWidget` / `QTabBar`)
 - The tab bar sits on a 1-px `divider` baseline. Tabs are text-only, with 12-px padding and a height of 34.
+- A regular tab widget uses the bar's natural width up to the available space. Kite aligns the bar to the leading edge on Linux and Windows and centres it on macOS. The baseline continues across the page width. Document-mode tab widgets use the full available width.
 - Selected tab: `text`, semibold, with a 2-px `accent` indicator on the baseline that is 4 px shorter than the tab at each end and has a radius of 1.
 - Other tabs use `text-secondary`. On hover a tab turns `text` and gets an `accent-soft` pill behind it, radius 6, inset 4.
 - Close buttons are 16-px x icons that appear on hover or when the tab is selected.
@@ -219,8 +220,18 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 
 ### Tool box (`QToolBox`)
 Each header is 40 px tall with a leading icon and label, and a trailing 10 px
-chevron. Flat-button fills provide hover and press feedback. The open page turns
-its chevron 90° over 120 ms and the other page bodies collapse.
+chevron. Page content starts at the corresponding title's leading edge, 12 px
+from the edge plus the icon width and an 8 px gap when an icon is present. A
+1 px `divider` runs along the top of each header after the first. Headers are
+transparent at rest. Flat-button fills provide hover and press feedback. The
+open page turns its chevron 90° over 120 ms and the other page bodies collapse.
+The layout mirrors in RTL.
+
+### Colour dialog (`QColorDialog`)
+Hue and Opacity labels share one column and their slider tracks share both
+horizontal endpoints. Hue shows the full spectrum and Opacity shows a
+transparent-to-current-colour gradient over an 8 px checkerboard. Both tracks
+mirror in RTL and use the standard slider knob.
 
 ### Progress dialog (`QProgressDialog`)
 The operation label wraps over a Kite progress bar. Cancel occupies the trailing
@@ -282,8 +293,11 @@ offset. An already visible keyboard ring supplies the same outline.
 
 ### Document windows (`QMdiArea` / `QMdiSubWindow`)
 The workspace tints `window` by 4%, darker in the light theme and lighter in the dark theme.
-Internal windows use an 8 px radius, a 1 px `divider` outline, and a 28 px title bar.
-The active title uses semibold window text. Inactive titles and title bar glyphs use `text-secondary`.
+One 1 px outline with an 8 px radius encloses the document and its 28 px
+`window` title bar. A 1 px `divider` separates the title bar from the document.
+Active windows use the `border-strong` outline (palette Dark) and semibold
+window text. Inactive windows use the `divider` outline and `text-secondary`
+title. Title bar glyphs use `text-secondary`.
 Title bar buttons are 24 px square with a radius of 6, and use `hover` and `pressed`.
 Maximized windows use a 24 px title strip. Minimized windows sit on the bottom shelf.
 Tabbed mode uses the document tab bar. SDL internal windows have no shadow.

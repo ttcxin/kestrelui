@@ -2,14 +2,20 @@
 
 from kiteui.core import QRect, QRectF, Qt
 from kiteui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
+from kiteui.gui.keysequence import _platform
 
 from ..base import QStyle
-from . import register_control, register_focus_path, register_pixel_metric, register_primitive
+from . import register_control, register_focus_path, register_pixel_metric, register_primitive, register_style_hint
 from ._base import CONTROL_RADIUS, _constant, elided_mnemonic, focus_ring_path, mnemonic_flags
 from ._ranges import _blend, _opacity, _rounded, _token
 
 
 register_pixel_metric(QStyle.PM_TabBarScrollButtonWidth)(_constant(24))
+
+
+@register_style_hint(QStyle.SH_TabBar_Alignment)
+def _tab_bar_alignment(style, option, widget, return_data):
+    return Qt.AlignHCenter if _platform() == "mac" else Qt.AlignLeading
 
 
 @register_focus_path(QStyle.CE_TabBarTab)
@@ -50,6 +56,8 @@ def _tab_frame(style, option, painter, widget):
             painter.fillRect(QRect(rect.x(), rect.y(), 1, rect.height()), divider)
             painter.fillRect(QRect(rect.right(), rect.y(), 1, rect.height()), divider)
             painter.fillRect(QRect(rect.x(), rect.bottom(), rect.width(), 1), divider)
+    if option.lineWidth and option.tabBarSize.height() and getattr(option, "drawTabBarBase", False):
+        painter.fillRect(QRect(rect.x(), rect.y() - 1, rect.width(), 1), _token(option, "divider"))
 
 
 @register_control(QStyle.CE_TabBarTab)

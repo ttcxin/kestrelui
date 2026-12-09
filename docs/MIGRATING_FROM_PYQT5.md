@@ -111,6 +111,10 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   not implement tear-off.
   `QMainWindow`, `QSplitter`, and `QHeaderView` use Kite state formats.
   Give named dock and toolbar widgets stable object names before restoring.
+- Kite renders a regular `QTabWidget` strip above the page and follows
+  `SH_TabBar_Alignment` for its natural-width placement. Its document mode
+  uses all available strip space. A `QToolBox` insets each managed page to its
+  header's title and mirrors the inset for right-to-left layouts.
 - `QMessageBox.aboutQt` displays About KiteUI. File, color and font choosers
   use Kite widgets. The file dialog displays absolute paths and preserves
   lexical symlink paths. The colour dialog previews its HSV and alpha

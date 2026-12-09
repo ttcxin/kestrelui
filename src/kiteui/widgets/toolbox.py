@@ -3,15 +3,15 @@
 from dataclasses import dataclass
 import os
 
-from kiteui.core import QEasingCurve, QSize, Qt, Signal, QVariantAnimation
+from kiteui.core import QEvent, QEasingCurve, QSize, Qt, Signal, QVariantAnimation
 from kiteui.gui import QIcon
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .frame import QFrame
-from .layout import QVBoxLayout
+from .layout import QHBoxLayout, QVBoxLayout
 from .pushbutton import QPushButton
 from .style import QStyleOptionButton, QStylePainter
-from .style.kite._widgets_a import TOOLBOX_HEADER
+from .style.kite._widgets_a import TOOLBOX_HEADER, TOOLBOX_ICON_GAP, TOOLBOX_INSET
 from .widget import QWidget
 
 
@@ -21,6 +21,7 @@ class _Header(QPushButton):
         self.setFlat(True)
         self.setFixedHeight(40)
         self.angle = 0.0
+        self.divided = False
         self.motion = QVariantAnimation(self)
         self.motion.setDuration(120)
         self.motion.setEasingCurve(QEasingCurve.OutCubic)
@@ -68,6 +69,14 @@ class _Header(QPushButton):
 class _Page:
     widget: QWidget
     header: _Header
+    row: QHBoxLayout
+
+    def align_content(self, direction):
+        leading = TOOLBOX_INSET
+        if not self.header.icon().isNull():
+            leading += self.header.iconSize().width() + TOOLBOX_ICON_GAP
+        left, right = ((0, leading) if direction == Qt.RightToLeft else (leading, 0))
+        self.row.setContentsMargins(left, 0, right, 0)
 
 
 class QToolBox(_WidgetProperties, QFrame):
@@ -103,11 +112,19 @@ class QToolBox(_WidgetProperties, QFrame):
         if not 0 <= index < self.count():
             index = self.count()
         header = _Header(self, icon, label)
-        page = _Page(widget, header)
+        header.divided = index > 0
+        if index == 0 and self._pages:
+            previous = self._pages[0].header
+            previous.divided = True
+            previous.update()
+        row = QHBoxLayout()
+        page = _Page(widget, header, row)
+        page.align_content(self.layoutDirection())
         self._pages.insert(index, page)
         widget.hide()
         self._column.insertWidget(2 * index, header)
-        self._column.insertWidget(2 * index + 1, widget, 1)
+        self._column.insertLayout(2 * index + 1, row, 1)
+        row.addWidget(widget)
         header.clicked.connect(lambda: self.setCurrentWidget(widget))
         widget.destroyed.connect(self._page_destroyed)
         for first, second in zip(self._pages, self._pages[1:]):
@@ -132,10 +149,16 @@ class QToolBox(_WidgetProperties, QFrame):
         if not destroying:
             page.widget.destroyed.disconnect(self._page_destroyed)
             page.widget.hide()
-            self._column.removeWidget(page.widget)
+        page.row.removeWidget(page.widget)
+        self._column.removeItem(page.row)
+        page.row.deleteLater()
         self._column.removeWidget(page.header)
         page.header.hide()
         page.header.deleteLater()
+        if index == 0 and self._pages:
+            first = self._pages[0].header
+            first.divided = False
+            first.update()
         if self._current_page is page:
             self._current_page = None
             if self._pages:
@@ -230,6 +253,14 @@ class QToolBox(_WidgetProperties, QFrame):
         page = self._page(index)
         if page:
             page.header.setIcon(icon)
+            page.align_content(self.layoutDirection())
+
+    def changeEvent(self, event):
+        """Realign page insets when the reading direction changes."""
+        if event.type() == QEvent.LayoutDirectionChange:
+            for page in self._pages:
+                page.align_content(self.layoutDirection())
+        super().changeEvent(event)
 
     def itemToolTip(self, index):
         """Return the page header's tooltip."""

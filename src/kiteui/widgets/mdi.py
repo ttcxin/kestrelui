@@ -11,7 +11,7 @@ from .abstractscrollarea import QAbstractScrollArea
 from .menu import QMenu
 from .shortcut import QShortcut
 from .style import QStyleOption
-from .style.kite._p7_widgets_b import MDI_AREA, MDI_BUTTON, MDI_FRAME, MDI_OUTLINE, mdi_background
+from .style.kite._p7_widgets_b import MDI_AREA, MDI_BUTTON, MDI_FRAME, MDI_OUTLINE, mdi_background, mdi_inner_path
 from .tabbar import QTabBar
 from .tabwidget import QTabWidget
 from .widget import QWidget
@@ -315,6 +315,10 @@ class QMdiSubWindow(QWidget):
         """Draw the internal window surface, border and title."""
         _draw(self, MDI_FRAME, active=self.isActiveWindow(), maximized=self.isMaximized() or self._is_tabbed(),
               title=self.windowTitle(), title_rect=self._title_rect)
+
+    def _child_clip_path(self):
+        if not (self.isMaximized() or self._is_tabbed()):
+            return mdi_inner_path(self.rect())
 
     def mouseDoubleClickEvent(self, event):
         """Maximize or restore on a double click in the title."""
