@@ -68,6 +68,33 @@ class QResource:
                 continue
         raise FileNotFoundError(name)
 
+    @classmethod
+    def _is_directory(cls, name):
+        name = _resource_name(name)
+        if ".." in name.split("/"):
+            return False
+        with cls._lock:
+            mounts = tuple(cls._mounts)
+        for root, prefix, is_dir in reversed(mounts):
+            if prefix and not name.startswith(prefix + "/") and name != prefix:
+                if not name or prefix.startswith(name + "/"):
+                    return True
+                continue
+            relative = name[len(prefix):].lstrip("/")
+            try:
+                if is_dir:
+                    candidate = (root / relative).resolve()
+                    if candidate.is_relative_to(root) and candidate.is_dir():
+                        return True
+                else:
+                    with ZipFile(root) as archive:
+                        directory = relative.rstrip("/") + "/" if relative else ""
+                        if any(entry.startswith(directory) for entry in archive.namelist()):
+                            return True
+            except (OSError, BadZipFile, RuntimeError):
+                continue
+        return False
+
     def setFileName(self, fileName):
         """Select the resource to access."""
         self._name = os.fsdecode(fileName)

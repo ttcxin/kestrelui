@@ -18,6 +18,11 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 
 ## Core behavior
 
+- `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
+- `QRegularExpression.globalMatch` uses Python regular expressions and code-point offsets. Partial matching approximates the Qt modes for supported regex constructs.
+- `QMessageLogger` formats string messages and sends source metadata through the normal handler. It has no C++ stream-style message builder.
+- `QCborValue` preserves input bytes on ordinary encoding. Use `toCbor(canonical=True)` for RFC 8949 deterministic encoding. Stream readers buffer device input, may need `reparse()` after more bytes arrive, and accept nested values up to the parser's depth limit. JSON output converts bytes to text and loses non-JSON distinctions such as tags.
+
 - QObject garbage collection clears weak links without running user code.
   `destroyed` and ownership cascades happen through explicit deletion,
   `deleteLater()`, or destruction of an owning parent. A referenced child
@@ -118,6 +123,12 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 
 ## Windows, focus, and widgets
 
+- `QIconDragEvent`, `QTabletEvent` and `QNativeGestureEvent` can be constructed explicitly. The SDL backend in this release does not generate window-icon drags, tablet events or native gesture events.
+- `QApplication.commitDataRequest` and `saveStateRequest` are available as signals. Native session management and `QSessionManager` instances are unavailable.
+- `QOffscreenSurface` stores requested attributes and stays invalid. `QMacCocoaViewContainer` raises on every platform because the SDL backend cannot embed an NSView.
+- `QWinEventNotifier` polls a Windows waitable handle in its owning event loop and raises on other platforms.
+- The toolbox dispatches `CE_ToolBoxTab` with `QStyleOptionToolBox`. Kite style hints return a rounded tooltip mask and rectangular rubber-band and window-frame regions.
+
 - SDL2 provides ordinary window opacity where the video driver supports
   it. Per-pixel transparent top-level windows are unavailable, so popups
   have opaque chrome and a border. Native desktop modality, pointer
@@ -182,6 +193,12 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   can also establish a fixed offset or IANA zone.
 
 ## Text, painting, and model/view
+
+- `QColorSpace` supports RGB matrix profiles understood by Skia. `QImage.setColorSpace` assigns the profile, while `convertToColorSpace` converts pixels if both profiles are valid. `QColorTransform.map` uses the same 8-bit conversion path.
+- `QIcon(QIconEngine)` renders custom icons at logical sizes and device pixel ratios. Engines that override `pixmap()` receive physical sizes when the default `scaledPixmap()` adapts them for high DPI.
+- `QPicture` saves a versioned Kite format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
+- `QPaintDevice.paintEngine()` identifies the backend and exposes feature flags. Custom engines receive text and pixmap operations with painter state snapshots. Other painter primitives use the native Skia path.
+- `QImage.pixelFormat()` describes Kite's raster formats. `QRawFont` exposes resolved face metrics and glyph outlines, grayscale glyph coverage and HarfBuzz tables. Raw glyph kerning uses HarfBuzz when nominal characters map back to the same glyph IDs and uses the typeface’s kerning pairs otherwise. `QTextLayout.glyphRuns()` uses the same shaped glyphs as the painter.
 
 - Text offsets use Python Unicode code points. Caret movement and selection
   follow grapheme and bidi boundaries. Ligature carets divide the shaped
@@ -311,6 +328,9 @@ as KiteUI version information. `QT_VERSION` packs the same version and
   heuristic. Dictionary segmentation is outside this subset.
 
 ## Settings and files
+
+- `QFileSelector` works with local files and mounted resources. It also tries a language-only locale token such as `+de/` after `+de_DE/` and before platform selectors.
+- `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
 
 `QSettings.NativeFormat` uses JSON on each platform. INI files support
 grouping and escaping, with Kite-specific typed values. Review existing

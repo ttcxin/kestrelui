@@ -254,6 +254,8 @@ class QSvgRenderer(QObject):
 class QSvgGenerator(QPaintDevice):
     """Record QPainter drawing to a static SVG file or binary device."""
 
+    _engine_type = 9
+
     def __init__(self):
         super().__init__()
         self._filename, self._device = "", None

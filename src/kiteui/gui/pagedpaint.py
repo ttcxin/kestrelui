@@ -469,6 +469,8 @@ class QPagedPaintDevice(QPaintDevice):
 class _SkiaPagedDevice(QPagedPaintDevice):
     """Share page coordinates and active painter state across Skia backends."""
 
+    _engine_type = 12
+
     _paper_text = True
 
     def _begin_page(self):

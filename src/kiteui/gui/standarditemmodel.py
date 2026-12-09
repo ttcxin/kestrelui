@@ -1,5 +1,6 @@
 """An in-memory tree of role-based cells."""
 
+from kiteui.core.variant import _unwrap_variant
 from kiteui.core import QAbstractItemModel, QModelIndex, Qt, Signal
 from kiteui.core._model_mime import ITEM_DATA
 from kiteui.core._model_values import sort_key
@@ -68,6 +69,7 @@ class QStandardItem:
 
     def setData(self, value, role=Qt.UserRole + 1):
         """Store a value and notify the attached model."""
+        value = _unwrap_variant(value)
         key = Qt.DisplayRole if role == Qt.EditRole else role
         if self._roles.get(key) == value:
             return
@@ -582,6 +584,7 @@ class QStandardItemModel(QAbstractItemModel):
             return False
         changed = set()
         for role, value in roles.items():
+            value = _unwrap_variant(value)
             role = Qt.DisplayRole if role == Qt.EditRole else role
             if item._roles.get(role) != value:
                 if value is None:

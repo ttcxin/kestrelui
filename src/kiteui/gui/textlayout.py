@@ -295,6 +295,10 @@ class QTextLayout:
         """Set the layout cache preference."""
         self._cache_enabled = bool(enabled)
 
+    def glyphRuns(self, from_=-1, length=-1):
+        """Return positioned glyph runs intersecting a range of layout text."""
+        return [run for line in self._lines for run in line.glyphRuns(from_, length)]
+
     def draw(self, painter, pos, selections=(), clip=None):
         """Draw the created lines with optional formatted selections and clip."""
         painter.save()
@@ -477,6 +481,46 @@ class QTextLine:
         if index == len(values) or index and x - values[index - 1] < values[index] - x:
             index -= 1
         return line.visual_stops[index]
+
+    def glyphRuns(self, from_=-1, length=-1):
+        """Return this line's shaped glyphs, optionally restricted to a text range."""
+        from .rawfont import QGlyphRun, QRawFont
+
+        if not self.isValid():
+            return []
+        start = self.textStart() if from_ < 0 else from_
+        end = self.textStart() + self.textLength() if length < 0 else start + length
+        if start >= end:
+            return []
+        origin = self.position() + self._layout.position()
+        baseline = origin.y() + self.ascent()
+        runs = []
+        for placed in self._line.runs:
+            shape = placed.shape
+            if shape is None or not shape.glyphs:
+                continue
+            clusters = sorted({*shape.clusters, shape.boundaries[-1]})
+            stops = dict(zip(clusters, clusters[1:]))
+            glyphs, positions, split = [], [], False
+            for glyph, (x, y), cluster in zip(shape.glyphs, shape.positions, shape.clusters):
+                first, last = placed.source_start + cluster, placed.source_start + stops[cluster]
+                if first < end and last > start:
+                    glyphs.append(glyph)
+                    positions.append(QPointF(origin.x() + placed.x + x, baseline + y))
+                    split |= first < start or last > end
+            if glyphs:
+                spec = self._layout._font._spec() if placed.style is None else placed.style.font
+                run = QGlyphRun()
+                run.setRawFont(QRawFont._from_face(shape.typeface, spec))
+                run.setGlyphIndexes(glyphs)
+                run.setPositions(positions)
+                run.setRightToLeft(placed.rtl)
+                run.setOverline(spec.overline)
+                run.setUnderline(spec.underline)
+                run.setStrikeOut(spec.strikeout)
+                run.setFlag(run.SplitLigature, split)
+                runs.append(run)
+        return runs
 
     def _draw(self, painter, pos, selections):
         if not self.isValid():

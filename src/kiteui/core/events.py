@@ -114,6 +114,8 @@ class QEvent:
         GraphicsSceneHoverLeave = 162
         GraphicsSceneWheel = 168
         KeyboardLayoutChange = 169
+        TabletEnterProximity = 171
+        TabletLeaveProximity = 172
         DynamicPropertyChange = 170
         NonClientAreaMouseMove = 173
         NonClientAreaMouseButtonPress = 174
@@ -133,6 +135,7 @@ class QEvent:
         TouchBegin = 194
         TouchUpdate = 195
         TouchEnd = 196
+        NativeGesture = 197
         Gesture = 198
         GestureOverride = 202
         WinIdChange = 203

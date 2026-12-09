@@ -206,3 +206,17 @@ __all__ += [
     "QTextLine", "QTextList", "QTextListFormat", "QTextObject", "QTextObjectInterface",
     "QTextTable", "QTextTableCell", "QTextTableCellFormat", "QTextTableFormat",
 ]
+
+# --- p9_misc exports ---
+from .gui import (
+    QColorSpace, QColorTransform, QGlyphRun, QIconDragEvent, QIconEngine,
+    QNativeGestureEvent, QOffscreenSurface, QPaintEngine, QPaintEngineState,
+    QPicture, QPictureIO, QPixelFormat, QRawFont, QSessionManager, QTabletEvent, QTextItem,
+)
+
+__all__ += [
+    "QColorSpace", "QColorTransform", "QGlyphRun", "QIconDragEvent", "QIconEngine",
+    "QNativeGestureEvent", "QOffscreenSurface", "QPaintEngine", "QPaintEngineState",
+    "QPicture", "QPictureIO", "QPixelFormat", "QRawFont", "QSessionManager", "QTabletEvent",
+    "QTextItem",
+]

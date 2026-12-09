@@ -184,3 +184,11 @@ from .eventtransitions import (
 
 # --- p8_richtext exports ---
 from ..gui.textdocumentlayout import QPlainTextDocumentLayout
+
+# --- p9_misc exports ---
+from .dirmodel import QDirModel
+from .maccompat import QMacCocoaViewContainer
+from .style import (
+    QStyleHintReturn, QStyleHintReturnMask, QStyleHintReturnVariant,
+    QStyleOptionTabV4, QStyleOptionToolBox,
+)

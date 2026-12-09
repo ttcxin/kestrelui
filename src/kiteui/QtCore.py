@@ -428,3 +428,18 @@ __all__ += [
     "QXmlStreamReader",
     "QXmlStreamWriter",
 ]
+
+# --- p9_misc exports ---
+from .core import (
+    QCborArray, QCborError, QCborKnownTags, QCborMap, QCborNegativeInteger,
+    QCborParserError, QCborSimpleType, QCborStreamReader, QCborStreamWriter,
+    QCborTag, QCborValue, QFileSelector, QMessageLogger, QMetaType,
+    QRegularExpressionMatchIterator, QVariant, QWinEventNotifier,
+)
+
+__all__ += [
+    "QCborArray", "QCborError", "QCborKnownTags", "QCborMap", "QCborNegativeInteger",
+    "QCborParserError", "QCborSimpleType", "QCborStreamReader", "QCborStreamWriter",
+    "QCborTag", "QCborValue", "QFileSelector", "QMessageLogger", "QMetaType",
+    "QRegularExpressionMatchIterator", "QVariant", "QWinEventNotifier",
+]

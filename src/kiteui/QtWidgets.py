@@ -378,3 +378,14 @@ __all__ += [
 from .widgets import QPlainTextDocumentLayout
 
 __all__ += ["QPlainTextDocumentLayout"]
+
+# --- p9_misc exports ---
+from .widgets import (
+    QDirModel, QMacCocoaViewContainer, QStyleHintReturn, QStyleHintReturnMask,
+    QStyleHintReturnVariant, QStyleOptionTabV4, QStyleOptionToolBox,
+)
+
+__all__ += [
+    "QDirModel", "QMacCocoaViewContainer", "QStyleHintReturn", "QStyleHintReturnMask",
+    "QStyleHintReturnVariant", "QStyleOptionTabV4", "QStyleOptionToolBox",
+]

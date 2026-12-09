@@ -3,6 +3,7 @@
 from .abstractitemmodel import QAbstractListModel, _ROOT
 from .object import QObject
 from .qt import Qt
+from .variant import QVariant
 
 
 class QStringListModel(QAbstractListModel):
@@ -41,7 +42,7 @@ class QStringListModel(QAbstractListModel):
         """Update a string with a display or edit role assignment."""
         if self.data(index, role) is None:
             return False
-        value = str(value)
+        value = value.toString() if isinstance(value, QVariant) else str(value)
         if self._strings[index.row()] != value:
             self._strings[index.row()] = value
             self.dataChanged.emit(index, index, [Qt.DisplayRole, Qt.EditRole])

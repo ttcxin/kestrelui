@@ -13,6 +13,8 @@ from kiteui.core import QRect, QSize, Qt
 from kiteui.core.geometry import _round
 
 from .color import QColor
+from .colorspace import QColorSpace, _png_profile
+from .pixelformat import QPixelFormat
 from .paintdevice import QPaintDevice
 
 
@@ -78,7 +80,7 @@ class QImage(QPaintDevice):
     """A raster image with addressable scanlines and an explicit pixel format."""
 
     __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
-                 "_surface", "_staged")
+                 "_surface", "_staged", "_color_space")
 
     Format = _ImageFormat
     (Format_Invalid, Format_Mono, Format_Indexed8, Format_RGB32, Format_ARGB32,
@@ -93,6 +95,7 @@ class QImage(QPaintDevice):
         self._dpr = 1.
         self._table = ()
         self._surface = self._staged = None
+        self._color_space = QColorSpace()
         if not args:
             return
         first = args[0]
@@ -147,6 +150,7 @@ class QImage(QPaintDevice):
         self._width, self._height = image._width, image._height
         self._format, self._stride, self._dpr = image._format, image._stride, image._dpr
         self._table = image._table
+        self._color_space = QColorSpace(image._color_space)
         self._data = image._data if share else bytearray(image._data)
 
     def width(self):
@@ -168,6 +172,76 @@ class QImage(QPaintDevice):
     def format(self):
         """Return the format of the pixel buffer."""
         return self._format
+
+    def pixelFormat(self):
+        """Describe the storage format of this image."""
+        return self.toPixelFormat(self._format)
+
+    @staticmethod
+    def toPixelFormat(format):
+        """Return a channel description for a supported image format."""
+        pixel = QPixelFormat
+        if format not in _DEPTH:
+            return pixel()
+        if format in _INDEXED or format == _F.Format_Grayscale8:
+            model = pixel.Indexed if format in _INDEXED else pixel.Grayscale
+            return pixel(model, _DEPTH[format], typeInterpretation=pixel.UnsignedByte,
+                         byteOrder=pixel.BigEndian if format == _F.Format_Mono else pixel.CurrentSystemEndian)
+        native = format in _NATIVE
+        return pixel(pixel.RGB, 8, 8, 8, alphaSize=0 if format == _F.Format_RGB888 else 8,
+                     alphaUsage=pixel.UsesAlpha if format in _ALPHA else pixel.IgnoresAlpha,
+                     alphaPosition=pixel.AtBeginning if native else pixel.AtEnd,
+                     premultiplied=pixel.Premultiplied if format in _PREMUL else pixel.NotPremultiplied,
+                     typeInterpretation=pixel.UnsignedInteger if native else pixel.UnsignedByte)
+
+    @staticmethod
+    def toImageFormat(format):
+        """Find the supported image format matching a pixel description."""
+        return next((candidate for candidate in _DEPTH if QImage.toPixelFormat(candidate) == format),
+                    QImage.Format_Invalid)
+
+    def colorSpace(self):
+        """Return the assigned profile or an invalid color space for untagged images."""
+        return QColorSpace(self._color_space)
+
+    def setColorSpace(self, colorSpace):
+        """Assign a profile while preserving the stored component values."""
+        if self.paintingActive():
+            raise RuntimeError("cannot change the color space during painting")
+        self._color_space = QColorSpace(colorSpace)
+
+    def convertToColorSpace(self, colorSpace):
+        """Convert tagged image pixels to the target space in place."""
+        if self.paintingActive():
+            raise RuntimeError("cannot convert the color space during painting")
+        if self.isNull() or not colorSpace.isValid() or not self._color_space.isValid():
+            return
+        transform = self._color_space.transformationToColorSpace(colorSpace)
+        if not transform.isIdentity():
+            if self._format in _INDEXED:
+                self._table = tuple(transform.map(color) for color in self._table)
+            else:
+                self._write_rgba(transform._rgba(self._rgba()))
+        self.setColorSpace(colorSpace)
+
+    def convertedToColorSpace(self, colorSpace):
+        """Return a converted copy, or a null image if either space is invalid."""
+        if not self._color_space.isValid() or not colorSpace.isValid():
+            return QImage()
+        result = QImage(self)
+        result.convertToColorSpace(colorSpace)
+        return result
+
+    def applyColorTransform(self, transform):
+        """Apply a color transform to the stored pixel values."""
+        if self.paintingActive():
+            raise RuntimeError("cannot transform pixels during painting")
+        if self.isNull() or transform.isIdentity():
+            return
+        if self._format in _INDEXED:
+            self._table = tuple(transform.map(color) for color in self._table)
+        else:
+            self._write_rgba(transform._rgba(self._rgba()))
 
     def depth(self):
         """Return the number of bits per pixel."""
@@ -440,6 +514,7 @@ class QImage(QPaintDevice):
         self._sync_staged()
         result = QImage(rect.size(), self._format)
         result._dpr, result._table = self._dpr, self._table
+        result._color_space = self.colorSpace()
         area = rect.intersected(self.rect())
         if area.isEmpty():
             return result
@@ -463,7 +538,7 @@ class QImage(QPaintDevice):
             return skia.Image.MakeRasterCopy(skia.Pixmap(info, self._data, self._stride))
         data = self._rgba()
         alpha = skia.kUnpremul_AlphaType if self.hasAlphaChannel() else skia.kOpaque_AlphaType
-        return skia.Image.fromarray(data, skia.kRGBA_8888_ColorType, alpha, copy=True)
+        return skia.Image.fromarray(data, skia.kRGBA_8888_ColorType, alpha, self._color_space._space, copy=True)
 
     def _image_info(self):
         if self._format == self.Format_Grayscale8:
@@ -475,7 +550,7 @@ class QImage(QPaintDevice):
         alpha = (skia.kPremul_AlphaType if self._format in _PREMUL
                  else skia.kUnpremul_AlphaType if self._format in _ALPHA
                  else skia.kOpaque_AlphaType)
-        return skia.ImageInfo.Make(self._width, self._height, color, alpha)
+        return skia.ImageInfo.Make(self._width, self._height, color, alpha, self._color_space._space)
 
     def _begin_paint(self):
         if self.isNull() or self._format in _INDEXED:
@@ -486,7 +561,7 @@ class QImage(QPaintDevice):
                 color_type, alpha_type = skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType
             else:
                 color_type, alpha_type = skia.kRGB_888x_ColorType, skia.kOpaque_AlphaType
-            info = skia.ImageInfo.Make(self._width, self._height, color_type, alpha_type)
+            info = skia.ImageInfo.Make(self._width, self._height, color_type, alpha_type, self._color_space._space)
             self._staged = np.ascontiguousarray(self._rgba())
             self._surface = skia.Surface.MakeRasterDirect(info, self._staged, self._width * 4)
         else:
@@ -510,10 +585,12 @@ class QImage(QPaintDevice):
         self._surface = self._staged = None
 
     @classmethod
-    def _from_rgba(cls, rgba, format, dpr=1.):
+    def _from_rgba(cls, rgba, format, dpr=1., color_space=None):
         height, width = rgba.shape[:2]
         result = cls(width, height, format)
         result._dpr = dpr
+        if color_space is not None:
+            result._color_space = QColorSpace(color_space)
         if not result.isNull():
             result._write_rgba(rgba)
         return result
@@ -524,7 +601,7 @@ class QImage(QPaintDevice):
             return QImage()
         if format == self._format:
             return QImage(self)
-        return self._from_rgba(self._rgba(), format, self._dpr)
+        return self._from_rgba(self._rgba(), format, self._dpr, self._color_space)
 
     def scaled(self, *args, aspectRatioMode=Qt.IgnoreAspectRatio, transformMode=Qt.FastTransformation):
         """Resize to a target size with optional aspect and sampling modes."""
@@ -541,7 +618,7 @@ class QImage(QPaintDevice):
             return QImage(self)
         image = self._skia_image().resize(w, h, _sampling(sampling))
         rgba = image.toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
-        return self._from_rgba(rgba, self._format, self._dpr)
+        return self._from_rgba(rgba, self._format, self._dpr, self._color_space)
 
     def scaledToWidth(self, width, mode=Qt.FastTransformation):
         """Resize to the given width while preserving aspect ratio."""
@@ -600,9 +677,11 @@ class QImage(QPaintDevice):
                 if codec is not None and (not name or name in _encoded_names(codec.getEncodedFormat())):
                     w, h = codec.dimensions()
                     rgba = np.empty((h, w, 4), np.uint8)
-                    info = skia.ImageInfo.Make(w, h, skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType)
+                    space = codec.getInfo().colorSpace()
+                    info = skia.ImageInfo.Make(w, h, skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType, space)
                     if codec.getPixels(info, rgba, w * 4) == skia.Codec.kSuccess:
-                        result = self._from_rgba(rgba, _decoded_format(data, codec, rgba))
+                        result = self._from_rgba(rgba, _decoded_format(data, codec, rgba),
+                                                 color_space=QColorSpace._from_skia(space, _png_profile(data)))
         except (RuntimeError, ValueError, TypeError, OverflowError):
             pass
         self._replace(result, share=True)

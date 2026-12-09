@@ -31,9 +31,17 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QByteArray` | partial | Mutable byte operations, numeric conversions and common encodings. |
 | `QByteArrayMatcher` | implemented | Reusable byte-pattern searches, including offset and length overloads. |
 | `QCalendar` | partial | Five calendar systems, date conversion, calendar-specific lengths, and built-in locale labels. |
-| `QCborError` | missing |  |
-| `QCborStreamReader` | missing |  |
-| `QCborStreamWriter` | missing |  |
+| `QCborArray` | implemented | Mutable CBOR array and JSON and Python conversions. |
+| `QCborError` | implemented | Decoder status codes and descriptions. |
+| `QCborKnownTags` | implemented | Common CBOR semantic tag constants. |
+| `QCborMap` | implemented | Ordered map with arbitrary CBOR keys and JSON and Python conversions. |
+| `QCborNegativeInteger` | implemented | Unsigned magnitude used for negative streaming integers. |
+| `QCborParserError` | implemented | Error details and byte offset from the value decoder. |
+| `QCborSimpleType` | implemented | Known and custom CBOR simple values. |
+| `QCborStreamReader` | partial | Incremental token, container and string-chunk reading with buffered input. |
+| `QCborStreamWriter` | partial | Byte array and device output including definite and indefinite containers. |
+| `QCborTag` | implemented | Unsigned 64-bit CBOR tag number. |
+| `QCborValue` | partial | RFC 8949 data items, original wire preservation, deterministic encoding and JSON conversion. |
 | `QChildEvent` | implemented |  |
 | `QCollator` | partial | Unicode weights with German, Swedish and Spanish ordering, numeric mode and punctuation options. |
 | `QCollatorSortKey` | implemented | Reusable keys with comparison and swap. |
@@ -58,7 +66,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QFile` | partial | Local byte files and read-only mounted resources. |
 | `QFileDevice` | partial | File descriptors, error reporting, resizing and permissions. |
 | `QFileInfo` | partial | Common local filesystem operations and locations. |
-| `QFileSelector` | missing |  |
+| `QFileSelector` | implemented | Ordered nested variants for filesystem paths and local or resource URLs. |
 | `QFileSystemWatcher` | partial | Polling file metadata and directory listings. |
 | `QFinalState` | implemented | Signals completion of an exclusive or parallel state configuration. |
 | `QGenericArgument` | implemented | Typed Python value for meta-object calls. |
@@ -83,13 +91,13 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMarginsF` | implemented |  |
 | `QMessageAuthenticationCode` | partial | Incremental HMAC over supported digest algorithms. |
 | `QMessageLogContext` | partial | Source and category metadata passed to message handlers. |
-| `QMessageLogger` | missing |  |
+| `QMessageLogger` | partial | Contextual string logging with format arguments and category filtering. |
 | `QMetaClassInfo` | implemented | Name and value entries on Python classes. |
 | `QMetaEnum` | partial | Registered Python enum and flag descriptors. |
 | `QMetaMethod` | partial | Signal and slot metadata and typed invocation. |
 | `QMetaObject` | partial | Python introspection, affinity-aware invocation and slot autoconnection. |
 | `QMetaProperty` | partial | Declared Python property access and notify metadata. |
-| `QMetaType` | missing |  |
+| `QMetaType` | partial | Built-in Qt 5 IDs, type names and nominal sizes. |
 | `QMimeData` | implemented | Typed MIME values, formats, and lazy retrieval. |
 | `QMimeDatabase` | partial | Built-in MIME catalog and format signatures, with filename, data, device and URL queries. |
 | `QMimeType` | partial | Names, inheritance, extensions and icon hints from the built-in catalog. |
@@ -117,7 +125,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRegExp` | partial | Legacy regex dialects on Python re, with wildcard, fixed string and match state. |
 | `QRegularExpression` | partial | Uses Python regular expressions. |
 | `QRegularExpressionMatch` | partial | Uses Python regular expressions. |
-| `QRegularExpressionMatchIterator` | missing |  |
+| `QRegularExpressionMatchIterator` | partial | Lookahead and iteration with Python regular expressions and code-point offsets. |
 | `QResource` | partial | Directory and ZIP mounts for colon-prefixed paths. |
 | `QRunnable` | implemented | Runnable subclassing and callable factories. |
 | `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
@@ -161,11 +169,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
 | `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
 | `QUuid` | partial | UUID text and binary formats, random and name-based generation. |
-| `QVariant` | missing |  |
+| `QVariant` | partial | Explicit wrappers, built-in conversions and native unwrapping at supported boundaries. |
 | `QVariantAnimation` | implemented |  |
 | `QVersionNumber` | partial | Dotted versions, suffix indices and segment comparisons. |
 | `QWaitCondition` | implemented |  |
-| `QWinEventNotifier` | missing |  |
+| `QWinEventNotifier` | partial | Polls Windows wait handles in the event loop and raises elsewhere. |
 | `QWriteLocker` | implemented | Scope-based exclusive locking. |
 | `QXmlStreamAttribute` | implemented | Attribute name, namespace, value and DTD default flag. |
 | `QXmlStreamAttributes` | implemented | Ordered attributes with qualified-name and namespace lookup. |
@@ -214,8 +222,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QCloseEvent` | implemented |  |
 | `QColor` | implemented |  |
 | `QColorConstants` | implemented | Qt basic colors and SVG color keywords. |
-| `QColorSpace` | missing |  |
-| `QColorTransform` | missing |  |
+| `QColorSpace` | partial | RGB working spaces, matrix primaries, transfer functions and Skia ICC handling. |
+| `QColorTransform` | implemented | Skia transformation of QColor and packed ARGB values. |
 | `QConicalGradient` | implemented |  |
 | `QContextMenuEvent` | implemented |  |
 | `QCursor` | implemented |  |
@@ -235,15 +243,15 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QFontInfo` | partial | Kite text engine and system font resolution. |
 | `QFontMetrics` | partial | Kite text engine and system font resolution. |
 | `QFontMetricsF` | partial | Kite text engine and system font resolution. |
-| `QGlyphRun` | missing |  |
+| `QGlyphRun` | partial | Positioned glyphs from QTextLayout or custom data. |
 | `QGradient` | implemented |  |
 | `QGuiApplication` | partial | Kite event dispatcher and platform integration. |
 | `QHelpEvent` | missing |  |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
 | `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
-| `QIconDragEvent` | missing |  |
-| `QIconEngine` | missing |  |
+| `QIconDragEvent` | partial | Constructible accepted event for application-supplied delivery. |
+| `QIconEngine` | partial | Subclassable icon painting and scaled pixmaps. |
 | `QImage` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
 | `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
@@ -268,8 +276,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMouseEvent` | implemented |  |
 | `QMoveEvent` | implemented |  |
 | `QMovie` | implemented | Timer playback, seeking, scaling and frame caches. |
-| `QNativeGestureEvent` | missing |  |
-| `QOffscreenSurface` | missing |  |
+| `QNativeGestureEvent` | partial | Constructible native gesture values. Platform delivery is unavailable. |
+| `QOffscreenSurface` | partial | Stores surface settings. OpenGL drawables are unavailable. |
 | `QOpenGLBuffer` | missing |  |
 | `QOpenGLContext` | missing |  |
 | `QOpenGLContextGroup` | missing |  |
@@ -293,8 +301,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
 | `QPaintDevice` | partial | Skia raster drawing and a subset of paint operations. |
 | `QPaintDeviceWindow` | missing |  |
-| `QPaintEngine` | missing |  |
-| `QPaintEngineState` | missing |  |
+| `QPaintEngine` | partial | Raster, PDF, SVG and user metadata, with custom text and pixmap callbacks. |
+| `QPaintEngineState` | partial | Read-only painter snapshots passed to custom callbacks. |
 | `QPaintEvent` | implemented |  |
 | `QPainter` | partial | Skia raster drawing and a subset of paint operations. |
 | `QPainterPath` | partial | Vector and raster geometry built on Skia. |
@@ -302,9 +310,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPalette` | implemented |  |
 | `QPdfWriter` | implemented | Skia vector PDF pages, font resources, page layout, DPI, and title/creator. |
 | `QPen` | implemented |  |
-| `QPicture` | missing |  |
-| `QPictureIO` | missing |  |
-| `QPixelFormat` | missing |  |
+| `QPicture` | partial | Skia command recording, replay and versioned Kite serialization. |
+| `QPictureIO` | partial | Compatibility placeholder for obsolete handlers. |
+| `QPixelFormat` | partial | Channel layout information for supported QImage formats. |
 | `QPixmap` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
 | `QPlatformSurfaceEvent` | missing |  |
@@ -314,7 +322,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QQuaternion` | implemented | Rotations, conversions and interpolation. |
 | `QRadialGradient` | implemented |  |
 | `QRasterWindow` | missing |  |
-| `QRawFont` | missing |  |
+| `QRawFont` | partial | Resolved fonts, glyph metrics, raster coverage, outlines and OpenType tables. |
 | `QRegExpValidator` | partial | Validates complete matches and prefixes of supported QRegExp patterns. |
 | `QRegion` | partial | Vector and raster geometry built on Skia. |
 | `QRegularExpressionValidator` | partial | Uses Python regular expressions. |
@@ -323,7 +331,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QScreen` | partial | Platform screen geometry, DPR, refresh rate and name. |
 | `QScrollEvent` | missing |  |
 | `QScrollPrepareEvent` | missing |  |
-| `QSessionManager` | missing |  |
+| `QSessionManager` | partial | Placeholder API with inert session signals. |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
 | `QStandardItem` | partial | Item roles, flags and hierarchical mutation. |
@@ -334,7 +342,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSurface` | missing |  |
 | `QSurfaceFormat` | missing |  |
 | `QSyntaxHighlighter` | implemented |  |
-| `QTabletEvent` | missing |  |
+| `QTabletEvent` | partial | Constructible tablet event. SDL2 pen delivery is unavailable. |
 | `QTextBlock` | partial | Code-point positions, fragment iteration, public layout and list membership. |
 | `QTextBlockFormat` | partial | Paragraph format and task-list marker properties. |
 | `QTextBlockGroup` | partial | Document block membership and object format access. |
@@ -350,7 +358,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextFrameFormat` | partial | Borders, margins, length constraints, float position and page-break preferences. |
 | `QTextImageFormat` | partial | Inline image resource name, size and quality metadata. |
 | `QTextInlineObject` | partial | Inline metrics and format information. |
-| `QTextItem` | missing |  |
+| `QTextItem` | partial | Text and metrics for custom paint-engine callbacks. |
 | `QTextLayout` | partial | Engine-backed visual lines, formats, selections, bidi carets and preedit. |
 | `QTextLength` | implemented | Variable, fixed and percentage lengths. |
 | `QTextLine` | partial | Visual line geometry, drawing and cursor edges at code-point offsets. |
@@ -428,7 +436,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QDial` | implemented |  |
 | `QDialog` | implemented |  |
 | `QDialogButtonBox` | implemented |  |
-| `QDirModel` | missing |  |
+| `QDirModel` | partial | Synchronous local directory model with filters, sorting and filesystem changes. |
 | `QDockWidget` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
@@ -499,7 +507,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QListWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QListWidgetItem` | implemented |  |
-| `QMacCocoaViewContainer` | missing |  |
+| `QMacCocoaViewContainer` | partial | Compatibility placeholder for unsupported native Cocoa views. |
 | `QMainWindow` | partial | Versioned Kite state format. |
 | `QMdiArea` | partial | Internal document activation, layout, scrolling and document tabs. |
 | `QMdiSubWindow` | partial | Internal title bar, move and resize, window states and system menu. |
@@ -537,9 +545,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStatusBar` | implemented |  |
 | `QStyle` | partial | Kite style primitives, metrics and options. |
 | `QStyleFactory` | partial | Kite style primitives, metrics and options. |
-| `QStyleHintReturn` | missing |  |
-| `QStyleHintReturnMask` | missing |  |
-| `QStyleHintReturnVariant` | missing |  |
+| `QStyleHintReturn` | implemented | Base style hint result with type and version. |
+| `QStyleHintReturnMask` | implemented | Region result for Kite tooltip, rubber-band and frame hints. |
+| `QStyleHintReturnVariant` | implemented | Native Python payload for custom style hints. |
 | `QStyleOption` | implemented |  |
 | `QStyleOptionButton` | implemented |  |
 | `QStyleOptionComboBox` | implemented |  |
@@ -558,11 +566,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStyleOptionSpinBox` | implemented |  |
 | `QStyleOptionTab` | implemented |  |
 | `QStyleOptionTabBarBase` | implemented |  |
-| `QStyleOptionTabV4` | missing |  |
+| `QStyleOptionTabV4` | implemented | Alias of QStyleOptionTab with a tabIndex. |
 | `QStyleOptionTabWidgetFrame` | implemented |  |
 | `QStyleOptionTitleBar` | implemented |  |
 | `QStyleOptionToolBar` | implemented |  |
-| `QStyleOptionToolBox` | missing |  |
+| `QStyleOptionToolBox` | implemented | Tab labels, icons and selection used by QToolBox styling. |
 | `QStyleOptionToolButton` | implemented |  |
 | `QStyleOptionViewItem` | implemented |  |
 | `QStylePainter` | partial | Kite style primitives, metrics and options. |

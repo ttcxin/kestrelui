@@ -10,8 +10,8 @@ from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .frame import QFrame
 from .layout import QHBoxLayout, QVBoxLayout
 from .pushbutton import QPushButton
-from .style import QStyleOptionButton, QStylePainter
-from .style.kite._widgets_a import TOOLBOX_HEADER, TOOLBOX_ICON_GAP, TOOLBOX_INSET
+from .style import QStyle, QStyleOptionToolBox, QStylePainter
+from .style.kite._widgets_a import TOOLBOX_ICON_GAP, TOOLBOX_INSET
 from .widget import QWidget
 
 
@@ -59,10 +59,28 @@ class _Header(QPushButton):
         return QSize(64, 40)
 
     def paintEvent(self, event):
-        option = QStyleOptionButton()
-        self.initStyleOption(option)
+        from .style import QStyleOptionButton
+
+        button = QStyleOptionButton()
+        self.initStyleOption(button)
+        option = QStyleOptionToolBox(button)
+        box = self.parentWidget()
+        index = next(i for i, page in enumerate(box._pages) if page.header is self)
+        current = box.currentIndex()
+        if box.count() == 1:
+            option.position = option.OnlyOneTab
+        elif index == box.count() - 1:
+            option.position = option.End
+        elif index:
+            option.position = option.Middle
+        if index == current:
+            option.state |= QStyle.State_Selected
+        elif index + 1 == current:
+            option.selectedPosition = option.NextIsSelected
+        elif index - 1 == current:
+            option.selectedPosition = option.PreviousIsSelected
         with QStylePainter(self) as painter:
-            painter.drawControl(TOOLBOX_HEADER, option)
+            painter.drawControl(QStyle.CE_ToolBoxTab, option)
 
 
 @dataclass

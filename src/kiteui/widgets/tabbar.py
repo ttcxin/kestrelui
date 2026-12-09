@@ -665,6 +665,7 @@ class QTabBar(QWidget):
             return
         option.initFrom(self)
         option.rect = self.tabRect(index)
+        option.tabIndex = index
         option.shape = self._shape
         option.text, option.icon, option.iconSize = tab.text, tab.icon, self.iconSize()
         option.documentMode = self._document
