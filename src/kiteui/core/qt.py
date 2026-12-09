@@ -229,3 +229,17 @@ _flags("ApplicationState", ApplicationSuspended=0, ApplicationHidden=1,
        ApplicationInactive=2, ApplicationActive=4)
 _enum("UIEffect", "UI_General UI_AnimateMenu UI_FadeMenu UI_AnimateCombo "
       "UI_AnimateTooltip UI_FadeTooltip UI_AnimateToolBox")
+
+# PyQt5 exposes a QFlags type next to each flag enum (e.g. ``Qt.Alignment(Qt.AlignLeft)``).
+# In KiteUI the IntFlag enum already combines, so the QFlags names are aliases of it.
+for _flags_name, _enum_name in {
+    "Alignment": "AlignmentFlag", "ApplicationStates": "ApplicationState", "DockWidgetAreas": "DockWidgetArea",
+    "Edges": "Edge", "FindChildOptions": "FindChildOption", "InputMethodQueries": "InputMethodQuery",
+    "ItemFlags": "ItemFlag", "KeyboardModifiers": "KeyboardModifier", "MatchFlags": "MatchFlag",
+    "MouseButtons": "MouseButton", "MouseEventFlags": "MouseEventFlag", "Orientations": "Orientation",
+    "TextInteractionFlags": "TextInteractionFlag", "ToolBarAreas": "ToolBarArea", "WindowStates": "WindowState",
+    "WindowFlags": "WindowType",
+}.items():
+    if hasattr(Qt, _enum_name) and not hasattr(Qt, _flags_name):
+        setattr(Qt, _flags_name, getattr(Qt, _enum_name))
+del _flags_name, _enum_name

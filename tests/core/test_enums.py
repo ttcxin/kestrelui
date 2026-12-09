@@ -93,3 +93,11 @@ def test_modifier_and_mouse_event_enums():
     assert Qt.MouseEventSynthesizedByApplication == 3
     assert Qt.MouseEventCreatedDoubleClick == 1
     assert (Qt.NoScrollPhase, Qt.ScrollBegin, Qt.ScrollUpdate, Qt.ScrollEnd, Qt.ScrollMomentum) == (0, 1, 2, 3, 4)
+
+
+def test_qflags_aliases():
+    from kiteui.core import Qt
+    assert Qt.Alignment is Qt.AlignmentFlag
+    assert Qt.Alignment(Qt.AlignLeft | Qt.AlignTop) == 33
+    assert Qt.KeyboardModifiers(0) == Qt.NoModifier
+    assert Qt.WindowFlags is Qt.WindowType and Qt.ItemFlags is Qt.ItemFlag
