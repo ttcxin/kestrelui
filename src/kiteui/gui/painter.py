@@ -12,11 +12,15 @@ from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
 from ._geometry import _POINTS, _RECTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
 from .brush import QBrush
 from .color import QColor
+from .font import QFont, QFontInfo
+from .fontmetrics import QFontMetrics, _box, _box_rect, _vertical_offset
 from .image import _sampling
 from .paintdevice import _SkiaCanvasDevice
 from .path import QPainterPath
 from .pen import QPen
 from .region import QRegion
+from .statictext import QStaticText
+from .textoption import QTextOption
 from .transform import QTransform
 
 
@@ -70,6 +74,7 @@ _BLEND = tuple(getattr(skia.BlendMode, "k" + name) for name in (
 @dataclass(slots=True)
 class _PainterState:
     pen: QPen = field(default_factory=QPen)
+    font: QFont = field(default_factory=QFont)
     brush: QBrush = field(default_factory=QBrush)
     background: QBrush = field(default_factory=lambda: QBrush(Qt.white))
     background_mode: Qt.BGMode = Qt.TransparentMode
@@ -828,22 +833,99 @@ class QPainter:
         paint = self._configure_paint(skia.Paint(), 0xFFFFFFFF, shader)
         self._canvas.drawRect(_sk_rect(rect), paint)
 
-    # P2-text will supply text rendering and font state here.
-    def drawText(self, *args, **kwargs):
-        """Draw text once the text engine is integrated."""
-        raise NotImplementedError("QPainter.drawText is provided by the text engine")
+    def drawText(self, *args, boundingRect=None, textFormat=Qt.AutoText):
+        """Draw text at a point baseline or in an aligned rectangle.
+
+        Rectangle overloads return the occupied bounds. A supplied output
+        rectangle is also updated in place. Pass textFormat to select plain
+        or rich text explicitly.
+        """
+        if len(args) == 2 and isinstance(args[0], _POINTS):
+            point, text = args
+            x, baseline = point.x(), point.y()
+        elif len(args) == 3 and not isinstance(args[0], _RECTS):
+            x, baseline, text = args
+        else:
+            rect, flags, text, option, out = self._text_rect_args(args, boundingRect)
+            box = _box(text, self._state.font, max(0., rect.width()), flags, option=option, text_format=textFormat)
+            y = rect.y() + _vertical_offset(rect.height(), box.height, flags)
+            if not flags & Qt.TextDontPrint:
+                clip = None if flags & Qt.TextDontClip else (0., rect.y() - y, rect.width(), rect.height())
+                self._draw_text_box(box, rect.x(), y, clip)
+            bounds = _box_rect(rect, flags, box, isinstance(rect, QRect))
+            if out is not None:
+                value = _box_rect(rect, flags, box, isinstance(out, QRect))
+                out.setRect(*value.getRect())
+            return bounds
+        box = _box(text, self._state.font, None, Qt.TextSingleLine, text_format=textFormat, point=True)
+        self._draw_text_box(box, x, baseline - box.ascent)
+
+    @staticmethod
+    def _text_rect_args(args, out=None):
+        option = None
+        if 2 <= len(args) <= 4 and isinstance(args[0], _RECTS):
+            rect, second, *rest = args
+            if isinstance(second, str):
+                text = second
+                if len(rest) > 1 or rest and not isinstance(rest[0], QTextOption):
+                    raise TypeError("drawText expects a QTextOption after the text")
+                option = rest[0] if rest else QTextOption()
+                flags = int(option.alignment())
+            else:
+                if not rest:
+                    raise TypeError("drawText expects text after the flags")
+                flags, text = int(second), rest[0]
+                if len(rest) == 2:
+                    out = rest[1]
+        elif 6 <= len(args) <= 7:
+            rect_type = QRect if all(isinstance(value, int) for value in args[:4]) else QRectF
+            rect, flags, text = rect_type(*args[:4]), int(args[4]), args[5]
+            if len(args) == 7:
+                out = args[6]
+        else:
+            raise TypeError("expected a rectangle, text flags and text, or a rectangle, text and QTextOption")
+        if out is not None and not isinstance(out, _RECTS):
+            raise TypeError("boundingRect output must be a QRect or QRectF")
+        return rect, flags, text, option, out
+
+    def _draw_text_box(self, box, x, y, clip=None):
+        state = self._state
+        if self._canvas is not None and state.pen._style != Qt.NoPen:
+            box.layout.draw(
+                self._canvas, x, y, state.pen._brush._color._skia(), clip=clip,
+                opacity=state.opacity, blend_mode=_BLEND[state.blend], underlines=box.underlines,
+            )
 
     def setFont(self, font):
-        """Set the text font once the text engine is integrated."""
-        raise NotImplementedError("QPainter.setFont is provided by the text engine")
+        """Set the current font from a copy of the supplied request."""
+        if not isinstance(font, QFont):
+            raise TypeError("setFont expects a QFont")
+        self._state.font = QFont(font)
 
     def font(self):
-        """Return the text font once the text engine is integrated."""
-        raise NotImplementedError("QPainter.font is provided by the text engine")
+        """Return a copy of the current font request."""
+        return QFont(self._state.font)
 
     def fontMetrics(self):
-        """Return font metrics once the text engine is integrated."""
-        raise NotImplementedError("QPainter.fontMetrics is provided by the text engine")
+        """Return integer metrics for the current font."""
+        return QFontMetrics(self._state.font, self._device)
+
+    def fontInfo(self):
+        """Return the resolved typeface and size for the current font."""
+        return QFontInfo(self._state.font)
+
+    def boundingRect(self, *args, textFormat=Qt.AutoText):
+        """Return the occupied rectangle for a text draw with the given arguments."""
+        rect, flags, text, option, _ = self._text_rect_args(args)
+        box = _box(text, self._state.font, max(0., rect.width()), flags, option=option, text_format=textFormat)
+        return _box_rect(rect, flags, box, isinstance(rect, QRect))
+
+    def drawStaticText(self, *args):
+        """Draw prepared text at a point or at the supplied x and y coordinates."""
+        if len(args) not in (2, 3) or not isinstance(args[-1], QStaticText):
+            raise TypeError("drawStaticText expects a position and QStaticText")
+        x, y = _xy(args[:-1])
+        self._draw_text_box(args[-1]._prepared(self._state.font), x, y)
 
 
 for _mode in _CompositionMode:

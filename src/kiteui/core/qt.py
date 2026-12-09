@@ -1,10 +1,22 @@
 """Compatibility enums with both scoped and flat member access."""
 
 from enum import IntEnum, IntFlag
+import re
+
+
+_RICH_TEXT = re.compile(
+    r"<\s*(?:(?:b|i|u|s|br|p|span|font|a|html|body)(?=[\s/>])[^<>]*>|!doctype\s+html\s*>)",
+    re.IGNORECASE,
+)
 
 
 class Qt:
     """Namespace for enums shared across KiteUI layers."""
+
+    @staticmethod
+    def mightBeRichText(text):
+        """Return whether the text contains markup recognized by KiteUI."""
+        return _RICH_TEXT.search(text) is not None or "&lt;" in text
 
 
 def _install(name, members, *, flags=False):
