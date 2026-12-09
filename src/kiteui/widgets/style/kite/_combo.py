@@ -31,7 +31,7 @@ def _combo_rect(style, option, part, widget):
     return QStyle.visualRect(option.direction, rect, logical)
 
 
-def _item(painter, widget, rect, text, icon, icon_size, palette, role):
+def _item(painter, widget, rect, text, icon, icon_size, palette, role, font=None):
     if not icon.isNull():
         width = min(icon_size.width(), rect.width())
         height = min(icon_size.height(), rect.height())
@@ -47,8 +47,14 @@ def _item(painter, widget, rect, text, icon, icon_size, palette, role):
                 rect.adjust(width + 6, 0, 0, 0)
     alignment = QStyle.visualAlignment(widget.layoutDirection(), Qt.AlignLeft | Qt.AlignVCenter)
     painter.setPen(palette.color(role))
+    if font is not None:
+        painter.save()
+        painter.setFont(font)
+    metrics = painter.fontMetrics() if font is not None else widget.fontMetrics()
     painter.drawText(rect, int(alignment) | int(Qt.TextSingleLine),
-                     widget.fontMetrics().elidedText(text, Qt.ElideRight, max(0, rect.width())))
+                     metrics.elidedText(text, Qt.ElideRight, max(0, rect.width())))
+    if font is not None:
+        painter.restore()
 
 
 @register_complex_control(QStyle.CC_ComboBox)
@@ -102,7 +108,8 @@ def _popup(style, option, painter, widget):
             style.drawGlyph("check", painter, check, palette, palette.color(QPalette.Highlight))
         logical = row.adjusted(24, 0, -9, 0)
         content = QStyle.visualRect(option.direction, row, logical)
-        _item(painter, widget, content, item.text, item.icon, combo.iconSize(), palette, QPalette.Text)
+        font = combo.itemData(index, Qt.FontRole)
+        _item(painter, widget, content, item.text, item.icon, combo.iconSize(), palette, QPalette.Text, font)
     if combo.count() > widget._rows:
         track = widget._rows * ROW_HEIGHT
         height = max(24, round(track * widget._rows / combo.count()))

@@ -206,6 +206,62 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 - **Tool bar:** 40 px tall, `window` background, holding tool buttons. Separators are 1 × 20 `divider` lines.
 - **Splitter handle:** 6 px wide with an invisible line. On hover it shows a 2-px `accent` @ 50 % line in the centre.
 
+### Tool box (`QToolBox`)
+Each header is 40 px tall with a leading icon and label, and a trailing 10 px
+chevron. Flat-button fills provide hover and press feedback. The open page turns
+its chevron 90° over 120 ms and the other page bodies collapse.
+
+### Progress dialog (`QProgressDialog`)
+The operation label wraps over a Kite progress bar. Cancel occupies the trailing
+footer, with the standard dialog margins and spacing.
+
+### Splash screen (`QSplashScreen`)
+The supplied pixmap sets the window size. A frameless surface holds its status
+message with an 8 px inset in the requested alignment and color.
+
+### LCD number (`QLCDNumber`)
+Rounded vector segments use WindowText by default and accept the foreground
+palette role. Digits align at the trailing edge of the numeric display. The
+point may occupy a cell or sit between digits.
+
+### Command link (`QCommandLinkButton`)
+A 16 px accent arrow sits at the leading edge. A semibold title and secondary
+description form two lines. Optional icons take the arrow's place. Flat-button
+fills apply on hover and press, and the default action uses the accent fill.
+
+### Key sequence edit (`QKeySequenceEdit`)
+Use the 32 px line-edit chrome and native shortcut notation. The empty editor
+displays “Press shortcut” in the placeholder palette role.
+
+### Font combo box (`QFontComboBox`)
+Use the editable combo frame and virtualized popup. Each visible family name
+is painted using that family's typeface with the standard 28 px row height.
+
+### Error message (`QErrorMessage`)
+A wrapped message sits above the “Show this message again” checkbox.
+The standard default confirmation button closes or advances the dialog.
+
+### Wizard (`QWizard` / `QWizardPage`)
+Use a 15 px semibold title, secondary subtitle, and a standard dialog footer.
+The optional leading list highlights the current title in accent and semibold.
+Page contents use the same layout metrics as the rest of the toolkit.
+
+### Rubber band (`QRubberBand`)
+A 1 px accent outline surrounds a 12% accent fill and a 2 px corner radius.
+The line shape uses a centered 1 px accent stroke.
+
+### Desktop and tray (`QDesktopWidget` / `QSystemTrayIcon`)
+Desktop accessors provide screen geometry without visible chrome. SDL tray
+objects store requested state and have no Kite-rendered surface.
+
+### Context help (`QWhatsThis`)
+Use the tooltip palette and typography with rich text, 6 × 8 px padding, and
+a 320 px maximum width.
+
+### Focus frame (`QFocusFrame`)
+Follow the target's Kite focus-ring path using the 2 px ring and 1 px exterior
+offset. An already visible keyboard ring supplies the same outline.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

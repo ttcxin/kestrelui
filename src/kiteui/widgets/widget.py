@@ -399,7 +399,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             height = self.heightForWidth(hint.width())
             if height >= 0:
                 hint.setHeight(height)
-        screen = self.screen()
+        screen = QWidget.screen(self)
         if self.isWindow() and screen is not None:
             available = screen.availableGeometry()
             hint = hint.boundedTo(QSize(available.width() * 2 // 3, available.height() * 2 // 3))
@@ -536,7 +536,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                     self.adjustSize()
                 if not self._explicit_position:
                     owner = self.parentWidget()
-                    screen = self.screen()
+                    screen = QWidget.screen(self)
                     area = owner.window().geometry() if owner else screen.availableGeometry() if screen else QRect()
                     self._apply_geometry(QRect(
                         area.x() + (area.width() - self.width()) // 2,
@@ -660,6 +660,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                                   (Qt.WindowStaysOnTopHint, WindowFlags.STAYS_ON_TOP)):
             if window._flags & flag:
                 flags |= native_flag
+        if kind == Qt.SplashScreen:
+            flags |= WindowFlags.SKIP_TASKBAR
         if window.testAttribute(Qt.WA_TranslucentBackground):
             flags |= WindowFlags.TRANSPARENT
         native = self._app._platform.createWindow(
@@ -701,7 +703,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def devicePixelRatio(self):
         """Return the device-pixel ratio of the containing window."""
         native = self.windowHandle()
-        screen = self.screen() if native is None else None
+        screen = QWidget.screen(self) if native is None else None
         return native.devicePixelRatio() if native else screen.devicePixelRatio() if screen else 1.0
 
     def setWindowFlags(self, flags):
