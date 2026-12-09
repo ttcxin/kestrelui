@@ -374,7 +374,7 @@ class QTreeView(QAbstractItemView):
         self.style().drawPrimitive(QStyle.PE_IndicatorBranch, option, painter, self)
         option.state = state
 
-    def _branch_input(self, index, event):
+    def _on_branch(self, index, position):
         if not self._expandable:
             return False
         first = self._branch_index(index)
@@ -385,14 +385,24 @@ class QTreeView(QAbstractItemView):
             slot = self._slot(index)
             depth = self._row_info(slot)[2]
             hit = self._branch_rect(super().visualRect(index), depth).adjusted(-4, 0, 4, 0)
-            if (depth or self._root_decorated) and hit.contains(event.pos()):
-                self.setExpanded(first, not self.isExpanded(first))
+            if (depth or self._root_decorated) and hit.contains(position):
                 return True
         return False
 
+    def _branch_input(self, index, event):
+        if not self._on_branch(index, event.pos()):
+            return False
+        self.setExpanded(index, not self.isExpanded(index))
+        return True
+
     def _pointer_press(self, event, double=False):
-        if double and self._expandable and self._double_expand and event.button() == Qt.LeftButton:
+        if double and event.button() == Qt.LeftButton:
             index = self.indexAt(event.pos())
+            if index.isValid() and self._on_branch(index, event.pos()):
+                # The first press already toggled the branch.
+                self._pressed = QPersistentModelIndex()
+                return True
+        if double and self._expandable and self._double_expand and event.button() == Qt.LeftButton:
             if index.isValid():
                 first = self._branch_index(index)
                 if self.model().hasChildren(first) or self.model().canFetchMore(first):

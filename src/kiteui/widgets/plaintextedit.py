@@ -461,36 +461,35 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self._zoom(-range)
 
     def createStandardContextMenu(self, position=None):
-        """Build the editor context menu once QMenu is available."""
-        from kiteui import widgets
+        """Create the editing menu for the current selection and clipboard."""
+        from .menu import QMenu
 
-        menu_type = getattr(widgets, "QMenu", None)
-        if menu_type is None:
-            return None
-        menu = menu_type(self)
+        menu = QMenu(self)
+        menu._is_context_menu = True
         selected = self._cursor.hasSelection()
-        for label, slot, enabled in (
-                ("&Undo", self.undo, not self._read_only and self._doc.isUndoAvailable()),
-                ("&Redo", self.redo, not self._read_only and self._doc.isRedoAvailable()),
-                ("Cu&t", self.cut, selected and not self._read_only),
-                ("&Copy", self.copy, selected),
-                ("&Paste", self.paste, self.canPaste()),
-                ("Select &All", self.selectAll, not self._doc.isEmpty())):
-            action = menu.addAction(label)
-            action.triggered.connect(lambda *args, operation=slot: operation())
-            action.setEnabled(enabled)
+        if not self._read_only:
+            menu.addAction("&Undo", self.undo).setEnabled(self._doc.isUndoAvailable())
+            menu.addAction("&Redo", self.redo).setEnabled(self._doc.isRedoAvailable())
+            menu.addSeparator()
+            menu.addAction("Cu&t", self.cut).setEnabled(selected)
+        menu.addAction("&Copy", self.copy).setEnabled(selected)
+        if not self._read_only:
+            menu.addAction("&Paste", self.paste).setEnabled(self.canPaste())
+            menu.addAction("&Delete", self._delete_selection).setEnabled(selected)
+            menu.addSeparator()
+        menu.addAction("Select &All", self.selectAll).setEnabled(not self._doc.isEmpty())
         return menu
+
+    def _delete_selection(self):
+        if not self._read_only and self._cursor.hasSelection():
+            self._execute(self._cursor.removeSelectedText)
 
     def contextMenuEvent(self, event):
         """Open the standard menu at the event's global position."""
         menu = self.createStandardContextMenu(self.viewport().mapFrom(self, event.pos()))
-        if menu is None:
-            event.ignore()
-        else:
-            if hasattr(menu, "aboutToHide"):
-                menu.aboutToHide.connect(menu.deleteLater)
-            menu.popup(event.globalPos())
-            event.accept()
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(event.globalPos())
+        event.accept()
 
     def _refresh(self):
         self._caret_on = self.hasFocus()

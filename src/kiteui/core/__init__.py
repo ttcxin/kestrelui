@@ -50,3 +50,9 @@ __all__ += ["QIdentityProxyModel", "QSortFilterProxyModel"]
 from .itemselectionmodel import QItemSelection, QItemSelectionModel, QItemSelectionRange
 
 __all__ += ["QItemSelection", "QItemSelectionModel", "QItemSelectionRange"]
+
+# --- p5_extras exports ---
+from .paths import QDir, QFileInfo, QStandardPaths
+from .settings import QSettings
+
+__all__ += ["QDir", "QFileInfo", "QSettings", "QStandardPaths"]

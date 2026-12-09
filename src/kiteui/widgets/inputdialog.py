@@ -9,6 +9,7 @@ from .dialogbuttonbox import QDialogButtonBox
 from .label import QLabel
 from .layout import QVBoxLayout
 from .lineedit import QLineEdit
+from .plaintextedit import QPlainTextEdit
 from .spinbox import QDoubleSpinBox, QSpinBox
 
 
@@ -40,6 +41,8 @@ class QInputDialog(QDialog):
         editor.setMinimumWidth(220)
         self._label.setBuddy(editor)
         self._root.insertWidget(1, editor)
+        if isinstance(editor, QPlainTextEdit):
+            editor.installEventFilter(self)
         if isinstance(editor, QAbstractSpinBox):
             editor.lineEdit().installEventFilter(self)
         if isinstance(editor, QComboBox) and editor.isEditable():
@@ -56,8 +59,10 @@ class QInputDialog(QDialog):
                 editor.lineEdit().selectAll()
 
     def eventFilter(self, watched, event):
-        """Confirm edited numeric and combo values on Enter."""
+        """Confirm single-line input on Enter and multiline input on Ctrl+Enter."""
         if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Enter, Qt.Key_Return):
+            if isinstance(watched, QPlainTextEdit) and not event.modifiers() & Qt.ControlModifier:
+                return False
             self.accept()
             event.accept()
             return True
@@ -85,21 +90,12 @@ class QInputDialog(QDialog):
 
     @staticmethod
     def getMultiLineText(parent, title, label, text="", flags=Qt.WindowType(0), inputMethodHints=Qt.ImhNone):
-        """Prompt for plain text using the available text editor."""
+        """Prompt for plain text. Return adds a line and Ctrl+Return accepts."""
         dialog = QInputDialog(parent, flags)
-        try:
-            from .plaintextedit import QPlainTextEdit
-        except ModuleNotFoundError as error:
-            if error.name != f"{__package__}.plaintextedit":
-                raise
-            editor = QLineEdit(text, dialog)
-            getter = editor.text
-        else:
-            editor = QPlainTextEdit(dialog)
-            editor.setPlainText(text)
-            getter = editor.toPlainText
+        editor = QPlainTextEdit(dialog)
+        editor.setPlainText(text)
         editor.setInputMethodHints(inputMethodHints)
-        return dialog._run(title, label, editor, getter, text)
+        return dialog._run(title, label, editor, editor.toPlainText, text)
 
     @staticmethod
     def getInt(parent, title, label, value=0, min=-2147483647, max=2147483647, step=1,

@@ -96,3 +96,9 @@ from .messagebox import QMessageBox
 from .inputdialog import QInputDialog
 from .sizegrip import QSizeGrip
 # --- end p5_app exports ---
+
+# --- p5_extras exports ---
+from .colordialog import QColorDialog
+from .filedialog import QFileDialog
+from .filesystemmodel import QFileSystemModel
+from .fontdialog import QFontDialog
