@@ -61,20 +61,23 @@ def _box(text, font, width, flags=0, *, option=None, tab_stops=0, text_format=Qt
     spec, caps = font._spec(), font.capitalization()
     locale, revision = defaultLocale(), _RESOLVER._revision
     replace_tabs = point or (option is None and not flags & Qt.TextExpandTabs)
-    if option is None:
-        option = _flag_option(flags, tab_stops)
     line_height = _line_height(spec, locale, revision)
-    options = option._engine_options(width, line_height)
+    if option is None:
+        options = _flag_options(flags, tab_stops, width, line_height)
+        suppress_colors = False
+    else:
+        options = option._engine_options(width, line_height)
+        suppress_colors = bool(option.flags() & QTextOption.SuppressColors)
     return _prepare(
         text, spec, caps, options, flags & (Qt.TextSingleLine | Qt.TextShowMnemonic | Qt.TextHideMnemonic),
-        _is_rich(text, text_format), bool(option.flags() & QTextOption.SuppressColors),
+        _is_rich(text, text_format), suppress_colors,
         replace_tabs, locale, revision,
     )
 
 
-@lru_cache(maxsize=128)
-def _flag_option(flags, tab_stops):
-    return QTextOption._from_text_flags(flags, tab_stops)
+@lru_cache(maxsize=256)
+def _flag_options(flags, tab_stops, width, line_height):
+    return QTextOption._from_text_flags(flags, tab_stops)._engine_options(width, line_height)
 
 
 @lru_cache(maxsize=512)
