@@ -504,6 +504,49 @@ class QUrl:
         """Decode percent-escaped UTF-8 bytes."""
         return bytes(QByteArray.fromPercentEncoding(input)).decode("utf-8", errors="replace")
 
+    @staticmethod
+    def fromAce(domain):
+        """Decode an ASCII-compatible domain name into Unicode."""
+        try:
+            return bytes(domain).decode("idna")
+        except UnicodeError:
+            return ""
+
+    @staticmethod
+    def toAce(domain):
+        """Encode a Unicode domain as a lowercase ASCII-compatible domain."""
+        if not domain:
+            return QByteArray()
+        try:
+            encoded = domain.encode("idna").lower()
+        except UnicodeError:
+            return QByteArray()
+        return QByteArray(encoded) if re.fullmatch(rb"[a-z0-9_.-]+", encoded) else QByteArray()
+
+    @staticmethod
+    def fromStringList(urls, mode=ParsingMode.TolerantMode):
+        """Parse a URL for each string, preserving the order of the input."""
+        return [QUrl(url, mode) for url in urls]
+
+    @staticmethod
+    def toStringList(urls, options=ComponentFormattingOption.PrettyDecoded):
+        """Format each URL with the same formatting options."""
+        return [url.toString(options) for url in urls]
+
+    def isParentOf(self, url):
+        """Test whether both URLs share an authority and the path contains the other."""
+        if self._key()[:5] != url._key()[:5]:
+            return False
+        return url._path != self._path and url._path.startswith(self._path.rstrip("/") + "/")
+
+    def swap(self, other):
+        """Exchange the URL components and parse state of both values."""
+        for name in ("_scheme", "_user", "_password", "_host", "_port", "_path",
+                     "_query", "_fragment", "_errors"):
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
     def __str__(self):
         return self.toString()
 

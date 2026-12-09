@@ -401,3 +401,58 @@ _enum("DayOfWeek", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday", s
 
 _enum("NativeGestureType", "BeginNativeGesture EndNativeGesture PanNativeGesture "
       "ZoomNativeGesture SmartZoomNativeGesture RotateNativeGesture SwipeNativeGesture")
+
+
+_install('ChecksumType', {
+    'ChecksumIso3309': 0,
+    'ChecksumItuV41': 1,
+})
+_install('EnterKeyType', {
+    'EnterKeyDefault': 0,
+    'EnterKeyDone': 2,
+    'EnterKeyGo': 3,
+    'EnterKeyNext': 6,
+    'EnterKeyPrevious': 7,
+    'EnterKeyReturn': 1,
+    'EnterKeySearch': 5,
+    'EnterKeySend': 4,
+})
+_install('NavigationMode', {
+    'NavigationModeCursorAuto': 3,
+    'NavigationModeCursorForceVisible': 4,
+    'NavigationModeKeypadDirectional': 2,
+    'NavigationModeKeypadTabOrder': 1,
+    'NavigationModeNone': 0,
+})
+_install('ScreenOrientation', {
+    'InvertedLandscapeOrientation': 8,
+    'InvertedPortraitOrientation': 4,
+    'LandscapeOrientation': 2,
+    'PortraitOrientation': 1,
+    'PrimaryOrientation': 0,
+}, flags=True)
+_install('TileRule', {
+    'RepeatTile': 1,
+    'RoundTile': 2,
+    'StretchTile': 0,
+})
+_install('WhiteSpaceMode', {
+    'WhiteSpaceModeUndefined': -1,
+    'WhiteSpaceNoWrap': 2,
+    'WhiteSpaceNormal': 0,
+    'WhiteSpacePre': 1,
+})
+_install('WindowFrameSection', {
+    'BottomLeftSection': 8,
+    'BottomRightSection': 6,
+    'BottomSection': 7,
+    'LeftSection': 1,
+    'NoSection': 0,
+    'RightSection': 5,
+    'TitleBarArea': 9,
+    'TopLeftSection': 2,
+    'TopRightSection': 4,
+    'TopSection': 3,
+})
+Qt.ScreenOrientations = Qt.ScreenOrientation
+Qt.InputMethodHints = Qt.InputMethodHint

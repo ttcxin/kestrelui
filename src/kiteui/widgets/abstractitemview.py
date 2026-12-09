@@ -11,7 +11,7 @@ from kiteui.core import (
 )
 from kiteui.core import animation as _animation
 from kiteui.core.abstractitemmodel import _ROOT
-from kiteui.gui import QPainter
+from kiteui.gui import QPainter, QRegion
 from kiteui.gui.accessible import QAccessible as _Accessible
 from kiteui.gui.accessible import QAccessibleTableModelChangeEvent as _TableChange
 
@@ -73,6 +73,18 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         """Store the requested drag-and-drop support."""
 
         NoDragDrop, DragOnly, DropOnly, DragDrop, InternalMove = range(5)
+
+    class CursorAction(IntEnum):
+        """Describe a keyboard directive passed to the cursor movement virtual."""
+
+        (MoveUp, MoveDown, MoveLeft, MoveRight, MoveHome, MoveEnd, MovePageUp,
+         MovePageDown, MoveNext, MovePrevious) = range(10)
+
+    locals().update(CursorAction.__members__)
+
+    _cursor_keys = (Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End,
+                    Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Tab, Qt.Key_Backtab)
+    _key_actions = dict(zip(_cursor_keys, CursorAction))
 
     NoSelection, SingleSelection, MultiSelection, ExtendedSelection, ContiguousSelection = SelectionMode
     SelectItems, SelectRows, SelectColumns = SelectionBehavior
@@ -196,6 +208,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
     def _model_data(self, first, last, roles=None):
         if self._destroying:
             return
+        type(self).dataChanged(self, first, last, [] if roles is None else roles)
+
+    def dataChanged(self, first, last, roles=()):
+        """Invalidate affected rows when the model reports changed role data."""
         if not roles or Qt.SizeHintRole in roles:
             self._data_geometry_changed()
         self.viewport().update()
@@ -218,6 +234,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             _a11y.table_event(self, change, first, last, axis=axis)
 
     def _rows_inserted(self, parent, first, last):
+        type(self).rowsInserted(self, parent, first, last)
+
+    def rowsInserted(self, parent, first, last):
+        """Refresh layout and accessibility after model rows are inserted."""
         self._model_structure(parent, first, last)
         self._accessible_structure(_TableChange.RowsInserted, "rows", first, last)
 
@@ -353,6 +373,24 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             if index.isValid() and delegate is not None:
                 width = max(width, delegate.sizeHint(option, index).width())
         return width
+
+    def sizeHintForIndex(self, index):
+        """Return this item's delegated or embedded-widget size hint."""
+        if not index.isValid() or index.model() is not self._model:
+            return QSize()
+        widget = self.indexWidget(index)
+        if widget is not None:
+            return type(widget).sizeHint(widget)
+        delegate = self.itemDelegate(index)
+        return type(delegate).sizeHint(delegate, self._style_option(), index) if delegate is not None else QSize()
+
+    def sizeHintForRow(self, row):
+        """Return the largest item height in the requested row."""
+        model, root = self._model, self.rootIndex()
+        if model is None or not 0 <= row < model.rowCount(root):
+            return -1
+        return max((type(self).sizeHintForIndex(self, model.index(row, col, root)).height()
+                    for col in range(model.columnCount(root))), default=0)
 
     def setItemDelegate(self, delegate):
         """Install the default cell delegate."""
@@ -494,6 +532,55 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             y = self._row_y(y, width)
         return x, y
 
+    def horizontalOffset(self):
+        """Return the horizontal displacement in viewport pixels."""
+        return self._offsets(self.viewport().width())[0]
+
+    def verticalOffset(self):
+        """Return the vertical displacement in viewport pixels."""
+        return self._offsets(self.viewport().width())[1]
+
+    def scrollToTop(self):
+        """Scroll to the start of the vertical range."""
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.minimum())
+
+    def scrollToBottom(self):
+        """Scroll to the end of the vertical range."""
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+    def isIndexHidden(self, index):
+        """Return whether an item's row or column is absent from the layout."""
+        return self._slot(index) < 0 or all(index.column() != column for column, _, _
+                                          in self._layout_columns(self.viewport().width()))
+
+    def visualRegionForSelection(self, selection):
+        """Return the region covered by selected items inside the viewport."""
+        result = QRegion()
+        viewport = self.viewport().rect()
+        for index in selection.indexes():
+            result |= QRegion(self.visualRect(index).intersected(viewport))
+        return result
+
+    def setSelection(self, rect, command):
+        """Apply a selection command to items intersecting a viewport rectangle."""
+        if self._model is None or self._selection is None:
+            return
+        selection = QItemSelection()
+        width = self.viewport().width()
+        yoffset = self._offsets(width)[1]
+        first = max(0, self._y_slot(rect.top() + yoffset, width))
+        end = min(self._row_count(), self._y_slot(rect.bottom() + yoffset, width) + 1)
+        columns = self._layout_columns(width)
+        for slot in range(first, end):
+            row, parent, _ = self._row_info(slot)
+            for column, _, _ in columns:
+                index = self._model.index(row, column, parent)
+                if index.isValid() and self.visualRect(index).intersects(rect):
+                    selection.select(index, index)
+        self._selection.select(selection, self._scope(command))
+
     def _rtl_rect(self, rect, width):
         if self.layoutDirection() == Qt.RightToLeft:
             return QRect(width - rect.right() - 1, rect.y(), rect.width(), rect.height())
@@ -617,6 +704,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         option._base_item_metrics = option.fontMetrics
         option._item_colors = item_palette(option)
         return option
+
+    def viewOptions(self):
+        """Return the base style option for items in this view."""
+        return self._style_option()
 
     def _item_rect(self, rect, index, depth):
         return rect
@@ -986,6 +1077,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             slot += delta
         return QModelIndex()
 
+    def moveCursor(self, cursorAction, modifiers):
+        """Find an enabled item for the requested movement directive."""
+        action = self.CursorAction(cursorAction)
+        return self._navigation_index(self._cursor_keys[action], modifiers)
+
     def event(self, event):
         """Consume Tab as cell navigation when enabled."""
         if (event.type() == QEvent.KeyPress and getattr(self, "_tab_navigation", False)
@@ -1008,7 +1104,9 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             if not self._send_delegate_event(event, current):
                 self._interact(current, modifiers, toggle=True)
         else:
-            index = self._navigation_index(key, modifiers)
+            action = self._key_actions.get(key)
+            index = (type(self).moveCursor(self, action, modifiers) if action is not None
+                     else self._navigation_index(key, modifiers))
             if index.isValid():
                 self._paging = key in (Qt.Key_PageUp, Qt.Key_PageDown)
                 try:

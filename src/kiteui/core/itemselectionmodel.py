@@ -226,6 +226,66 @@ class QItemSelection(list):
         """Return the distinct enabled, selectable indexes."""
         return list(dict.fromkeys(index for entry in self for index in entry._indexes()))
 
+    def first(self):
+        """Return the first stored selection range."""
+        return self[0]
+
+    def last(self):
+        """Return the last stored selection range."""
+        return self[-1]
+
+    def isEmpty(self):
+        """Return whether the list contains any ranges."""
+        return not self
+
+    def indexOf(self, value, from_=0):
+        """Find the first matching range beginning at the requested index."""
+        start = max(0, len(self) + from_) if from_ < 0 else from_
+        return next((i for i in range(start, len(self)) if self[i] == value), -1)
+
+    def lastIndexOf(self, value, from_=-1):
+        """Find the last matching range at or before the requested index."""
+        start = len(self) + from_ if from_ < 0 else min(from_, len(self) - 1)
+        return next((i for i in range(start, -1, -1) if self[i] == value), -1)
+
+    def move(self, from_, to):
+        """Move a stored range from one index to another."""
+        self.insert(to, self.pop(from_))
+
+    def prepend(self, value):
+        """Insert a stored range before the first range."""
+        self.insert(0, value)
+
+    def removeAll(self, value):
+        """Remove each matching range and return the number removed."""
+        previous = len(self)
+        self[:] = [entry for entry in self if entry != value]
+        return previous - len(self)
+
+    def removeAt(self, index):
+        """Remove the range at an index."""
+        del self[index]
+
+    def replace(self, index, value):
+        """Store a different range at an existing index."""
+        self[index] = value
+
+    def swap(self, other):
+        """Exchange the stored ranges with another selection."""
+        self[:], other[:] = other[:], self[:]
+
+    def takeAt(self, index):
+        """Remove and return the indexed range."""
+        return self.pop(index)
+
+    def takeFirst(self):
+        """Remove and return the first stored range."""
+        return self.pop(0)
+
+    def takeLast(self):
+        """Remove and return the last stored range."""
+        return self.pop()
+
     def merge(self, other, command):
         """Apply Select, Deselect or Toggle to another selection."""
         self[:] = _selection_from_rects(_merge(_rects(self), _rects(other), command))

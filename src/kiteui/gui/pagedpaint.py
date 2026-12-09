@@ -1,5 +1,6 @@
 """Page geometry and vector PDF output backed by Skia."""
 
+from dataclasses import dataclass
 from enum import IntEnum
 from math import floor, isfinite
 from os import PathLike, fsdecode
@@ -280,6 +281,79 @@ for identifier, width, height, unit, key in (
     ("C5E", 163, 229, _Unit.Millimeter, "EnvC5"),
     ("Comm10E", 4.125, 9.5, _Unit.Inch, "Env10"),
     ("DLE", 110, 220, _Unit.Millimeter, "EnvDL"),
+    ('A3Extra', 322, 445, _Unit.Millimeter, 'A3Extra'),
+    ('A4Extra', 235.5, 322.3, _Unit.Millimeter, 'A4Extra'),
+    ('A4Plus', 210, 330, _Unit.Millimeter, 'A4Plus'),
+    ('A4Small', 210, 297, _Unit.Millimeter, 'A4Small'),
+    ('A5Extra', 174, 235, _Unit.Millimeter, 'A5Extra'),
+    ('ArchA', 9, 12, _Unit.Inch, 'ARCHA'),
+    ('ArchB', 12, 18, _Unit.Inch, 'ARCHB'),
+    ('ArchC', 18, 24, _Unit.Inch, 'ARCHC'),
+    ('ArchD', 24, 36, _Unit.Inch, 'ARCHD'),
+    ('ArchE', 36, 48, _Unit.Inch, 'ARCHE'),
+    ('B5Extra', 201, 276, _Unit.Millimeter, 'ISOB5Extra'),
+    ('DoublePostcard', 200, 148, _Unit.Millimeter, 'DoublePostcard'),
+    ('Envelope11', 4.5, 10.375, _Unit.Inch, 'Env11'),
+    ('Envelope12', 4.75, 11, _Unit.Inch, 'Env12'),
+    ('Envelope14', 5, 11.5, _Unit.Inch, 'Env14'),
+    ('Envelope9', 3.875, 8.875, _Unit.Inch, 'Env9'),
+    ('EnvelopeB4', 250, 353, _Unit.Millimeter, 'EnvISOB4'),
+    ('EnvelopeB5', 176, 250, _Unit.Millimeter, 'EnvISOB5'),
+    ('EnvelopeB6', 176, 125, _Unit.Millimeter, 'EnvISOB6'),
+    ('EnvelopeC0', 917, 1297, _Unit.Millimeter, 'EnvC0'),
+    ('EnvelopeC1', 648, 917, _Unit.Millimeter, 'EnvC1'),
+    ('EnvelopeC2', 458, 648, _Unit.Millimeter, 'EnvC2'),
+    ('EnvelopeC3', 324, 458, _Unit.Millimeter, 'EnvC3'),
+    ('EnvelopeC4', 229, 324, _Unit.Millimeter, 'EnvC4'),
+    ('EnvelopeC6', 114, 162, _Unit.Millimeter, 'EnvC6'),
+    ('EnvelopeC65', 114, 229, _Unit.Millimeter, 'EnvC65'),
+    ('EnvelopeC7', 81, 114, _Unit.Millimeter, 'EnvC7'),
+    ('EnvelopeChou3', 120, 235, _Unit.Millimeter, 'EnvChou3'),
+    ('EnvelopeChou4', 90, 205, _Unit.Millimeter, 'EnvChou4'),
+    ('EnvelopeInvite', 220, 220, _Unit.Millimeter, 'EnvInvite'),
+    ('EnvelopeItalian', 110, 230, _Unit.Millimeter, 'EnvItalian'),
+    ('EnvelopeKaku2', 240, 332, _Unit.Millimeter, 'EnvKaku2'),
+    ('EnvelopeKaku3', 216, 277, _Unit.Millimeter, 'EnvKaku3'),
+    ('EnvelopeMonarch', 3.875, 7.5, _Unit.Inch, 'EnvMonarch'),
+    ('EnvelopePersonal', 3.625, 6.5, _Unit.Inch, 'EnvPersonal'),
+    ('EnvelopePrc1', 102, 165, _Unit.Millimeter, 'EnvPRC1'),
+    ('EnvelopePrc10', 324, 458, _Unit.Millimeter, 'EnvPRC10'),
+    ('EnvelopePrc2', 102, 176, _Unit.Millimeter, 'EnvPRC2'),
+    ('EnvelopePrc3', 125, 176, _Unit.Millimeter, 'EnvPRC3'),
+    ('EnvelopePrc4', 110, 208, _Unit.Millimeter, 'EnvPRC4'),
+    ('EnvelopePrc5', 110, 220, _Unit.Millimeter, 'EnvPRC5'),
+    ('EnvelopePrc6', 120, 230, _Unit.Millimeter, 'EnvPRC6'),
+    ('EnvelopePrc7', 160, 230, _Unit.Millimeter, 'EnvPRC7'),
+    ('EnvelopePrc8', 120, 309, _Unit.Millimeter, 'EnvPRC8'),
+    ('EnvelopePrc9', 229, 324, _Unit.Millimeter, 'EnvPRC9'),
+    ('EnvelopeYou4', 105, 235, _Unit.Millimeter, 'EnvYou4'),
+    ('ExecutiveStandard', 7.25, 10.5, _Unit.Inch, 'Executive'),
+    ('FanFoldGerman', 8.5, 12, _Unit.Inch, 'FanFoldGerman'),
+    ('FanFoldGermanLegal', 8.5, 13, _Unit.Inch, 'FanFoldGermanLegal'),
+    ('FanFoldUS', 14.875, 11, _Unit.Inch, 'FanFoldUS'),
+    ('Imperial10x11', 10, 11, _Unit.Inch, '10x11'),
+    ('Imperial10x13', 10, 13, _Unit.Inch, '10x13'),
+    ('Imperial10x14', 10, 14, _Unit.Inch, '10x14'),
+    ('Imperial12x11', 12, 11, _Unit.Inch, '12x11'),
+    ('Imperial15x11', 15, 11, _Unit.Inch, '15x11'),
+    ('Imperial7x9', 7, 9, _Unit.Inch, '7x9'),
+    ('Imperial8x10', 8, 10, _Unit.Inch, '8x10'),
+    ('Imperial9x11', 9, 11, _Unit.Inch, '9x11'),
+    ('Imperial9x12', 9, 12, _Unit.Inch, '9x12'),
+    ('LegalExtra', 9.5, 15, _Unit.Inch, 'LegalExtra'),
+    ('LetterExtra', 9.5, 12, _Unit.Inch, 'LetterExtra'),
+    ('LetterPlus', 8.5, 12.69, _Unit.Inch, 'LetterPlus'),
+    ('LetterSmall', 8.5, 11, _Unit.Inch, 'LetterSmall'),
+    ('Note', 8.5, 11, _Unit.Inch, 'Note'),
+    ('Postcard', 100, 148, _Unit.Millimeter, 'Postcard'),
+    ('Prc16K', 146, 215, _Unit.Millimeter, 'PRC16K'),
+    ('Prc32K', 97, 151, _Unit.Millimeter, 'PRC32K'),
+    ('Prc32KBig', 97, 151, _Unit.Millimeter, 'PRC32KBig'),
+    ('Quarto', 8.5, 10.83, _Unit.Inch, 'Quarto'),
+    ('Statement', 5.5, 8.5, _Unit.Inch, 'Statement'),
+    ('SuperA', 227, 356, _Unit.Millimeter, 'SuperA'),
+    ('SuperB', 305, 487, _Unit.Millimeter, 'SuperB'),
+    ('TabloidExtra', 12, 18, _Unit.Inch, 'TabloidExtra'),
 ):
     _FORMATS[QPageSize.PageSizeId[identifier]] = (width, height, unit, key, identifier)
 
@@ -489,8 +563,32 @@ class QPageLayout:
         return isinstance(other, QPageLayout) and self.__dict__ == other.__dict__
 
 
+@_publish
 class QPagedPaintDevice(QPaintDevice):
     """Base paint device for documents with independent pages."""
+
+    PageSize = QPageSize.PageSizeId
+
+    class PdfVersion(IntEnum):
+        """PDF configuration identifiers shared by paged devices."""
+
+        PdfVersion_1_4, PdfVersion_A1b, PdfVersion_1_6 = range(3)
+
+    @dataclass(init=False)
+    class Margins:
+        """Four millimeter distances used by the legacy page API."""
+
+        left: float
+        top: float
+        right: float
+        bottom: float
+
+        def __init__(self, other=None):
+            if other is None:
+                self.left = self.top = self.right = self.bottom = 0.
+            else:
+                self.left, self.top = other.left, other.top
+                self.right, self.bottom = other.right, other.bottom
 
     def __init__(self):
         super().__init__()
@@ -517,6 +615,31 @@ class QPagedPaintDevice(QPaintDevice):
             return False
         self._layout.setPageSize(size)
         return True
+
+    def pageSize(self):
+        """Return the current page format identifier."""
+        return self._layout.pageSize().id()
+
+    def pageSizeMM(self):
+        """Return the dimensions of the paper in millimeters."""
+        return self._layout.pageSize().size(QPageSize.Millimeter)
+
+    def setPageSizeMM(self, size):
+        """Choose a page size from millimeter dimensions."""
+        self.setPageSize(QPageSize(size, QPageSize.Millimeter))
+
+    def margins(self):
+        """Return the legacy four-field margins value in millimeters."""
+        value = self._layout.margins(QPageLayout.Millimeter)
+        margins = self.Margins()
+        margins.left, margins.top, margins.right, margins.bottom = (
+            value.left(), value.top(), value.right(), value.bottom())
+        return margins
+
+    def setMargins(self, margins):
+        """Set margins from the legacy millimeter margins value."""
+        self.setPageMargins(QMarginsF(margins.left, margins.top, margins.right, margins.bottom),
+                            QPageLayout.Millimeter)
 
     def setPageOrientation(self, orientation):
         """Set the orientation of subsequent pages."""

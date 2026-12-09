@@ -4,7 +4,7 @@ from enum import IntEnum
 from dataclasses import replace
 from unicodedata import bidirectional
 
-from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui.core import QEvent, QMargins, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kiteui.gui import QCursor, QDrag, QPainter, QValidator
 from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
 from kiteui.gui.accessible import QAccessible as _Accessible
@@ -15,7 +15,7 @@ from . import _accessible_notify as _a11y
 from ._lineedit_keys import command, printable
 from .application import QApplication
 from .layout import QSizePolicy
-from .style import KiteStyle, QStyle, QStyleOption
+from .style import KiteStyle, QStyle, QStyleOption, QStyleOptionFrame
 from .style.kite._dnd import DROP_CARET
 from .style.kite._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, draw_empty_editor, editor_rect
 from .widget import QWidget
@@ -37,6 +37,13 @@ class QLineEdit(QWidget):
         PasswordEchoOnEdit = 3
 
     Normal, NoEcho, Password, PasswordEchoOnEdit = EchoMode
+
+    class ActionPosition(IntEnum):
+        """Place an embedded action at the start or end of the editor."""
+
+        LeadingPosition, TrailingPosition = range(2)
+
+    LeadingPosition, TrailingPosition = ActionPosition
 
     textChanged = Signal(str)
     textEdited = Signal(str)
@@ -71,6 +78,9 @@ class QLineEdit(QWidget):
         self._invalid = False
         self._undo, self._redo = [], []
         self._group = None
+        self._clean_text = ""
+        self._modified = False
+        self._text_margins = QMargins()
         self._scroll = 0.0
         self._layout_key = self._text_layout = None
         self._preedit = ""
@@ -117,6 +127,8 @@ class QLineEdit(QWidget):
         if self._password_index is not None:
             self._mask_password()
         self._edited_since_finish = False
+        self._modified = False
+        self._clean_text = buffer
         self._apply(buffer, cursor, cursor, old, old_text=old_text)
         if self.isVisible() and len(buffer) > 256:
             self._visual().prepareDrawing()
@@ -227,6 +239,41 @@ class QLineEdit(QWidget):
     def cursorPosition(self):
         """Return the logical caret position."""
         return self._cursor_pos
+
+    def cursorPositionAt(self, point):
+        """Return the closest text cursor position to a local point."""
+        return self._hit(point)
+
+    def cursorRect(self):
+        """Return the caret's local rectangle."""
+        return QLineEdit.inputMethodQuery(self, Qt.ImCursorRectangle)
+
+    def isModified(self):
+        """Return whether the editor has changed since it was marked clean."""
+        return self._modified
+
+    def setModified(self, modified):
+        """Set the modified flag without replacing the text or undo history."""
+        self._modified = bool(modified)
+        if not self._modified:
+            self._clean_text = self._buffer
+
+    def textMargins(self):
+        """Return a copy of the margins around the text viewport."""
+        return QMargins(self._text_margins)
+
+    def getTextMargins(self):
+        """Return left, top, right and bottom text margins as integers."""
+        margins = self._text_margins
+        return margins.left(), margins.top(), margins.right(), margins.bottom()
+
+    def setTextMargins(self, *args):
+        """Set text margins with a QMargins or four integer edges."""
+        margins = QMargins(*args)
+        if margins != self._text_margins:
+            self._text_margins = margins
+            self.updateGeometry()
+            self._refresh()
 
     def setCursorPosition(self, position):
         """Move the caret and clear the selection."""
@@ -489,6 +536,8 @@ class QLineEdit(QWidget):
             self._mask_password()
         self._buffer, self._cursor_pos, self._anchor = buffer, pos, anchor
         new_text = self.text()
+        if buffer != previous and user:
+            self._modified = buffer != self._clean_text
         if _Accessible._active and new_text != old_text and self._echo != self.NoEcho:
             if self._echo != self.Normal:
                 mask = self._password_character()
@@ -698,6 +747,8 @@ class QLineEdit(QWidget):
     def _placement(self):
         layout = self._visual()
         area = editor_rect(self)
+        left, top, right, bottom = QLineEdit.getTextMargins(self)
+        area.adjust(left, top, -right, -bottom)
         width = layout.width
         pos = layout.preeditCursor if layout.preeditCursor is not None else min(self._cursor_pos, len(layout.text))
         caret, _, _, height = layout.cursorRect(pos)
@@ -991,7 +1042,8 @@ class QLineEdit(QWidget):
             self._scroll = 0.
             draw_empty_editor(style, self, self._paint_canvas, self._paint_dpr)
             return
-        option = self._focus_ring_option()
+        option = QStyleOptionFrame()
+        type(self).initStyleOption(self, option)
         with QPainter(self) as painter:
             if self._frame and not self._embedded:
                 style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, self)
@@ -1002,12 +1054,26 @@ class QLineEdit(QWidget):
                 option.rect = QRect(round(x + left), round(y + top), 1, round(height)).intersected(area)
                 style.drawPrimitive(DROP_CARET, option, painter, self)
 
+    def initStyleOption(self, option):
+        """Fill a frame style option with the editor's current state."""
+        if option is None:
+            return
+        option.initFrom(self)
+        option.lineWidth = self.style().pixelMetric(QStyle.PM_DefaultFrameWidth, option, self) if self._frame else 0
+        option.midLineWidth = 0
+        if self._read_only:
+            option.state |= QStyle.State_ReadOnly
+        option.invalid = self._invalid or bool(self.property("invalid"))
+
     def sizeHint(self):
         """Return the preferred width and Kite control height."""
         metrics = self.fontMetrics()
-        return self._qss_size(QSize(max(160, metrics.horizontalAdvance("M" * 15) + 2 * INPUT_PADDING),
-                                    max(CONTROL_HEIGHT, metrics.height() + 10)), add=True)
+        left, top, right, bottom = QLineEdit.getTextMargins(self)
+        return self._qss_size(QSize(max(160, metrics.horizontalAdvance("M" * 15) + 2 * INPUT_PADDING) + left + right,
+                                    max(CONTROL_HEIGHT, metrics.height() + 10) + top + bottom), add=True)
 
     def minimumSizeHint(self):
         """Allow a short, horizontally scrolling editor."""
-        return self._qss_size(QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)
+        left, top, right, bottom = QLineEdit.getTextMargins(self)
+        return self._qss_size(QSize(48 + left + right, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)
+                                    + top + bottom), add=True)

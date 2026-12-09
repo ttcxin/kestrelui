@@ -87,6 +87,55 @@ class _Polygon(MutableSequence):
         """Return a copy of the indexed point."""
         return self[index]
 
+    def contains(self, point):
+        """Return whether the point is one of the polygon's vertices."""
+        return self.indexOf(point) != -1
+
+    def first(self):
+        """Return a copy of the first vertex."""
+        return self[0]
+
+    def last(self):
+        """Return a copy of the last vertex."""
+        return self[-1]
+
+    def indexOf(self, point, from_=0):
+        """Find the first matching vertex at or after the starting index."""
+        start = max(0, from_ + len(self)) if from_ < 0 else from_
+        return next((i for i in range(start, len(self)) if self[i] == point), -1)
+
+    def lastIndexOf(self, point, from_=-1):
+        """Find the last matching vertex at or before the starting index."""
+        start = from_ + len(self) if from_ < 0 else min(from_, len(self) - 1)
+        return next((i for i in range(start, -1, -1) if self[i] == point), -1)
+
+    def mid(self, pos, length=-1):
+        """Copy a range of vertices, or the remaining vertices for a negative length."""
+        if pos < 0 and length >= 0:
+            length = max(0, length + pos)
+        start = max(0, pos)
+        return self[start:] if length < 0 else self[start:start + length]
+
+    def prepend(self, point):
+        """Insert a vertex before the existing vertices."""
+        self.insert(0, point)
+
+    def replace(self, index, point):
+        """Replace the vertex at the given index."""
+        self[index] = point
+
+    def value(self, index, defaultValue=None):
+        """Return a vertex or a copy of the default for an invalid index."""
+        if 0 <= index < len(self):
+            return self[index]
+        return self._point() if defaultValue is None else self._point(defaultValue)
+
+    def swap(self, other):
+        """Exchange all vertices with a polygon of the same coordinate type."""
+        if type(self) is not type(other):
+            raise TypeError("polygon coordinate types must match")
+        self._points, other._points = other._points, self._points
+
     def count(self, *args):
         """Return the number of points, or occurrences of a specific point."""
         return super().count(*args) if args else len(self)
@@ -171,6 +220,26 @@ class QPolygon(_Polygon):
     def toPolygonF(self):
         """Return the polygon with floating-point coordinates."""
         return QPolygonF(self)
+
+    def setPoints(self, *points):
+        """Replace all vertices using a sequence or separate coordinates."""
+        self[:] = QPolygon(points[0] if len(points) == 1 else points)
+
+    def putPoints(self, index, *points):
+        """Replace vertices starting at index and grow the polygon as necessary."""
+        if index < 0:
+            raise IndexError("polygon index out of range")
+        if len(points) in (2, 3) and isinstance(points[1], QPolygon):
+            count, polygon, *start = points
+            start = start[0] if start else 0
+            if count < 0 or start < 0 or start + count > len(polygon):
+                raise IndexError("source polygon range out of bounds")
+            values = polygon[start:start + count]
+        else:
+            values = QPolygon(points)
+        if values:
+            self.resize(max(len(self), index + len(values)))
+            self[index:index + len(values)] = values
 
 
 class QPolygonF(_Polygon):

@@ -1,7 +1,7 @@
 """Two-dimensional texture upload and shader-based texture blitting."""
 
 from contextlib import contextmanager
-from enum import IntEnum
+from enum import IntEnum, IntFlag
 import ctypes as C
 
 from ._glfunctions import _modern, pixel_store
@@ -240,7 +240,97 @@ class QOpenGLTexture(_Resource):
         ResetTextureUnit = 0
         DontResetTextureUnit = 1
 
-    for _enum in (Target, TextureFormat, PixelFormat, PixelType, Filter, WrapMode,
+    class BindingTarget(IntEnum):
+        """OpenGL texture bindingtarget identifiers."""
+
+        BindingTarget1D = 0x8068
+        BindingTarget1DArray = 0x8c1c
+        BindingTarget2D = 0x8069
+        BindingTarget2DArray = 0x8c1d
+        BindingTarget2DMultisample = 0x9104
+        BindingTarget2DMultisampleArray = 0x9105
+        BindingTarget3D = 0x806a
+        BindingTargetBuffer = 0x8c2c
+        BindingTargetCubeMap = 0x8514
+        BindingTargetCubeMapArray = 0x900a
+        BindingTargetRectangle = 0x84f6
+
+    class ComparisonFunction(IntEnum):
+        """OpenGL texture comparisonfunction identifiers."""
+
+        CommpareNotEqual = 0x205
+        CompareAlways = 0x207
+        CompareEqual = 0x202
+        CompareGreater = 0x204
+        CompareGreaterEqual = 0x206
+        CompareLess = 0x201
+        CompareLessEqual = 0x203
+        CompareNever = 0x200
+
+    class ComparisonMode(IntEnum):
+        """OpenGL texture comparisonmode identifiers."""
+
+        CompareNone = 0x0
+        CompareRefToTexture = 0x884e
+
+    class CubeMapFace(IntEnum):
+        """OpenGL texture cubemapface identifiers."""
+
+        CubeMapNegativeX = 0x8516
+        CubeMapNegativeY = 0x8518
+        CubeMapNegativeZ = 0x851a
+        CubeMapPositiveX = 0x8515
+        CubeMapPositiveY = 0x8517
+        CubeMapPositiveZ = 0x8519
+
+    class DepthStencilMode(IntEnum):
+        """OpenGL texture depthstencilmode identifiers."""
+
+        DepthMode = 0x1902
+        StencilMode = 0x1901
+
+    class Feature(IntFlag):
+        """OpenGL texture feature identifiers."""
+
+        AnisotropicFiltering = 0x400
+        ImmutableMultisampleStorage = 0x2
+        ImmutableStorage = 0x1
+        NPOTTextureRepeat = 0x1000
+        NPOTTextures = 0x800
+        StencilTexturing = 0x200
+        Swizzle = 0x100
+        Texture1D = 0x2000
+        Texture3D = 0x10
+        TextureArrays = 0x8
+        TextureBuffer = 0x40
+        TextureComparisonOperators = 0x4000
+        TextureCubeMapArrays = 0x80
+        TextureMipMapLevel = 0x8000
+        TextureMultisample = 0x20
+        TextureRectangle = 0x4
+
+    class SwizzleComponent(IntEnum):
+        """OpenGL texture swizzlecomponent identifiers."""
+
+        SwizzleAlpha = 0x8e45
+        SwizzleBlue = 0x8e44
+        SwizzleGreen = 0x8e43
+        SwizzleRed = 0x8e42
+
+    class SwizzleValue(IntEnum):
+        """OpenGL texture swizzlevalue identifiers."""
+
+        AlphaValue = 0x1906
+        BlueValue = 0x1905
+        GreenValue = 0x1904
+        OneValue = 0x1
+        RedValue = 0x1903
+        ZeroValue = 0x0
+
+    Features = Feature
+
+    for _enum in (BindingTarget, ComparisonFunction, ComparisonMode, CubeMapFace, DepthStencilMode,
+                  Feature, SwizzleComponent, SwizzleValue, Target, TextureFormat, PixelFormat, PixelType, Filter, WrapMode,
                   CoordinateDirection, MipMapGeneration, TextureUnitReset):
         locals().update(_enum.__members__)
     del _enum

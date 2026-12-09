@@ -17,6 +17,11 @@ a name match. OpenGL widget and context helpers are in `QtWidgets`
 and `QtGui`. The reference's separate legacy `QtOpenGL` module has no
 overlapping exports.
 
+Signal descriptors are recorded separately from methods even when Python's
+inspection API classifies both as method descriptors. The audit still counts
+a missing inherited member on every affected subclass in the module table.
+Use `remaining_ranking.json` for the deduplicated member count.
+
 `ranking.json` uses the task's starting KiteUI tree. `remaining_ranking.json`
 uses the current tree. Each row contains the fully qualified missing name,
 the count attributed to an identifiable Qt receiver, and the count of the

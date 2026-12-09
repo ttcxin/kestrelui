@@ -71,9 +71,19 @@ class QGuiApplication(QCoreApplication):
     applicationStateChanged = Signal(object)
     commitDataRequest = Signal(QSessionManager)
     saveStateRequest = Signal(QSessionManager)
+    applicationDisplayNameChanged = Signal()
+    focusObjectChanged = Signal(object)
+    focusWindowChanged = Signal(QWindow)
+    fontChanged = Signal(QFont)
+    fontDatabaseChanged = Signal()
+    layoutDirectionChanged = Signal(Qt.LayoutDirection)
+    primaryScreenChanged = Signal(QScreen)
 
     _desktop_settings_aware = True
     _display_name = None
+    _desktop_file_name = ""
+    _layout_direction = Qt.LeftToRight
+    _fallback_session_management = True
     _double_click_distance = 8
     _dpi_rounding_policy = Qt.PassThrough
 
@@ -142,6 +152,7 @@ class QGuiApplication(QCoreApplication):
         return QIcon() if app is None else QIcon(app._window_icon)
 
     def _sync_screens(self):
+        old_primary = next(iter(self._screens), None)
         previous = defaultdict(deque)
         for screen in self._screens:
             previous[screen.name()].append(screen)
@@ -161,6 +172,9 @@ class QGuiApplication(QCoreApplication):
                 screen.deleteLater()
         for screen in added:
             self.screenAdded.emit(screen)
+        primary = next(iter(self._screens), None)
+        if primary is not old_primary:
+            self.primaryScreenChanged.emit(primary)
 
     def _handle_raw_batch(self, events):
         while events and not self._deleted:
@@ -315,6 +329,8 @@ class QGuiApplication(QCoreApplication):
         old = app._font
         app._font = QFont(font)
         app._appearance_changed(old, font, "font")
+        if old != app._font:
+            app.fontChanged.emit(QFont(app._font))
 
     @staticmethod
     def palette():
@@ -349,6 +365,52 @@ class QGuiApplication(QCoreApplication):
         return window.windowHandle() if window is not None else None
 
     @staticmethod
+    def focusObject():
+        """Return the focused widget or raster window receiving input events."""
+        app = QGuiApplication.instance()
+        return (app._native_focus or getattr(app, "_focus", None)) if app is not None else None
+
+    @staticmethod
+    def allWindows():
+        """Return the application's live window objects, including child windows."""
+        app = QGuiApplication.instance()
+        if app is None:
+            return []
+        widgets = [obj.windowHandle() for obj in app._windows.values() if not isinstance(obj, QWindow)]
+        return widgets + list(app._gui_windows)
+
+    @staticmethod
+    def topLevelAt(point):
+        """Return the visible top-level window covering a desktop point."""
+        app = QGuiApplication.instance()
+        if app is None:
+            return None
+        widgets = tuple(getattr(app, "_shown_windows", ()))
+        windows = [w.windowHandle() for w in widgets]
+        windows.extend(w for w in app._gui_windows if w.parent() is None and w._container is None)
+        return next((window for window in reversed(windows)
+                     if window is not None and window.isVisible() and window.geometry().contains(point)), None)
+
+    @staticmethod
+    def modalWindow():
+        """Return the top visible modal window, if any."""
+        app = QGuiApplication.instance()
+        if app is None:
+            return None
+        modal_widget = getattr(type(app), "activeModalWidget", None)
+        modal = modal_widget() if modal_widget is not None else None
+        if modal is not None:
+            return modal.windowHandle()
+        return next((window for window in reversed(tuple(app._gui_windows))
+                     if window.isVisible() and window.isModal()), None)
+
+    @staticmethod
+    def devicePixelRatio():
+        """Return the maximum device-pixel ratio among the available screens."""
+        app = QGuiApplication.instance()
+        return max((screen.devicePixelRatio() for screen in app._screens), default=1.) if app is not None else 1.
+
+    @staticmethod
     def topLevelWindows():
         """Return the application's top-level QWindow objects."""
         app = QGuiApplication.instance()
@@ -363,6 +425,8 @@ class QGuiApplication(QCoreApplication):
 
     def _set_gui_focus(self, window, active):
         previous = self._native_focus
+        former_window = QGuiApplication.focusWindow()
+        former_object = QGuiApplication.focusObject()
         if active:
             self._native_focus = window
             if previous is not None and previous is not window:
@@ -373,6 +437,12 @@ class QGuiApplication(QCoreApplication):
             window._focus_changed(False)
         self._set_application_state(
             Qt.ApplicationActive if self._native_focus or self._active_window else Qt.ApplicationInactive)
+        now_window = QGuiApplication.focusWindow()
+        now_object = QGuiApplication.focusObject()
+        if former_window is not now_window:
+            self.focusWindowChanged.emit(now_window)
+        if former_object is not now_object:
+            self.focusObjectChanged.emit(now_object)
 
     def _window_input_blocked(self, window):
         for modal in reversed(tuple(self._gui_windows)):
@@ -486,7 +556,68 @@ class QGuiApplication(QCoreApplication):
     @staticmethod
     def setApplicationDisplayName(name):
         """Set the human-readable application name."""
+        previous = QGuiApplication.applicationDisplayName()
         QGuiApplication._display_name = str(name)
+        app = QGuiApplication.instance()
+        if isinstance(app, QGuiApplication) and previous != QGuiApplication.applicationDisplayName():
+            app.applicationDisplayNameChanged.emit()
+
+    @staticmethod
+    def desktopFileName():
+        """Return the desktop integration file base name."""
+        return QGuiApplication._desktop_file_name
+
+    @staticmethod
+    def setDesktopFileName(name):
+        """Record the desktop launcher identifier for this application."""
+        QGuiApplication._desktop_file_name = str(name)
+
+    @staticmethod
+    def layoutDirection():
+        """Return the default direction for application layouts."""
+        return QGuiApplication._layout_direction
+
+    @staticmethod
+    def setLayoutDirection(direction):
+        """Change the default direction and update widgets that inherit it."""
+        direction = Qt.LayoutDirection(direction)
+        if direction == Qt.LayoutDirectionAuto or direction == QGuiApplication._layout_direction:
+            return
+        app = QGuiApplication.instance()
+        top = getattr(type(app), "topLevelWidgets", None)
+        widgets = [(widget, widget._direction_snapshot()) for widget in top()] if top is not None else []
+        QGuiApplication._layout_direction = direction
+        for widget, snapshot in widgets:
+            widget._notify_direction_changes(snapshot)
+        if isinstance(app, QGuiApplication):
+            app.layoutDirectionChanged.emit(direction)
+
+    @staticmethod
+    def isLeftToRight():
+        """Return whether the default layout direction is left to right."""
+        return QGuiApplication.layoutDirection() == Qt.LeftToRight
+
+    @staticmethod
+    def isRightToLeft():
+        """Return whether the default layout direction is right to left."""
+        return QGuiApplication.layoutDirection() == Qt.RightToLeft
+
+    @staticmethod
+    def isFallbackSessionManagementEnabled():
+        """Return the requested fallback desktop-session policy."""
+        return QGuiApplication._fallback_session_management
+
+    @staticmethod
+    def setFallbackSessionManagementEnabled(enabled):
+        """Set the fallback policy for requests from a desktop session manager."""
+        QGuiApplication._fallback_session_management = bool(enabled)
+
+    @staticmethod
+    def sync():
+        """Apply queued changes, pump platform events and apply resulting changes."""
+        QCoreApplication.sendPostedEvents()
+        QCoreApplication.processEvents()
+        QCoreApplication.sendPostedEvents()
 
     @staticmethod
     def applicationDisplayName():

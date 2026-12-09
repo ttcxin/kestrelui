@@ -9,6 +9,18 @@
       "IgnoreMask": 4,
       "None_": 0,
       "PageRange": 2,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "PrintCollateCopies": 16,
       "PrintCurrentPage": 64,
       "PrintPageRange": 4,
@@ -23,6 +35,18 @@
       "DrawChildren": 2,
       "DrawWindowBackground": 1,
       "IgnoreMask": 4,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "Rejected": 0
     },
     "QtPrintSupport.QPrintDialog": {
@@ -34,6 +58,18 @@
       "IgnoreMask": 4,
       "None_": 0,
       "PageRange": 2,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "PrintCollateCopies": 16,
       "PrintCurrentPage": 64,
       "PrintPageRange": 4,
@@ -48,6 +84,18 @@
       "DrawChildren": 2,
       "DrawWindowBackground": 1,
       "IgnoreMask": 4,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "Rejected": 0
     },
     "QtPrintSupport.QPrintPreviewWidget": {
@@ -59,43 +107,210 @@
       "FitInView": 2,
       "FitToWidth": 1,
       "IgnoreMask": 4,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "SinglePageView": 0
     },
     "QtPrintSupport.QPrinter": {
+      "A0": 5,
+      "A1": 6,
+      "A10": 31,
+      "A2": 7,
+      "A3": 8,
+      "A3Extra": 32,
+      "A4": 0,
+      "A4Extra": 33,
+      "A4Plus": 34,
+      "A4Small": 35,
+      "A5": 9,
+      "A5Extra": 36,
+      "A6": 10,
+      "A7": 11,
+      "A8": 12,
+      "A9": 13,
       "Aborted": 2,
       "Active": 1,
       "AllPages": 0,
+      "AnsiA": 2,
+      "AnsiB": 28,
+      "AnsiC": 49,
+      "AnsiD": 50,
+      "AnsiE": 51,
+      "ArchA": 57,
+      "ArchB": 58,
+      "ArchC": 59,
+      "ArchD": 60,
+      "ArchE": 61,
+      "B0": 14,
+      "B1": 15,
+      "B10": 16,
+      "B2": 17,
+      "B3": 18,
+      "B4": 19,
+      "B5": 1,
+      "B5Extra": 37,
+      "B6": 20,
+      "B7": 21,
+      "B8": 22,
+      "B9": 23,
+      "C5E": 24,
       "Cicero": 5,
       "Color": 1,
+      "Comm10E": 25,
       "CurrentPage": 3,
+      "Custom": 30,
+      "DLE": 26,
       "DevicePixel": 6,
       "Didot": 4,
+      "DoublePostcard": 78,
       "DuplexAuto": 1,
       "DuplexLongSide": 2,
       "DuplexNone": 0,
       "DuplexShortSide": 3,
+      "Envelope10": 25,
+      "Envelope11": 97,
+      "Envelope12": 98,
+      "Envelope14": 99,
+      "Envelope9": 96,
+      "EnvelopeB4": 85,
+      "EnvelopeB5": 86,
+      "EnvelopeB6": 87,
+      "EnvelopeC0": 88,
+      "EnvelopeC1": 89,
+      "EnvelopeC2": 90,
+      "EnvelopeC3": 91,
+      "EnvelopeC4": 92,
+      "EnvelopeC5": 24,
+      "EnvelopeC6": 93,
+      "EnvelopeC65": 94,
+      "EnvelopeC7": 95,
+      "EnvelopeChou3": 102,
+      "EnvelopeChou4": 103,
+      "EnvelopeDL": 26,
+      "EnvelopeInvite": 104,
+      "EnvelopeItalian": 105,
+      "EnvelopeKaku2": 106,
+      "EnvelopeKaku3": 107,
+      "EnvelopeMonarch": 100,
+      "EnvelopePersonal": 101,
+      "EnvelopePrc1": 108,
+      "EnvelopePrc10": 117,
+      "EnvelopePrc2": 109,
+      "EnvelopePrc3": 110,
+      "EnvelopePrc4": 111,
+      "EnvelopePrc5": 112,
+      "EnvelopePrc6": 113,
+      "EnvelopePrc7": 114,
+      "EnvelopePrc8": 115,
+      "EnvelopePrc9": 116,
+      "EnvelopeYou4": 118,
       "Error": 3,
+      "Executive": 4,
+      "ExecutiveStandard": 71,
+      "FanFoldGerman": 83,
+      "FanFoldGermanLegal": 84,
+      "FanFoldUS": 82,
+      "Folio": 27,
       "GrayScale": 0,
       "HighResolution": 2,
       "Idle": 0,
+      "Imperial10x11": 66,
+      "Imperial10x13": 67,
+      "Imperial10x14": 68,
+      "Imperial12x11": 69,
+      "Imperial15x11": 70,
+      "Imperial7x9": 62,
+      "Imperial8x10": 63,
+      "Imperial9x11": 64,
+      "Imperial9x12": 65,
       "Inch": 2,
+      "JisB0": 38,
+      "JisB1": 39,
+      "JisB10": 48,
+      "JisB2": 40,
+      "JisB3": 41,
+      "JisB4": 42,
+      "JisB5": 43,
+      "JisB6": 44,
+      "JisB7": 45,
+      "JisB8": 46,
+      "JisB9": 47,
       "Landscape": 1,
+      "LastPageSize": 118,
+      "Ledger": 28,
+      "Legal": 3,
+      "LegalExtra": 52,
+      "Letter": 2,
+      "LetterExtra": 53,
+      "LetterPlus": 54,
+      "LetterSmall": 55,
       "Millimeter": 0,
+      "NPaperSize": 118,
       "NativeFormat": 0,
+      "Note": 72,
       "PageRange": 2,
       "PdfFormat": 1,
+      "PdfVersion_1_4": 0,
+      "PdfVersion_1_6": 2,
+      "PdfVersion_A1b": 1,
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3,
       "Pica": 3,
       "Point": 1,
       "Portrait": 0,
+      "Postcard": 77,
+      "Prc16K": 79,
+      "Prc32K": 80,
+      "Prc32KBig": 81,
       "PrinterResolution": 1,
+      "Quarto": 73,
       "ScreenResolution": 0,
-      "Selection": 1
+      "Selection": 1,
+      "Statement": 74,
+      "SuperA": 75,
+      "SuperB": 76,
+      "Tabloid": 29,
+      "TabloidExtra": 56
     }
   },
   "enums": {
     "QtPrintSupport.QAbstractPrintDialog.DialogCode": {
       "Accepted": 1,
       "Rejected": 0
+    },
+    "QtPrintSupport.QAbstractPrintDialog.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
     },
     "QtPrintSupport.QAbstractPrintDialog.PrintDialogOption": {
       "None_": 0,
@@ -121,6 +336,20 @@
       "Accepted": 1,
       "Rejected": 0
     },
+    "QtPrintSupport.QPageSetupDialog.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
+    },
     "QtPrintSupport.QPageSetupDialog.RenderFlag": {
       "DrawChildren": 2,
       "DrawWindowBackground": 1,
@@ -129,6 +358,20 @@
     "QtPrintSupport.QPrintDialog.DialogCode": {
       "Accepted": 1,
       "Rejected": 0
+    },
+    "QtPrintSupport.QPrintDialog.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
     },
     "QtPrintSupport.QPrintDialog.PrintDialogOption": {
       "None_": 0,
@@ -154,10 +397,38 @@
       "Accepted": 1,
       "Rejected": 0
     },
+    "QtPrintSupport.QPrintPreviewDialog.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
+    },
     "QtPrintSupport.QPrintPreviewDialog.RenderFlag": {
       "DrawChildren": 2,
       "DrawWindowBackground": 1,
       "IgnoreMask": 4
+    },
+    "QtPrintSupport.QPrintPreviewWidget.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
     },
     "QtPrintSupport.QPrintPreviewWidget.RenderFlag": {
       "DrawChildren": 2,
@@ -191,6 +462,153 @@
     "QtPrintSupport.QPrinter.OutputFormat": {
       "NativeFormat": 0,
       "PdfFormat": 1
+    },
+    "QtPrintSupport.QPrinter.PageSize": {
+      "A0": 5,
+      "A1": 6,
+      "A10": 31,
+      "A2": 7,
+      "A3": 8,
+      "A3Extra": 32,
+      "A4": 0,
+      "A4Extra": 33,
+      "A4Plus": 34,
+      "A4Small": 35,
+      "A5": 9,
+      "A5Extra": 36,
+      "A6": 10,
+      "A7": 11,
+      "A8": 12,
+      "A9": 13,
+      "AnsiA": 2,
+      "AnsiB": 28,
+      "AnsiC": 49,
+      "AnsiD": 50,
+      "AnsiE": 51,
+      "ArchA": 57,
+      "ArchB": 58,
+      "ArchC": 59,
+      "ArchD": 60,
+      "ArchE": 61,
+      "B0": 14,
+      "B1": 15,
+      "B10": 16,
+      "B2": 17,
+      "B3": 18,
+      "B4": 19,
+      "B5": 1,
+      "B5Extra": 37,
+      "B6": 20,
+      "B7": 21,
+      "B8": 22,
+      "B9": 23,
+      "C5E": 24,
+      "Comm10E": 25,
+      "Custom": 30,
+      "DLE": 26,
+      "DoublePostcard": 78,
+      "Envelope10": 25,
+      "Envelope11": 97,
+      "Envelope12": 98,
+      "Envelope14": 99,
+      "Envelope9": 96,
+      "EnvelopeB4": 85,
+      "EnvelopeB5": 86,
+      "EnvelopeB6": 87,
+      "EnvelopeC0": 88,
+      "EnvelopeC1": 89,
+      "EnvelopeC2": 90,
+      "EnvelopeC3": 91,
+      "EnvelopeC4": 92,
+      "EnvelopeC5": 24,
+      "EnvelopeC6": 93,
+      "EnvelopeC65": 94,
+      "EnvelopeC7": 95,
+      "EnvelopeChou3": 102,
+      "EnvelopeChou4": 103,
+      "EnvelopeDL": 26,
+      "EnvelopeInvite": 104,
+      "EnvelopeItalian": 105,
+      "EnvelopeKaku2": 106,
+      "EnvelopeKaku3": 107,
+      "EnvelopeMonarch": 100,
+      "EnvelopePersonal": 101,
+      "EnvelopePrc1": 108,
+      "EnvelopePrc10": 117,
+      "EnvelopePrc2": 109,
+      "EnvelopePrc3": 110,
+      "EnvelopePrc4": 111,
+      "EnvelopePrc5": 112,
+      "EnvelopePrc6": 113,
+      "EnvelopePrc7": 114,
+      "EnvelopePrc8": 115,
+      "EnvelopePrc9": 116,
+      "EnvelopeYou4": 118,
+      "Executive": 4,
+      "ExecutiveStandard": 71,
+      "FanFoldGerman": 83,
+      "FanFoldGermanLegal": 84,
+      "FanFoldUS": 82,
+      "Folio": 27,
+      "Imperial10x11": 66,
+      "Imperial10x13": 67,
+      "Imperial10x14": 68,
+      "Imperial12x11": 69,
+      "Imperial15x11": 70,
+      "Imperial7x9": 62,
+      "Imperial8x10": 63,
+      "Imperial9x11": 64,
+      "Imperial9x12": 65,
+      "JisB0": 38,
+      "JisB1": 39,
+      "JisB10": 48,
+      "JisB2": 40,
+      "JisB3": 41,
+      "JisB4": 42,
+      "JisB5": 43,
+      "JisB6": 44,
+      "JisB7": 45,
+      "JisB8": 46,
+      "JisB9": 47,
+      "LastPageSize": 118,
+      "Ledger": 28,
+      "Legal": 3,
+      "LegalExtra": 52,
+      "Letter": 2,
+      "LetterExtra": 53,
+      "LetterPlus": 54,
+      "LetterSmall": 55,
+      "NPaperSize": 118,
+      "Note": 72,
+      "Postcard": 77,
+      "Prc16K": 79,
+      "Prc32K": 80,
+      "Prc32KBig": 81,
+      "Quarto": 73,
+      "Statement": 74,
+      "SuperA": 75,
+      "SuperB": 76,
+      "Tabloid": 29,
+      "TabloidExtra": 56
+    },
+    "QtPrintSupport.QPrinter.PaintDeviceMetric": {
+      "PdmDepth": 6,
+      "PdmDevicePixelRatio": 11,
+      "PdmDevicePixelRatioScaled": 12,
+      "PdmDpiX": 7,
+      "PdmDpiY": 8,
+      "PdmHeight": 2,
+      "PdmHeightMM": 4,
+      "PdmNumColors": 5,
+      "PdmPhysicalDpiX": 9,
+      "PdmPhysicalDpiY": 10,
+      "PdmWidth": 1,
+      "PdmWidthMM": 3
+    },
+    "QtPrintSupport.QPrinter.PdfVersion": {
+      "PdfVersion_1_4": 0,
+      "PdfVersion_1_6": 2,
+      "PdfVersion_A1b": 1
     },
     "QtPrintSupport.QPrinter.PrintRange": {
       "AllPages": 0,
@@ -284,106 +702,6 @@
         }
       },
       "missing": {
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
-        "childrenRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "clearMask": {
           "arities": [
             [
@@ -394,16 +712,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -413,36 +721,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "disconnect": {
           "arities": [
@@ -488,16 +766,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "effectiveWinId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "enabledOptions": {
           "arities": [
             [
@@ -508,26 +776,6 @@
           "kind": "callable",
           "owner": "QAbstractPrintDialog"
         },
-        "find": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "frameSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "grabShortcut": {
           "arities": [
             [
@@ -537,26 +785,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "hasTabletTracking": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "inherits": {
           "arities": [
@@ -588,26 +816,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "isLeftToRight": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "isRightToLeft": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isSignalConnected": {
           "arities": [
             [
@@ -628,16 +836,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "isWindowModified": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isWindowType": {
           "arities": [
             [
@@ -647,26 +845,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "mask": {
           "arities": [
@@ -678,31 +856,11 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "nativeEvent": {
           "arities": [
             [
               2,
               2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "nativeParentWidget": {
-          "arities": [
-            [
-              0,
-              0
             ]
           ],
           "kind": "callable",
@@ -737,26 +895,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "pyqtConfigure": {
           "kind": "callable",
@@ -822,16 +960,6 @@
           "kind": "callable",
           "owner": "QAbstractPrintDialog"
         },
-        "setHidden": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "setInputMethodHints": {
           "arities": [
             [
@@ -886,56 +1014,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "setTabletTracking": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowIconText": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowModified": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowRole": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "sharedPainter": {
           "arities": [
             [
@@ -950,71 +1028,7 @@
           "kind": "value",
           "owner": "QObject"
         },
-        "tabletEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "updateMicroFocus": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "visibleRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "windowFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconText": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconTextChanged": {
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowRole": {
           "arities": [
             [
               0,
@@ -1041,106 +1055,6 @@
         }
       },
       "missing": {
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
-        "childrenRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "clearMask": {
           "arities": [
             [
@@ -1151,16 +1065,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -1170,36 +1074,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "disconnect": {
           "arities": [
@@ -1245,36 +1119,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "effectiveWinId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "find": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "frameSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "grabShortcut": {
           "arities": [
             [
@@ -1284,26 +1128,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "hasTabletTracking": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "inherits": {
           "arities": [
@@ -1335,26 +1159,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "isLeftToRight": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "isRightToLeft": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isSignalConnected": {
           "arities": [
             [
@@ -1375,16 +1179,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "isWindowModified": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isWindowType": {
           "arities": [
             [
@@ -1394,26 +1188,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "mask": {
           "arities": [
@@ -1425,31 +1199,11 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "nativeEvent": {
           "arities": [
             [
               2,
               2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "nativeParentWidget": {
-          "arities": [
-            [
-              0,
-              0
             ]
           ],
           "kind": "callable",
@@ -1484,26 +1238,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "pyqtConfigure": {
           "kind": "callable",
@@ -1559,16 +1293,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "setHidden": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "setInputMethodHints": {
           "arities": [
             [
@@ -1613,56 +1337,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "setTabletTracking": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowIconText": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowModified": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowRole": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "sharedPainter": {
           "arities": [
             [
@@ -1677,71 +1351,7 @@
           "kind": "value",
           "owner": "QObject"
         },
-        "tabletEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "updateMicroFocus": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "visibleRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "windowFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconText": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconTextChanged": {
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowRole": {
           "arities": [
             [
               0,
@@ -1768,106 +1378,6 @@
         }
       },
       "missing": {
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
-        "childrenRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "clearMask": {
           "arities": [
             [
@@ -1878,16 +1388,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -1897,36 +1397,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "disconnect": {
           "arities": [
@@ -1972,16 +1442,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "effectiveWinId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "enabledOptions": {
           "arities": [
             [
@@ -1992,26 +1452,6 @@
           "kind": "callable",
           "owner": "QAbstractPrintDialog"
         },
-        "find": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "frameSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "grabShortcut": {
           "arities": [
             [
@@ -2021,26 +1461,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "hasTabletTracking": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "inherits": {
           "arities": [
@@ -2072,26 +1492,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "isLeftToRight": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "isRightToLeft": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isSignalConnected": {
           "arities": [
             [
@@ -2112,16 +1512,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "isWindowModified": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isWindowType": {
           "arities": [
             [
@@ -2131,26 +1521,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "mask": {
           "arities": [
@@ -2162,31 +1532,11 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "nativeEvent": {
           "arities": [
             [
               2,
               2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "nativeParentWidget": {
-          "arities": [
-            [
-              0,
-              0
             ]
           ],
           "kind": "callable",
@@ -2221,26 +1571,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "pyqtConfigure": {
           "kind": "callable",
@@ -2306,16 +1636,6 @@
           "kind": "callable",
           "owner": "QAbstractPrintDialog"
         },
-        "setHidden": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "setInputMethodHints": {
           "arities": [
             [
@@ -2370,56 +1690,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "setTabletTracking": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowIconText": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowModified": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowRole": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "sharedPainter": {
           "arities": [
             [
@@ -2434,71 +1704,7 @@
           "kind": "value",
           "owner": "QObject"
         },
-        "tabletEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "updateMicroFocus": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "visibleRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "windowFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconText": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconTextChanged": {
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowRole": {
           "arities": [
             [
               0,
@@ -2525,106 +1731,6 @@
         }
       },
       "missing": {
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
-        "childrenRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "clearMask": {
           "arities": [
             [
@@ -2635,16 +1741,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -2654,36 +1750,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "disconnect": {
           "arities": [
@@ -2729,36 +1795,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "effectiveWinId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "find": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "frameSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "grabShortcut": {
           "arities": [
             [
@@ -2768,26 +1804,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "hasTabletTracking": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "inherits": {
           "arities": [
@@ -2819,26 +1835,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "isLeftToRight": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "isRightToLeft": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isSignalConnected": {
           "arities": [
             [
@@ -2859,16 +1855,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "isWindowModified": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isWindowType": {
           "arities": [
             [
@@ -2878,26 +1864,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "mask": {
           "arities": [
@@ -2909,31 +1875,11 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "nativeEvent": {
           "arities": [
             [
               2,
               2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "nativeParentWidget": {
-          "arities": [
-            [
-              0,
-              0
             ]
           ],
           "kind": "callable",
@@ -2968,26 +1914,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "printer": {
           "arities": [
@@ -3053,16 +1979,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "setHidden": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "setInputMethodHints": {
           "arities": [
             [
@@ -3107,56 +2023,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "setTabletTracking": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowIconText": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowModified": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowRole": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "sharedPainter": {
           "arities": [
             [
@@ -3171,71 +2037,7 @@
           "kind": "value",
           "owner": "QObject"
         },
-        "tabletEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "updateMicroFocus": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "visibleRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "windowFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconText": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconTextChanged": {
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowRole": {
           "arities": [
             [
               0,
@@ -3262,106 +2064,6 @@
         }
       },
       "missing": {
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
-        "childrenRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "clearMask": {
           "arities": [
             [
@@ -3372,16 +2074,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -3391,36 +2083,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "disconnect": {
           "arities": [
@@ -3466,36 +2128,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "effectiveWinId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "find": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "frameSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "grabShortcut": {
           "arities": [
             [
@@ -3505,26 +2137,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "hasTabletTracking": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "inherits": {
           "arities": [
@@ -3556,26 +2168,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "isLeftToRight": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "isRightToLeft": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isSignalConnected": {
           "arities": [
             [
@@ -3596,16 +2188,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "isWindowModified": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "isWindowType": {
           "arities": [
             [
@@ -3615,26 +2197,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "mask": {
           "arities": [
@@ -3646,31 +2208,11 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "nativeEvent": {
           "arities": [
             [
               2,
               2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "nativeParentWidget": {
-          "arities": [
-            [
-              0,
-              0
             ]
           ],
           "kind": "callable",
@@ -3705,26 +2247,6 @@
           ],
           "kind": "callable",
           "owner": "QWidget"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "print": {
           "arities": [
@@ -3790,16 +2312,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "setHidden": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "setInputMethodHints": {
           "arities": [
             [
@@ -3844,56 +2356,6 @@
           "kind": "callable",
           "owner": "QWidget"
         },
-        "setTabletTracking": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowIconText": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowModified": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "setWindowRole": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "sharedPainter": {
           "arities": [
             [
@@ -3908,71 +2370,7 @@
           "kind": "value",
           "owner": "QObject"
         },
-        "tabletEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "updateMicroFocus": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
         "visibleRegion": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "windowFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconText": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowIconTextChanged": {
-          "kind": "callable",
-          "owner": "QWidget"
-        },
-        "windowRole": {
           "arities": [
             [
               0,
@@ -4206,10 +2604,6 @@
           "owner": "QPrinter",
           "value": 3
         },
-        "Margins": {
-          "kind": "class",
-          "owner": "QPagedPaintDevice"
-        },
         "MaxPageSource": {
           "enum": "PaperSource",
           "kind": "enum_member",
@@ -4236,156 +2630,6 @@
             "LastPageFirst": 1
           }
         },
-        "PageSize": {
-          "kind": "enum",
-          "owner": "QPagedPaintDevice",
-          "values": {
-            "A0": 5,
-            "A1": 6,
-            "A10": 31,
-            "A2": 7,
-            "A3": 8,
-            "A3Extra": 32,
-            "A4": 0,
-            "A4Extra": 33,
-            "A4Plus": 34,
-            "A4Small": 35,
-            "A5": 9,
-            "A5Extra": 36,
-            "A6": 10,
-            "A7": 11,
-            "A8": 12,
-            "A9": 13,
-            "AnsiA": 2,
-            "AnsiB": 28,
-            "AnsiC": 49,
-            "AnsiD": 50,
-            "AnsiE": 51,
-            "ArchA": 57,
-            "ArchB": 58,
-            "ArchC": 59,
-            "ArchD": 60,
-            "ArchE": 61,
-            "B0": 14,
-            "B1": 15,
-            "B10": 16,
-            "B2": 17,
-            "B3": 18,
-            "B4": 19,
-            "B5": 1,
-            "B5Extra": 37,
-            "B6": 20,
-            "B7": 21,
-            "B8": 22,
-            "B9": 23,
-            "C5E": 24,
-            "Comm10E": 25,
-            "Custom": 30,
-            "DLE": 26,
-            "DoublePostcard": 78,
-            "Envelope10": 25,
-            "Envelope11": 97,
-            "Envelope12": 98,
-            "Envelope14": 99,
-            "Envelope9": 96,
-            "EnvelopeB4": 85,
-            "EnvelopeB5": 86,
-            "EnvelopeB6": 87,
-            "EnvelopeC0": 88,
-            "EnvelopeC1": 89,
-            "EnvelopeC2": 90,
-            "EnvelopeC3": 91,
-            "EnvelopeC4": 92,
-            "EnvelopeC5": 24,
-            "EnvelopeC6": 93,
-            "EnvelopeC65": 94,
-            "EnvelopeC7": 95,
-            "EnvelopeChou3": 102,
-            "EnvelopeChou4": 103,
-            "EnvelopeDL": 26,
-            "EnvelopeInvite": 104,
-            "EnvelopeItalian": 105,
-            "EnvelopeKaku2": 106,
-            "EnvelopeKaku3": 107,
-            "EnvelopeMonarch": 100,
-            "EnvelopePersonal": 101,
-            "EnvelopePrc1": 108,
-            "EnvelopePrc10": 117,
-            "EnvelopePrc2": 109,
-            "EnvelopePrc3": 110,
-            "EnvelopePrc4": 111,
-            "EnvelopePrc5": 112,
-            "EnvelopePrc6": 113,
-            "EnvelopePrc7": 114,
-            "EnvelopePrc8": 115,
-            "EnvelopePrc9": 116,
-            "EnvelopeYou4": 118,
-            "Executive": 4,
-            "ExecutiveStandard": 71,
-            "FanFoldGerman": 83,
-            "FanFoldGermanLegal": 84,
-            "FanFoldUS": 82,
-            "Folio": 27,
-            "Imperial10x11": 66,
-            "Imperial10x13": 67,
-            "Imperial10x14": 68,
-            "Imperial12x11": 69,
-            "Imperial15x11": 70,
-            "Imperial7x9": 62,
-            "Imperial8x10": 63,
-            "Imperial9x11": 64,
-            "Imperial9x12": 65,
-            "JisB0": 38,
-            "JisB1": 39,
-            "JisB10": 48,
-            "JisB2": 40,
-            "JisB3": 41,
-            "JisB4": 42,
-            "JisB5": 43,
-            "JisB6": 44,
-            "JisB7": 45,
-            "JisB8": 46,
-            "JisB9": 47,
-            "LastPageSize": 118,
-            "Ledger": 28,
-            "Legal": 3,
-            "LegalExtra": 52,
-            "Letter": 2,
-            "LetterExtra": 53,
-            "LetterPlus": 54,
-            "LetterSmall": 55,
-            "NPaperSize": 118,
-            "Note": 72,
-            "Postcard": 77,
-            "Prc16K": 79,
-            "Prc32K": 80,
-            "Prc32KBig": 81,
-            "Quarto": 73,
-            "Statement": 74,
-            "SuperA": 75,
-            "SuperB": 76,
-            "Tabloid": 29,
-            "TabloidExtra": 56
-          }
-        },
-        "PaintDeviceMetric": {
-          "kind": "enum",
-          "owner": "QPaintDevice",
-          "values": {
-            "PdmDepth": 6,
-            "PdmDevicePixelRatio": 11,
-            "PdmDevicePixelRatioScaled": 12,
-            "PdmDpiX": 7,
-            "PdmDpiY": 8,
-            "PdmHeight": 2,
-            "PdmHeightMM": 4,
-            "PdmNumColors": 5,
-            "PdmPhysicalDpiX": 9,
-            "PdmPhysicalDpiY": 10,
-            "PdmWidth": 1,
-            "PdmWidthMM": 3
-          }
-        },
         "PaperSource": {
           "kind": "enum",
           "owner": "QPrinter",
@@ -4409,105 +2653,6 @@
             "Upper": 0
           }
         },
-        "PdfVersion": {
-          "kind": "enum",
-          "owner": "QPagedPaintDevice",
-          "values": {
-            "PdfVersion_1_4": 0,
-            "PdfVersion_1_6": 2,
-            "PdfVersion_A1b": 1
-          }
-        },
-        "PdfVersion_1_4": {
-          "enum": "PdfVersion",
-          "kind": "enum_member",
-          "owner": "QPagedPaintDevice",
-          "value": 0
-        },
-        "PdfVersion_1_6": {
-          "enum": "PdfVersion",
-          "kind": "enum_member",
-          "owner": "QPagedPaintDevice",
-          "value": 2
-        },
-        "PdfVersion_A1b": {
-          "enum": "PdfVersion",
-          "kind": "enum_member",
-          "owner": "QPagedPaintDevice",
-          "value": 1
-        },
-        "PdmDepth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 6
-        },
-        "PdmDevicePixelRatio": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 11
-        },
-        "PdmDevicePixelRatioScaled": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 12
-        },
-        "PdmDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 7
-        },
-        "PdmDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 8
-        },
-        "PdmHeight": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 2
-        },
-        "PdmHeightMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 4
-        },
-        "PdmNumColors": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 5
-        },
-        "PdmPhysicalDpiX": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 9
-        },
-        "PdmPhysicalDpiY": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 10
-        },
-        "PdmWidth": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 1
-        },
-        "PdmWidthMM": {
-          "enum": "PaintDeviceMetric",
-          "kind": "enum_member",
-          "owner": "QPaintDevice",
-          "value": 3
-        },
         "SmallFormat": {
           "enum": "PaperSource",
           "kind": "enum_member",
@@ -4525,36 +2670,6 @@
           "kind": "enum_member",
           "owner": "QPrinter",
           "value": 0
-        },
-        "colorCount": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "depth": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "devicePixelRatioFScale": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "doubleSidedPrinting": {
           "arities": [
@@ -4576,56 +2691,6 @@
           "kind": "callable",
           "owner": "QPrinter"
         },
-        "heightMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "logicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "margins": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPagedPaintDevice"
-        },
-        "metric": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPrinter"
-        },
         "pageOrder": {
           "arities": [
             [
@@ -4635,26 +2700,6 @@
           ],
           "kind": "callable",
           "owner": "QPrinter"
-        },
-        "pageSize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPagedPaintDevice"
-        },
-        "pageSizeMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPagedPaintDevice"
         },
         "paperName": {
           "arities": [
@@ -4685,26 +2730,6 @@
           ],
           "kind": "callable",
           "owner": "QPrinter"
-        },
-        "physicalDpiX": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
-        },
-        "physicalDpiY": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         },
         "printEngine": {
           "arities": [
@@ -4766,27 +2791,7 @@
           "kind": "callable",
           "owner": "QPrinter"
         },
-        "setMargins": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPrinter"
-        },
         "setPageOrder": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPrinter"
-        },
-        "setPageSizeMM": {
           "arities": [
             [
               1,
@@ -4855,19 +2860,37 @@
           ],
           "kind": "callable",
           "owner": "QPrinter"
-        },
-        "widthMM": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPaintDevice"
         }
       },
-      "shared": {}
+      "shared": {
+        "Margins": {
+          "extensions": {
+            "bottom": {
+              "kind": "property",
+              "owner": "Margins"
+            },
+            "left": {
+              "kind": "property",
+              "owner": "Margins"
+            },
+            "right": {
+              "kind": "property",
+              "owner": "Margins"
+            },
+            "top": {
+              "kind": "property",
+              "owner": "Margins"
+            }
+          },
+          "missing": {},
+          "shared": {}
+        },
+        "PageSize": {
+          "enum_extensions": {
+            "NPageSize": 118
+          }
+        }
+      }
     },
     "QPrinterInfo": {
       "extensions": {},

@@ -2,7 +2,7 @@
 
 import fnmatch
 import re
-from enum import IntEnum
+from enum import IntEnum, IntFlag
 from weakref import WeakValueDictionary
 
 from ._model_mime import ITEM_DATA, make_mime, read_mime
@@ -241,6 +241,13 @@ class QAbstractItemModel(QObject):
 
     NoLayoutChangeHint, VerticalSortHint, HorizontalSortHint = LayoutChangeHint
 
+    class CheckIndexOption(IntFlag):
+        """Control the structural checks applied to an index."""
+
+        NoOption, IndexIsValid, DoNotUseParent, ParentIsInvalid = (0, 1, 2, 4)
+
+    CheckIndexOptions = CheckIndexOption
+
     dataChanged = _ModelSignal(QModelIndex, QModelIndex, list, defaults=(list,))
     headerDataChanged = Signal(Qt.Orientation, int, int)
     rowsAboutToBeInserted = Signal(QModelIndex, int, int)
@@ -272,6 +279,20 @@ class QAbstractItemModel(QObject):
         index = QModelIndex()
         index._row, index._column, index._model, index._token = row, column, self, object
         return index
+
+    def checkIndex(self, index, options=CheckIndexOption.NoOption):
+        """Check that an index belongs to this model and lies within its parent."""
+        option = self.CheckIndexOption
+        if not index.isValid():
+            return not bool(options & option.IndexIsValid)
+        if index.model() is not self:
+            return False
+        if options & option.DoNotUseParent:
+            return True
+        parent = type(self).parent(self, index)
+        return (not (options & option.ParentIsInvalid and parent.isValid())
+                and index.row() < type(self).rowCount(self, parent)
+                and index.column() < type(self).columnCount(self, parent))
 
     def index(self, row, column, parent=_ROOT):
         """Return the model index for a cell."""

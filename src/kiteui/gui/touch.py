@@ -165,6 +165,12 @@ class QTouchEvent(QInputEvent):
         """Return the input device."""
         return self._device
 
+    def setDevice(self, device):
+        """Replace the device associated with this event."""
+        if device is not None and not isinstance(device, QTouchDevice):
+            raise TypeError("expected a QTouchDevice or None")
+        self._device = device
+
     def touchPoints(self):
         """Return copies of all contact snapshots."""
         return [self.TouchPoint(point) for point in self._points]

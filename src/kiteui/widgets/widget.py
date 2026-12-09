@@ -1,7 +1,9 @@
 """The widget tree, window lifecycle, geometry, and layout host."""
 
+from os.path import basename
+
 from kiteui.core import QObject, QEvent, QLocale, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
+from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette, QRegion
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.gui.window import QWindow, _set_native_icon
 from kiteui.gui.windowevents import QHelpEvent, QPlatformSurfaceEvent
@@ -36,6 +38,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     windowTitleChanged = Signal(str)
     windowIconChanged = Signal(object)
+    windowIconTextChanged = Signal(str)
     customContextMenuRequested = Signal(QPoint)
 
     _qss_background_mode = "attribute"
@@ -83,6 +86,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._window_handle = None
         self._gesture_grabs = {}
         self._title = ""
+        self._icon_text = self._window_file = self._window_role = ""
         self._window_icon = _EMPTY_ICON
         self._opacity = 1.0
         self._modality = Qt.NonModal
@@ -201,6 +205,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return QRect(self._geometry)
 
     frameGeometry = geometry
+
+    def frameSize(self):
+        """Return the size of the widget including its frame."""
+        return QWidget.frameGeometry(self).size()
 
     def rect(self):
         """Return the local client rectangle."""
@@ -491,6 +499,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Return the installed layout."""
         return self._layout
 
+    def childrenRegion(self):
+        """Return the union of visible child rectangles in local coordinates."""
+        result = QRegion()
+        for child in self._widget_children():
+            if not type(child).isHidden(child):
+                result |= QRegion(child._geometry)
+        return result
+
     def setLayout(self, layout):
         """Install a root layout and adopt its managed widgets."""
         if layout is None or layout is self._layout:
@@ -713,6 +729,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Explicitly hide the widget."""
         self.setVisible(False)
 
+    def setHidden(self, hidden):
+        """Explicitly hide or show this widget."""
+        type(self).setVisible(self, not hidden)
+
     def isVisible(self):
         """Return whether the widget is effectively visible."""
         self._check_alive()
@@ -761,7 +781,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if window.testAttribute(Qt.WA_TranslucentBackground):
             flags |= WindowFlags.TRANSPARENT
         native = self._app._platform.createWindow(
-            native_kind, window._title, window.x(), window.y(),
+            native_kind, window._native_title(), window.x(), window.y(),
             max(1, window.width()), max(1, window.height()), flags)
         window._platform_window = native
         self._app._windows[native.id] = window
@@ -803,6 +823,31 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Return the platform id of the containing window."""
         self.create()
         return self.window()._platform_window.id
+
+    def effectiveWinId(self):
+        """Return the existing platform id of the containing native window."""
+        native = self.window()._platform_window
+        return native.id if native is not None else 0
+
+    @staticmethod
+    def find(id):
+        """Look up the widget registered for a live platform window id."""
+        app = QApplication.instance()
+        widget = app._windows.get(id) if app is not None else None
+        return widget if isinstance(widget, QWidget) else None
+
+    def nativeParentWidget(self):
+        """Return the closest ancestor with an existing native window."""
+        parent = self.parentWidget()
+        while parent is not None:
+            if parent._platform_window is not None:
+                return parent
+            parent = parent.parentWidget()
+        return None
+
+    def devType(self):
+        """Return the widget paint-device identifier."""
+        return 1
 
     def windowHandle(self):
         """Return the QWindow of this native top-level widget, if created."""
@@ -863,13 +908,62 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if title != self._title:
             self._title = title
             if self._platform_window is not None:
-                self._platform_window.setTitle(title)
+                self._platform_window.setTitle(self._native_title())
             self._send(QEvent.WindowTitleChange)
-            self.windowTitleChanged.emit(title)
+            self.windowTitleChanged.emit(QWidget.windowTitle(self))
 
     def windowTitle(self):
         """Return the title stored on this widget."""
-        return self._title
+        return self._title or (basename(self._window_file) + "[*]" if self._window_file else "")
+
+    def _native_title(self):
+        return QWidget.windowTitle(self).replace("[*]", "*" if QWidget.isWindowModified(self) else "")
+
+    def windowFilePath(self):
+        """Return the path associated with the widget's document."""
+        return self._window_file
+
+    def setWindowFilePath(self, filename):
+        """Associate a path with the window and update its derived title."""
+        old = QWidget.windowTitle(self)
+        self._window_file = str(filename)
+        title = QWidget.windowTitle(self)
+        if old != title:
+            if self._platform_window is not None:
+                self._platform_window.setTitle(self._native_title())
+            self._send(QEvent.WindowTitleChange)
+            self.windowTitleChanged.emit(title)
+
+    def windowIconText(self):
+        """Return the legacy icon caption for this window."""
+        return self._icon_text
+
+    def setWindowIconText(self, text):
+        """Set the legacy icon caption and signal a change."""
+        text = str(text)
+        if text != self._icon_text:
+            self._icon_text = text
+            self.windowIconTextChanged.emit(text)
+
+    def windowRole(self):
+        """Return the role string stored on this window."""
+        return self._window_role
+
+    def setWindowRole(self, role):
+        """Store a grouping role for this window."""
+        self._window_role = str(role)
+
+    def isWindowModified(self):
+        """Return whether the window has been marked as modified."""
+        return Qt.WA_WindowModified in self._attrs
+
+    def setWindowModified(self, modified):
+        """Set the modified flag and update the native title marker."""
+        if bool(modified) != QWidget.isWindowModified(self):
+            QWidget.setAttribute(self, Qt.WA_WindowModified, bool(modified))
+            if self._platform_window is not None:
+                self._platform_window.setTitle(self._native_title())
+            self._send(QEvent.ModifiedChange)
 
     def setWindowIcon(self, icon):
         """Set the icon stored for this window."""
@@ -1379,7 +1473,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._direction != Qt.LayoutDirectionAuto:
             return self._direction
         parent = self.parentWidget()
-        return parent.layoutDirection() if parent else Qt.LeftToRight
+        return type(parent).layoutDirection(parent) if parent else QApplication.layoutDirection()
 
     def setLayoutDirection(self, direction):
         """Set the direction used to lay out content."""
@@ -1401,6 +1495,33 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def unsetLayoutDirection(self):
         """Inherit the layout direction from the parent."""
         self.setLayoutDirection(Qt.LayoutDirectionAuto)
+
+    def isLeftToRight(self):
+        """Return whether this widget lays out content left to right."""
+        return type(self).layoutDirection(self) == Qt.LeftToRight
+
+    def isRightToLeft(self):
+        """Return whether this widget lays out content right to left."""
+        return type(self).layoutDirection(self) == Qt.RightToLeft
+
+    def hasTabletTracking(self):
+        """Return whether the widget requests passive tablet motion events."""
+        return Qt.WA_TabletTracking in self._attrs
+
+    def setTabletTracking(self, enabled):
+        """Set passive tablet tracking and deliver a change event."""
+        if bool(enabled) != QWidget.hasTabletTracking(self):
+            QWidget.setAttribute(self, Qt.WA_TabletTracking, bool(enabled))
+            self._send(QEvent.TabletTrackingChange)
+
+    def tabletEvent(self, event):
+        """Decline tablet input unless a subclass handles it."""
+        event.ignore()
+
+    def updateMicroFocus(self):
+        """Refresh the input method's focused caret rectangle."""
+        if self._app._focus is self:
+            self._app.inputMethod().update(Qt.ImCursorRectangle)
 
     def accessibleName(self):
         """Return the application-supplied accessible name."""
@@ -1659,6 +1780,7 @@ _WIDGET_EVENTS = {
     QEvent.MouseButtonPress: "mousePressEvent", QEvent.MouseButtonRelease: "mouseReleaseEvent",
     QEvent.MouseButtonDblClick: "mouseDoubleClickEvent", QEvent.MouseMove: "mouseMoveEvent",
     QEvent.Wheel: "wheelEvent", QEvent.Enter: "enterEvent", QEvent.Leave: "leaveEvent",
+    **dict.fromkeys((QEvent.TabletPress, QEvent.TabletMove, QEvent.TabletRelease), "tabletEvent"),
     QEvent.ContextMenu: "contextMenuEvent", QEvent.KeyPress: "keyPressEvent",
     QEvent.KeyRelease: "keyReleaseEvent", QEvent.FocusIn: "focusInEvent",
     QEvent.FocusOut: "focusOutEvent", QEvent.InputMethod: "inputMethodEvent",
@@ -1668,7 +1790,7 @@ _WIDGET_EVENTS = {
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,
                     QEvent.ActivationChange, QEvent.StyleChange, QEvent.WindowStateChange,
                     QEvent.LayoutDirectionChange, QEvent.LanguageChange,
-                    QEvent.LocaleChange), "changeEvent"),
+                    QEvent.LocaleChange, QEvent.ModifiedChange, QEvent.TabletTrackingChange), "changeEvent"),
 }
 
 def _layout_contains(layout, widget):

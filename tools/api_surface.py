@@ -124,7 +124,7 @@ def describe(obj, name, reference):
         return {"kind": "enum"}
     if isinstance(obj, type):
         return {"kind": "class"}
-    if type(obj).__name__ in {"Signal", "pyqtSignal"} and not inspect.isroutine(obj):
+    if any(base.__name__ in {"Signal", "pyqtSignal"} for base in type(obj).__mro__):
         fact = {"kind": "signal"}
         if reference:
             fact["arities"] = [[n, n] for n in sorted({signal_arity(line) for line in obj.signatures})]
