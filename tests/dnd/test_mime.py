@@ -4,6 +4,8 @@ from itertools import product
 
 import pytest
 
+from kiteui.QtCore import QUrl
+
 from kiteui import QtCore, QtGui
 from kiteui.core import QMimeData
 from kiteui.gui import QColor, QImage
@@ -49,7 +51,7 @@ def test_uri_lists(address, raw, count):
         mime.setUrls(values)
         assert bytes(mime.data("text/uri-list")) == ((address + "\r\n") * count).encode()
     assert mime.hasUrls()
-    assert [value.toString() if hasattr(value, "toString") else value for value in mime.urls()] == values
+    assert [value.toString(QUrl.FullyEncoded) for value in mime.urls()] == values
     assert mime.text() == "\n".join(values)
     mime.setText("explicit")
     assert mime.text() == "explicit"

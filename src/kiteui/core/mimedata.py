@@ -3,11 +3,7 @@
 from io import BytesIO
 
 from .object import QObject
-
-try:
-    from . import QUrl as _QUrl
-except ImportError:
-    _QUrl = None
+from .url import QUrl as _QUrl
 
 
 TEXT = "text/plain"
@@ -18,11 +14,12 @@ COLOR = "application/x-color"
 
 
 def _url(value):
-    return _QUrl(value) if _QUrl is not None else str(value)
+    return value if isinstance(value, _QUrl) else _QUrl(str(value))
 
 
 def _url_text(value):
-    return value.toString() if hasattr(value, "toString") else str(value)
+    # text/uri-list carries encoded URLs (RFC 2483).
+    return value.toString(_QUrl.FullyEncoded) if isinstance(value, _QUrl) else str(value)
 
 
 class QMimeData(QObject):
@@ -99,7 +96,7 @@ class QMimeData(QObject):
         return self.hasFormat(HTML)
 
     def urls(self):
-        """Return URLs as QUrl values when available, otherwise as strings."""
+        """Return the URLs as QUrl values."""
         value = self.retrieveData(URLS, list)
         if isinstance(value, (list, tuple)):
             return [_url(url) for url in value]

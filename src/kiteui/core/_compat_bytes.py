@@ -1,8 +1,7 @@
-"""Byte-array return compatibility for the core I/O classes."""
-
-import sys
+"""Byte-array return helper for the core I/O classes (PyQt5 returns QByteArray)."""
 
 
 def _bytearray(value):
-    core = sys.modules[__package__]
-    return getattr(core, "QByteArray", bytes)(value)
+    from .bytearray import QByteArray
+
+    return QByteArray(value)
