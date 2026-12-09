@@ -203,11 +203,13 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
     if previous_font is not font and previous_font != font:
         painter.setFont(font)
         option._paint_font = font
-    if option.direction == Qt.RightToLeft or type(style) is not KiteStyle:
+    builtin_style = type(style) is KiteStyle
+    if option.direction == Qt.RightToLeft or not builtin_style or "visualRect" in vars(style):
         text_rect = style.visualRect(option.direction, area, text_rect)
     if stacked:
         align = Qt.AlignHCenter
-    elif type(style) is KiteStyle and option.direction == Qt.LeftToRight and option.displayAlignment == Qt.AlignLeft:
+    elif (builtin_style and option.direction == Qt.LeftToRight and option.displayAlignment == Qt.AlignLeft
+          and "visualAlignment" not in vars(style)):
         align = int(Qt.AlignLeft) | int(Qt.AlignAbsolute)
     else:
         align = style.visualAlignment(option.direction, option.displayAlignment)
@@ -222,7 +224,7 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
     else:
         flags |= int(Qt.TextSingleLine)
         metrics = option.fontMetrics if font is option.font else QFontMetrics(font)
-        if (type(painter) is QPainter and part is None and type(style) is KiteStyle
+        if (type(painter) is QPainter and part is None and builtin_style
                 and draw_item_text(painter, text_rect, flags, text, metrics, foreground._skia(), option.textElideMode)):
             return
         text = metrics.elidedText(text, option.textElideMode, text_rect.width())

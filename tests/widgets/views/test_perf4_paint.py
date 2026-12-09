@@ -151,3 +151,20 @@ def test_running_table_uses_registered_face_and_reverts_on_removal(dpr):
         app.setStyle(KiteStyle())
         assert resolver.primary(font._spec()).uniqueID() == old_id
         assert _pixels(view) == baseline
+
+
+def test_header_paint_section_instance_override_is_used():
+    with offscreen() as app:
+        view = QTableView()
+        header = view.horizontalHeader()
+        original = header.paintSection
+        sections = []
+
+        def paint_section(painter, rect, logical_index):
+            sections.append(logical_index)
+            original(painter, rect, logical_index)
+
+        header.paintSection = paint_section
+        _model(view)
+        app.processEvents()
+        assert set(sections) == {0, 1, 2}

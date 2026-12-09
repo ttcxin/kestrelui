@@ -679,7 +679,9 @@ class QHeaderView(QAbstractItemView):
         rect = viewport.rect()
         geometry = self._section_geometry()
         # A custom style or paintSection override may retain the supplied values.
-        reuse_section = type(self) is QHeaderView and type(self.style()) is KiteStyle
+        style = self.style()
+        reuse_section = (type(self) is QHeaderView and "paintSection" not in vars(self)
+                         and type(style) is KiteStyle and "drawControl" not in vars(style))
         section_option = QStyleOptionHeader() if reuse_section else None
         with QPainter(viewport) as painter:
             option.rect = event.rect()
