@@ -3,8 +3,8 @@
 from enum import IntFlag
 from pathlib import Path
 
-from kiteui.core import QMarginsF, QRectF, QSize, Signal
-from kiteui.gui import QPageLayout, QPageSize, QPainter, QPrinter, QPrinterInfo
+from kiteui.core import QObject, QMarginsF, QRectF, QSize, Signal
+from kiteui.gui import QKeySequence, QPageLayout, QPageSize, QPainter, QPrinter, QPrinterInfo
 from kiteui.gui.pagedpaint import _publish
 from kiteui.gui.printer import _native_command
 
@@ -15,6 +15,7 @@ from .dialogbuttonbox import QDialogButtonBox
 from .filedialog import QFileDialog
 from .label import QLabel
 from .layout import QFormLayout, QGridLayout, QHBoxLayout, QVBoxLayout
+from .shortcut import QShortcut
 from .spinbox import QDoubleSpinBox, QSpinBox
 from .style import QStyleOption
 from .style.kite._print import PRINT_SHEET, draw_margins
@@ -58,38 +59,37 @@ def _save_pdf(parent, printer):
     return filename
 
 
-class _PageControls(QWidget):
+class _PageControls(QObject):
     changed = Signal()
 
-    def __init__(self, page_layout, parent):
+    def __init__(self, page_layout, form, parent):
         super().__init__(parent)
         self._original = QPageLayout(page_layout)
-        self.size_combo = _combo("pageSizeCombo", self, ())
-        self.orientation = _combo("orientationCombo", self, (
+        self.size_combo = _combo("pageSizeCombo", parent, ())
+        self.orientation = _combo("orientationCombo", parent, (
             ("Portrait", QPageLayout.Portrait), ("Landscape", QPageLayout.Landscape)))
-        form = QFormLayout(self)
-        form.setContentsMargins(0, 0, 0, 0)
         form.addRow("Paper si&ze", self.size_combo)
         form.addRow("&Orientation", self.orientation)
-        margin_grid = QGridLayout()
+        self._margin_box = QWidget(parent)
+        margin_grid = QGridLayout(self._margin_box)
         self.edges = []
         for index, (label, name) in enumerate((("Left", "leftMargin"), ("Top", "topMargin"),
                                               ("Right", "rightMargin"), ("Bottom", "bottomMargin"))):
-            spin = QDoubleSpinBox(self)
+            spin = QDoubleSpinBox(self._margin_box)
             spin.setObjectName(name)
+            spin.setDecimals(0)
+            spin.setSingleStep(1)
             spin.setRange(0, 9999)
             spin.setSuffix(" mm")
             spin.setValue(0)
-            caption = QLabel(label, self)
+            caption = QLabel(label, self._margin_box)
             caption.setBuddy(spin)
             margin_grid.addWidget(caption, index // 2, (index % 2) * 2)
             margin_grid.addWidget(spin, index // 2, (index % 2) * 2 + 1)
             self.edges.append(spin)
             spin.valueChanged.connect(self._notify_change)
         self._paper_label = form.labelForField(self.size_combo)
-        self._margin_box = QWidget(self)
-        self._margin_box.setLayout(margin_grid)
-        self._margin_box.layout().setContentsMargins(0, 0, 0, 0)
+        margin_grid.setContentsMargins(0, 0, 0, 0)
         form.addRow("Margins", self._margin_box)
         self._margin_label = form.labelForField(self._margin_box)
         self.load(page_layout)
@@ -117,6 +117,7 @@ class _PageControls(QWidget):
             values = margins.left(), margins.top(), margins.right(), margins.bottom()
             for spin, value in zip(self.edges, values):
                 spin.setValue(value)
+            self._original_mm = values
             self._initial_margins = tuple(spin.value() for spin in self.edges)
         finally:
             self.blockSignals(old)
@@ -135,15 +136,17 @@ class _PageControls(QWidget):
         layout.setOrientation(self.orientation.currentData())
         values = tuple(spin.value() for spin in self.edges)
         if self._initial_margins != values:
+            # Only convert edited fields to the new whole-millimetre values.
             units = layout.units()
             layout.setUnits(QPageLayout.Millimeter)
-            if not layout.setMargins(QMarginsF(*values)):
+            margins = QMarginsF(*(original if initial == value else value
+                                  for original, initial, value in
+                                  zip(self._original_mm, self._initial_margins, values)))
+            if not layout.setMargins(margins):
                 return None
             layout.setUnits(units)
-        else:
-            # Preserve fractions that were rounded for display in the spin boxes.
-            if not layout.setMargins(self._original.margins()):
-                return None
+        elif not layout.setMargins(self._original.margins()):
+            return None
         paint = layout.paintRect()
         return layout if paint.width() > 0 and paint.height() > 0 else None
 
@@ -266,14 +269,15 @@ class QPrintDialog(QAbstractPrintDialog):
         self._bounds = QWidget(self)
         bounds = QHBoxLayout(self._bounds)
         bounds.setContentsMargins(0, 0, 0, 0)
-        for text, spin in (("&From", self._from), ("&To", self._to)):
-            label = QLabel(text, self._bounds)
-            label.setBuddy(spin)
-            bounds.addWidget(label)
-            bounds.addWidget(spin)
+        bounds.addWidget(self._from)
+        to_label = QLabel("&to", self._bounds)
+        to_label.setBuddy(self._to)
+        bounds.addWidget(to_label)
+        bounds.addWidget(self._to)
         bounds.addStretch()
+        from_shortcut = QShortcut(QKeySequence.mnemonic("&From"), self._from)
+        from_shortcut.activated.connect(self._from.setFocus)
 
-        self._page = _PageControls(printer.pageLayout(), self)
         self._color = _combo("colorCombo", self, (("Color", QPrinter.Color), ("Grayscale", QPrinter.GrayScale)))
         self._duplex = _combo("duplexCombo", self, (
             ("One-sided", QPrinter.DuplexNone), ("Printer default", QPrinter.DuplexAuto),
@@ -285,13 +289,12 @@ class QPrintDialog(QAbstractPrintDialog):
         form.addRow("&Copies", copy_row)
         form.labelForField(copy_row).setBuddy(self._copies)
         form.addRow("Page &range", self._range_combo)
-        form.addRow(self._bounds)
+        self._bounds_label = QLabel("", self)
+        form.addRow(self._bounds_label, self._bounds)
+        self._page = _PageControls(printer.pageLayout(), form, self)
+        form.addRow("C&olor mode", self._color)
+        form.addRow("&Duplex", self._duplex)
         root.addLayout(form)
-        root.addWidget(self._page)
-        quality = QFormLayout()
-        quality.addRow("C&olor mode", self._color)
-        quality.addRow("&Duplex", self._duplex)
-        root.addLayout(quality)
         self._message = QLabel("", self)
         self._message.setWordWrap(True)
         root.addWidget(self._message)
@@ -348,7 +351,9 @@ class QPrintDialog(QAbstractPrintDialog):
             spin.setValue(value or self._min_page)
             spin.blockSignals(False)
         self._collate.setVisible(self.testOption(self.PrintCollateCopies))
-        self._bounds.setVisible(self.testOption(self.PrintPageRange))
+        range_visible = self.testOption(self.PrintPageRange)
+        self._bounds.setVisible(range_visible)
+        self._bounds_label.setVisible(range_visible)
         self._page.show_paper_settings(self.testOption(self.PrintShowPageSize))
         self._update_actions()
 
@@ -478,13 +483,16 @@ class QPageSetupDialog(QDialog):
         self._printer, parent = _printer_parent(printer, parent)
         super().__init__(parent)
         self.setWindowTitle("Page Setup")
-        self._page = _PageControls(self._printer.pageLayout(), self)
+        fields = QWidget(self)
+        form = QFormLayout(fields)
+        form.setContentsMargins(0, 0, 0, 0)
+        self._page = _PageControls(self._printer.pageLayout(), form, fields)
         self._preview = _SetupPreview(self._page, self)
         self._preview.setObjectName("pageSetupPreview")
 
         layout = QVBoxLayout(self)
         body = QHBoxLayout()
-        body.addWidget(self._page, 1)
+        body.addWidget(fields, 1)
         body.addWidget(self._preview)
         layout.addLayout(body)
         self._message = QLabel("The margins must leave room on the paper.", self)

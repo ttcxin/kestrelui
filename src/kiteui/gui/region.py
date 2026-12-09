@@ -89,9 +89,15 @@ class QRegion:
         return self._region.intersects(other._region if isinstance(other, QRegion) else _sk_irect(other))
 
     def _operate(self, other, op):
-        result = QRegion(self)
-        result._region.op(other._region if isinstance(other, QRegion) else _sk_irect(other), op)
+        result = QRegion()
+        result._region.op(self._region, other._region if isinstance(other, QRegion) else _sk_irect(other), op)
         return result
+
+    def _add_damage(self, region):
+        self._region.op(region._region, skia.Region.kUnion_Op)
+
+    def _clip_damage(self, rect):
+        self._region.op(_sk_irect(rect), skia.Region.kIntersect_Op)
 
     def united(self, other):
         """Return the pixels in either operand."""

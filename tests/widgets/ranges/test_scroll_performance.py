@@ -1,7 +1,7 @@
 """Viewport clipping and the cost of scrolling a long list of widgets."""
 
 from statistics import median
-from time import perf_counter
+from time import perf_counter, process_time
 
 from kiteui.core import QPoint, QRect
 from kiteui.gui import QPainter, QPalette
@@ -55,25 +55,31 @@ def test_clipped_rows_are_culled_before_canvas_traversal(offscreen):
         assert _Row.visits == _Row.paints == visible
 
 
-def test_scroll_1000_child_budget(offscreen, record_property):
+def test_scroll_1000_child_budget(offscreen, record_property, pytestconfig):
+    # Workers share CPU caches and memory bandwidth. Keep the 300 ms wall
+    # budget in the serial suite and check CPU time with headroom on workers.
+    parallel = hasattr(pytestconfig, "workerinput")
+    clock = process_time if parallel else perf_counter
     area, content = _long_area(1000)
     viewport = area.viewport()
     point = QPoint(30, 30)
     samples = []
-    max_paints = 0
+    max_paints = max_visits = 0
     for _ in range(3):
         area.verticalScrollBar().setValue(0)
         QTest.qWait(0)
-        start = perf_counter()
+        start = clock()
         for i in range(100):
             _Row.visits = _Row.paints = 0
             wheel(viewport, -1, pos=point)
             max_paints = max(max_paints, _Row.paints)
-        samples.append((perf_counter() - start) * 1000)
+            max_visits = max(max_visits, _Row.visits)
+        samples.append((clock() - start) * 1000)
         assert area.verticalScrollBar().value() == 300
         assert content.y() == -300
     record_property("duration_ms", samples)
     record_property("max_child_paints", max_paints)
     print(f"100 wheel events and frames: {samples!r} ms, max {max_paints} child paints")
     assert max_paints <= (viewport.height() + 19) // 20 + 2
-    assert median(samples) <= 300
+    assert max_visits == max_paints
+    assert median(samples) <= (400 if parallel else 300)

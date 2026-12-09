@@ -135,23 +135,23 @@ class _WidgetPaint:
         self._queue_damage(args)
 
     def _queue_damage(self, args, *, immediate=False):
-        if not self.isVisible() or not self.updatesEnabled():
+        if not type(self).isVisible(self) or not type(self).updatesEnabled(self):
             return
-        damage = _region(args, self.rect())
+        damage = _region(args, type(self).rect(self))
         widget = self
-        while damage and not widget.isWindow():
+        while damage and not type(widget).isWindow(widget):
             if widget._effect is not None and widget._effect.isEnabled():
                 widget._effect.sourceChanged(widget._effect.SourceInvalidated)
                 damage = QRegion(widget._effect_rect(widget.rect()))
-            damage.translate(widget.x(), widget.y())
-            widget = widget.parentWidget()
-            damage = damage.intersected(widget.rect())
+            damage.translate(widget._geometry.x(), widget._geometry.y())
+            widget = type(widget).parentWidget(widget)
+            damage._clip_damage(type(widget).rect(widget))
         if not damage:
             return
         if widget._graphics_proxy is not None:
             widget._graphics_proxy.update()
             return
-        widget._dirty = widget._dirty.united(damage)
+        widget._dirty._add_damage(damage)
         if immediate and not widget._painting_window:
             widget._deliver_paint()
         else:
@@ -335,10 +335,10 @@ class _WidgetPaint:
                         continue
                     geometry = child._geometry
                     extent = geometry if child._effect is None else child._effect_geometry(geometry)
-                    x, y, width, height = extent.getRect()
+                    x, y, width, height = extent._values
                     if (x >= right or y >= bottom or x + width <= left or y + height <= top
                             or width <= 0 or height <= 0
-                            or child._deleted or child.parentWidget() is not self
+                            or child._deleted or type(child).parentWidget(child) is not self
                             or int(child._flags) & window_bit
                             or (disjoint and not damage.intersects(extent))):
                         continue

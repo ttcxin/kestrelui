@@ -34,7 +34,7 @@ Repository = "https://example.org/kiteui/source"
 Issues = "https://example.org/kiteui/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3.8"]
 a11y = ["jeepney>=0.9,<1; sys_platform == 'linux'"]
 
 [tool.hatch.build.targets.wheel]

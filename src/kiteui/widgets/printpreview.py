@@ -15,7 +15,7 @@ from .layout import QHBoxLayout, QVBoxLayout
 from .printdialog import QPageSetupDialog, QPrintDialog, _printer_parent
 from .spinbox import QSpinBox
 from .style import QStyleOption
-from .style.kite._print import PREVIEW_BACKDROP, PRINT_SHEET, preview_icon, replay_picture
+from .style.kite._print import PREVIEW_BACKDROP, PRINT_SHEET, PreviewSeparator, preview_icon, replay_picture
 from .toolbutton import QToolButton
 from .widget import QWidget
 
@@ -354,10 +354,10 @@ class QPrintPreviewDialog(QDialog):
         tool("fitPage", "fit-page", "Fit page", preview.fitInView, True)
         tool("zoomIn", "zoom-in", "Zoom in", lambda: preview.zoomIn())
         tool("zoomOut", "zoom-out", "Zoom out", lambda: preview.zoomOut())
-        toolbar.addSpacing(4)
+        toolbar.addWidget(PreviewSeparator(self))
         tool("portrait", "page-portrait", "Portrait", preview.setPortraitOrientation, True)
         tool("landscape", "page-landscape", "Landscape", preview.setLandscapeOrientation, True)
-        toolbar.addSpacing(4)
+        toolbar.addWidget(PreviewSeparator(self))
         tool("firstPage", "first-page", "First page", lambda: preview.setCurrentPage(1))
         tool("previousPage", "chevron-left", "Previous page", lambda: preview.setCurrentPage(preview.currentPage() - 1))
         self._page_spin = QSpinBox(self)
@@ -368,11 +368,12 @@ class QPrintPreviewDialog(QDialog):
         self._page_spin.valueChanged.connect(preview.setCurrentPage)
         tool("nextPage", "chevron-right", "Next page", lambda: preview.setCurrentPage(preview.currentPage() + 1))
         tool("lastPage", "last-page", "Last page", lambda: preview.setCurrentPage(preview.pageCount()))
-        toolbar.addSpacing(4)
+        toolbar.addWidget(PreviewSeparator(self))
         tool("singlePage", "single-page", "Single page", preview.setSinglePageViewMode, True)
         tool("facingPages", "facing-pages", "Facing pages", preview.setFacingPagesViewMode, True)
         tool("allPages", "all-pages", "All pages", preview.setAllPagesViewMode, True)
         toolbar.addStretch()
+        toolbar.addWidget(PreviewSeparator(self))
         tool("pageSetup", "page-setup", "Page setup", self._page_setup)
         tool("print", "print", "Print", self._print)
         for button, _ in self._tools.values():

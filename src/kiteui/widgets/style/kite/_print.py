@@ -6,6 +6,7 @@ from kiteui.core import QRectF, Qt
 from kiteui.gui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
 from kiteui.gui.tokens import tokenColor
 
+from ...widget import QWidget
 from ..base import QStyle
 from . import register_control
 from ._base import _dark_palette
@@ -66,3 +67,18 @@ def preview_icon(name, palette):
                            palette.color(group, QPalette.ButtonText))
             icon.addPixmap(pixmap, mode)
     return icon
+
+
+class PreviewSeparator(QWidget):
+    """Draw a 1-pixel divider between preview toolbar groups."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFixedSize(1, 20)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, event):
+        """Paint the divider using the dialog's current palette."""
+        palette = self.palette()
+        with QPainter(self) as painter:
+            painter.fillRect(self.rect(), tokenColor("divider", _dark_palette(palette)))

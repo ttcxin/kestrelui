@@ -92,7 +92,6 @@ from .movie import QMovie
 from .pixmapcache import QPixmapCache
 from .quaternion import QQuaternion
 from .stylehints import QStyleHints
-from .svg import QSvgGenerator, QSvgRenderer
 from .vectors import QVector2D, QVector3D, QVector4D
 
 __all__ += [
@@ -105,12 +104,22 @@ __all__ += [
 
 
 def __getattr__(name):
-    """Load SVG widget exports on demand to preserve the GUI import boundary."""
+    """Resolve SVG exports when they are first requested."""
     if name in ("QGraphicsSvgItem", "QSvgWidget"):
         from kiteui.widgets import svg
+    elif name in ("QSvgGenerator", "QSvgRenderer"):
+        from . import svg
+    else:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(svg, name)
+    globals()[name] = value
+    return value
 
-        return getattr(svg, name)
-    raise AttributeError(name)
+
+def __dir__():
+    """List GUI exports, including deferred SVG names."""
+    return sorted(set(globals()) | set(__all__))
+
 
 # --- p8_print exports ---
 from .printer import QPrinter, QPrinterInfo

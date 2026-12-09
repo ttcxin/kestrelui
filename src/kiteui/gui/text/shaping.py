@@ -96,9 +96,20 @@ class _Item:
     style: TextSpan | None = None
 
 
+@lru_cache(maxsize=128)
+def _covers_printable_ascii(face):
+    return all(face.face.unicharsToGlyphs(range(32, 127)))
+
+
 def _itemize(text, boundaries, levels, base_level, spec, locale, spans=(), offset=0):
     resolver = FontResolver()
     primary = _FaceKey(resolver.primary(spec, locale))
+    # Printable ASCII has only Latin and common scripts. A uniform bidi
+    # level and complete primary face make the entire string one item.
+    if (text and not spans and text.isascii() and text.isprintable()
+            and levels.count(levels[0]) == len(text) and _covers_printable_ascii(primary)):
+        script = "Latn" if text.lower().islower() else "Zyyy"
+        return [_Item(0, len(text), levels[0], primary, script)]
     items = []
     level = base_level
     previous_script = ""

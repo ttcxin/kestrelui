@@ -563,7 +563,9 @@ def test_wait_condition_rejects_recursive_mutex():
         assert not condition.wait(mutex)
 
 
-def test_collecting_connected_cycles_concurrently_with_posting_finishes():
+def test_collecting_connected_cycles_concurrently_with_posting_finishes(pytestconfig):
+    # Full GC of the collected suite competes for CPU with other xdist workers.
+    timeout = 20 if hasattr(pytestconfig, "workerinput") else 4
     source = Source()
     posting, stop = Event(), Event()
     collected, delivered = [], []
@@ -585,7 +587,7 @@ def test_collecting_connected_cycles_concurrently_with_posting_finishes():
             posting.set()
 
     def collect_cycles():
-        assert posting.wait(1)
+        assert posting.wait(timeout)
         for index in range(5000):
             receiver = Receiver()
             receiver.cycle = [receiver]
@@ -610,12 +612,12 @@ def test_collecting_connected_cycles_concurrently_with_posting_finishes():
     poster.start()
     collector.start()
     try:
-        collector.join(4)
+        collector.join(timeout)
     finally:
         stop.set()
-        poster.join(0.5)
+        poster.join(timeout / 8)
     assert not collector.is_alive() and not poster.is_alive()
-    assert monotonic() - start < 5
+    assert monotonic() - start < 1.25 * timeout
     assert len(collected) == 5000 and all(ref() is None for ref in collected)
     assert delivered
     if not errors.empty():

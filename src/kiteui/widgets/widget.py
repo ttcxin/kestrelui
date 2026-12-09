@@ -1007,11 +1007,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         for child in reversed(self._children):
             if not isinstance(child, QWidget):
                 continue
-            left, top, width, height = child._geometry.getRect()
-            cx, cy = x - left, y - top
-            if (0 <= cx < width and 0 <= cy < height and child._visible
+            left, top, width, height = child._geometry._values
+            if (left <= x < left + width and top <= y < top + height and child._visible
                     and not int(child._flags) & window_bit and transparent not in child._attrs):
-                return child._child_at(cx, cy) or child
+                return child._child_at(x - left, y - top) or child
         return None
 
     def underMouse(self):
