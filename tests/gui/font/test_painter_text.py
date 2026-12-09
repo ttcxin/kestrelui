@@ -74,6 +74,39 @@ def test_rectangle_overloads(kind, form):
     assert _ink(image)
 
 
+@pytest.mark.parametrize("form", ["point", "pointf", "coordinates", "rect", "rectf", "option", "rect-coordinates"])
+def test_draw_text_rasterizes_markup_literally(form):
+    image, reference = _image(), _image()
+    text = "<b>x</b>"
+    with QPainter(image) as painter:
+        metrics = painter.fontMetrics()
+        metrics_f = QFontMetricsF(painter.font())
+        bounds = painter.boundingRect(QRectF(image.rect()), 0, text)
+        assert bounds.width() == metrics_f.horizontalAdvance(text)
+        assert round(bounds.width()) == metrics.horizontalAdvance(text)
+        assert bounds.width() > metrics.horizontalAdvance("x")
+        baseline = metrics_f.ascent()
+        args = {
+            "point": (QPoint(0, round(baseline)), text),
+            "pointf": (QPointF(0, baseline), text),
+            "coordinates": (0, baseline, text),
+            "rect": (image.rect(), 0, text),
+            "rectf": (QRectF(image.rect()), 0, text),
+            "option": (QRectF(image.rect()), text, QTextOption()),
+            "rect-coordinates": (*image.rect().getRect(), 0, text),
+        }
+        result = painter.drawText(*args[form])
+        if form in ("rect", "rectf", "option", "rect-coordinates"):
+            assert result == painter.boundingRect(*args[form])
+    static = QStaticText(text)
+    static.setTextFormat(Qt.PlainText)
+    y = round(baseline) - baseline if form == "point" else 0.
+    with QPainter(reference) as painter:
+        painter.drawStaticText(QPointF(0, y), static)
+    ink = _ink(image)
+    assert ink and ink == _ink(reference)
+
+
 @pytest.mark.parametrize("show", [True, False])
 def test_mnemonic_underline_is_limited_to_first_glyph(show):
     image, reference = _image(), _image()
@@ -143,7 +176,10 @@ def test_rich_foreground_and_font_weight(mode):
     image = _image()
     with QPainter(image) as painter:
         painter.setFont(font)
-        painter.drawText(image.rect(), 0, text, textFormat=mode)
+        static = QStaticText(text)
+        assert static.textFormat() == Qt.AutoText
+        static.setTextFormat(mode)
+        painter.drawStaticText(QPoint(0, 0), static)
     assert any(((pixel >> 16) & 0xff) == 255 and (pixel & 0xff) < 80 for pixel in _ink(image).values())
 
 
@@ -193,8 +229,10 @@ def test_option_suppresses_rich_colors():
     image = _image()
     option = QTextOption()
     option.setFlags(QTextOption.SuppressColors)
+    static = QStaticText('<font color="red">text</font>')
+    static.setTextOption(option)
     with QPainter(image) as painter:
-        painter.drawText(QRectF(image.rect()), '<font color="red">text</font>', option)
+        painter.drawStaticText(QPoint(0, 0), static)
     ink = _ink(image)
     assert ink and all((pixel >> 16) & 0xff == pixel & 0xff for pixel in ink.values())
 

@@ -833,12 +833,11 @@ class QPainter:
         paint = self._configure_paint(skia.Paint(), 0xFFFFFFFF, shader)
         self._canvas.drawRect(_sk_rect(rect), paint)
 
-    def drawText(self, *args, boundingRect=None, textFormat=Qt.AutoText):
-        """Draw text at a point baseline or in an aligned rectangle.
+    def drawText(self, *args, boundingRect=None):
+        """Draw plain text at a point baseline or in an aligned rectangle.
 
         Rectangle overloads return the occupied bounds. A supplied output
-        rectangle is also updated in place. Pass textFormat to select plain
-        or rich text explicitly.
+        rectangle is also updated in place.
         """
         if len(args) == 2 and isinstance(args[0], _POINTS):
             point, text = args
@@ -847,7 +846,7 @@ class QPainter:
             x, baseline, text = args
         else:
             rect, flags, text, option, out = self._text_rect_args(args, boundingRect)
-            box = _box(text, self._state.font, max(0., rect.width()), flags, option=option, text_format=textFormat)
+            box = _box(text, self._state.font, max(0., rect.width()), flags, option=option)
             y = rect.y() + _vertical_offset(rect.height(), box.height, flags)
             if not flags & Qt.TextDontPrint:
                 clip = None if flags & Qt.TextDontClip else (0., rect.y() - y, rect.width(), rect.height())
@@ -857,7 +856,7 @@ class QPainter:
                 value = _box_rect(rect, flags, box, isinstance(out, QRect))
                 out.setRect(*value.getRect())
             return bounds
-        box = _box(text, self._state.font, None, Qt.TextSingleLine, text_format=textFormat, point=True)
+        box = _box(text, self._state.font, None, Qt.TextSingleLine, point=True)
         self._draw_text_box(box, x, baseline - box.ascent)
 
     @staticmethod
@@ -914,10 +913,10 @@ class QPainter:
         """Return the resolved typeface and size for the current font."""
         return QFontInfo(self._state.font)
 
-    def boundingRect(self, *args, textFormat=Qt.AutoText):
-        """Return the occupied rectangle for a text draw with the given arguments."""
+    def boundingRect(self, *args):
+        """Return the occupied rectangle for plain text with the given arguments."""
         rect, flags, text, option, _ = self._text_rect_args(args)
-        box = _box(text, self._state.font, max(0., rect.width()), flags, option=option, text_format=textFormat)
+        box = _box(text, self._state.font, max(0., rect.width()), flags, option=option)
         return _box_rect(rect, flags, box, isinstance(rect, QRect))
 
     def drawStaticText(self, *args):
