@@ -126,7 +126,10 @@ class _WidgetFocus:
 
     def _add_focus_members(self, members=None):
         window = self.window()
-        window._focus_chain.extend(self._subtree() if members is None else members)
+        if members is None and not self._children:
+            window._focus_chain.append(self)
+        else:
+            window._focus_chain.extend(self._subtree() if members is None else members)
 
     def _remove_focus_members(self):
         window = self.window()

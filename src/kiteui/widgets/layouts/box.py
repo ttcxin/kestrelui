@@ -2,11 +2,11 @@
 
 from enum import IntEnum
 
-from kiteui.core import QRect, Qt
+from kiteui.core import QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
 from .base import QLayout
-from .items import AXES, MAX_SIZE, QSpacerItem, QWidgetItem, _axis_spec, _content_width, _positions
+from .items import AXES, MAX_SIZE, QSpacerItem, QWidgetItem, _axis_spec, _content_width, _layout_measurement, _positions
 
 
 class QBoxLayout(QLayout):
@@ -121,9 +121,15 @@ class QBoxLayout(QLayout):
         return int(self._direction >= self.TopToBottom)
 
     def _active_entries(self):
+        return _layout_measurement((id(self), "entries"), self._collect_entries)
+
+    def _collect_entries(self):
         return [entry for entry in self._entries if not entry.item.isEmpty()]
 
     def _measure(self, attribute):
+        return QSize(*_layout_measurement((id(self), attribute), self._measure_size, attribute))
+
+    def _measure_size(self, attribute):
         axis = self._axis()
         entries = self._active_entries()
         main = sum(getattr(_axis_spec(entry.item, axis), attribute) for entry in entries)
@@ -133,7 +139,8 @@ class QBoxLayout(QLayout):
         if not entries and attribute == "maximum":
             main = MAX_SIZE
         cross = max(self._strut, cross)
-        return self._outer_size(main, cross) if axis == 0 else self._outer_size(cross, main)
+        size = self._outer_size(main, cross) if axis == 0 else self._outer_size(cross, main)
+        return size.width(), size.height()
 
     def isEmpty(self):
         """Return whether the box contributes any items or strut."""
@@ -153,6 +160,9 @@ class QBoxLayout(QLayout):
 
     def expandingDirections(self):
         """Return the children's expanding directions and the stretched main axis."""
+        return _layout_measurement((id(self), "box-expanding"), self._box_expanding_directions)
+
+    def _box_expanding_directions(self):
         directions = super().expandingDirections()
         axis = self._axis()
         if any(_axis_spec(entry.item, axis, entry.data).stretch for entry in self._active_entries()):

@@ -64,23 +64,13 @@ __all__ += ["QMimeData"]
 
 # --- p7_core_b exports ---
 from .buffer import QBuffer
-from .concurrency import (
-    QDeadlineTimer, QEventLoopLocker, QReadLocker, QReadWriteLock, QRecursiveMutex,
-    QRunnable, QSemaphore, QSemaphoreReleaser, QThreadPool, QWriteLocker,
-)
 from .file import QFile, QFileDevice, QSaveFile, QTemporaryDir, QTemporaryFile
-from .filesystem import QDirIterator, QLockFile, QStorageInfo
-from .filesystemwatcher import QFileSystemWatcher
 from .iodevice import QIODevice
 from .metaobject import (
     Q_ARG, Q_ENUM, Q_RETURN_ARG, QGenericArgument, QGenericReturnArgument,
     QMetaClassInfo, QMetaEnum, QMetaMethod, QMetaObject, QMetaProperty, pyqtClassInfo,
 )
-from .process import QProcess, QProcessEnvironment
 from .resource import QResource
-from .signaltools import QObjectCleanupHandler, QSignalBlocker, QSignalMapper
-from .textstream import QTextStream, dec, endl, fixed, flush, hex, scientific
-from .timeline import QTimeLine
 from .translator import QTranslator
 
 __all__ += [
@@ -120,30 +110,8 @@ __all__ += [
 
 # --- p8_core_d exports ---
 from .calendar import QCalendar
-from .eventdispatcher import (
-    QAbstractEventDispatcher,
-    QAbstractNativeEventFilter,
-)
-from .library import (
-    QLibrary,
-    QPluginLoader,
-)
 from .socketnotifier import (
     QSocketNotifier,
-)
-from .statemachine import (
-    QAbstractState,
-    QAbstractTransition,
-    QEventTransition,
-    QFinalState,
-    QHistoryState,
-    QSignalTransition,
-    QState,
-    QStateMachine,
-)
-from .tableproxymodels import (
-    QConcatenateTablesProxyModel,
-    QTransposeProxyModel,
 )
 
 __all__ += [
@@ -166,25 +134,7 @@ __all__ += [
 ]
 
 # --- p8_core_c exports ---
-from .bitarray import QBitArray, QByteArrayMatcher
-from .collator import QCollator, QCollatorSortKey
-from .cryptographichash import QCryptographicHash, QMessageAuthenticationCode
-from .datastream import QDataStream
-from .ipc import QSharedMemory, QSystemSemaphore
-from .mimedatabase import QMimeDatabase, QMimeType
 from .regexp import QRegExp
-from .textboundaryfinder import QTextBoundaryFinder
-from .textcodec import QTextCodec, QTextDecoder, QTextEncoder
-from .xmlstream import (
-    QXmlStreamAttribute,
-    QXmlStreamAttributes,
-    QXmlStreamEntityDeclaration,
-    QXmlStreamEntityResolver,
-    QXmlStreamNamespaceDeclaration,
-    QXmlStreamNotationDeclaration,
-    QXmlStreamReader,
-    QXmlStreamWriter,
-)
 
 __all__ += [
     "QBitArray",
@@ -214,7 +164,6 @@ __all__ += [
 ]
 
 # --- p9_misc exports ---
-from .fileselector import QFileSelector
 from .logging import QMessageLogger
 from .regularexpression import QRegularExpression, QRegularExpressionMatch, QRegularExpressionMatchIterator
 from .socketnotifier import QWinEventNotifier
@@ -233,7 +182,7 @@ _CBOR_STREAM = {"QCborStreamReader", "QCborStreamWriter"}
 _CBOR = frozenset(name for name in __all__ if name.startswith("QCbor"))
 
 
-def __getattr__(name):
+def _cbor_export(name):
     """Resolve CBOR exports without loading the codecs for other core APIs."""
     if name not in _CBOR:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -247,10 +196,93 @@ def __getattr__(name):
 
 def __dir__():
     """List core exports, including deferred CBOR names."""
-    return sorted(set(globals()) | _CBOR)
+    return sorted(set(globals()) | set(__all__))
 
 
 # --- p13_eco exports ---
 from .resource import qRegisterResourceData, qUnregisterResourceData
 
 __all__ += ["qRegisterResourceData", "qUnregisterResourceData"]
+
+
+_DEFERRED_EXPORTS = {
+    'QDeadlineTimer': ('.concurrency', 'QDeadlineTimer'),
+    'QEventLoopLocker': ('.concurrency', 'QEventLoopLocker'),
+    'QReadLocker': ('.concurrency', 'QReadLocker'),
+    'QReadWriteLock': ('.concurrency', 'QReadWriteLock'),
+    'QRecursiveMutex': ('.concurrency', 'QRecursiveMutex'),
+    'QRunnable': ('.concurrency', 'QRunnable'),
+    'QSemaphore': ('.concurrency', 'QSemaphore'),
+    'QSemaphoreReleaser': ('.concurrency', 'QSemaphoreReleaser'),
+    'QThreadPool': ('.concurrency', 'QThreadPool'),
+    'QWriteLocker': ('.concurrency', 'QWriteLocker'),
+    'QDirIterator': ('.filesystem', 'QDirIterator'),
+    'QLockFile': ('.filesystem', 'QLockFile'),
+    'QStorageInfo': ('.filesystem', 'QStorageInfo'),
+    'QFileSystemWatcher': ('.filesystemwatcher', 'QFileSystemWatcher'),
+    'QProcess': ('.process', 'QProcess'),
+    'QProcessEnvironment': ('.process', 'QProcessEnvironment'),
+    'QObjectCleanupHandler': ('.signaltools', 'QObjectCleanupHandler'),
+    'QSignalBlocker': ('.signaltools', 'QSignalBlocker'),
+    'QSignalMapper': ('.signaltools', 'QSignalMapper'),
+    'QTextStream': ('.textstream', 'QTextStream'),
+    'dec': ('.textstream', 'dec'),
+    'endl': ('.textstream', 'endl'),
+    'fixed': ('.textstream', 'fixed'),
+    'flush': ('.textstream', 'flush'),
+    'hex': ('.textstream', 'hex'),
+    'scientific': ('.textstream', 'scientific'),
+    'QTimeLine': ('.timeline', 'QTimeLine'),
+    'QAbstractEventDispatcher': ('.eventdispatcher', 'QAbstractEventDispatcher'),
+    'QAbstractNativeEventFilter': ('.eventdispatcher', 'QAbstractNativeEventFilter'),
+    'QLibrary': ('.library', 'QLibrary'),
+    'QPluginLoader': ('.library', 'QPluginLoader'),
+    'QAbstractState': ('.statemachine', 'QAbstractState'),
+    'QAbstractTransition': ('.statemachine', 'QAbstractTransition'),
+    'QEventTransition': ('.statemachine', 'QEventTransition'),
+    'QFinalState': ('.statemachine', 'QFinalState'),
+    'QHistoryState': ('.statemachine', 'QHistoryState'),
+    'QSignalTransition': ('.statemachine', 'QSignalTransition'),
+    'QState': ('.statemachine', 'QState'),
+    'QStateMachine': ('.statemachine', 'QStateMachine'),
+    'QConcatenateTablesProxyModel': ('.tableproxymodels', 'QConcatenateTablesProxyModel'),
+    'QTransposeProxyModel': ('.tableproxymodels', 'QTransposeProxyModel'),
+    'QBitArray': ('.bitarray', 'QBitArray'),
+    'QByteArrayMatcher': ('.bitarray', 'QByteArrayMatcher'),
+    'QCollator': ('.collator', 'QCollator'),
+    'QCollatorSortKey': ('.collator', 'QCollatorSortKey'),
+    'QCryptographicHash': ('.cryptographichash', 'QCryptographicHash'),
+    'QMessageAuthenticationCode': ('.cryptographichash', 'QMessageAuthenticationCode'),
+    'QDataStream': ('.datastream', 'QDataStream'),
+    'QSharedMemory': ('.ipc', 'QSharedMemory'),
+    'QSystemSemaphore': ('.ipc', 'QSystemSemaphore'),
+    'QMimeDatabase': ('.mimedatabase', 'QMimeDatabase'),
+    'QMimeType': ('.mimedatabase', 'QMimeType'),
+    'QTextBoundaryFinder': ('.textboundaryfinder', 'QTextBoundaryFinder'),
+    'QTextCodec': ('.textcodec', 'QTextCodec'),
+    'QTextDecoder': ('.textcodec', 'QTextDecoder'),
+    'QTextEncoder': ('.textcodec', 'QTextEncoder'),
+    'QXmlStreamAttribute': ('.xmlstream', 'QXmlStreamAttribute'),
+    'QXmlStreamAttributes': ('.xmlstream', 'QXmlStreamAttributes'),
+    'QXmlStreamEntityDeclaration': ('.xmlstream', 'QXmlStreamEntityDeclaration'),
+    'QXmlStreamEntityResolver': ('.xmlstream', 'QXmlStreamEntityResolver'),
+    'QXmlStreamNamespaceDeclaration': ('.xmlstream', 'QXmlStreamNamespaceDeclaration'),
+    'QXmlStreamNotationDeclaration': ('.xmlstream', 'QXmlStreamNotationDeclaration'),
+    'QXmlStreamReader': ('.xmlstream', 'QXmlStreamReader'),
+    'QXmlStreamWriter': ('.xmlstream', 'QXmlStreamWriter'),
+    'QFileSelector': ('.fileselector', 'QFileSelector'),
+}
+
+
+def __getattr__(name):
+    """Load an exported class or function on first access."""
+    target = _DEFERRED_EXPORTS.get(name)
+    if target is None:
+        return _cbor_export(name)
+
+    from importlib import import_module
+
+    module, member = target
+    value = getattr(import_module(module, __package__), member)
+    globals()[name] = value
+    return value

@@ -3,7 +3,7 @@
 
 
 from kiteui.core import QMargins, QRect, QSize, Qt
-from kiteui.gui import QBrush, QConicalGradient, QFont, QGradient, QLinearGradient, QPalette, QRadialGradient
+from kiteui.gui import QBrush, QColor, QConicalGradient, QFont, QGradient, QLinearGradient, QPalette, QRadialGradient
 
 from .values import CORNERS, SIDES, Gradient, Length, PaletteColor
 
@@ -42,7 +42,7 @@ class Computed:
     """A cascade result shared by widgets with equivalent selector inputs."""
 
     __slots__ = ("values", "box", "insets", "focus_border", "font", "palette", "properties", "geometry",
-                 "_without_panel")
+                 "_without_panel", "_palette_roles")
 
     def __init__(self, values, *, focus_border=False):
         self.values = values
@@ -54,7 +54,11 @@ class Computed:
                           for name in values)
         self.focus_border = focus_border
         self.font = any(name.startswith("font-") or name == "text-decoration" for name in values)
-        self.palette = any(name in values for name in _PALETTE_ROLES)
+        self._palette_roles = tuple(
+            (roles, QBrush(value) if isinstance(value, QColor) else value)
+            for name, roles in _PALETTE_ROLES.items() if (value := values.get(name)) is not None
+        )
+        self.palette = bool(self._palette_roles)
         self.properties = tuple((name[10:], value) for name, value in values.items()
                                 if name.startswith("qproperty-"))
         self.geometry = tuple((name, value) for name, value in values.items()
@@ -77,14 +81,11 @@ class Computed:
 
     def apply_palette(self, palette):
         """Overlay the Qt palette roles affected by declarations."""
-        result = QPalette(palette)
-        for name, roles in _PALETTE_ROLES.items():
-            value = self.get(name)
-            if value is not None:
-                brush = resolve_brush(value, palette)
-                for role in roles:
-                    result.setBrush(role, brush)
-        return result
+        resolved = (
+            (roles, value if isinstance(value, QBrush) else resolve_brush(value, palette))
+            for roles, value in self._palette_roles
+        )
+        return palette._with_role_brushes((role, brush) for roles, brush in resolved for role in roles)
 
     def apply_font(self, base):
         """Overlay declared font attributes on the widget's resolved font."""

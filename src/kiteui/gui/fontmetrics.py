@@ -17,6 +17,11 @@ _RESOLVER = FontResolver()
 _EOL = re.compile(r"\r\n|[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]")
 _ELIDE = ("left", "right", "middle", "none")
 _RECTS = QRect, QRectF
+_TEXT_SINGLE_LINE = int(Qt.TextSingleLine)
+_TEXT_SHOW_MNEMONIC = int(Qt.TextShowMnemonic)
+_TEXT_HIDE_MNEMONIC = int(Qt.TextHideMnemonic)
+_TEXT_EXPAND_TABS = int(Qt.TextExpandTabs)
+_DISPLAY_FLAGS = _TEXT_SINGLE_LINE | _TEXT_SHOW_MNEMONIC | _TEXT_HIDE_MNEMONIC
 
 
 def _mnemonics(text):
@@ -37,11 +42,11 @@ def _mnemonics(text):
 
 
 def _plain_display(text, caps, flags=0):
-    if flags & Qt.TextSingleLine:
+    if flags & _TEXT_SINGLE_LINE:
         text = _EOL.sub(" ", text)
-    if flags & (Qt.TextShowMnemonic | Qt.TextHideMnemonic) and "&" in text:
+    if flags & (_TEXT_SHOW_MNEMONIC | _TEXT_HIDE_MNEMONIC) and "&" in text:
         text, marks = _mnemonics(text)
-        if flags & Qt.TextShowMnemonic and not flags & Qt.TextHideMnemonic:
+        if flags & _TEXT_SHOW_MNEMONIC and not flags & _TEXT_HIDE_MNEMONIC:
             display, offsets = _case_offsets(text, caps)
             return display, tuple((offsets[index], offsets[index + 1]) for index in marks)
     return _capitalize(text, caps), ()
@@ -58,9 +63,10 @@ class _TextBox:
 
 
 def _box(text, font, width, flags=0, *, option=None, tab_stops=0, text_format=Qt.PlainText, point=False):
+    flags = int(flags)
     spec, caps = font._spec(), font.capitalization()
     locale, revision = defaultLocale(), _RESOLVER._revision
-    replace_tabs = point or (option is None and not flags & Qt.TextExpandTabs)
+    replace_tabs = point or (option is None and not flags & _TEXT_EXPAND_TABS)
     line_height = _line_height(spec, locale, revision)
     if option is None:
         options = _flag_options(flags, tab_stops, width, line_height)
@@ -69,7 +75,7 @@ def _box(text, font, width, flags=0, *, option=None, tab_stops=0, text_format=Qt
         options = option._engine_options(width, line_height)
         suppress_colors = bool(option.flags() & QTextOption.SuppressColors)
     return _prepare(
-        text, spec, caps, options, flags & (Qt.TextSingleLine | Qt.TextShowMnemonic | Qt.TextHideMnemonic),
+        text, spec, caps, options, flags & _DISPLAY_FLAGS,
         _is_rich(text, text_format), suppress_colors,
         replace_tabs, locale, revision,
     )
@@ -92,7 +98,7 @@ def _build_box(text, spec, caps, options, flags, rich, suppress_colors, replace_
         display, runs = _parse_rich(text, spec, caps)
         marks = ()
         spans = _styled_spans(runs, spec, suppress_colors)
-        if flags & Qt.TextSingleLine:
+        if flags & _TEXT_SINGLE_LINE:
             display = display.replace("\n", " ")
     else:
         display, marks = _plain_display(text, caps, flags)
@@ -116,9 +122,9 @@ def _prepare(text, *args):
 
 
 def _vertical_offset(height, content_height, flags):
-    if flags & Qt.AlignVCenter:
+    if int(flags) & int(Qt.AlignVCenter):
         return (height - content_height) / 2
-    if flags & Qt.AlignBottom:
+    if int(flags) & int(Qt.AlignBottom):
         return height - content_height
     return 0.
 
@@ -148,6 +154,12 @@ def _advance(text, spec, caps, length):
     return measure(text, spec, caps, length, defaultLocale(), _RESOLVER._revision)
 
 
+@lru_cache(maxsize=256)
+def _resolved_metrics(spec, locale, revision):
+    face = _RESOLVER.primary(spec, locale)
+    return face, _RESOLVER.metrics(spec, face)
+
+
 class QFontMetricsF:
     """Fractional font measurements in logical pixels at 96 DPI."""
 
@@ -160,8 +172,7 @@ class QFontMetricsF:
         else:
             self._font = QFont(font)
             self._spec, self._caps = self._font._spec(), self._font.capitalization()
-            self._face = _RESOLVER.primary(self._spec)
-            self._metrics = _RESOLVER.metrics(self._spec, self._face)
+            self._face, self._metrics = _resolved_metrics(self._spec, defaultLocale(), _RESOLVER._revision)
             self._sk_font = None
 
     def _bearing_font(self):
@@ -275,7 +286,7 @@ class QFontMetricsF:
         mode = Qt.TextElideMode(mode)
         if mode == Qt.ElideNone:
             return text
-        display, _ = _plain_display(text, self._caps, flags | Qt.TextSingleLine)
+        display, _ = _plain_display(text, self._caps, int(flags) | _TEXT_SINGLE_LINE)
         return elideText(display, self._spec, _ELIDE[mode], width)
 
     def inFont(self, char):

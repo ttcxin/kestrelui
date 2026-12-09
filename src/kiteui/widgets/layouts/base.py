@@ -8,7 +8,8 @@ from kiteui.core import QObject, QMargins, QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
 from .items import (ALIGN_MASKS, MAX_SIZE, QLayoutItem, QWidgetItem, _axis_spec,
-                    _clear_axis_measurements, _content_width, _measurement_pass, _offset)
+                    _clear_axis_measurements, _content_width, _layout_measurement,
+                    _measurement_pass, _offset)
 
 _top_level_margin = 16
 _default_spacing = 8
@@ -50,6 +51,8 @@ class QLayout(QObject, QLayoutItem):
         self._constraint = self.SetDefaultConstraint
         self._enabled = True
         self._dirty = True
+        self._measurements = {}
+        self._measurements_defaults = None
         self._activating = False
         self._notifying = False
         if isinstance(parent, QLayout):
@@ -84,7 +87,7 @@ class QLayout(QObject, QLayoutItem):
                     self._widget_ref = ref(widget)
                 except TypeError:
                     self._widget_ref = lambda: widget
-        self._dirty = True
+        self._clear_measurements()
         for item in tuple(self._items()):
             if self.indexOf(item) >= 0:
                 self._register_item(item, widget)
@@ -345,8 +348,18 @@ class QLayout(QObject, QLayoutItem):
             self._enabled = enabled
             self.invalidate()
 
+    def _measure_for_host(self):
+        from kiteui.gui.text import FontResolver, defaultLocale
+
+        defaults = _top_level_margin, _default_spacing, defaultLocale(), FontResolver()._revision
+        if defaults != self._measurements_defaults:
+            self._measurements.clear()
+            self._measurements_defaults = defaults
+        return _measurement_pass(self._measurements)
+
     def _clear_measurements(self):
         self._dirty = True
+        self._measurements.clear()
 
     def _invalidate_tree(self):
         self._clear_measurements()
@@ -492,6 +505,9 @@ class QLayout(QObject, QLayoutItem):
 
     def hasHeightForWidth(self):
         """Return whether any participating item depends on its width."""
+        return _layout_measurement((id(self), "has-height-for-width"), self._has_height_for_width)
+
+    def _has_height_for_width(self):
         return any(item.hasHeightForWidth() for item in self._active_items())
 
     def _height_for_width(self, width, attribute):

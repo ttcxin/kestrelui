@@ -140,6 +140,15 @@ class QPalette:
         self._brushes = self._brushes | {(g, role): QBrush(brush) for g in groups if g in _GROUPS}
         self._explicit |= 1 << role
 
+    def _with_role_brushes(self, roles):
+        result = QPalette(self)
+        result._brushes = self._brushes.copy()
+        for role, brush in roles:
+            for group in _GROUPS:
+                result._brushes[group, role] = brush
+            result._explicit |= 1 << role
+        return result
+
     def setColor(self, *args):
         """Set a solid role colour for one group or for all groups."""
         self.setBrush(*args[:-1], QBrush(QColor(args[-1])))

@@ -24,6 +24,7 @@ from .shapes import (
 from .text import QGraphicsTextItem
 
 _RECT_PAINT = QGraphicsRectItem.paint
+_RECT_BOUNDS = QGraphicsRectItem.boundingRect
 _MOUSE_HANDLERS = {
     QEvent.GraphicsSceneMousePress: "mousePressEvent",
     QEvent.GraphicsSceneMouseMove: "mouseMoveEvent",
@@ -56,7 +57,10 @@ def _rect(box):
 
 
 def _cells(bounds):
-    x, y, r, b = (floor(edge / 64) for edge in bounds)
+    left, top, right, bottom = bounds
+    x, y, r, b = floor(left / 64), floor(top / 64), floor(right / 64), floor(bottom / 64)
+    if x == r and y == b:
+        return ((x, y),)
     if (r - x + 1) * (b - y + 1) > 256:
         return None
     return tuple((i, j) for j in range(y, b + 1) for i in range(x, r + 1))
@@ -253,7 +257,8 @@ class QGraphicsScene(QObject):
                 if destination is not None:
                     destination.addItem(item)
                 return
-        for member in item._subtree():
+        members = (item,) if type(item) is QGraphicsRectItem and not item._child_items else item._subtree()
+        for member in members:
             if member in self._members:
                 continue
             if member is not item:
@@ -478,8 +483,16 @@ class QGraphicsScene(QObject):
                 self._index_item(item)
 
     def _index_item(self, item):
-        self._grid.remove(item)
-        bounds = item.boundingRect()
+        if item._bounds_cache is not None:
+            self._grid.remove(item)
+        rect_item = type(item) is QGraphicsRectItem
+        bound = item.boundingRect
+        if rect_item and getattr(bound, "__func__", None) is _RECT_BOUNDS:
+            # Rectangle bounds are replaced on mutation and the scene reads
+            # them without changing the public value returned by the item.
+            bounds = item._bounds()
+        else:
+            bounds = bound()
         if bounds.isEmpty():
             item._bounds_cache = None
             self._unscaled.discard(item)
@@ -499,13 +512,14 @@ class QGraphicsScene(QObject):
             paint_box = _box(matrix.mapRect(effect.boundingRectFor(effect_bounds)))
         else:
             paint_box = scene_box
-        if not all(isfinite(edge) for edge in paint_box):
+        if not (isfinite(paint_box[0]) and isfinite(paint_box[1])
+                and isfinite(paint_box[2]) and isfinite(paint_box[3])):
             item._bounds_cache = None
             self._unscaled.discard(item)
             return
         item._bounds_cache = scene_box, paint_box, bounds
         item._option_rect = None
-        if isinstance(item, QGraphicsRectItem):
+        if rect_item or isinstance(item, QGraphicsRectItem):
             item._scene_rect_path = None
             # Keep the indexed geometry for this paint pass even if another
             # item's paint callback changes the rectangle before it is drawn.

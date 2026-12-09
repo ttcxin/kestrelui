@@ -18,6 +18,17 @@ from .layout import QLayout, QSizePolicy
 from .layouts.items import _measurement_pass
 
 _MAX_SIZE = 16777215
+_WINDOW_BIT = int(Qt.Window)
+_EMPTY_FONT = QFont()
+_EMPTY_PALETTE = QPalette()
+_DEFAULT_SIZE_POLICY = QSizePolicy()
+_EMPTY_ICON = QIcon()
+_ARROW_CURSOR = QCursor()
+_ZERO_SIZE = QSize(0, 0)
+_PENDING_SIZE = QSize()
+_ZERO_POINT = QPoint()
+_DEFAULT_MAXIMUM = QSize(_MAX_SIZE, _MAX_SIZE)
+_DEFAULT_ATTRS = frozenset((Qt.WA_QuitOnClose, Qt.WA_PendingMoveEvent, Qt.WA_PendingResizeEvent))
 
 
 class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
@@ -47,38 +58,38 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._init_paint()
         self._init_focus_state()
         self._app = app
-        self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
+        if flags == Qt.Widget:
+            self._flags = Qt.Window if parent is None else Qt.Widget
+        else:
+            self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
         self._geometry = QRect(0, 0, 640, 480) if parent is None else QRect(0, 0, 100, 30)
         self._explicit_position = self._explicit_size = False
-        self._widget_minimum_size = QSize(0, 0)
-        self._widget_maximum_size = QSize(_MAX_SIZE, _MAX_SIZE)
-        self._user_minimum = QSize(self._widget_minimum_size)
-        self._user_maximum = QSize(self._widget_maximum_size)
-        self._base_size = QSize(0, 0)
-        self._size_increment = QSize(0, 0)
-        self._size_policy = QSizePolicy()
+        self._widget_minimum_size = self._user_minimum = _ZERO_SIZE
+        self._widget_maximum_size = self._user_maximum = _DEFAULT_MAXIMUM
+        self._base_size = self._size_increment = _ZERO_SIZE
+        self._size_policy = _DEFAULT_SIZE_POLICY
         self._margins = QMargins()
         self._layout = None
         self._layout_posted = False
         self._laying_out = False
         self._layout_show_pending = False
-        self._attrs = {Qt.WA_QuitOnClose, Qt.WA_PendingMoveEvent, Qt.WA_PendingResizeEvent}
-        self._pending_pos = QPoint()
-        self._pending_size = QSize()
+        self._attrs = set(_DEFAULT_ATTRS)
+        self._pending_pos = _ZERO_POINT
+        self._pending_size = _PENDING_SIZE
         self._visible = False
-        self._hidden = parent is None or bool(self._flags & Qt.Window) or parent.isVisible()
+        self._hidden = parent is None or bool(int(self._flags) & _WINDOW_BIT) or parent.isVisible()
         self._polished = self._closing = False
         self._platform_window = None
         self._window_handle = None
         self._gesture_grabs = {}
         self._title = ""
-        self._window_icon = QIcon()
+        self._window_icon = _EMPTY_ICON
         self._opacity = 1.0
         self._modality = Qt.NonModal
         self._window_state = Qt.WindowNoState
-        self._font_value = QFont()
+        self._font_value = _EMPTY_FONT
         self._locale_value = None
-        self._palette_value = QPalette()
+        self._palette_value = _EMPTY_PALETTE
         self._foreground_role = QPalette.WindowText
         self._background_role = QPalette.Window
         self._auto_fill = False
@@ -87,7 +98,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._qss_sheet = self._qss_context = None
         self._tooltip = self._status_tip = self._whats_this = ""
         self._tooltip_duration = -1
-        self._cursor = QCursor()
+        self._cursor = _ARROW_CURSOR
         self._grab_cursor = False
         self._context_policy = Qt.DefaultContextMenu
         self._widget_actions = []
@@ -108,7 +119,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def isWindow(self):
         """Return whether the widget draws to a separate native window."""
-        return self.parentWidget() is None or bool(self._flags & Qt.Window)
+        return bool(int(self._flags) & _WINDOW_BIT) or type(self).parentWidget(self) is None
 
     def window(self):
         """Return the window that contains this widget."""
@@ -236,8 +247,20 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._apply_geometry(QRect(self.pos(), QSize(*args)))
 
     def _apply_geometry(self, rect, *, native=False):
-        if self._layout is not None and self.isWindow() and not self._laying_out:
-            self._apply_layout_bounds(rect.width())
+        layout = self._layout
+        if layout is not None and self.isWindow() and not self._laying_out:
+            with layout._measure_for_host():
+                self._apply_layout_bounds(rect.width())
+                self._commit_geometry(rect, native)
+        else:
+            self._commit_geometry(rect, native)
+
+    def _effect_geometry(self, geometry):
+        if self._effect is None:
+            return geometry
+        return super()._effect_geometry(geometry)
+
+    def _commit_geometry(self, rect, native):
         rect.setWidth(max(self._widget_minimum_size.width(), min(self._widget_maximum_size.width(), rect.width())))
         rect.setHeight(max(self._widget_minimum_size.height(), min(self._widget_maximum_size.height(), rect.height())))
         old = self._geometry
@@ -246,14 +269,17 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._geometry = rect
         if self._platform_window is not None and not native:
             self._platform_window.setGeometry(rect.x(), rect.y(), max(1, rect.width()), max(1, rect.height()))
-        if rect.size() != old.size():
+        x, y, width, height = rect._values
+        old_x, old_y, old_width, old_height = old._values
+        resized = width != old_width or height != old_height
+        if resized and self._layout is not None:
             self._activate_layout()
-        if rect.topLeft() != old.topLeft():
+        if x != old_x or y != old_y:
             if self._visible:
                 self._send(QMoveEvent(rect.topLeft(), old.topLeft()))
             else:
                 self._attrs.add(Qt.WA_PendingMoveEvent)
-        if rect.size() != old.size():
+        if resized:
             if self._visible:
                 self._send(QResizeEvent(rect.size(), old.size()))
             else:
@@ -506,6 +532,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if not self._layout_posted and not self._deleted and not self._destroying:
             self._layout_posted = True
             self._app.postEvent(self, QEvent(QEvent.LayoutRequest))
+        if not self._deleted and not self._destroying:
             self._invalidate_parent_layout()
 
     def _invalidate_parent_layout(self):
@@ -554,7 +581,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         self._laying_out = True
         try:
-            with _measurement_pass():
+            with self._layout._measure_for_host():
                 self._apply_layout_bounds(self.width())
                 self._apply_geometry(self.geometry())
                 self._layout.activate()
@@ -1180,8 +1207,15 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _resolved_appearance(self, kind, base):
         parent = self.parentWidget()
+        name = "_font_value" if kind == "font" else "_palette_value"
+        value = getattr(self, name)
+        while not value.resolve() and parent is not None:
+            value = getattr(parent, name)
+            parent = type(parent).parentWidget(parent)
+        if not value.resolve():
+            return type(base)(base)
         inherited = parent._resolved_appearance(kind, base) if parent else base
-        return getattr(self, f"_{kind}_value").resolve(inherited)
+        return value.resolve(inherited)
 
     def setPalette(self, palette):
         """Set the explicit palette roles for this widget."""

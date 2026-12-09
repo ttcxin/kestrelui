@@ -4,6 +4,7 @@ import copy
 import math
 from dataclasses import dataclass, field
 from enum import IntEnum, IntFlag
+from functools import lru_cache
 
 import skia
 
@@ -73,21 +74,41 @@ _BLEND = tuple(getattr(skia.BlendMode, "k" + name) for name in (
 ))
 
 
+# These default values are read-only. State setters replace them and public
+# accessors return independent values, including after save and restore.
+_DEFAULT_PEN = QPen()
+_DEFAULT_FONT = QFont()
+_DEFAULT_BRUSH = QBrush()
+_DEFAULT_BACKGROUND = QBrush(Qt.white)
+_ZERO_ORIGIN = QPointF()
+_IDENTITY = QTransform()
+_EMPTY_VIEW = QRect()
+_AA_HINTS = int(_RenderHint.Antialiasing | _RenderHint.HighQualityAntialiasing)
+
+
+@lru_cache(maxsize=256)
+def _solid_paint(color, antialias, blend, opacity):
+    paint = skia.Paint(Color=color, AntiAlias=antialias, BlendMode=blend)
+    if opacity != 1.:
+        paint.setAlphaf(((color >> 24) / 255) * opacity)
+    return paint
+
+
 @dataclass(slots=True)
 class _PainterState:
-    pen: QPen = field(default_factory=QPen)
-    font: QFont = field(default_factory=QFont)
-    brush: QBrush = field(default_factory=QBrush)
-    background: QBrush = field(default_factory=lambda: QBrush(Qt.white))
+    pen: QPen = field(default_factory=lambda: _DEFAULT_PEN)
+    font: QFont = field(default_factory=lambda: _DEFAULT_FONT)
+    brush: QBrush = field(default_factory=lambda: _DEFAULT_BRUSH)
+    background: QBrush = field(default_factory=lambda: _DEFAULT_BACKGROUND)
     background_mode: Qt.BGMode = Qt.TransparentMode
-    origin: QPointF = field(default_factory=QPointF)
+    origin: QPointF = field(default_factory=lambda: _ZERO_ORIGIN)
     opacity: float = 1.
     hints: _RenderHint = _RenderHint.TextAntialiasing
     blend: _CompositionMode = _CompositionMode.CompositionMode_SourceOver
-    world: QTransform = field(default_factory=QTransform)
+    world: QTransform = field(default_factory=lambda: _IDENTITY)
     world_enabled: bool = False
-    viewport: QRect = field(default_factory=QRect)
-    window: QRect = field(default_factory=QRect)
+    viewport: QRect = field(default_factory=lambda: _EMPTY_VIEW)
+    window: QRect = field(default_factory=lambda: _EMPTY_VIEW)
     view_enabled: bool = False
     clip: skia.Path | None = None
     clipping: bool = False
@@ -216,8 +237,8 @@ class QPainter:
                                         window=QRect(0, 0, width, height))
         else:
             self._dpr, size, font = parameters()
-            rect = QRect(QPoint(), size)
-            self._state = _PainterState(font=font, viewport=rect, window=QRect(rect))
+            rect = QRect._from_values((0, 0, size.width(), size.height()))
+            self._state = _PainterState(font=font, viewport=rect, window=rect)
             device._painter_started(self)
         self._stack.clear()
         self._invalidate_paints()
@@ -543,7 +564,7 @@ class QPainter:
         return self.clipPath().boundingRect()
 
     def _is_aa(self):
-        return bool(self._state.hints & (self.Antialiasing | self.HighQualityAntialiasing))
+        return bool(int(self._state.hints) & _AA_HINTS)
 
     def _sampling_mode(self):
         return Qt.SmoothTransformation if self._state.hints & self.SmoothPixmapTransform else Qt.FastTransformation
@@ -564,7 +585,7 @@ class QPainter:
         if paint is None:
             if len(self._fill_cache) >= 64:
                 self._fill_cache.clear()
-            paint = self._configure_paint(skia.Paint(), color)
+            paint = _solid_paint(color, self._is_aa(), _BLEND[self._state.blend], self._state.opacity)
             self._fill_cache[color] = paint
         return paint
 
@@ -1003,11 +1024,7 @@ class QPainter:
             x, baseline, text = args
         else:
             rect, flags, text, option, out = self._text_rect_args(args, boundingRect)
-            box = _box(text, self._state.font, max(0., rect.width()), flags, option=option)
-            y = rect.y() + _vertical_offset(rect.height(), box.height, flags)
-            if not flags & Qt.TextDontPrint:
-                clip = None if flags & Qt.TextDontClip else (0., rect.y() - y, rect.width(), rect.height())
-                self._draw_text_box(box, rect.x(), y, clip)
+            box = self._paint_text_rect(rect, flags, text, option)
             bounds = _box_rect(rect, flags, box, isinstance(rect, QRect))
             if out is not None:
                 value = _box_rect(rect, flags, box, isinstance(out, QRect))
@@ -1015,6 +1032,15 @@ class QPainter:
             return bounds
         box = _box(text, self._state.font, None, Qt.TextSingleLine, point=True)
         self._draw_text_box(box, x, baseline - box.ascent)
+
+    def _paint_text_rect(self, rect, flags, text, option=None):
+        box = _box(text, self._state.font, max(0., rect.width()), flags, option=option)
+        flags = int(flags)
+        if not flags & int(Qt.TextDontPrint):
+            y = rect.y() + _vertical_offset(rect.height(), box.height, flags)
+            clip = None if flags & int(Qt.TextDontClip) else (0., rect.y() - y, rect.width(), rect.height())
+            self._draw_text_box(box, rect.x(), y, clip)
+        return box
 
     @staticmethod
     def _text_rect_args(args, out=None):

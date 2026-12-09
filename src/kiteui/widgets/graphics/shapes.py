@@ -132,7 +132,13 @@ class QGraphicsRectItem(_RectGeometry, QAbstractGraphicsShapeItem):
     def _bounds(self):
         if self._local_bounds is None:
             half = self._pen.widthF() / 2 if self._pen.style() != Qt.NoPen else 0.
-            self._local_bounds = self._rect.normalized().adjusted(-half, -half, half, half)
+            x, y, width, height = self._rect.getRect()
+            if width < 0 or height < 0:
+                x, y, width, height = self._rect.normalized().getRect()
+            left, top = x - half, y - half
+            self._local_bounds = QRectF._from_values(
+                (left, top, x + width + half - left, y + height + half - top)
+            )
         return self._local_bounds
 
     def contains(self, point):

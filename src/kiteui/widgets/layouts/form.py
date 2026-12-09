@@ -7,7 +7,7 @@ from kiteui.core import QObject, QRect, Qt, delete
 from .._layoutengine import ItemSpec
 from .base import _AxisSpacedLayout
 from .items import (ALIGN_MASKS, MAX_SIZE, QLayoutItem, QWidgetItem, _axis_spec,
-                    _bounded, _offset, _positions)
+                    _bounded, _layout_measurement, _offset, _positions)
 
 
 def _as_item(widget_or_layout):
@@ -221,6 +221,9 @@ class QFormLayout(_AxisSpacedLayout):
         self.invalidate()
 
     def _rows(self):
+        return _layout_measurement((id(self), "rows"), self._collect_rows)
+
+    def _collect_rows(self):
         by_row = {}
         for entry in self._entries:
             if not entry.item.isEmpty():
@@ -236,9 +239,16 @@ class QFormLayout(_AxisSpacedLayout):
             available = min(available, spec.hint)
         return _bounded(available, spec.minimum, spec.maximum)
 
+    def _measured_rows(self, rows):
+        return _layout_measurement((id(self), "columns"), self._measure_rows, rows)
+
+    @staticmethod
+    def _measure_rows(rows):
+        return [(label, field, _axis_spec(label, 0) if label is not None else None,
+                 _axis_spec(field, 0) if field is not None else None) for label, field in rows]
+
     def _lines(self, rows, width):
-        measured = [(label, field, _axis_spec(label, 0) if label is not None else None,
-                     _axis_spec(field, 0) if field is not None else None) for label, field in rows]
+        measured = self._measured_rows(rows)
         label_width = max((ls.hint for _, _, ls, fs in measured if ls and fs), default=0)
         gap = self.horizontalSpacing()
         wrap_all = self._row_wrap == self.WrapAllRows
@@ -335,15 +345,19 @@ class QFormLayout(_AxisSpacedLayout):
         """Return the minimum height of rows after wrapping at this width."""
         return self._height_for_width(width, "minimum")
 
+    def _width_capacity(self, rows):
+        measured = self._measured_rows(rows)
+        max_label = max((ls.hint for _, _, ls, _ in measured if ls is not None), default=0)
+        gap = self.horizontalSpacing()
+        capacity = max((self._field_width(fs, MAX_SIZE) + (
+            max_label + gap if ls is not None and self._row_wrap != self.WrapAllRows else 0
+        ) for _, _, ls, fs in measured if fs is not None), default=0)
+        return max(max_label, capacity)
+
     def _plan(self, width):
         rows = self._rows()
-        max_label = max((_axis_spec(label, 0).hint for label, _ in rows if label is not None),
-                        default=0)
-        capacity = max((self._field_width(_axis_spec(field, 0), MAX_SIZE) + (
-            max_label + self.horizontalSpacing()
-            if label is not None and self._row_wrap != self.WrapAllRows else 0
-        ) for label, field in rows if field is not None), default=0)
-        group_width = min(max(0, width), max(max_label, capacity))
+        capacity = _layout_measurement((id(self), "capacity"), self._width_capacity, rows)
+        group_width = min(max(0, width), capacity)
         lines = list(self._lines(rows, group_width))
         used = max((x + length for line in lines for _, x, length, _ in line), default=0)
         offset = _offset(width - used, self._form_alignment | self.alignment(), 0)
@@ -352,7 +366,11 @@ class QFormLayout(_AxisSpacedLayout):
 
     def _arrange(self, rect):
         lines = self._plan(rect.width())
-        positions = _positions(self._line_specs(lines), rect.height(), self.verticalSpacing(),
+        if self._row_wrap == self.WrapLongRows or self.hasHeightForWidth():
+            specs = self._line_specs(lines)
+        else:
+            specs = _layout_measurement((id(self), "line-specs"), self._line_specs, lines, False)
+        positions = _positions(specs, rect.height(), self.verticalSpacing(),
                                self._form_alignment | self.alignment(), 1)
         for line, (y, height) in zip(lines, positions):
             for item, x, width, label in line:

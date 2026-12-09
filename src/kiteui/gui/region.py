@@ -23,6 +23,9 @@ class QRegion:
     Rectangle, Ellipse = RegionType
 
     def __init__(self, *args):
+        if len(args) == 1 and isinstance(args[0], QRect):
+            self._region = skia.Region(_sk_irect(args[0])) if not args[0].isEmpty() else skia.Region()
+            return
         self._region = skia.Region()
         if not args:
             return
@@ -130,7 +133,7 @@ class QRegion:
         """Return a translated copy of this region."""
         if dy is None:
             dx, dy = dx.x(), dx.y()
-        result = QRegion()
+        result = QRegion.__new__(QRegion)
         result._region = self._region.translate(dx, dy)
         return result
 

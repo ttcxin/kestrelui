@@ -213,6 +213,7 @@ class OffscreenWindow(PlatformWindow):
         self._surface: skia.Surface | None = None
         self._front: skia.Surface | None = None
         self._last_frame: skia.Image | None = None
+        self._full_snapshot = False
         self.flushCount = 0
 
     def _require_alive(self) -> None:
@@ -255,6 +256,7 @@ class OffscreenWindow(PlatformWindow):
             if self._front is not None and self._last_frame is None:
                 self._last_frame = self._front.makeImageSnapshot()
             self._surface = self._front = None
+            self._full_snapshot = False
 
     def geometry(self) -> _Rect:
         """Return the current logical geometry."""
@@ -365,8 +367,20 @@ class OffscreenWindow(PlatformWindow):
         """Present the whole backing store or copy only its dirty regions."""
         surface = self.backingStore()
         w, h = surface.width(), surface.height()
+        rects = [(0, 0, w, h)] if dirty is None else list(_clipped_rects(dirty, w, h))
+        if self._front is None and rects == [(0, 0, w, h)]:
+            # Newly created backing stores can present a copy-on-write
+            # snapshot. Keep subsequent partial presentation independent of
+            # both the mutable backing store and any previously captured frame.
+            self._last_frame = surface.makeImageSnapshot()
+            self._full_snapshot = True
+            self.flushCount += 1
+            return
         if self._front is None:
             self._front = _make_surface(w, h)
+            if self._full_snapshot:
+                self._front.getCanvas().drawImage(self._last_frame, 0, 0)
+                self._full_snapshot = False
         pixels = skia.Pixmap()
         if not surface.peekPixels(pixels):
             raise RuntimeError("Could not access the offscreen backing store pixels")
@@ -374,7 +388,7 @@ class OffscreenWindow(PlatformWindow):
             self._front.writePixels(pixels, 0, 0)
         else:
             subset = skia.Pixmap()
-            for rect in _clipped_rects(dirty, w, h):
+            for rect in rects:
                 if pixels.extractSubset(subset, skia.IRect.MakeXYWH(*rect)):
                     self._front.writePixels(subset, rect[0], rect[1])
         self._last_frame = None

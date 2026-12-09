@@ -80,7 +80,7 @@ class QStyleOption:
         self.direction = widget.layoutDirection()
         self.fontMetrics = widget.fontMetrics()
         self.palette = type(widget).palette(widget)
-        self.state = QStyle.State_None
+        state = 0
         for flag, is_set in (
             (QStyle.State_Enabled, widget.isEnabled()),
             (QStyle.State_HasFocus, widget.hasFocus()),
@@ -90,7 +90,17 @@ class QStyleOption:
             (QStyle.State_Window, widget.isWindow()),
         ):
             if is_set:
-                self.state |= flag
+                state |= int(flag)
+        self.state = QStyle.StateFlag(state)
+
+    @classmethod
+    def _from_widget(cls, widget):
+        # initFrom overwrites all common values.
+        option = cls.__new__(cls)
+        option.version = cls.Version
+        option.type = cls.Type
+        option.initFrom(widget)
+        return option
 
     init = initFrom
 
