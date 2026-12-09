@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 
 from kiteui.core import QObject, Signal, QSizeF
 
+from .accessible import QAccessible as _Accessible
 from ._textdoc_blocks import (
     BlockRecord, Paragraph, Positions, Run, at_format, coalesce, full_runs, plain_paragraphs, slice_runs,
 )
@@ -262,10 +263,19 @@ class QTextDocument(QObject):
         if before_redo != self.isRedoAvailable():
             self.redoAvailable.emit(self.isRedoAvailable())
 
-    def _notify(self, previous, position, removed, added, moved, new_command):
+    def _notify(self, previous, position, removed, added, moved, new_command, accessible_before=None):
         count, modified, undo, redo = previous
         self._layout.documentChanged(position, removed, added)
-        self.contentsChange.emit(position, removed, added)
+        if accessible_before is None:
+            self.contentsChange.emit(position, removed, added)
+        else:
+            saved = getattr(self, "_a11y_change", None)
+            self._a11y_change = (position, accessible_before[position:position + removed],
+                                 self.toPlainText()[position:position + added])
+            try:
+                self.contentsChange.emit(position, removed, added)
+            finally:
+                self._a11y_change = saved
         if count != self.blockCount():
             self.blockCountChanged.emit(self.blockCount())
         for cursor, old in moved.items():
@@ -370,6 +380,7 @@ class QTextDocument(QObject):
             all_moved.setdefault(cursor, old)
 
     def _edit(self, change, cursor=None, target=None):
+        accessible_before = self.toPlainText() if _Accessible._active and not self._depth else None
         previous = self._snapshot()
         old_total = self.characterCount()
         before_cursor = (cursor.position(), cursor.anchor()) if cursor else (change.position,) * 2
@@ -405,11 +416,11 @@ class QTextDocument(QObject):
             if self._depth:
                 self._batch_change(0, cut, 0, trimmed)
             else:
-                self._notify(previous, 0, old_total, self.characterCount(), moved, new_command)
+                self._notify(previous, 0, old_total, self.characterCount(), moved, new_command, accessible_before)
         elif self._depth:
             self._batch_change(change.position, change.removed, change.added, moved)
         else:
-            self._notify(previous, change.position, change.removed, change.added, moved, new_command)
+            self._notify(previous, change.position, change.removed, change.added, moved, new_command, accessible_before)
 
     def _begin(self, join=False):
         if not self._depth:
@@ -421,6 +432,7 @@ class QTextDocument(QObject):
                 self._command = _Command([], (0, 0), (0, 0), self._revision, self._revision)
             self._batch.append(self.characterCount())
             self._batch.append(len(self._command.changes))
+            self._batch.append(self.toPlainText() if _Accessible._active else None)
         self._depth += 1
 
     def _end(self):
@@ -429,7 +441,7 @@ class QTextDocument(QObject):
         self._depth -= 1
         if self._depth:
             return
-        previous, start, suffix, moved, first, last, old_total, old_steps = self._batch
+        previous, start, suffix, moved, first, last, old_total, old_steps, accessible_before = self._batch
         command, self._command = self._command, None
         self._batch = None
         if command.changes and self._enabled_undo:
@@ -439,9 +451,10 @@ class QTextDocument(QObject):
         if start < old_total or moved or len(command.changes) > old_steps:
             self._notify(previous, start, max(0, old_total - start - suffix),
                          max(0, self.characterCount() - start - suffix), moved,
-                         self._enabled_undo and not old_steps and bool(command.changes))
+                         self._enabled_undo and not old_steps and bool(command.changes), accessible_before)
 
     def _load(self, paragraphs):
+        accessible_before = self.toPlainText() if _Accessible._active else None
         previous = self._snapshot()
         old_total = self.characterCount()
         old_records = self._records
@@ -467,7 +480,7 @@ class QTextDocument(QObject):
             cursor._position = cursor._anchor = 0
             cursor._format = cursor._line_hint = cursor._vertical_x = None
         self._run_highlighters(0, self.blockCount())
-        self._notify(previous, 0, old_total, self.characterCount(), moved, False)
+        self._notify(previous, 0, old_total, self.characterCount(), moved, False, accessible_before)
 
     def _replace(self, start, end, paragraphs, cursor=None, *, inherit=True, respect_containers=True):
         first, left = self._positions.locate(start)
@@ -824,6 +837,7 @@ class QTextDocument(QObject):
         source, target = (self._undo, self._redo) if reverse else (self._redo, self._undo)
         if not source or self._depth:
             return
+        accessible_before = self.toPlainText() if _Accessible._active else None
         previous = self._snapshot()
         old_total = self.characterCount()
         command = source.pop()
@@ -841,7 +855,8 @@ class QTextDocument(QObject):
             moved.setdefault(cursor, cursor._position)
             cursor._position, cursor._anchor = command.before_cursor if reverse else command.after_cursor
             cursor._format = cursor._line_hint = cursor._vertical_x = None
-        self._notify(previous, start, old_total - start - suffix, self.characterCount() - start - suffix, moved, False)
+        self._notify(previous, start, old_total - start - suffix, self.characterCount() - start - suffix,
+                     moved, False, accessible_before)
 
     def undo(self, cursor=None):
         """Undo one command and optionally restore the editing cursor."""

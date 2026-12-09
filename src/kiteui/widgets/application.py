@@ -3,7 +3,8 @@
 from weakref import WeakKeyDictionary
 
 from kiteui.core import QEvent, Qt, Signal, delete
-from kiteui.gui import QGuiApplication
+from kiteui.gui import QAccessible, QGuiApplication
+from kiteui.platform.a11y import _start_bridge
 from kiteui.gui.window import QWindow
 from kiteui.platform.base import (
     ExternalDropEvent, FileDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, MultiGestureEvent,
@@ -45,6 +46,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         _controller()
         from .whatsthis import _help
         _help()
+        self._accessibility_bridge = _start_bridge(self, QAccessible)
 
     @staticmethod
     def desktop():
@@ -358,6 +360,8 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
             for widget in self.topLevelWidgets():
                 if not widget._deleted:
                     widget._destroy()
+            if self._accessibility_bridge is not None:
+                self._accessibility_bridge.close()
             self._finish_gestures()
             if self._style is not None and not self._style._deleted:
                 self._style.unpolish(self)

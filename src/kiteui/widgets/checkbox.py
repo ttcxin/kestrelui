@@ -1,6 +1,9 @@
 """Checkable indicators with an optional third state."""
 
 from kiteui.core import QSize, Qt, Signal
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from .abstractbutton import QAbstractButton
 from .sizepolicy import QSizePolicy
@@ -57,6 +60,9 @@ class QCheckBox(QAbstractButton):
         state = self.checkState()
         self.update()
         if state != self._published_state:
+            if _Accessible._active and Qt.PartiallyChecked in (state, self._published_state):
+                self._published_state = state
+                _a11y.state(self, checkStateMixed=True)
             self._published_state = state
             self.stateChanged.emit(int(state))
 

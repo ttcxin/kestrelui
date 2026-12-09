@@ -12,6 +12,10 @@ from kiteui.core import (
 from kiteui.core import animation as _animation
 from kiteui.core.abstractitemmodel import _ROOT
 from kiteui.gui import QPainter
+from kiteui.gui.accessible import QAccessible as _Accessible
+from kiteui.gui.accessible import QAccessibleTableModelChangeEvent as _TableChange
+
+from . import _accessible_notify as _a11y
 
 from ._view_dragdrop import _ViewDragDrop
 from ._view_rubberband import _ViewRubberBand
@@ -170,15 +174,20 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._set_selection(QItemSelectionModel(model, self) if model is not None else None, True)
         if model is not None:
             for name, slot in (
-                ("rowsInserted", self._model_structure), ("rowsRemoved", self._model_structure),
-                ("rowsMoved", self._model_structure), ("columnsInserted", self._model_structure),
-                ("columnsRemoved", self._model_structure), ("columnsMoved", self._model_structure),
-                ("layoutChanged", self._model_structure), ("modelReset", self.reset),
+                ("rowsInserted", self._rows_inserted), ("rowsRemoved", self._rows_removed),
+                ("rowsMoved", self._model_reordered), ("columnsInserted", self._columns_inserted),
+                ("columnsRemoved", self._columns_removed), ("columnsMoved", self._model_reordered),
+                ("layoutChanged", self._model_reordered), ("modelReset", self.reset),
                 ("dataChanged", self._model_data), ("destroyed", self._model_destroyed),
             ):
                 signal = getattr(model, name)
                 self._model_links.append((signal, signal.connect(slot)))
         self._model_structure()
+        iface = getattr(self, "_a11y_item_adapter", None)
+        if iface is not None:
+            iface._invalidate(reset=True)
+        if _Accessible._active:
+            _a11y.table_event(self, _TableChange.ModelReset)
 
     def _model_destroyed(self, *args):
         if not self._destroying:
@@ -190,6 +199,8 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         if not roles or Qt.SizeHintRole in roles:
             self._data_geometry_changed()
         self.viewport().update()
+        if _Accessible._active:
+            _a11y.table_event(self, _TableChange.DataChanged, first, last)
 
     def _data_geometry_changed(self):
         pass
@@ -197,11 +208,39 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
     def _model_structure(self, *args):
         self._invalidate_items()
 
+    def _model_reordered(self, *args):
+        self._model_structure(*args)
+        if _Accessible._active:
+            _a11y.event(self, _Accessible.ObjectReorder)
+
+    def _accessible_structure(self, change, axis, first, last):
+        if _Accessible._active:
+            _a11y.table_event(self, change, first, last, axis=axis)
+
+    def _rows_inserted(self, parent, first, last):
+        self._model_structure(parent, first, last)
+        self._accessible_structure(_TableChange.RowsInserted, "rows", first, last)
+
+    def _rows_removed(self, parent, first, last):
+        self._model_structure(parent, first, last)
+        self._accessible_structure(_TableChange.RowsRemoved, "rows", first, last)
+
+    def _columns_inserted(self, parent, first, last):
+        self._model_structure(parent, first, last)
+        self._accessible_structure(_TableChange.ColumnsInserted, "columns", first, last)
+
+    def _columns_removed(self, parent, first, last):
+        self._model_structure(parent, first, last)
+        self._accessible_structure(_TableChange.ColumnsRemoved, "columns", first, last)
+
     def _invalidate_items(self):
         if self._destroying:
             return
         self._layout_viewport()
         self.viewport().update()
+        iface = getattr(self, "_a11y_item_adapter", None)
+        if iface is not None:
+            iface._invalidate()
 
     def reset(self):
         """Discard editors, item widgets, and scroll offsets after a model reset."""
@@ -214,6 +253,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self.horizontalScrollBar().setValue(0)
         self.verticalScrollBar().setValue(0)
         self._model_structure()
+        iface = getattr(self, "_a11y_item_adapter", None)
+        if iface is not None:
+            iface._invalidate(reset=True)
+        if _Accessible._active:
+            _a11y.table_event(self, _TableChange.ModelReset)
 
     def selectionModel(self):
         """Return the object controlling selection for this view."""
@@ -236,7 +280,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._selection, self._owns_selection = selection, owned
         if selection is not None:
             for signal, slot in ((selection.currentChanged, self.currentChanged),
-                                 (selection.selectionChanged, self.selectionChanged)):
+                                 (selection.selectionChanged, self._selection_did_change)):
                 self._selection_links.append((signal, signal.connect(slot)))
         if previous is not None and previous_owned:
             previous.deleteLater()
@@ -996,6 +1040,17 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self.scrollTo(current)
             self._try_edit(current, self.CurrentChanged)
         self._request_item_repaint()
+
+    def _selection_did_change(self, selected, deselected):
+        if _Accessible._active and not self._destroying:
+            _a11y.event(self, _Accessible.Selection)
+            iface = getattr(self, "_a11y_item_adapter", None)
+            if iface is not None:
+                for cell in list(iface._items.values()):
+                    if cell.isValid() and any(entry.contains(QModelIndex(cell.index))
+                                              for entry in (*selected, *deselected)):
+                        _a11y.state(cell, selected=True)
+        self.selectionChanged(selected, deselected)
 
     def selectionChanged(self, selected, deselected):
         """Invalidate selection painting when the effective selection changes."""

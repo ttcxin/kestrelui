@@ -20,6 +20,7 @@ This inventory covers the installed CPython 3.12 Linux x86-64 wheels and Ubuntu 
 | uharfbuzz | 0.57.0 | Apache-2.0 | No at package level |
 | numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | No at package level |
 | pybind11 | 3.1.0 | BSD-3-Clause | No at package level |
+| jeepney (optional a11y extra) | 0.9.0 audited | MIT | No, pure Python |
 | SDL2 (external) | 2.32.10 | Zlib | No for SDL2 itself |
 
 ## Shared and embedded wheel components

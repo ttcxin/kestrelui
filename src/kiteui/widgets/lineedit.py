@@ -7,6 +7,10 @@ from unicodedata import bidirectional
 from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kiteui.gui import QCursor, QDrag, QIntValidator, QPainter, QValidator
 from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
+from kiteui.gui.accessible import QAccessible as _Accessible
+from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
+
+from . import _accessible_notify as _a11y
 
 from ._lineedit_keys import command, printable
 from ._lineedit_mask import InputMask
@@ -195,10 +199,13 @@ class QLineEdit(QWidget):
 
     def setReadOnly(self, readOnly):
         """Enable or disable user editing while retaining selection and copy."""
+        previous = self._read_only
         self._read_only = bool(readOnly)
         self._preedit = ""
         self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
         self._refresh()
+        if _Accessible._active and previous != self._read_only:
+            _a11y.state(self, readOnly=True, editable=True)
 
     def alignment(self):
         """Return the text alignment flags."""
@@ -471,7 +478,7 @@ class QLineEdit(QWidget):
     def _snapshot(self):
         return self._buffer, self._cursor_pos, self._anchor
 
-    def _apply(self, buffer, pos, anchor, old, user=False, old_text=None):
+    def _apply(self, buffer, pos, anchor, old, user=False, old_text=None, edit_start=None):
         previous, cursor, old_anchor = old
         if old_text is None:
             old_text = self._mask.strip(previous) if self._mask else previous
@@ -479,16 +486,27 @@ class QLineEdit(QWidget):
             self._mask_password()
         self._buffer, self._cursor_pos, self._anchor = buffer, pos, anchor
         new_text = self.text()
+        if _Accessible._active and new_text != old_text and self._echo != self.NoEcho:
+            if self._echo != self.Normal:
+                mask = self._password_character()
+                _a11y.text_diff(self, mask * len(old_text), mask * len(new_text), pos, edit_start)
+            else:
+                _a11y.text_diff(self, old_text, new_text, pos, edit_start)
+            _a11y.event(self, _Accessible.NameChanged)
         if new_text != old_text:
             if user:
                 self._edited_since_finish = True
                 self.textEdited.emit(new_text)
             self.textChanged.emit(new_text)
         if cursor != pos:
+            if _Accessible._active and self._echo != self.NoEcho:
+                _Accessible.updateAccessibility(QAccessibleTextCursorEvent(self, pos))
             self.cursorPositionChanged.emit(cursor, pos)
         old_selection = sorted((cursor, old_anchor)) if cursor != old_anchor else None
         selection = sorted((pos, anchor)) if pos != anchor else None
         if selection != old_selection or selection and previous != buffer:
+            if _Accessible._active and self._echo != self.NoEcho:
+                _Accessible.updateAccessibility(QAccessibleTextSelectionEvent(self, *(selection or (-1, -1))))
             self.selectionChanged.emit()
         self._refresh()
         if user and new_text != old_text and self._completer is not None:
@@ -542,13 +560,17 @@ class QLineEdit(QWidget):
             pos = min(len(buffer), max(0, adjusted_pos))
         self._preedit = ""
         self._invalid = False
+        edit_start = start if _Accessible._active and not self._mask and adjusted == candidate else None
         if buffer != self._buffer:
             if not group or group != self._group or start != end and group == "insert":
-                self._undo.append(old)
+                self._undo.append((old, edit_start) if edit_start is not None else old)
+            elif self._undo and len(self._undo[-1]) == 2:
+                snapshot, previous_start = self._undo[-1]
+                self._undo[-1] = (snapshot, min(previous_start, edit_start)) if edit_start is not None else snapshot
             self._redo.clear()
             self._group = group
             self._revealed |= reveal
-        self._apply(buffer, pos, pos, old, user=user)
+        self._apply(buffer, pos, pos, old, user=user, edit_start=edit_start)
         if (self._qss_context is not None and user and text and buffer != old[0]
                 and pos > 0 and self._echo == self.Password and not self._deleted):
             self._reveal_password_character(pos - 1)
@@ -557,12 +579,26 @@ class QLineEdit(QWidget):
         if self._read_only or not source:
             return
         old = self._snapshot()
-        target.append(old)
-        state = source.pop()
+        entry = source.pop()
+        if len(entry) == 2:
+            state, start = entry
+            target.append((old, start))
+        else:
+            state, start = entry, None
+            target.append(old)
         self._group = None
         self._preedit = ""
         self._invalid = False
-        self._apply(*state, old, user=True)
+        if _Accessible._active and start is None and not self._mask:
+            delta = len(old[0]) - len(state[0])
+            candidate = min(old[1], state[1])
+            if delta > 0:
+                candidate = min(candidate, old[1] - delta)
+            elif delta < 0:
+                candidate = min(candidate, state[1] + delta)
+            if candidate >= 0 and old[0][:candidate] == state[0][:candidate]:
+                start = candidate
+        self._apply(*state, old, user=True, edit_start=start)
 
     def _delete(self, backward):
         if self.hasSelectedText():

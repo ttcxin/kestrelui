@@ -25,11 +25,11 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - name: Install Python
         run: uv python install "${{ matrix.python-version }}"
-      - name: Install SDL2 (Linux)
+      - name: Install SDL2 and AT-SPI2 (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsdl2-2.0-0
+          sudo apt-get install -y libsdl2-2.0-0 at-spi2-core dbus-daemon
       - name: Install SDL2 (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -55,7 +55,7 @@ jobs:
       - name: Install KiteUI and test dependencies
         run: |
           uv venv --python "${{ matrix.python-version }}"
-          uv pip install -e ".[dev]"
+          uv pip install -e ".[dev,a11y]"
       - name: Cache Unicode 16 test data
         id: ucd
         uses: actions/cache@v4

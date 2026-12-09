@@ -527,3 +527,19 @@ other modules are outside the static scan.
 When the scanner encounters translation catalog usage, it reports the
 runtime formats supported by `QTranslator`. Load the Linguist `.ts`
 directly and omit the `lrelease` step.
+
+## Accessibility
+
+- Import the `QAccessible` interfaces and events from `kiteui.QtGui` and
+  `QAccessibleWidget` from `kiteui.QtWidgets`. KiteUI exposes these Qt-style
+  extension classes in Python for custom controls and testing.
+- For ordinary controls, use the widget's `accessibleName` and
+  `accessibleDescription` properties. An empty name permits buddy labels and
+  built-in labels or tooltips to supply the name.
+- Text offsets are Python Unicode code-point offsets. Screen rectangles are
+  logical coordinates at all device pixel ratios.
+- Item-view children represent visible cells and headers. Use the table
+  interface for logical dimensions and direct cell access, including offscreen
+  cells. Graphics scenes currently expose only the view.
+- Install `kiteui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
+  have the in-process object model. See [Accessibility](ACCESSIBILITY.md).

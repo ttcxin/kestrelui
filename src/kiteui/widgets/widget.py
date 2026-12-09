@@ -6,6 +6,9 @@ from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent,
 from kiteui.gui.window import QWindow, _set_native_icon
 from kiteui.gui.windowevents import QHelpEvent, QPlatformSurfaceEvent
 from kiteui.platform.base import WindowFlags, WindowKind
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 from ._focus import _WidgetFocus
 from ._input import _WidgetKeyboard, _WidgetMouse
@@ -95,6 +98,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._add_focus_members()
             if app._qss_engine is not None:
                 app._qss_engine.attach(self)
+            if _Accessible._active:
+                _a11y.created_later(self)
 
     def parentWidget(self):
         """Return the widget's parent, if any."""
@@ -172,6 +177,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         result = self._app.sendEvent(self, event)
         if self._app._qss_engine is not None and not self._deleted and event.type() in _QSS_STATE_EVENTS:
             self._qss_state_changed()
+        if _Accessible._active and not self._deleted:
+            _a11y.widget_event(self, event.type())
         return result
 
     def geometry(self):
@@ -608,10 +615,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _window_shown(self):
         self._app._window_did_show(self)
+        if _Accessible._active:
+            _a11y.window_visibility(self, True)
 
     def _window_hidden(self):
         self._app._drag_leaves_window(self)
         self._app._window_did_hide(self)
+        if _Accessible._active:
+            _a11y.window_visibility(self, False)
         if self._app.activeWindow() is self:
             self._app._set_active_window(None)
 
@@ -1237,8 +1248,22 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if engine is not None and previous != self._object_name and not self._deleted:
             engine.subtree(self)
 
+    def property(self, name):
+        """Read a declared widget or dynamic QObject property."""
+        if name in ("accessibleName", b"accessibleName"):
+            return self.accessibleName()
+        if name in ("accessibleDescription", b"accessibleDescription"):
+            return self.accessibleDescription()
+        return super().property(name)
+
     def setProperty(self, name, value):
         """Set a property and refresh any stylesheet selectors that use it."""
+        if name in ("accessibleName", b"accessibleName"):
+            self.setAccessibleName(value)
+            return True
+        if name in ("accessibleDescription", b"accessibleDescription"):
+            self.setAccessibleDescription(value)
+            return True
         engine = self._app._qss_engine
         if engine is None or name in ("objectName", b"objectName"):
             return super().setProperty(name, value)
@@ -1319,6 +1344,30 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def unsetLayoutDirection(self):
         """Inherit the layout direction from the parent."""
         self.setLayoutDirection(Qt.LayoutDirectionAuto)
+
+    def accessibleName(self):
+        """Return the application-supplied accessible name."""
+        return getattr(self, "_accessible_name", "")
+
+    def setAccessibleName(self, name):
+        """Set the explicit accessible name for assistive technology."""
+        name = str(name)
+        if name != self.accessibleName():
+            self._accessible_name = name
+            if _Accessible._active:
+                _a11y.event(self, _Accessible.NameChanged)
+
+    def accessibleDescription(self):
+        """Return the application-supplied accessible description."""
+        return getattr(self, "_accessible_description", "")
+
+    def setAccessibleDescription(self, description):
+        """Set supplemental text for assistive technology."""
+        description = str(description)
+        if description != self.accessibleDescription():
+            self._accessible_description = description
+            if _Accessible._active:
+                _a11y.event(self, _Accessible.DescriptionChanged)
 
     def setToolTip(self, text):
         """Store the widget's tooltip text."""
@@ -1536,6 +1585,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self._effect._destroy()
             if self._graphics_proxy is not None:
                 self._graphics_proxy.setWidget(None)
+            if _Accessible._active:
+                _a11y.event(self, _Accessible.ObjectDestroyed)
             self._app._widgets.pop(self, None)
             super()._destroy()
 

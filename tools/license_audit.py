@@ -230,6 +230,16 @@ def _report():
 
     package_rows = [(name, versions[name], license_id, "No at package level")
                     for name, (_, license_id) in PACKAGES.items()]
+    try:
+        jeepney = metadata.distribution("jeepney")
+    except metadata.PackageNotFoundError:
+        jeepney = None
+    if jeepney is not None:
+        if (jeepney.metadata.get("License-Expression") != "MIT"
+                or _wheel_binaries(jeepney)
+                or any("extra ==" not in requirement.partition(";")[2] for requirement in jeepney.requires or ())):
+            raise RuntimeError(f"Review the optional jeepney {jeepney.version} wheel")
+    package_rows.append(("jeepney (optional a11y extra)", "0.9.0 audited", "MIT", "No, pure Python"))
     package_rows.append(("SDL2 (external)", sdl_version, "Zlib", "No for SDL2 itself"))
     shipped = {b.name for b in all_bins.values()}
     system = set()

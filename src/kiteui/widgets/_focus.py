@@ -2,6 +2,9 @@
 
 from kiteui.core import QEvent, Qt
 from kiteui.gui.events import QFocusEvent
+from kiteui.gui.accessible import QAccessible as _Accessible
+
+from . import _accessible_notify as _a11y
 
 
 def _focus_available(widget):
@@ -35,10 +38,14 @@ class _FocusManager:
         self._cancel_shortcut_sequence()
         if previous is not None:
             self._notify_activation(previous, QEvent.WindowDeactivate)
+            if _Accessible._active:
+                _a11y.event(previous, _Accessible.WindowDeactivate)
             if previous._window_handle is not None:
                 previous._window_handle.activeChanged.emit()
         if window is not None:
             self._notify_activation(window, QEvent.WindowActivate)
+            if _Accessible._active:
+                _a11y.event(window, _Accessible.WindowActivate)
             if window._window_handle is not None:
                 window._window_handle.activeChanged.emit()
         else:
