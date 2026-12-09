@@ -8,12 +8,15 @@ from kiteui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
+from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .style import QStyle
 from .widget import QWidget
 
 
-class QAbstractSlider(QWidget):
+class QAbstractSlider(_WidgetProperties, QWidget):
     """Model an integer value and a separately trackable drag position."""
+
+    _property_readers = {"value": None}
 
     class SliderAction(IntEnum):
         """Identify the kind of movement requested of the slider."""

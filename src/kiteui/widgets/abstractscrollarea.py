@@ -380,17 +380,17 @@ class QAbstractScrollArea(QFrame):
 
     def event(self, event):
         """Reflow the viewport when control geometry or direction changes."""
-        if event.type() in (QEvent.ScrollPrepare, QEvent.Scroll) and hasattr(self, "_horizontal"):
+        if event.type() in (QEvent.ScrollPrepare, QEvent.Scroll) and "_horizontal" in self.__dict__:
             return self._scroll_event(event)
         result = super().event(event)
-        if hasattr(self, "_viewport_margins") and event.type() in (
+        if "_viewport_margins" in self.__dict__ and event.type() in (
                 QEvent.ContentsRectChange, QEvent.LayoutDirectionChange, QEvent.StyleChange, QEvent.LayoutRequest):
             self._layout_viewport()
         return result
 
     def childEvent(self, event):
         """Forget scroll-bar adornments removed by their owner."""
-        if event.removed() and hasattr(self, "_bar_widgets"):
+        if event.removed() and "_bar_widgets" in self.__dict__:
             child = event.child()
             if child is self._corner:
                 self._corner = None

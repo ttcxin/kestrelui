@@ -202,16 +202,18 @@ class _BoundSignal:
         connection = Connection(source, self._key, slot, receiver, mode)
         with _connection_lock:
             source._check_alive()
-            if receiver is not None:
+            if receiver is not None and receiver.__dict__.get("_deleted", False):
                 receiver._check_alive()
             entries = self._prune(source)
             if type & Qt.UniqueConnection and any(entry._slot_key == key for entry in entries):
                 return None
             source._signal_connections[self._key] = (*entries, connection)
             if receiver is not None:
-                stale = [entry for entry in receiver._incoming_connections if not entry._active]
-                receiver._incoming_connections.difference_update(stale)
-                receiver._incoming_connections.add(connection)
+                incoming = receiver.__dict__.get("_incoming_connections")
+                if incoming is None:
+                    incoming = receiver._incoming_connections = set()
+                incoming.difference_update([entry for entry in incoming if not entry._active])
+                incoming.add(connection)
             return connection
 
     def disconnect(self, slot=None):
@@ -275,10 +277,12 @@ class _BoundSignal:
             destination = entry._thread
             if entry._receiver is not None:
                 receiver = entry._receiver()
-                if receiver is None or receiver._deleted:
+                if receiver is None:
                     saw_dead = True
                     continue
-                destination = receiver._thread_data
+                destination = receiver.__dict__.get("_thread_data")
+                if destination is None or receiver._deleted:
+                    continue
             if mode == _DIRECT or (mode == _AUTO and destination is current):
                 entry._invoke(passed, source, receiver)
                 continue

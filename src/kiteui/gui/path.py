@@ -3,10 +3,11 @@
 import math
 from dataclasses import dataclass
 from enum import IntEnum
+from struct import Struct
 
 import skia
 
-from kiteui.core import QPointF, QRectF, Qt
+from kiteui.core import QDataStream, QPointF, QRectF, Qt
 
 from ._geometry import _POINTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
 from .polygon import QPolygonF
@@ -190,6 +191,55 @@ class QPainterPath:
         self._measure = None
         self._path.close()
         self._after_close = not self.isEmpty()
+
+    def __rrshift__(self, stream):
+        """Replace this path with a Qt 5 path read from a QDataStream."""
+        if not isinstance(stream, QDataStream):
+            return NotImplemented
+        count = stream.readInt32()
+        if stream.status() != stream.Ok:
+            return stream
+        if count < 0:
+            stream.setStatus(stream.ReadCorruptData)
+            return stream
+        path = QPainterPath()
+        if count:
+            header = "<" if stream.byteOrder() == stream.LittleEndian else ">"
+            width = "f" if stream.floatingPointPrecision() == stream.SinglePrecision else "d"
+            record = Struct(header + "i" + width * 2)
+            payload = stream.readRawData(count * record.size)
+            if len(payload) != count * record.size:
+                stream.setStatus(stream.ReadPastEnd)
+                return stream
+            contour_start, rule = stream.readInt32(), stream.readInt32()
+            if stream.status() != stream.Ok:
+                return stream
+            if not 0 <= contour_start < count or rule not in (Qt.OddEvenFill, Qt.WindingFill):
+                stream.setStatus(stream.ReadCorruptData)
+                return stream
+            path.setFillRule(rule)
+            if not path._read_elements(record.iter_unpack(payload)):
+                stream.setStatus(stream.ReadCorruptData)
+                return stream
+        self._path = path._path
+        self._measure = None
+        self._after_close = False
+        return stream
+
+    def _read_elements(self, elements):
+        for kind, x, y in elements:
+            if kind == self.MoveToElement:
+                self._path.moveTo(x, y)
+            elif kind == self.LineToElement:
+                self._path.lineTo(x, y)
+            elif kind == self.CurveToElement:
+                first, second = next(elements, None), next(elements, None)
+                if first is None or second is None or first[0] != self.CurveToDataElement or second[0] != first[0]:
+                    return False
+                self._path.cubicTo(x, y, *first[1:], *second[1:])
+            else:
+                return False
+        return True
 
     def currentPosition(self):
         """Return the last point, or the start of a closed contour."""

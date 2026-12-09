@@ -1,7 +1,8 @@
 # OpenGL support
 
-The `QOpenGL*` classes, including `QOpenGLWidget`, are unavailable in the
-KiteUI 0.x series. They are **not planned for 0.1**.
+KiteUI 0.1 provides a `QOpenGLWidget` compatibility placeholder. It reports
+an unavailable context. A graphics view given this viewport uses a plain
+raster widget. The other `QOpenGL*` classes remain unavailable.
 
 KiteUI paints widgets into Skia raster buffers. SDL owns the native windows
 and presents those pixel buffers. An OpenGL widget would need a current GL

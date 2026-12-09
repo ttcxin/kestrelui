@@ -80,7 +80,7 @@ class QImage(QPaintDevice):
     """A raster image with addressable scanlines and an explicit pixel format."""
 
     __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
-                 "_surface", "_staged", "_color_space")
+                 "_surface", "_staged", "_color_space", "__dict__")
 
     Format = _ImageFormat
     (Format_Invalid, Format_Mono, Format_Indexed8, Format_RGB32, Format_ARGB32,
@@ -129,8 +129,14 @@ class QImage(QPaintDevice):
         if pixels is None:
             data = bytearray(stride * height)
         else:
-            view = memoryview(pixels).cast("B")
             full = stride * height
+            if isinstance(pixels, int):
+                from kiteui._pointer import voidptr
+
+                if not pixels:
+                    return
+                pixels = voidptr(pixels, full)
+            view = memoryview(pixels).cast("B")
             if len(view) < stride * (height-1) + minimum:
                 return
             if view.readonly or len(view) < full:
@@ -649,7 +655,7 @@ class QImage(QPaintDevice):
         if not format and os.fsdecode(filename).lower().endswith(".svg"):
             format = b"svg"
         try:
-            if os.fsdecode(filename).startswith(":/"):
+            if os.fsdecode(filename).startswith(":"):
                 from kiteui.core.resource import QResource
 
                 return self.loadFromData(QResource._read(filename), format, size=size,
@@ -828,6 +834,37 @@ class QPixmap(QPaintDevice):
     def fill(self, color=Qt.white):
         """Fill the entire pixmap with a colour."""
         self._image.fill(color)
+
+    def createMaskFromColor(self, maskColor, mode=Qt.MaskInColor):
+        """Make a one-bit mask from pixels whose color matches maskColor."""
+        if self.isNull():
+            return QBitmap()
+        rgba = self._image._rgba()
+        bits = np.all(rgba == QColor(maskColor).getRgb(), axis=-1)
+        if Qt.MaskMode(mode) == Qt.MaskInColor:
+            bits = ~bits
+        mask = QBitmap(self.size())
+        mask.setDevicePixelRatio(self.devicePixelRatio())
+        mask._image._array()[...] = np.packbits(bits, axis=1)
+        return mask
+
+    def setMask(self, mask):
+        """Make pixels transparent where a same-size bitmap has a zero bit."""
+        if not isinstance(mask, QBitmap):
+            raise TypeError("expected a QBitmap")
+        if self.isNull() or (not mask.isNull() and mask.size() != self.size()):
+            return
+        if self.paintingActive():
+            raise RuntimeError("cannot set the pixmap mask during painting")
+        rgba = self._image._rgba().copy()
+        if mask.isNull():
+            rgba[..., :3][rgba[..., 3] == 0] = 0
+            rgba[..., 3] = 255
+        else:
+            rgba[..., 3] *= mask._image._indexes()
+        image = self._image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+        image._write_rgba(rgba)
+        self._image = image
 
     def copy(self, *args):
         """Return a copy of the pixmap or an area of it."""

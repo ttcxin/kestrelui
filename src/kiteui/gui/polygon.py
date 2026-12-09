@@ -1,11 +1,14 @@
 """Integer and floating-point polygon values."""
 
+from array import array
+from collections.abc import MutableSequence
+
 from kiteui.core import QPoint, QPointF, QRect, QRectF
 from kiteui.core.geometry import _round
 
 
-class _Polygon(list):
-    __slots__ = ()
+class _Polygon(MutableSequence):
+    __slots__ = ("_points",)
     _point = QPoint
     _rect = QRect
 
@@ -23,36 +26,55 @@ class _Polygon(list):
                 if len(values) % 2:
                     raise ValueError("polygon needs complete coordinate pairs")
                 values = zip(values[::2], values[1::2])
-        super().__init__(self._convert(value) for value in values)
+        self._points = self._storage(self._convert(value) for value in values)
 
     def _convert(self, value):
         return self._point(value) if isinstance(value, (QPoint, QPointF)) else self._point(*value)
 
+    _storage = staticmethod(list)
+
+    def __len__(self):
+        return len(self._points)
+
     def __getitem__(self, index):
-        value = super().__getitem__(index)
+        value = self._points[index]
         return type(self)(value) if isinstance(index, slice) else self._point(value)
 
     def __setitem__(self, index, value):
-        super().__setitem__(index, (self._convert(p) for p in value) if isinstance(index, slice) else self._convert(value))
+        self._points[index] = self._storage(map(self._convert, value)) if isinstance(index, slice) else self._convert(value)
+
+    def __delitem__(self, index):
+        del self._points[index]
 
     def __iter__(self):
-        return (self._point(value) for value in super().__iter__())
+        return (self._point(value) for value in self._points)
 
-    def __iadd__(self, values):
-        self.extend(values)
-        return self
-
-    def append(self, value):
-        """Append a copy of a point."""
-        super().append(self._convert(value))
-
-    def extend(self, values):
-        """Append copies of points from an iterable."""
-        super().extend([self._convert(value) for value in values])
+    def __eq__(self, other):
+        if isinstance(other, (_Polygon, list)):
+            return list(self) == list(other)
+        return NotImplemented
 
     def insert(self, index, value):
         """Insert a copy of a point."""
-        super().insert(index, self._convert(value))
+        self._points.insert(index, self._convert(value))
+
+    def extend(self, values):
+        """Append copies of points from an iterable."""
+        self[len(self):] = values
+
+    def fill(self, point, size=-1):
+        """Set all vertices to point, optionally changing the vertex count."""
+        self[:] = [point] * (len(self) if size < 0 else size)
+        return self
+
+    def resize(self, size):
+        """Trim the polygon or append origin points to reach size."""
+        if size < 0:
+            raise ValueError("negative polygon size")
+        if size < len(self):
+            del self[size:]
+        elif size > len(self):
+            self.extend([self._point()] * (size - len(self)))
 
     def at(self, index):
         """Return a copy of the indexed point."""
@@ -150,6 +172,63 @@ class QPolygonF(_Polygon):
     __slots__ = ()
     _point = QPointF
     _rect = QRectF
+
+    @staticmethod
+    def _storage(points):
+        return array("d", (component for point in points for component in (point.x(), point.y())))
+
+    def __len__(self):
+        return len(self._points) // 2
+
+    def __iter__(self):
+        pairs = iter(self._points)
+        return (QPointF(x, y) for x, y in zip(pairs, pairs))
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return type(self)(self[i] for i in range(*index.indices(len(self))))
+        start = self._offset(index)
+        return QPointF(self._points[start], self._points[start + 1])
+
+    def _offset(self, index):
+        if index < 0:
+            index += len(self)
+        if not 0 <= index < len(self):
+            raise IndexError("polygon index out of range")
+        return 2 * index
+
+    def __setitem__(self, index, value):
+        if not isinstance(index, slice):
+            start = self._offset(index)
+            self._points[start:start + 2] = self._storage((self._convert(value),))
+            return
+        start, end, step = index.indices(len(self))
+        if step != 1:
+            points = list(self)
+            points[index] = list(value)
+            self._points = self._storage(map(self._convert, points))
+            return
+        points = self._storage(map(self._convert, value))
+        end = max(start, end)
+        if len(points) == 2 * (end - start):
+            self._points[2 * start:2 * end] = points
+        else:
+            self._points = self._points[:2 * start] + points + self._points[2 * end:]
+
+    def __delitem__(self, index):
+        points = list(self)
+        del points[index]
+        self._points = self._storage(points)
+
+    def insert(self, index, value):
+        """Insert a copy, keeping existing buffer views alive across the resize."""
+        self[index:index] = (value,)
+
+    def data(self):
+        """Return a writable buffer of consecutive x and y doubles."""
+        from kiteui._pointer import voidptr
+
+        return voidptr(self._points) if self else None
 
     def toPolygon(self):
         """Return the polygon with coordinates rounded to integers."""

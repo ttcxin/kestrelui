@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from struct import error as StructError, unpack_from
 from threading import RLock
 from zipfile import BadZipFile, ZipFile
 from zlib import decompress
@@ -22,6 +23,11 @@ class _Embedded:
     def read(self, path):
         payload, compressed = self.data[path]
         return decompress(payload) if compressed else payload
+
+
+    def is_directory(self, path):
+        prefix = path.rstrip("/") + "/" if path else ""
+        return any(name.startswith(prefix) for name in self.data)
 
 
 class QResource:
@@ -162,3 +168,75 @@ class QResource:
     def size(self):
         """Return the uncompressed file size in bytes."""
         return len(self.data() or b"")
+
+
+def _decode_resource_data(version, tree, names, payloads):
+    stride = {1: 14, 2: 22}[version]
+    count, remainder = divmod(len(tree), stride)
+    if not count or remainder:
+        raise ValueError("incomplete resource tree")
+    files = {}
+    visited = set()
+    pending = [(0, "")]
+    while pending:
+        index, prefix = pending.pop()
+        if index in visited or index >= count:
+            raise ValueError("invalid resource tree link")
+        visited.add(index)
+        offset, flags = unpack_from(">IH", tree, index * stride)
+        fields = index * stride + 6
+        path = prefix
+        if index:
+            length, = unpack_from(">H", names, offset)
+            start = offset + 6
+            end = start + 2 * length
+            if end > len(names):
+                raise ValueError("incomplete resource name")
+            name = names[start:end].decode("utf-16-be")
+            if not name or name in (".", "..") or any(ch in name for ch in ("/", chr(92), chr(0))):
+                raise ValueError("invalid resource name")
+            path += name
+        if flags == 2:
+            children, first = unpack_from(">II", tree, fields)
+            if first + children > count:
+                raise ValueError("invalid resource child range")
+            parent = path + "/" if path else ""
+            pending.extend((child, parent) for child in range(first + children - 1, first - 1, -1))
+        elif index and flags in (0, 1):
+            territory, language, start = unpack_from(">HHI", tree, fields)
+            length, = unpack_from(">I", payloads, start)
+            start += 4
+            end = start + length
+            if end > len(payloads) or (flags and length < 4):
+                raise ValueError("incomplete resource payload")
+            if not territory and language <= 1:
+                files[path] = (payloads[start + 4 * flags:end], bool(flags))
+        else:
+            raise ValueError("unsupported resource flags")
+    return files
+
+
+_compiled_resources = {}
+
+
+def qRegisterResourceData(version, tree, names, data):
+    """Register resource data emitted by a Qt 5 Python resource compiler."""
+    try:
+        key = (version, bytes(tree), bytes(names), bytes(data))
+        with QResource._lock:
+            if key not in _compiled_resources:
+                files = _decode_resource_data(*key)
+                token = object()
+                QResource._register_embedded(files, token)
+                _compiled_resources[key] = token
+    except (KeyError, StructError, TypeError, ValueError):
+        return False
+    return True
+
+
+def qUnregisterResourceData(version, tree, names, data):
+    """Unregister a matching compiled resource collection."""
+    key = (version, bytes(tree), bytes(names), bytes(data))
+    with QResource._lock:
+        token = _compiled_resources.pop(key, None)
+        return token is not None and QResource._unregister_embedded(token)

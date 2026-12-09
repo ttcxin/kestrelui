@@ -622,7 +622,9 @@ class QGraphicsGridLayout(QGraphicsLayout):
             track = sizes[index]
             for i, key in enumerate(("minimum", "preferred", "maximum", "stretch")):
                 if key in config:
-                    track[i] = config[key]
+                    # A track's minimum is a lower bound on its children's
+                    # requirements. A zero minimum permits an empty track.
+                    track[i] = max(track[i], config[key]) if key == "minimum" else config[key]
             if track[2] == 0 and ("stretch" in config or "minimum" in config or "preferred" in config):
                 track[2] = _MAX_SIZE if "maximum" not in config else config["maximum"]
             if track[3]:

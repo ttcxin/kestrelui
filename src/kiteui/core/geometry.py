@@ -467,6 +467,8 @@ class _Rect(_Components):
 
     def normalized(self):
         """Return a copy with negative extents corrected by exchanging edges."""
+        if self.width() >= 0 and self.height() >= 0:
+            return type(self)(self)
         l, t, r, b = self.getCoords()
         if self.width() < 0:
             l, r = r, l
@@ -571,8 +573,14 @@ class _Rect(_Components):
         result = result_type()
         if first.isEmpty() or second.isEmpty():
             return result
-        result.setCoords(max(first.left(), second.left()), max(first.top(), second.top()),
-                         min(first.right(), second.right()), min(first.bottom(), second.bottom()))
+        fl, ft, fr, fb = first.getCoords()
+        sl, st, sr, sb = second.getCoords()
+        if result_type is QRectF:
+            if fl <= sl and ft <= st and sr <= fr and sb <= fb:
+                return second
+            if sl <= fl and st <= ft and fr <= sr and fb <= sb:
+                return first
+        result.setCoords(max(fl, sl), max(ft, st), min(fr, sr), min(fb, sb))
         return result if result.isValid() else result_type()
 
     def intersects(self, other):

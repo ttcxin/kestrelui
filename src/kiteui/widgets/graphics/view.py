@@ -144,6 +144,7 @@ class QGraphicsView(QAbstractScrollArea):
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
+            self._set_visible(False, explicit=False)
             self.setScene(None)
         super()._destroy()
 
@@ -454,6 +455,16 @@ class QGraphicsView(QAbstractScrollArea):
         """Return how changed scene areas are repainted."""
         return self._update_mode
 
+    def setViewport(self, widget):
+        """Install the viewport, using a raster QWidget when OpenGL is unavailable."""
+        from ..opengl import QOpenGLWidget
+
+        if isinstance(widget, QOpenGLWidget):
+            type(widget).hide(widget)
+            widget.deleteLater()
+            widget = None
+        super().setViewport(widget)
+
     def setViewportUpdateMode(self, mode):
         """Set the viewport damage strategy."""
         self._update_mode = self.ViewportUpdateMode(mode)
@@ -719,7 +730,10 @@ class QGraphicsView(QAbstractScrollArea):
         point = raw.localPos()
         event = QGraphicsSceneMouseEvent(_MOUSE_TYPES[raw.type()])
         self._position_event(event, point, raw.globalPos(), raw.modifiers(), item)
-        inverse = item.deviceTransform(self.viewportTransform()).inverted()[0]
+        transform = self.viewportTransform()
+        if item is not None:
+            transform = item.deviceTransform(transform)
+        inverse = transform.inverted()[0]
         previous = self._last_pointer if self._last_pointer is not None else point
         event.setLastPos(inverse.map(previous))
         event.setLastScenePos(self.mapToScene(previous))
@@ -730,8 +744,10 @@ class QGraphicsView(QAbstractScrollArea):
         event.setFlags(raw.flags())
         event.setTimestamp(raw.timestamp())
         for button, (down, scene_pos, screen_pos) in self._downs.items():
-            event.setButtonDownPos(button, item.mapFromScene(scene_pos) if not item._ignores_transform()
-                                   else inverse.map(down))
+            local_down = scene_pos
+            if item is not None:
+                local_down = inverse.map(down) if item._ignores_transform() else item.mapFromScene(scene_pos)
+            event.setButtonDownPos(button, local_down)
             event.setButtonDownScenePos(button, scene_pos)
             event.setButtonDownScreenPos(button, screen_pos)
         return event
@@ -744,8 +760,30 @@ class QGraphicsView(QAbstractScrollArea):
         self._last_pointer = event.localPos()
         self._last_screen = event.globalPos()
 
+    def _dispatch_scene_mouse(self, raw, fallback):
+        scene = self._graphics_scene
+        if scene is None or not self._interactive:
+            fallback(raw)
+            return
+        event = self._mouse_event(raw, None)
+        event.ignore()
+
+        def dispatch():
+            fallback(raw)
+            event.setAccepted(raw.isAccepted())
+
+        event._view_dispatch = dispatch
+        try:
+            self._app.sendEvent(scene, event)
+            raw.setAccepted(event.isAccepted())
+        finally:
+            event._view_dispatch = None
+
     def mousePressEvent(self, event):
-        """Give scene items first refusal, then start a configured viewport drag."""
+        """Deliver a pointer press through the scene's virtual dispatcher."""
+        self._dispatch_scene_mouse(event, self._press_items)
+
+    def _press_items(self, event):
         point = event.localPos()
         scene_pos = self.mapToScene(point)
         self._downs[event.button()] = point, scene_pos, event.globalPos()
@@ -787,10 +825,13 @@ class QGraphicsView(QAbstractScrollArea):
 
     def mouseDoubleClickEvent(self, event):
         """Send a double click to the items at the pointer."""
-        self.mousePressEvent(event)
+        self._dispatch_scene_mouse(event, self._press_items)
 
     def mouseMoveEvent(self, event):
-        """Deliver grabbed motion, update a drag, or update scene hover."""
+        """Deliver pointer motion through the scene's virtual dispatcher."""
+        self._dispatch_scene_mouse(event, self._move_items)
+
+    def _move_items(self, event):
         point = event.localPos()
         scene = self._graphics_scene
         grabber = scene.mouseGrabberItem() if scene is not None and self._interactive else None
@@ -816,7 +857,10 @@ class QGraphicsView(QAbstractScrollArea):
         event.accept()
 
     def mouseReleaseEvent(self, event):
-        """End item interaction or finalize the current viewport drag."""
+        """Deliver pointer release through the scene's virtual dispatcher."""
+        self._dispatch_scene_mouse(event, self._release_items)
+
+    def _release_items(self, event):
         scene = self._graphics_scene
         grabber = scene.mouseGrabberItem() if scene is not None and self._interactive else None
         if grabber is not None:

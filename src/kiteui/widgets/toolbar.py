@@ -247,7 +247,7 @@ class QToolBar(QWidget):
             owner._toolbar_contents_changed(self)
 
     def _entries(self):
-        for action in self._actions:
+        for action in self._widget_actions:
             if not action.isVisible():
                 continue
             widget = self._presentations.get(action)
@@ -356,7 +356,7 @@ class QToolBar(QWidget):
         borrowed, self._borrowed = self._borrowed, {}
         for action, widget in borrowed.items():
             self._overflow.removeAction(action)
-            if action in self._actions and not action._deleted:
+            if action in self._widget_actions and not action._deleted:
                 replacement = action.requestWidget(self)
                 if replacement is not None:
                     self._presentations[action] = replacement

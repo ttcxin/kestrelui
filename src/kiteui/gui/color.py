@@ -421,3 +421,13 @@ class QColor:
     hsvHueF = hueF
     hsvSaturation = saturation
     hsvSaturationF = saturationF
+
+
+def qRgba(red, green, blue, alpha):
+    """Pack the low byte of each channel into a 32-bit ARGB value."""
+    return ((alpha & 255) << 24 | (red & 255) << 16 | (green & 255) << 8 | (blue & 255))
+
+
+def qRgb(red, green, blue):
+    """Pack the low byte of each channel into an opaque 32-bit ARGB value."""
+    return qRgba(red, green, blue, 255)

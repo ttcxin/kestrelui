@@ -115,3 +115,18 @@ the Python standard library and the toolkit under test. Linux headless
 verification covers both migration routes. Native-window events, platform
 styles, system tray integration and native chooser backends retain the
 limits in the [migration guide](MIGRATING_FROM_PYQT5.md).
+
+## Third-party ecosystem
+
+Linux CPython 3.12 tests used the installed libraries with the
+`kiteui.compat.install(qtpy=False)` alias. QtPy selected PyQt5 with
+`QT_API=pyqt5`. The binary wheels were installed in a dedicated test
+environment. [Versions, licenses, and known gaps](ECOSYSTEM.md)
+
+| Library | Alias result | Workflow |
+| --- | --- | --- |
+| Matplotlib 3.11.2 | Pass | QtAgg and Qt5Agg canvas, toolbar and options, pointer and wheel input, HiDPI rendering, PNG and 30 blitted animation frames |
+| pyqtgraph 0.14.0 | Pass | 100,000-point curve, image and multi-plot widgets, pan and zoom, line dragging, parameters and image export |
+| QDarkStyle 3.2.3 | Pass with documented stylesheet drops | Both palettes, compiled resources and showcase rendering |
+| QtAwesome 1.4.2 | Pass | Icon font, custom icon engine, IconWidget and Spin |
+| QtPy 2.4.3 | Pass | Modules, signals and slots, and non-native file selection |

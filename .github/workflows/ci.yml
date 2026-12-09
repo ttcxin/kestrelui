@@ -176,3 +176,14 @@ jobs:
           name: linux-benchmark-results
           path: tmp/bench/results.json
           if-no-files-found: error
+
+  ecosystem:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Run the isolated Qt ecosystem suite
+        shell: bash
+        run: tools/ecosystem/run.sh

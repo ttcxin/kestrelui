@@ -31,6 +31,7 @@ from tools.docs.markup import code_html, inline, markdown
 DOCUMENTS = {
     "docs/MIGRATING_FROM_PYQT5.md": "migrating-from-pyqt5.html",
     "docs/COMPAT_REPORT.md": "compatibility-report.html",
+    "docs/ECOSYSTEM.md": "ecosystem.html",
     "docs/STYLE.md": "style.html",
     "docs/DESIGN.md": "design.html",
     "docs/WIDGETS.md": "widgets.html",
@@ -375,9 +376,9 @@ def _examples(site, examples):
 
 
 def example_sources():
-    """Discover runnable example sources, excluding generated Designer modules."""
+    """Discover examples that can run with the standard KiteUI installation."""
     for file in sorted((ROOT / "examples").rglob("*.py")):
-        if file.name == "__init__.py":
+        if file == ROOT / "examples/ecosystem.py" or file.name == "__init__.py":
             continue
         with tokenize.open(file) as stream:
             first_line = stream.readline()

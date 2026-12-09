@@ -46,6 +46,11 @@ class QCoreApplication(QObject):
         return instance if instance is not None and not instance._deleted else None
 
     @staticmethod
+    def startingUp():
+        """Return whether the application singleton is absent."""
+        return QCoreApplication.instance() is None
+
+    @staticmethod
     def closingDown():
         """Return whether the application has begun destruction."""
         return QCoreApplication._closing

@@ -94,7 +94,7 @@ _DEFAULTS = dict(
     underline=False, overline=False, strikeout=False, fixed=False, kerning=True,
     letter=(_SpacingType.PercentageSpacing, 100.0), word=0.0,
     caps=_Capitalization.MixedCase, stretch=100, hinting=_HintingPreference.PreferDefaultHinting,
-    style_hint=_StyleHint.AnyStyle, strategy=_StyleStrategy.PreferDefault,
+    style_hint=_StyleHint.AnyStyle, strategy=_StyleStrategy.PreferDefault, style_name="",
 )
 _BITS = {name: 1 << i for i, name in enumerate(_DEFAULTS)}
 _WEIGHT_STOPS = tuple(_Weight)
@@ -158,6 +158,7 @@ def _font_spec(values):
         letter_spacing_factor=1.0 if spacing_type else spacing / 100,
         word_spacing=f["word"], underline=f["underline"], overline=f["overline"],
         strikeout=f["strikeout"], hinting=_HINTING[f["hinting"]], kerning=f["kerning"],
+        style_name=f["style_name"],
     )
 
 
@@ -281,6 +282,14 @@ class QFont:
     def style(self):
         """Return the requested slant."""
         return self._values["style"]
+
+    def styleName(self):
+        """Return the requested typeface style name."""
+        return self._values["style_name"]
+
+    def setStyleName(self, styleName):
+        """Request a named style within the selected family."""
+        self._set("style_name", str(styleName))
 
     def setStyle(self, style):
         """Set the requested slant."""

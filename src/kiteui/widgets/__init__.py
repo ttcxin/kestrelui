@@ -204,3 +204,7 @@ from .style import (
 
 # --- p11_a11y exports ---
 from ._accessible import QAccessibleWidget
+
+
+# --- p13_eco exports ---
+from .opengl import QOpenGLWidget

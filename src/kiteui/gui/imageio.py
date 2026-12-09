@@ -20,7 +20,7 @@ _WRITE_FORMATS = (b"jpeg", b"jpg", b"png", b"webp")
 
 
 def _file_bytes(filename):
-    if os.fsdecode(filename).startswith(":/"):
+    if os.fsdecode(filename).startswith(":"):
         from kiteui.core.resource import QResource
 
         data = QResource._read(filename)

@@ -24,6 +24,12 @@ from .shapes import (
 from .text import QGraphicsTextItem
 
 _RECT_PAINT = QGraphicsRectItem.paint
+_MOUSE_HANDLERS = {
+    QEvent.GraphicsSceneMousePress: "mousePressEvent",
+    QEvent.GraphicsSceneMouseMove: "mouseMoveEvent",
+    QEvent.GraphicsSceneMouseRelease: "mouseReleaseEvent",
+    QEvent.GraphicsSceneMouseDoubleClick: "mouseDoubleClickEvent",
+}
 
 
 def _box(rect):
@@ -788,6 +794,37 @@ class QGraphicsScene(QObject):
             if self.sendEvent(item, event) and event.isAccepted():
                 return
         event.ignore()
+
+    def event(self, event):
+        """Dispatch scene mouse events to the corresponding virtual handler."""
+        handler = _MOUSE_HANDLERS.get(event.type())
+        if handler is None:
+            return super().event(event)
+        getattr(type(self), handler)(self, event)
+        return event.isAccepted()
+
+    def _dispatch_view_pointer(self, event):
+        dispatch = getattr(event, "_view_dispatch", None)
+        if dispatch is None:
+            event.ignore()
+        else:
+            dispatch()
+
+    def mousePressEvent(self, event):
+        """Dispatch the press to scene items using the originating view."""
+        self._dispatch_view_pointer(event)
+
+    def mouseMoveEvent(self, event):
+        """Dispatch motion using the originating view."""
+        self._dispatch_view_pointer(event)
+
+    def mouseReleaseEvent(self, event):
+        """End a pointer interaction using the originating view."""
+        self._dispatch_view_pointer(event)
+
+    def mouseDoubleClickEvent(self, event):
+        """Dispatch a double click using the originating view."""
+        self._dispatch_view_pointer(event)
 
     def sendEvent(self, item, event):
         """Run installed scene filters, then deliver the event to an item."""

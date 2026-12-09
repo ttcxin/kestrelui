@@ -1,8 +1,9 @@
 """Object lifetime helpers for PyQt5 migrations."""
 
+from ._pointer import voidptr
 from .core import delete, isDeleted as isdeleted
 
-__all__ = ["delete", "isdeleted", "unwrapinstance", "wrapinstance"]
+__all__ = ["delete", "isdeleted", "unwrapinstance", "voidptr", "wrapinstance"]
 
 
 def wrapinstance(address, type):

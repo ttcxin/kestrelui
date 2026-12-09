@@ -1,10 +1,13 @@
 """Logical desktop display information."""
 
-from kiteui.core import QObject, QRect
+from kiteui.core import QObject, QRect, Signal
 
 
 class QScreen(QObject):
     """Expose the platform's geometry and scaling for one display."""
+
+    logicalDotsPerInchChanged = Signal(float)
+    physicalDotsPerInchChanged = Signal(float)
 
     def __init__(self, info, parent=None):
         super().__init__(parent)
@@ -25,6 +28,17 @@ class QScreen(QObject):
     def logicalDotsPerInch(self):
         """Return the logical desktop DPI."""
         return 96 * self.devicePixelRatio()
+
+    def physicalDotsPerInch(self):
+        """Return the platform scale expressed relative to a 96 DPI display."""
+        return 96 * self.devicePixelRatio()
+
+    def _replace_info(self, info):
+        old_dpr = self.devicePixelRatio()
+        self._info = info
+        if info.dpr != old_dpr:
+            self.logicalDotsPerInchChanged.emit(self.logicalDotsPerInch())
+            self.physicalDotsPerInchChanged.emit(self.physicalDotsPerInch())
 
     def refreshRate(self):
         """Return the nominal refresh rate in hertz."""

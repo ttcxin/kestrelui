@@ -445,3 +445,9 @@ __all__ += [
     "QCborTag", "QCborValue", "QFileSelector", "QMessageLogger", "QMetaType",
     "QRegularExpressionMatchIterator", "QVariant", "QWinEventNotifier",
 ]
+
+
+# --- p13_eco exports ---
+from .core import qRegisterResourceData, qUnregisterResourceData
+
+__all__ += ["qRegisterResourceData", "qUnregisterResourceData"]
