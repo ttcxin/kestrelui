@@ -197,3 +197,15 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
+
+The geometry is fixed in `src/kiteui/gui/glyphs.py` (`GLYPHS`), which is the single source; the style builds `QPainterPath`s from it and caches them per size. Usage:
+
+- `check` / `indeterminate`: checkbox (on-accent inside the accent box), checked menu items, checkable list items.
+- `chevron-down`: combo box arrow, collapsed→expanded tree branch (`chevron-right` when collapsed), menu-button indicator. `chevron-right`: submenu indicator (mirrored to `chevron-left` in RTL). `chevron-up`/`-down` at 10 px: header sort indicators.
+- `spin-up` / `spin-down`: spin-box buttons (smaller on purpose, as each button is half the control height).
+- `close`: closable tabs, dialog-less close affordances. `clear`: line-edit clear button (`FG@45` disc with the X cut out in `BG`).
+- `arrow-*`: scroll-bar arrow buttons are not drawn (Kite scroll bars have none); arrows are for tool buttons (`Qt.UpArrow` etc.) and tab-bar scroll buttons.
+- `info` / `warning` / `critical` / `question`: `QMessageBox` standard icons at 32 px, and `QStyle.SP_MessageBox*` pixmaps.
+- `grip`: `QSizeGrip`. `more`: overflow buttons (tool-bar extension).
+
+A rendered preview of every glyph at 16/24/32 px in both themes is `docs/glyphs-preview.png`.
