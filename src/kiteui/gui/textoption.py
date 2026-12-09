@@ -1,6 +1,7 @@
 """Alignment, wrapping and direction preferences for text layout."""
 
 from enum import IntEnum, IntFlag
+from dataclasses import dataclass
 from math import isfinite
 
 from kiteui.core import Qt
@@ -37,13 +38,30 @@ class QTextOption:
 
     WrapMode = _WrapMode
     Flag = Flags = _Flag
-    __slots__ = ("_alignment", "_wrap", "_flags", "_tab_distance", "_direction")
+    class TabType(IntEnum):
+        """Alignment of the text following an explicit tab stop."""
+
+        LeftTab, RightTab, CenterTab, DelimiterTab = range(4)
+
+    LeftTab, RightTab, CenterTab, DelimiterTab = TabType
+
+    @dataclass
+    class Tab:
+        """Position, alignment and optional delimiter of a tab stop."""
+
+        position: float = 80.
+        type: int = 0
+        delimiter: str = ""
+
+    __slots__ = ("_alignment", "_wrap", "_flags", "_tab_distance", "_direction", "_tabs", "_design_metrics")
 
     def __init__(self, alignment=None):
         if isinstance(alignment, QTextOption):
             for name in self.__slots__:
                 setattr(self, name, getattr(alignment, name))
         else:
+            self._tabs = ()
+            self._design_metrics = False
             self._alignment = Qt.AlignLeft if alignment is None else Qt.AlignmentFlag(alignment)
             self._wrap = self.WordWrap
             self._flags = self.Flags(0)
@@ -95,6 +113,31 @@ class QTextOption:
         """Set a left-to-right, right-to-left, or automatic paragraph direction."""
         self._direction = Qt.LayoutDirection(direction)
 
+    def tabs(self):
+        """Return a copy of the explicit tab stops."""
+        return [self.Tab(*tab) for tab in self._tabs]
+
+    def setTabs(self, tabs):
+        """Set explicit tab stops with alignment and delimiter preferences."""
+        self._tabs = tuple(sorted((float(tab.position), self.TabType(tab.type), str(tab.delimiter))
+                                  for tab in tabs if isfinite(tab.position) and tab.position >= 0))
+
+    def tabArray(self):
+        """Return the positions of the explicit stops."""
+        return [tab[0] for tab in self._tabs]
+
+    def setTabArray(self, positions):
+        """Set the positions of explicit left-aligned stops."""
+        self.setTabs(self.Tab(position) for position in positions)
+
+    def useDesignMetrics(self):
+        """Return whether font design metrics are requested."""
+        return self._design_metrics
+
+    def setUseDesignMetrics(self, enabled):
+        """Set the design-metrics preference."""
+        self._design_metrics = bool(enabled)
+
     def _engine_options(self, width, line_height):
         if self._alignment & Qt.AlignHCenter:
             align = HAlign.Center
@@ -110,6 +153,8 @@ class QTextOption:
             tab_width=self._tab_distance if self._tab_distance > 0 else None,
             include_trailing_spaces=bool(self._flags & self.IncludeTrailingSpaces),
             relative_alignment=not self._alignment & Qt.AlignAbsolute,
+            tab_stops=self._tabs,
+            space_for_separator=bool(self._flags & self.AddSpaceForLineAndParagraphSeparators),
         )
 
     @classmethod

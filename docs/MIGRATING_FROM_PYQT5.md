@@ -153,9 +153,24 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QPainter.drawText` and its `boundingRect` overloads treat markup as
   literal text. Use `drawStaticText` with `QStaticText` for the supported
   rich-text subset. `QTextEdit` and `QTextBrowser` support a subset of HTML
-  and Markdown. Nested Markdown lists and reference links are unavailable.
+  and Markdown, including nested lists, task markers and pipe tables.
   Syntax highlighting affects display only. Distant layout geometry can
   be estimated until a block is measured.
+- Text layout and document hit-test positions use Python code-point offsets.
+  `QTextLayout` exposes the composed buffer for line and caret queries while
+  preedit is active. Glyph-run retrieval is currently unavailable.
+- Markdown uses embedded HTML for frames, spanning cells and styles without
+  a native Markdown representation. Reference-style links and full CSS are
+  outside the supported markup subset.
+- Table pagination repeats headers when a row group moves to a new page.
+  Oversize rows can span page clips. Advanced border relief styles use a
+  solid stroke, and table alignment and widths use logical pixels.
+- Inline images resolve registered resources and local files. Inline object
+  callbacks receive logical-pixel boxes. The text engine uses its own font
+  metrics for both settings of `QTextOption.useDesignMetrics()`.
+- `QTextDocumentWriter` supports UTF-8 plaintext, HTML and Markdown. OpenDocument
+  Text is currently unsupported. PDF uses `QTextDocument.print_()` with
+  a paged device.
 - SDL2 clipboard interchange publishes plain text. URI lists, images, HTML
   and custom formats are retained in-process. Primary selection publishes
   text through SDL when available and otherwise uses a local buffer.

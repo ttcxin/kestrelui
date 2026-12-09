@@ -42,7 +42,8 @@ def _selection_rects(editor, record, geometry, x, y, palette):
     xoff, yoff = x + geometry.left, y + geometry.top
     selections = [(extra.cursor, extra.format.background(), bool(extra.format.property(QTextFormat.FullWidthSelection)))
                   for extra in editor._extra if extra.cursor.document() is editor._doc]
-    if geometry.engine.preeditCursor is None and editor._cursor.hasSelection():
+    if (geometry.engine.preeditCursor is None and editor._cursor.hasSelection()
+            and not editor._cursor.hasComplexSelection()):
         color = palette.color(QPalette.Highlight)
         color.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
         selections.append((editor._cursor, QBrush(color), False))
@@ -98,6 +99,7 @@ def _contents(style, option, painter, editor):
         options = document.defaultTextOption()._engine_options(editor._content_width, 1.12)
         placeholder = TextLayout(editor.placeholderText(), document.defaultFont()._spec(), options)
         placeholder.draw(painter._canvas, x, document.documentMargin(), palette.color(QPalette.PlaceholderText).rgba())
+    editor._draw_structure(painter, palette, x)
     for record, geom, y in editor._visible_rows(composing=True):
         editor._layout_blocks_last_paint += 1
         overlays = _selection_rects(editor, record, geom, x, y, palette)
@@ -105,7 +107,7 @@ def _contents(style, option, painter, editor):
         if geom.engine.preeditCursor is not None:
             first = editor._cursor.positionInBlock()
             underline = ((first, first + len(editor._preedit)),)
-        if editor.backgroundVisible():
+        if editor.backgroundVisible() and not document._container_count:
             painter.fillRect(QRectF(0., y if record.number else 0., area.width(),
                                    geom.height + (y if not record.number else 0.)), base)
         foregrounds = []

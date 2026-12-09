@@ -2,6 +2,7 @@
 
 from bisect import bisect_left
 from collections import OrderedDict
+from dataclasses import replace
 from itertools import accumulate
 from math import ceil
 
@@ -80,15 +81,45 @@ class _TextEditView:
     def _horizontal_pad(self):
         return max(0., INPUT_PADDING - self.frameWidth() + self._doc.documentMargin() - 4.)
 
+    def _structured_flow(self):
+        direction = Qt.RightToLeft if self.layoutDirection() == Qt.RightToLeft else None
+        link = self._palette_link if self._doc._has_links else None
+        return self._doc.documentLayout()._flow(self._content_width, link, direction,
+                                                nowrap=self._wrap_mode == self.NoWrap)
+
+    def _placement_geometry(self, placement, composing=False, *, positioned=False):
+        geometry = placement.geometry
+        if composing and self._preedit and placement.number == self._cursor.blockNumber():
+            record = self._doc._records[placement.number]
+            preedit = (self._cursor.positionInBlock(), self._preedit, self._preedit_pos)
+            flow = self._structured_flow()
+            geometry = self._doc.documentLayout()._geometry(record, placement.available, preedit, flow.link,
+                                                            flow.direction, nowrap=flow.nowrap,
+                                                            float_wrap=placement.float_wrap)
+        if positioned:
+            offset = placement.x - self._doc.documentMargin()
+            if offset:
+                geometry = replace(geometry, left=geometry.left + offset, marker_x=geometry.marker_x + offset,
+                                   width=geometry.width + offset)
+        return geometry
+
     def _paragraph_geometry(self, record, composing=False):
+        if self._doc._container_count:
+            placement = self._structured_flow().placement(record.number)
+            if placement is not None:
+                return self._placement_geometry(placement, composing, positioned=True)
         direction = Qt.RightToLeft if self.layoutDirection() == Qt.RightToLeft else None
         preedit = None
         if composing and self._preedit and record.number == self._cursor.blockNumber():
             preedit = (self._cursor.positionInBlock(), self._preedit, self._preedit_pos)
         data = record.data
-        styled = bool(data.runs or record.highlight or data.format is not None or data.char_format is not None)
+        styled = bool(data.runs or record.highlight or data.format is not None or data.char_format is not None or data.listing)
+        listing_index = None
+        if data.listing is not None:
+            self._doc._structure()
+            listing_index = self._doc._list_number.get((data.listing.key, record.number))
         link = self._palette_link if styled else None
-        key = (self._width_key, id(data) if styled else data.text, id(record.highlight) if styled else None, link)
+        key = (self._width_key, id(data) if styled else data.text, id(record.highlight) if styled else None, link, listing_index)
         cached = self._view_cache.get(key) if preedit is None else None
         if cached is None:
             geometry = self._doc.documentLayout()._geometry(
@@ -135,6 +166,11 @@ class _TextEditView:
     def _ranges_for_view(self, size, top, line):
         # Layout at most the current viewport. Line counts are refined when a
         # previously unseen block scrolls into view.
+        if self._doc._container_count:
+            flow = self._structured_flow()
+            flow.through(self.verticalScrollBar().value() + size.height())
+            page = max(1, int(size.height() / max(1, self.fontMetrics().lineSpacing())))
+            return self._scroll_ranges(size, page), page
         typical = None
         for record, geom, y in self._rows(top, line, size.height()):
             if typical is None:
@@ -145,6 +181,10 @@ class _TextEditView:
         return self._scroll_ranges(size, page), page
 
     def _scroll_ranges(self, size, page):
+        if self._doc._container_count:
+            flow = self._structured_flow()
+            h_max = max(0, ceil(flow.right + self._horizontal_pad() - size.width()))
+            return (0, h_max), (0, max(0, ceil(flow.estimated_height() - size.height())))
         total = self._visual_lines.start(self._doc.blockCount())
         v_max = max(0, total - (1 if self._center_on_scroll else page))
         h_max = (max(0, ceil(self._widest + 2 * self._horizontal_pad() + 1 - size.width()))
@@ -162,12 +202,15 @@ class _TextEditView:
         if not hasattr(self, "_doc"):
             return
         self._doc._width = self._content_width + 2 * self._doc.documentMargin()
-        self.verticalScrollBar().setPageStep(self._scroll_page)
+        self.verticalScrollBar().setPageStep(size.height() if self._doc._container_count else self._scroll_page)
+        self.verticalScrollBar().setSingleStep(max(1, self.fontMetrics().lineSpacing()) if self._doc._container_count else 1)
         self.horizontalScrollBar().setPageStep(max(1, size.width() - 16))
         self.viewport().update()
         self.updateRequest.emit(self.viewport().rect(), 0)
 
     def _top_location(self):
+        if self._doc._container_count:
+            return 0, 0
         if self._last_top is None or self._last_top[0] != self.verticalScrollBar().value():
             value = self.verticalScrollBar().value()
             number, line = self._visual_lines.locate(value, self._doc.blockCount())
@@ -191,7 +234,37 @@ class _TextEditView:
                 break
 
     def _visible_rows(self, *, composing=False):
+        if self._doc._container_count:
+            return self._structured_rows(composing)
         return self._rows(*self._top_location(), self.viewport().height(), composing=composing)
+
+    def _structured_rows(self, composing):
+        top = self.verticalScrollBar().value()
+        bottom = top + self.viewport().height()
+        for band in self._structured_flow().visit(top, bottom):
+            for placement in band.blocks:
+                if placement.y <= bottom and placement.y + placement.geometry.height >= top:
+                    geometry = self._placement_geometry(placement, composing, positioned=True)
+                    yield self._doc._records[placement.number], geometry, placement.y - top
+
+    def _draw_structure(self, painter, palette, x):
+        if not self._doc._container_count:
+            return
+        top = self.verticalScrollBar().value()
+        dx = x - self._doc.documentMargin()
+        row, rows, column, columns = self._cursor.selectedTableCells()
+        table = self._cursor.currentTable() if row >= 0 else None
+        painter.save()
+        try:
+            for band in self._structured_flow().visit(top, top + self.viewport().height()):
+                for box in band.decorations:
+                    cell = box.cell
+                    selected = (table is not None and cell is not None and cell.key in table._cell_entries()
+                                and cell.row < row + rows and cell.row + cell.rows > row
+                                and cell.column < column + columns and cell.column + cell.columns > column)
+                    box.draw(painter, palette, dx, -top, selected)
+        finally:
+            painter.restore()
 
     def _set_top(self, row):
         self.verticalScrollBar().setValue(row)
@@ -199,6 +272,19 @@ class _TextEditView:
     def scrollContentsBy(self, dx, dy):
         """Scroll by visual lines vertically and by logical pixels horizontally."""
         if not hasattr(self, "_visual_lines"):
+            return
+        if self._doc._container_count:
+            self._last_top = None
+            if dy and not self._arranging_scroll_area:
+                size = self.viewport().size()
+                flow = self._structured_flow()
+                flow.through(self.verticalScrollBar().value() + size.height())
+                horizontal, vertical = self._scroll_ranges(size, self._scroll_page)
+                if (horizontal[1] != self.horizontalScrollBar().maximum()
+                        or vertical[1] != self.verticalScrollBar().maximum()):
+                    self._layout_viewport()
+            self.viewport().update()
+            self.updateRequest.emit(self.viewport().rect(), dy)
             return
         old = self._last_top
         self._last_top = None
@@ -225,6 +311,9 @@ class _TextEditView:
 
     def firstVisibleBlock(self):
         """Return the first visible paragraph at the top of the viewport."""
+        if self._doc._container_count:
+            row = next(self._structured_rows(False), None)
+            return self._doc.findBlockByNumber(row[0].number if row else -1)
         number, _ = self._top_location()
         block = self._doc.findBlockByNumber(number)
         while block.isValid() and not block.isVisible():
@@ -266,6 +355,16 @@ class _TextEditView:
         cursor = QTextCursor(self._doc)
         cursor._view = self._view_ref
         x, y = pos.x(), pos.y()
+        if self._doc._container_count:
+            point = QPointF(x - self._horizontal_pad() + self.horizontalScrollBar().value() + self._doc.documentMargin(),
+                            y + self.verticalScrollBar().value())
+            flow = self._structured_flow()
+            placement, local_x, local_y = self._doc.documentLayout()._hit_placement(point, Qt.FuzzyHit, flow)
+            if placement is not None:
+                geometry = self._placement_geometry(placement, True)
+                offset = geometry.engine.hitTest(local_x, local_y)
+                cursor.setPosition(self._doc._positions.start(placement.number) + offset)
+            return cursor
         result = None
         for record, geom, top in self._visible_rows(composing=True):
             result = record, geom, top
@@ -300,6 +399,14 @@ class _TextEditView:
         if cursor.document() is not self._doc:
             return QRectF()
         geom, local, line = self._cursor_line(cursor, composing=cursor is self._cursor)
+        if self._doc._container_count:
+            p = self._structured_flow().placement(cursor.blockNumber())
+            if p is None:
+                return QRectF()
+            x = QTextCursor._line_x(geom, local, line)
+            return QRectF(self._horizontal_pad() - self.horizontalScrollBar().value() + geom.left + x,
+                          p.y - self.verticalScrollBar().value() + geom.top + geom.tops[line],
+                          1., geom.tops[line + 1] - geom.tops[line])
         top, _ = self._top_location()
         height = 0.
         number = cursor.blockNumber()
@@ -333,6 +440,22 @@ class _TextEditView:
         """Scroll just enough to bring the caret into the viewport."""
         if not hasattr(self, "_cursor"):
             return
+        if self._doc._container_count:
+            rect = self._caret_geometry(self._cursor)
+            bar = self.verticalScrollBar()
+            if rect.top() < 0:
+                self._set_top(max(0, int(bar.value() + rect.top())))
+            elif rect.bottom() > self.viewport().height():
+                target = ceil(bar.value() + rect.bottom() - self.viewport().height())
+                if target > bar.maximum():
+                    self._layout_viewport()
+                self._set_top(target)
+            hbar = self.horizontalScrollBar()
+            if rect.left() < 0:
+                hbar.setValue(max(0, int(hbar.value() + rect.left())))
+            elif rect.right() > self.viewport().width():
+                hbar.setValue(ceil(hbar.value() + rect.right() - self.viewport().width()))
+            return
         geom, local, line = self._cursor_line(self._cursor, composing=True)
         number = self._cursor.blockNumber()
         row = self._visual_lines.start(number) + line
@@ -359,6 +482,10 @@ class _TextEditView:
 
     def centerCursor(self):
         """Center the caret vertically whenever the scroll range allows it."""
+        if self._doc._container_count:
+            rect = self._caret_geometry(self._cursor)
+            self._set_top(max(0, round(self.verticalScrollBar().value() + rect.center().y() - self.viewport().height() / 2)))
+            return
         _, _, line = self._cursor_line(self._cursor, composing=True)
         row = self._visual_lines.start(self._cursor.blockNumber()) + line
         self._set_top(max(0, row - self._scroll_page // 2))

@@ -1,7 +1,5 @@
 """Handles to document paragraphs, their formatted fragments and visual lines."""
 
-from kiteui.core import QPointF, QRectF
-
 from ._textdoc_blocks import full_runs
 from .textformat import QTextBlockFormat, QTextCharFormat
 
@@ -74,81 +72,6 @@ class _BlockIterator:
         return isinstance(other, _BlockIterator) and self._block == other._block and self._index == other._index
 
 
-class _TextLine:
-    def __init__(self, geometry=None, index=-1):
-        self._geometry = geometry
-        self._index = index
-
-    def isValid(self):
-        """Return whether this handle refers to a line."""
-        return self._geometry is not None
-
-    def rect(self):
-        """Return the visual line rectangle in block coordinates."""
-        return self._geometry.line_rect(self._index) if self.isValid() else QRectF()
-
-    naturalTextRect = rect
-
-    def position(self):
-        """Return the visual origin within the paragraph."""
-        return self.rect().topLeft()
-
-    def textStart(self):
-        """Return the line's block-relative starting offset."""
-        return self._geometry.lines[self._index].start if self.isValid() else 0
-
-    def textLength(self):
-        """Return the number of code points in the line."""
-        return self._geometry.lines[self._index].end - self.textStart() if self.isValid() else 0
-
-    def height(self):
-        """Return the visual line height in pixels."""
-        return self.rect().height()
-
-    def width(self):
-        """Return the visual line width in pixels."""
-        return self.rect().width()
-
-    naturalTextWidth = width
-
-    def lineNumber(self):
-        """Return the line's index within the paragraph."""
-        return self._index
-
-    def x(self):
-        """Return the horizontal origin in the paragraph."""
-        return self.rect().x()
-
-    def y(self):
-        """Return the vertical origin in the paragraph."""
-        return self.rect().y()
-
-
-class _BlockLayout:
-    def __init__(self, geometry):
-        self._geometry = geometry
-
-    def lineCount(self):
-        """Return the number of visual lines in the block."""
-        return len(self._geometry.lines)
-
-    def lineAt(self, number):
-        """Return visual line geometry at the supplied index."""
-        return _TextLine(self._geometry, number) if 0 <= number < self.lineCount() else _TextLine()
-
-    def lineForTextPosition(self, position):
-        """Find a visual line by its block-relative text position."""
-        return self.lineAt(self._geometry.engine.lineForIndex(position))
-
-    def boundingRect(self):
-        """Return the block's local bounds."""
-        return QRectF(0, 0, self._geometry.width, self._geometry.height)
-
-    def position(self):
-        """Return the layout origin in block coordinates."""
-        return QPointF()
-
-
 class QTextBlock:
     """A live handle to a paragraph of a QTextDocument."""
 
@@ -174,6 +97,12 @@ class QTextBlock:
         """Return the paragraph length including its terminating separator."""
         return len(self._record.data.text) + 1 if self.isValid() else 0
 
+    def textList(self):
+        """Return the list containing this paragraph, if any."""
+        if self.isValid() and self._record.data.listing is not None:
+            return self._document._object_for(self._record.data.listing)
+        return None
+
     def text(self):
         """Return paragraph text without its terminating separator."""
         return self._record.data.text if self.isValid() else ""
@@ -191,11 +120,10 @@ class QTextBlock:
         return self._document.findBlockByNumber(self.blockNumber() - 1) if self.isValid() else QTextBlock()
 
     def layout(self):
-        """Return a lightweight snapshot of the paragraph's visual lines."""
-        if not self.isValid():
-            return None
-        layout = self._document.documentLayout()
-        return _BlockLayout(layout._geometry(self._record, layout._width()))
+        """Return a public layout for the paragraph's visual lines."""
+        from .textlayout import QTextLayout
+
+        return QTextLayout(self) if self.isValid() else None
 
     def lineCount(self):
         """Return the number of visual lines in this paragraph."""

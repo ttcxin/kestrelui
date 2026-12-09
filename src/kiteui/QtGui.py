@@ -177,3 +177,18 @@ __all__ = [
 from .gui import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
 
 __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
+
+
+# --- p8_richtext exports ---
+from .gui import (
+    QAbstractTextDocumentLayout, QTextBlockGroup, QTextDocumentWriter, QTextFrame, QTextFrameFormat,
+    QTextImageFormat, QTextInlineObject, QTextLayout, QTextLength, QTextLine, QTextList, QTextListFormat,
+    QTextObject, QTextObjectInterface, QTextTable, QTextTableCell, QTextTableCellFormat, QTextTableFormat,
+)
+
+__all__ += [
+    "QAbstractTextDocumentLayout", "QTextBlockGroup", "QTextDocumentWriter", "QTextFrame",
+    "QTextFrameFormat", "QTextImageFormat", "QTextInlineObject", "QTextLayout", "QTextLength",
+    "QTextLine", "QTextList", "QTextListFormat", "QTextObject", "QTextObjectInterface",
+    "QTextTable", "QTextTableCell", "QTextTableCellFormat", "QTextTableFormat",
+]

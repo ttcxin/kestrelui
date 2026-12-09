@@ -361,3 +361,9 @@ __all__ += [
     "QGraphicsView",
     "QGraphicsWidget",
 ]
+
+
+# --- p8_richtext exports ---
+from .widgets import QPlainTextDocumentLayout
+
+__all__ += ["QPlainTextDocumentLayout"]

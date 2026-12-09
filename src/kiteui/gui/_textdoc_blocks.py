@@ -28,6 +28,8 @@ class Paragraph:
     runs: tuple = ()
     format: QTextBlockFormat | None = None
     char_format: QTextCharFormat | None = None
+    path: tuple = ()
+    listing: object = None
 
     def block_format(self):
         return _EMPTY_BLOCK if self.format is None else self.format

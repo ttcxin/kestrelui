@@ -204,6 +204,7 @@ _flags("TextInteractionFlag", NoTextInteraction=0, TextSelectableByMouse=1,
 _enum("WindowModality", "NonModal WindowModal ApplicationModal")
 _enum("ShortcutContext", "WidgetShortcut WindowShortcut ApplicationShortcut WidgetWithChildrenShortcut")
 _enum("CursorMoveStyle", "LogicalMoveStyle VisualMoveStyle")
+_enum("HitTestAccuracy", "ExactHit FuzzyHit")
 _flags("InputMethodHint", ImhNone=0, ImhHiddenText=1, ImhSensitiveData=2,
        ImhNoAutoUppercase=4, ImhPreferNumbers=8, ImhPreferUppercase=16,
        ImhPreferLowercase=32, ImhNoPredictiveText=64, ImhDate=128, ImhTime=256,

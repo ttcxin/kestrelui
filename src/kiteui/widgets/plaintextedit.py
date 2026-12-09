@@ -36,6 +36,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     redoAvailable = Signal(bool)
     copyAvailable = Signal(bool)
     _focus_ring_for_text_input = True
+    _plain_layout = True
 
     def __init__(self, text="", parent=None):
         if text is None or isinstance(text, QWidget):
@@ -100,6 +101,10 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
                 signal.disconnect(slot)
         owned = document is None
         self._doc = QTextDocument(self) if owned else document
+        if owned and self._plain_layout:
+            from . import QPlainTextDocumentLayout
+
+            self._doc.setDocumentLayout(QPlainTextDocumentLayout(self._doc))
         self._cursor = QTextCursor(self._doc)
         self._cursor._view = self._view_ref
         for signal, slot in self._document_connections(self._doc):
@@ -152,13 +157,16 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
                 self._layout_viewport()
             else:
                 self._scroll_page = page
-                self.verticalScrollBar().setPageStep(page)
+                self.verticalScrollBar().setPageStep(self.viewport().height() if self._doc._container_count else page)
                 self.updateRequest.emit(self.viewport().rect(), 0)
         self._sync_cursor()
         self.textChanged.emit()
         self._refresh()
 
-    def _layout_changed(self):
+    def _layout_changed(self, dirty=None):
+        if dirty is not None and self._width_key is not None and self._width_key[-1] == self._doc.documentLayout()._generation:
+            self.viewport().update()
+            return
         self._clear_view_metrics()
         self._layout_viewport()
         self.viewport().update()
@@ -172,6 +180,12 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self.verticalScrollBar().setValue(0)
         self._layout_viewport()
         self._refresh()
+
+    def print_(self, device):
+        """Print this editor's document to a paged paint device."""
+        self._doc.print_(device)
+
+    print = print_
 
     def setPlainText(self, text):
         """Replace the document text, undo history and cursor."""
@@ -583,6 +597,12 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self.setTextCursor(cursor)
 
     def _delete_to(self, operation):
+        if not self._cursor.hasSelection() and operation in (self._cursor.PreviousCharacter, self._cursor.NextCharacter):
+            if operation == self._cursor.PreviousCharacter:
+                self._cursor.deletePreviousChar()
+            else:
+                self._cursor.deleteChar()
+            return
         if not self._cursor.hasSelection():
             self._cursor.movePosition(operation, self._cursor.KeepAnchor)
         self._cursor.removeSelectedText()

@@ -5,16 +5,17 @@ from enum import IntEnum, IntFlag
 import re
 from urllib.parse import urljoin
 
-from kiteui.core import QObject, Signal
+from kiteui.core import QObject, Signal, QSizeF
 
 from ._textdoc_blocks import (
     BlockRecord, Paragraph, Positions, Run, at_format, coalesce, full_runs, plain_paragraphs, slice_runs,
 )
-from ._textdoc_markup import parse_html, parse_markdown, to_html, to_markdown
+from ._textdoc_markup import _MD_GITHUB, _MD_NO_HTML, parse_html, parse_markdown, to_html, to_markdown
 from .font import QFont
 from .textblock import QTextBlock
 from .textdocumentlayout import QTextDocumentLayout
-from .textformat import QTextBlockFormat, QTextCharFormat
+from .textformat import QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextListFormat
+from .textobjects import QTextFrame, QTextList, QTextTable, _Cell
 from .textoption import QTextOption
 from .validator import QRegularExpression
 
@@ -28,6 +29,7 @@ class _Change:
     removed: int
     added: int
     moves_cursors: bool = True
+    retained: tuple = ()
 
 
 @dataclass(slots=True)
@@ -42,6 +44,7 @@ class _Command:
 class QTextDocument(QObject):
     """Store formatted paragraphs with live cursors and reversible edits."""
 
+    documentLayoutChanged = Signal()
     contentsChange = Signal(int, int, int)
     contentsChanged = Signal()
     blockCountChanged = Signal(int)
@@ -60,6 +63,18 @@ class QTextDocument(QObject):
 
     FindFlags = FindFlag
     FindBackward, FindCaseSensitively, FindWholeWords = FindFlag
+
+    class MarkdownFeature(IntFlag):
+        """Options for supported Markdown extensions and raw HTML."""
+
+        MarkdownDialectCommonMark = 0
+        MarkdownDialectGitHub = _MD_GITHUB
+        MarkdownNoHTML = _MD_NO_HTML
+
+    MarkdownFeatures = MarkdownFeature
+    MarkdownDialectCommonMark = MarkdownFeature.MarkdownDialectCommonMark
+    MarkdownDialectGitHub = MarkdownFeature.MarkdownDialectGitHub
+    MarkdownNoHTML = MarkdownFeature.MarkdownNoHTML
 
     class ResourceType(IntEnum):
         """Document resource keys used by a viewer and inline images."""
@@ -101,7 +116,142 @@ class QTextDocument(QObject):
         self._depth = 0
         self._command = None
         self._batch = None
+        self._page_size = QSizeF(-1, -1)
+        self._structure_cache = None
+        self._container_count = self._link_count = 0
+        self._table_cells = {}
+        self._table_grid = {}
+        self._list_number = {}
+        self._objects = {}
+        self._object_ids = {}
+        self._formats = []
+        self._root_format = QTextFrameFormat()
+        self._root_frame = QTextFrame(self)
         self._layout = QTextDocumentLayout(self)
+
+    def _structure(self):
+        if self._structure_cache is None:
+            entries, tables, numbers = {}, {}, {}
+            for i, record in enumerate(self._records):
+                data = record.data
+                if data.listing is not None:
+                    node = data.listing
+                    members = entries.setdefault(node.key, (node, []))[1]
+                    numbers[node.key, i] = len(members)
+                    members.append(i)
+                table = None
+                for node in data.path:
+                    if isinstance(node, _Cell):
+                        tables.setdefault(table.key, {}).setdefault(node.key, (node, []))[1].append(i)
+                    else:
+                        entries.setdefault(node.key, (node, []))[1].append(i)
+                        if node.rows:
+                            table = node
+            self._table_grid = {
+                key: {point: cell for cell, _ in cells.values() for point in cell.coordinates()}
+                for key, cells in tables.items()
+            }
+            self._table_cells, self._list_number = tables, numbers
+            self._structure_cache = entries
+        return self._structure_cache
+
+    def _object_index(self, key):
+        if key is None:
+            return 0
+        return self._object_ids.setdefault(key, len(self._object_ids) + 1)
+
+    def _object_for(self, node):
+        if node is None:
+            return self._root_frame
+        index = self._object_index(node.key)
+        if index not in self._objects:
+            cls = QTextTable if node.rows else QTextList if isinstance(node.format, QTextListFormat) else QTextFrame
+            self._objects[index] = cls(self, node.key)
+        return self._objects[index]
+
+    def object(self, objectIndex):
+        """Return a registered list, table or frame by object index."""
+        if objectIndex == 0:
+            return self._root_frame
+        if objectIndex not in self._objects:
+            nodes = self._structure()
+            return next((self._object_for(nodes[key][0]) for key, i in self._object_ids.items()
+                         if i == objectIndex and key in nodes), None)
+        result = self._objects[objectIndex]
+        return result if result._key in self._structure() else None
+
+    def _format_index(self, fmt):
+        for index, existing in enumerate(self._formats):
+            if existing == fmt:
+                return index
+        self._formats.append(fmt)
+        return len(self._formats) - 1
+
+    def allFormats(self):
+        """Return copies of the formats assigned document format indices."""
+        self._format_index(self._root_format)
+        for record in self._records:
+            self._format_index(record.data.block_format())
+            self._format_index(record.data.initial_format())
+            for run in record.data.runs:
+                self._format_index(run.format)
+        for node, _ in self._structure().values():
+            obj = self._object_for(node)
+            obj.formatIndex()
+            if node.rows:
+                for cell, _ in obj._cell_entries().values():
+                    obj._cell(cell).tableCellFormatIndex()
+        return [type(fmt)(fmt) for fmt in self._formats]
+
+    def rootFrame(self):
+        """Return the outermost frame."""
+        return self._root_frame
+
+    def _change_structure(self, updates, cursor=None):
+        if not updates:
+            return
+        first, last = min(updates), max(updates) + 1
+        before = tuple(record.data for record in self._records[first:last])
+        after = tuple(updates.get(i, prior) for i, prior in enumerate(before, first))
+        start = self._positions.start(first)
+        length = self._positions.start(last) - start
+        if after != before:
+            self._edit(_Change(first, before, after, start, length, length, False), cursor)
+
+    def _splice_structure(self, first, last, paragraphs):
+        before = tuple(record.data for record in self._records[first:last])
+        after = tuple(paragraphs)
+        start = self._positions.start(first)
+        removed = self._positions.start(last) - start
+        added = sum(len(block.text) + 1 for block in after)
+        # The final document separator cannot be removed.
+        if last == self.blockCount():
+            if not after:
+                parent = before[0].path[:-2]
+                after = (Paragraph(path=parent),)
+                added = 1
+            removed -= 1
+            added -= 1
+        def offsets(blocks):
+            entries = {}
+            counts = {}
+            position = 0
+            for block in blocks:
+                key = tuple(node.key for node in block.path)
+                index = counts.get(key, 0)
+                entries[key, index] = position, len(block.text)
+                counts[key] = index + 1
+                position += len(block.text) + 1
+            return entries
+
+        new_positions = offsets(after)
+        retained = tuple((position, min(length, new_positions[key][1]), new_positions[key][0])
+                         for key, (position, length) in offsets(before).items() if key in new_positions)
+        self._edit(_Change(first, before, after, start, removed, added, retained=retained))
+
+    @property
+    def _has_links(self):
+        return self._link_count > 0
 
     def _snapshot(self):
         return self.blockCount(), self.isModified(), self.isUndoAvailable(), self.isRedoAvailable()
@@ -114,6 +264,7 @@ class QTextDocument(QObject):
 
     def _notify(self, previous, position, removed, added, moved, new_command):
         count, modified, undo, redo = previous
+        self._layout.documentChanged(position, removed, added)
         self.contentsChange.emit(position, removed, added)
         if count != self.blockCount():
             self.blockCountChanged.emit(self.blockCount())
@@ -131,6 +282,11 @@ class QTextDocument(QObject):
         old, new = (change.after, change.before) if reverse else (change.before, change.after)
         index = change.index
         records = self._records
+        structural = len(old) != len(new) or any(a.path != b.path or a.listing is not b.listing for a, b in zip(old, new))
+        if structural:
+            self._structure_cache = None
+            self._container_count += sum(bool(block.path) for block in new) - sum(bool(block.path) for block in old)
+        self._link_count += _links(new) - _links(old)
         if len(old) == len(new):
             for offset, data in enumerate(new, index):
                 record = records[offset]
@@ -154,10 +310,11 @@ class QTextDocument(QObject):
             for i in range(index + len(new), len(records)):
                 records[i].number = i
             self._positions = Positions(records)
-        self._layout._invalidate_measurement()
+        if hasattr(self._layout, "_records_changed"):
+            self._layout._records_changed(index, len(new), structural)
         return index, len(new)
 
-    def _adjust_cursors(self, position, removed, added):
+    def _adjust_cursors(self, position, removed, added, retained=()):
         moved = {}
         end = position + removed
         for cursor in self._cursors:
@@ -166,7 +323,10 @@ class QTextDocument(QObject):
                 if value < position:
                     changed.append(value)
                 elif value < end:
-                    changed.append(position + added)
+                    relative = value - position
+                    target = next((new + relative - old for old, length, new in retained
+                                   if old <= relative <= old + length), added)
+                    changed.append(position + target)
                 else:
                     changed.append(value + added - removed)
             if tuple(changed) != (cursor._position, cursor._anchor):
@@ -193,7 +353,8 @@ class QTextDocument(QObject):
         boundary = self._records[change.index + old_count - 1].state if old_count else None
         index, count = self._install(change, reverse)
         removed, added = (change.added, change.removed) if reverse else (change.removed, change.added)
-        moved = self._adjust_cursors(change.position, removed, added) if change.moves_cursors else {}
+        retained = tuple((new, length, old) for old, length, new in change.retained) if reverse else change.retained
+        moved = self._adjust_cursors(change.position, removed, added, retained) if change.moves_cursors else {}
         if target is not None:
             moved.setdefault(cursor, cursor._position)
             cursor._position, cursor._anchor = target
@@ -288,9 +449,13 @@ class QTextDocument(QObject):
             paragraphs = paragraphs[-self._maximum:]
         for record in old_records:
             record.number = -1
+        self._structure_cache = None
+        self._container_count = sum(bool(block.path) for block in paragraphs)
+        self._link_count = _links(paragraphs)
         self._records = [BlockRecord(i, block) for i, block in enumerate(paragraphs)]
         self._positions = Positions(self._records)
-        self._layout._invalidate_measurement()
+        if hasattr(self._layout, "_invalidate_measurement"):
+            self._layout._invalidate_measurement()
         self._undo.clear()
         self._redo.clear()
         self._depth = 0
@@ -304,15 +469,21 @@ class QTextDocument(QObject):
         self._run_highlighters(0, self.blockCount())
         self._notify(previous, 0, old_total, self.characterCount(), moved, False)
 
-    def _replace(self, start, end, paragraphs, cursor=None, *, inherit=True):
+    def _replace(self, start, end, paragraphs, cursor=None, *, inherit=True, respect_containers=True):
         first, left = self._positions.locate(start)
         last, right = self._positions.locate(end)
         before = tuple(record.data for record in self._records[first:last + 1])
         prefix, suffix = before[0], before[-1]
+        if respect_containers and prefix.path != suffix.path:
+            self._replace_across_containers(start, end, first, last, paragraphs, cursor)
+            return
         added = sum(len(block.text) + 1 for block in paragraphs) - 1
         if start == end and not added:
             return
-        after = list(paragraphs)
+        path = prefix.path
+        listing = prefix.listing
+        after = [replace(block, path=block.path or path,
+                         listing=block.listing or (listing if inherit else None)) for block in paragraphs]
         initial = after[0]
         block_format = initial.format
         if block_format is None and inherit:
@@ -320,12 +491,31 @@ class QTextDocument(QObject):
         after[0] = Paragraph(prefix.text[:left] + initial.text,
                              coalesce((*slice_runs(prefix.runs, 0, left),
                                        *slice_runs(initial.runs, 0, len(initial.text), left))),
-                             block_format, prefix.char_format if left or initial.char_format is None else initial.char_format)
+                             block_format, prefix.char_format if left or initial.char_format is None else initial.char_format,
+                             initial.path, initial.listing)
         final = after[-1]
         after[-1] = replace(final, text=final.text + suffix.text[right:],
                             runs=coalesce((*final.runs, *slice_runs(suffix.runs, right, len(suffix.text), len(final.text)))))
         self._edit(_Change(first, before, tuple(after), start, end - start, added), cursor,
                    (start + added, start + added) if cursor else None)
+
+    def _replace_across_containers(self, start, end, first, last, paragraphs, cursor):
+        from itertools import groupby
+
+        ranges = []
+        for _, group in groupby(range(first, last + 1), key=lambda i: self._records[i].data.path):
+            members = tuple(group)
+            low = max(start, self._positions.start(members[0]))
+            high = min(end, self._positions.start(members[-1] + 1) - 1)
+            ranges.append((low, high))
+        self._begin()
+        try:
+            for low, high in reversed(ranges[1:]):
+                self._replace(low, high, (Paragraph(),))
+            low, high = ranges[0]
+            self._replace(low, high, paragraphs, cursor)
+        finally:
+            self._end()
 
     def _fragment(self, start, end):
         first, left = self._positions.locate(start)
@@ -396,11 +586,11 @@ class QTextDocument(QObject):
 
     def setMarkdown(self, markdown, features=None):
         """Replace the document with the supported Markdown subset."""
-        self._load(parse_markdown(str(markdown)))
+        self._load(parse_markdown(str(markdown), features))
 
     def toMarkdown(self, features=None):
         """Serialize the document as Markdown."""
-        return to_markdown(record.data for record in self._records)
+        return to_markdown((record.data for record in self._records), features)
 
     def clear(self):
         """Replace the document with an empty paragraph."""
@@ -540,6 +730,7 @@ class QTextDocument(QObject):
         """Set the available width in logical pixels."""
         if self._width != float(width):
             self._width = float(width)
+            self._page_size = QSizeF(self._width, -1)
             self._layout._invalidate()
 
     def idealWidth(self):
@@ -560,6 +751,22 @@ class QTextDocument(QObject):
         if self._margin != margin:
             self._margin = margin
             self._layout._invalidate()
+
+    def pageSize(self):
+        """Return the current pagination size in document units."""
+        return QSizeF(self._page_size)
+
+    def setPageSize(self, size):
+        """Set the page size and use its width for text layout."""
+        size = QSizeF(size)
+        if size != self._page_size or size.width() != self._width:
+            self._page_size = size
+            self._width = size.width()
+            self._layout._invalidate()
+
+    def pageCount(self):
+        """Return the number of laid-out pages."""
+        return self._layout.pageCount()
 
     def indentWidth(self):
         """Return the width of a single block indent level."""
@@ -649,9 +856,74 @@ class QTextDocument(QObject):
         """Return the document's paragraph layout object."""
         return self._layout
 
+    def setDocumentLayout(self, layout):
+        """Install a layout for this document, replacing the current one."""
+        if layout is None or layout is self._layout:
+            return
+        if layout.document() is not self:
+            raise ValueError("layout belongs to another document")
+        old, self._layout = self._layout, layout
+        old.deleteLater()
+        layout.documentChanged(0, 0, self.characterCount())
+        self.documentLayoutChanged.emit()
+
     def drawContents(self, painter, rect=None):
         """Paint the document into an active painter."""
-        self._layout.draw(painter, rect)
+        from .guiapplication import QGuiApplication
+        from .palette import QPalette
+        from kiteui.core import QRectF
+
+        app = QGuiApplication.instance()
+        palette = app.palette() if isinstance(app, QGuiApplication) else QPalette()
+        context = self._layout.PaintContext(palette=palette, clip=QRectF(rect) if rect is not None else QRectF())
+        self._layout.draw(painter, context)
+
+    def print_(self, device):
+        """Draw the document page by page on a paged paint device."""
+        from kiteui.core import QRectF
+        from .painter import QPainter
+
+        old_size, old_width = self._page_size, self._width
+        layout = self._layout
+        old_report = getattr(layout, "_reported_size", None), getattr(layout, "_reported_pages", None)
+
+        def apply_size(size, width):
+            # Printing temporarily changes the layout constraints while
+            # attached editors keep their screen width and scroll position.
+            self._page_size, self._width = size, width
+            if hasattr(layout, "_invalidate_measurement"):
+                layout._invalidate_measurement()
+            else:
+                layout.documentChanged(0, 0, self.characterCount())
+
+        with QPainter(device) as painter:
+            if not painter.isActive():
+                return
+            blocked = layout.blockSignals(True)
+            try:
+                scale = device.resolution() / 96 if hasattr(device, "resolution") else 1.
+                painter.scale(scale, scale)
+                page_width = device.width() / scale
+                apply_size(QSizeF(page_width, device.height() / scale), page_width)
+                for page in range(self.pageCount()):
+                    if page and not device.newPage():
+                        break
+                    y = page * self._page_size.height()
+                    painter.save()
+                    try:
+                        painter.translate(0, -y)
+                        self.drawContents(painter, QRectF(0, y, self._page_size.width(), self._page_size.height()))
+                    finally:
+                        painter.restore()
+            finally:
+                try:
+                    apply_size(old_size, old_width)
+                    if hasattr(layout, "_reported_size"):
+                        layout._reported_size, layout._reported_pages = old_report
+                finally:
+                    layout.blockSignals(blocked)
+
+    print = print_
 
     def addResource(self, type, name, resource):
         """Register a resource under a type and URL or string key."""
@@ -670,6 +942,19 @@ class QTextDocument(QObject):
 
     def loadResource(self, type, name):
         """Supply an unregistered resource in a subclass."""
+        if type == self.ImageResource:
+            from pathlib import Path
+            from urllib.parse import unquote, urlsplit
+            from .image import QImage
+
+            url = urlsplit(_url_string(name))
+            if url.scheme not in ("", "file") or url.netloc not in ("", "localhost"):
+                return None
+            source = Path(unquote(url.path))
+            if source.is_file():
+                image = QImage(str(source))
+                if not image.isNull():
+                    return image
         return None
 
     def setBaseUrl(self, url):
@@ -682,6 +967,10 @@ class QTextDocument(QObject):
     def baseUrl(self):
         """Return the base resource URL as a string."""
         return self._base_url
+
+
+def _links(paragraphs):
+    return sum(run.format.isAnchor() for block in paragraphs for run in block.runs)
 
 
 def _word_char(char):
