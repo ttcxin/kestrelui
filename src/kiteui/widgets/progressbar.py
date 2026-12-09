@@ -41,7 +41,7 @@ class QProgressBar(QWidget):
         self._animation.setDuration(1400)
         self._animation.setLoopCount(-1)
         self._animation.setEasingCurve(QEasingCurve.InOutCubic)
-        self._animation.valueChanged.connect(lambda phase: self.update())
+        self._animation.valueChanged.connect(lambda phase: self._request_update())
         self._set_axis_policy()
 
     def minimum(self):
@@ -68,7 +68,7 @@ class QProgressBar(QWidget):
             self.reset()
         self.updateGeometry()
         self._sync_animation()
-        self.update()
+        self._request_update()
 
     def value(self):
         """Return the current progress value."""
@@ -83,13 +83,13 @@ class QProgressBar(QWidget):
             self._reset = False
             self._value = value
             self.valueChanged.emit(value)
-            self.update()
+            self._request_update()
 
     def reset(self):
         """Return the bar to its initial empty state."""
         self._value = max(-(1 << 31), self._range_minimum - 1)
         self._reset = True
-        self.update()
+        self._request_update()
 
     def format(self):
         """Return the progress text template."""
@@ -99,7 +99,7 @@ class QProgressBar(QWidget):
         """Change the template used for the progress label."""
         self._format = str(format)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def resetFormat(self):
         """Restore the default percentage template."""
@@ -125,7 +125,7 @@ class QProgressBar(QWidget):
         """Show or hide the progress label."""
         self._text_visible = bool(visible)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def alignment(self):
         """Return the label alignment."""
@@ -134,7 +134,7 @@ class QProgressBar(QWidget):
     def setAlignment(self, alignment):
         """Change alignment within the label area."""
         self._alignment = Qt.AlignmentFlag(alignment)
-        self.update()
+        self._request_update()
 
     def orientation(self):
         """Return the direction of the track axis."""
@@ -145,7 +145,7 @@ class QProgressBar(QWidget):
         self._orientation = Qt.Orientation(orientation)
         self._set_axis_policy()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _set_axis_policy(self):
         along, across = QSizePolicy.Expanding, QSizePolicy.Fixed
@@ -160,7 +160,7 @@ class QProgressBar(QWidget):
     def setInvertedAppearance(self, invert):
         """Reverse the progress fill direction."""
         self._inverted = bool(invert)
-        self.update()
+        self._request_update()
 
     def textDirection(self):
         """Return the vertical label's reading direction."""
@@ -169,7 +169,7 @@ class QProgressBar(QWidget):
     def setTextDirection(self, direction):
         """Set the vertical label's reading direction."""
         self._direction = self.Direction(direction)
-        self.update()
+        self._request_update()
 
     def _busy(self):
         return self._range_minimum == self._range_maximum == 0

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ToolDockWindow</class>
+ <widget class="QMainWindow" name="ToolDockWindow">
+  <property name="windowTitle"><string>Workspace</string></property>
+  <widget class="QWidget" name="canvas">
+   <layout class="QVBoxLayout" name="canvasLayout">
+    <item>
+     <widget class="QLabel" name="prompt">
+      <property name="text"><string>Drag an entry to the canvas</string></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QToolBar" name="editingBar">
+   <property name="windowTitle"><string>Editing</string></property>
+   <attribute name="toolBarArea"><enum>TopToolBarArea</enum></attribute>
+   <addaction name="actionSelect"/>
+  </widget>
+  <widget class="QToolBar" name="formattingBar">
+   <property name="windowTitle"><string>Formatting</string></property>
+   <attribute name="toolBarArea"><enum>TopToolBarArea</enum></attribute>
+   <attribute name="toolBarBreak"><bool>true</bool></attribute>
+   <addaction name="actionBold"/>
+  </widget>
+  <widget class="QDockWidget" name="inspector">
+   <property name="windowTitle"><string>Inspector</string></property>
+   <attribute name="dockWidgetArea"><number>2</number></attribute>
+   <widget class="QWidget" name="dockContents">
+    <layout class="QVBoxLayout" name="dockLayout">
+     <item>
+      <widget class="QLabel" name="details">
+       <property name="text"><string>No selection</string></property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <action name="actionSelect">
+   <property name="text"><string>Select</string></property>
+  </action>
+  <action name="actionBold">
+   <property name="text"><string>Bold</string></property>
+   <property name="checkable"><bool>true</bool></property>
+   <property name="checked"><bool>true</bool></property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

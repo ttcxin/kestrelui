@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Palette</class>
+ <widget class="QWidget" name="Palette">
+  <property name="autoFillBackground"><bool>true</bool></property>
+  <property name="palette"><palette><active><colorrole role="Window"><brush brushstyle="SolidPattern"><color alpha="255"><red>44</red><green>62</green><blue>90</blue></color></brush></colorrole></active><inactive/><disabled><colorrole role="WindowText"><brush brushstyle="SolidPattern"><color alpha="220"><red>210</red><green>170</green><blue>90</blue></color></brush></colorrole></disabled></palette></property>
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QLabel" name="paletteLabel">
+     <property name="text"><string>Custom palette</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

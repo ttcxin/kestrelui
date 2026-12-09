@@ -102,7 +102,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
                 if self._group is not None:
                     self._group._record_checked(self)
                 self.checkStateSet()
-            self.update()
+            self._request_update()
 
     def isChecked(self):
         """Return the boolean checked state."""
@@ -132,7 +132,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             return
         if call_hook:
             self.checkStateSet()
-        self.update()
+        self._request_update()
         if not self._deleted and self._checked == checked:
             self._emit_button_signal("toggled", checked)
 
@@ -181,7 +181,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             self._begin_repeat()
         elif not down:
             self._stop_repeat()
-        self.update()
+        self._request_update()
 
     def autoRepeat(self):
         """Return whether holding a press emits repeated clicks."""
@@ -386,12 +386,12 @@ class QAbstractButton(_ButtonProperties, QWidget):
                 kind == QEvent.EnabledChange and not self.isEnabled()):
             self._cancel_press()
         if kind in (QEvent.FocusIn, QEvent.FocusOut):
-            self.update()
+            self._request_update()
         return super().event(event)
 
     def _content_changed(self):
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _init_button_option(self, option):
         option.initFrom(self)

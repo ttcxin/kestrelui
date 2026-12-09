@@ -384,7 +384,8 @@ operations. File timestamps are Python datetimes.
   watched listings when the polling worker reports a change.
 - `QResource.registerResource` mounts a directory or ZIP at the root of the
   `:/` namespace or at a supplied prefix. `QFile`, `QImage`, `QPixmap`, and
-  `QIcon` read mounted files. Qt's compiled RCC format is unsupported.
+  `QIcon` read mounted files. Kite binary bundles use the ZIP format
+  described under Qt Designer files.
 - `QTextStream` accepts Python codec names and `QTextCodec` objects for device
   and byte-array text. Input uses line reads and whole-stream reads.
 - `QTextCodec` offers common IANA entries backed by Python conversion tables.
@@ -458,12 +459,67 @@ filesystem watcher.
 - `QLibrary.resolve(symbol)` returns a ctypes function-pointer object wrapping the exported address, with ctypes' default integer result and no argument prototype. Use the Kite overload `library.resolve(symbol, restype, argtypes)` for native calls with a declared signature, such as `library.resolve("cos", ctypes.c_double, [ctypes.c_double])`. Explicit unload releases this loader's native handle, so do not call old pointers after that. The operating system controls unloading across handles.
 - `QPluginLoader` imports a Python module from a file path. Its `instance()` invokes and caches that module's `kite_plugin_instance()` result. Static instances are empty and native Qt plugin binaries require a Python replacement.
 
+## Qt Designer files
+
+Import `uic` from `kiteui`. `uic.loadUi(path_or_file, baseinstance=self)`
+populates an existing window. Omitting `baseinstance` creates the widget.
+`uic.loadUiType(path_or_file)` returns the form and base classes for the
+usual `form.setupUi(widget)` workflow. Call `form.retranslateUi(widget)`
+after installing a new translator to refresh translated labels, titles and items.
+Designer `comment` values provide disambiguation. `extracomment` provides translator
+context in the source file, and `notr` preserves the original text.
+
+```sh
+python -m kiteui.uic main.ui -o ui_main.py
+python -m kiteui.uic dialog.ui -o ui_dialog.py -x
+python -m kiteui.rcc resources.qrc -o resources_rc.py --compress-level 6
+python -m kiteui.rcc resources.qrc --binary -o resources.rcc
+```
+
+- Generated form modules contain the form data and use KiteUI's Designer
+  runtime. The original `.ui` file is unnecessary after compilation. Keep
+  external assets and Python modules available. The generated file's directory
+  is searched first for local assets, with a fallback to the form's source
+  directory relative to the generated file. `--pyqt5-imports` targets the
+  PyQt5 import alias for widget imports while retaining KiteUI's form runtime.
+- A form's `<resources>` entries import the corresponding `<name>_rc` modules.
+  Compile the `.qrc` files before loading the form. Use `--resource-suffix`
+  to match a different suffix, `--from-imports` for imports in the generated
+  file's package, or `--import-from PKG` to name a resource package explicitly.
+  Use `loadUi(..., package="PKG")` for runtime package imports.
+- For promoted widgets, `<header>parts/status.h</header>` imports the class
+  from `parts.status`. The class must inherit the declared built-in
+  `<extends>` class. A promoted container can provide an `<addpagemethod>`.
+  The loader identifies missing classes and unavailable widgets in its errors.
+- Designer object names become form attributes and can shadow Python methods.
+  Use `type(widget).show(widget)` or `type(widget).layout(widget)` to call a
+  shadowed method explicitly. KiteUI preserves access to its private bookkeeping.
+  The root geometry supplies the initial size. Placement follows the window
+  manager and the platform's normal window position rules.
+- Unknown widget properties are logged once per class and skipped. Properties
+  marked `stdset="0"` can set dynamic properties. `layoutfunction` can call
+  a no-argument size function on the form or base widget. If the function
+  is unavailable, the loader uses the Designer or toolkit default.
+- `kiteui.rcc` resolves source files relative to the `.qrc` and uses the
+  `qresource` prefix and file alias as the `:/` lookup path. Its generated
+  modules register embedded bytes on import and expose `qInitResources()`
+  and `qCleanupResources()`. Language-specific resource groups are skipped.
+- Kite binary resource bundles are standard ZIP archives. A member such as
+  `icons/open.svg` represents `:/icons/open.svg`. Bundles use stored or
+  DEFLATE entries without a manifest. Pass the file to
+  `QResource.registerResource(path, mapRoot="")`. Qt's native binary
+  `.rcc` bundles and PyQt5-generated resource registration code require
+  recompilation from the original `.qrc`.
+
+The [Field Notes example](../examples/designer_app/app.py) uses a Designer main
+window, a compiled dialog, and packed resources in the same application.
+
 ## Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QPicture recording and
 OpenGL widgets are unavailable. Code written for a Qt binary ABI,
-generated UI tooling, or platform-native Qt classes needs separate work.
+or platform-native Qt classes needs separate work.
 
 ## Porting scanner
 

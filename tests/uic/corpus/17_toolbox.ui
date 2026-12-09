@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Toolbox</class>
+ <widget class="QWidget" name="Toolbox">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QToolBox" name="tools">
+     <property name="currentIndex"><number>1</number></property>
+     <widget class="QWidget" name="brushes">
+      <attribute name="label"><string>Brushes</string></attribute>
+      <attribute name="toolTip"><string>Drawing tools</string></attribute>
+      <layout class="QVBoxLayout" name="brushLayout">
+       <item>
+        <widget class="QLabel" name="brushName">
+         <property name="text"><string>Round</string></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="paper">
+      <attribute name="label"><string>Paper</string></attribute>
+      <layout class="QVBoxLayout" name="paperLayout">
+       <item>
+        <widget class="QLabel" name="paperSize">
+         <property name="text"><string>A4</string></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

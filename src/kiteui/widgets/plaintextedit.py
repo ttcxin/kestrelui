@@ -310,7 +310,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             self._preedit = ""
             self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
             self._refresh()
-            self.update()
+            self._request_update()
 
     def overwriteMode(self):
         """Return whether typing replaces the next grapheme."""
@@ -544,7 +544,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     def focusInEvent(self, event):
         """Activate the caret and focused border."""
         self._refresh()
-        self.update()
+        self._request_update()
 
     def focusOutEvent(self, event):
         """End composition and stop blink and drag scrolling."""
@@ -554,7 +554,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self._preedit = ""
         self._editing_group = None
         self._caret_on = False
-        self.update()
+        self._request_update()
 
     def event(self, event):
         """Route text keys before tab navigation and shortcut dispatch."""
@@ -573,7 +573,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
                 self._palette_link = self.palette().color(QPalette.Link).rgba()
                 self.viewport().update()
             if kind == QEvent.DynamicPropertyChange:
-                self.update()
+                self._request_update()
         return super().event(event)
 
     def _claims_key(self, event):

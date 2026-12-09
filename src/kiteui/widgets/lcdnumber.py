@@ -99,7 +99,7 @@ class QLCDNumber(_WidgetProperties, QFrame):
     def setSegmentStyle(self, style):
         """Choose outlined, filled, or flat segments."""
         self._segment_style = self.SegmentStyle(style)
-        self.update()
+        self._request_update()
 
     def smallDecimalPoint(self):
         """Return whether numeric decimal points sit between digits."""
@@ -151,7 +151,7 @@ class QLCDNumber(_WidgetProperties, QFrame):
             self._display_text = text
         else:
             self._display_text = text[-self._digits:] if self._digits else ""
-        self.update()
+        self._request_update()
 
     def display(self, value):
         """Display a string literally or format an integer or float in the current base."""

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Translation</class>
+ <widget class="QWidget" name="Translation">
+  <property name="windowTitle"><string comment="window" extracomment="Panel heading">Inventory</string></property>
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QLabel" name="warehouse">
+     <property name="text"><string comment="warehouse">Stock</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="identifier">
+     <property name="text"><string notr="true">SKU-0001</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <designerdata/><resources/><connections/><slots><slot>refresh()</slot></slots>
+</ui>

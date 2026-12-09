@@ -143,7 +143,7 @@ class _DragSession:
         old = self.window
         self.window, self.position = window, point
         if old is not window and old is not None:
-            old.update(self.overlay)
+            old._request_update(self.overlay)
             self.overlay = QRect()
         changed = self._retarget()
         if self.finished:
@@ -206,7 +206,7 @@ class _DragSession:
                 dpr = pixmap.devicePixelRatio()
                 damage = damage.united(QRect(origin.x(), origin.y(), ceil(pixmap.width() / dpr),
                                              ceil(pixmap.height() / dpr)))
-        self.window.update(self.overlay.united(damage))
+        self.window._request_update(self.overlay.united(damage))
         self.overlay, self.overlay_parts = damage, parts
 
     def paint(self, canvas, damage):
@@ -232,7 +232,7 @@ class _DragSession:
         self.result = result
         self.timer.stop()
         if self.window is not None:
-            self.window.update(self.overlay)
+            self.window._request_update(self.overlay)
         if self.custom_cursor:
             self.app.restoreOverrideCursor()
         self.window = None

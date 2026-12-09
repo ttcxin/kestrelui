@@ -152,7 +152,7 @@ class QMenu(QWidget):
                 QToolTip.showText(self._app._cursor_pos, action.toolTip(), self)
         elif old is not None:
             status_tip(self, "")
-        self.update()
+        self._request_update()
 
     def defaultAction(self):
         """Return the default action for this menu."""
@@ -261,7 +261,7 @@ class QMenu(QWidget):
         self._rows = None
         if self.isVisible():
             self._layout_embeds()
-            self.update()
+            self._request_update()
 
     @staticmethod
     def _selectable(action):
@@ -353,7 +353,7 @@ class QMenu(QWidget):
     def _scroll(self, offset):
         self._offset = max(0, min(offset, self.sizeHint().height() - self.height()))
         self._layout_embeds()
-        self.update()
+        self._request_update()
 
     def _reveal(self, action):
         rect = self.actionGeometry(action)
@@ -413,7 +413,7 @@ class QMenu(QWidget):
         animate = self._app.isEffectEnabled(Qt.UI_General) and self._app.isEffectEnabled(Qt.UI_AnimateMenu)
         if animate:
             self._animate(0.0)
-        self.show()
+        type(self).show(self)
         if animate:
             self._fade.start()
 
@@ -570,7 +570,7 @@ class QMenu(QWidget):
         self._pressed = action if action is not None and self._selectable(action) else None
         if self._pressed is not None:
             self.setActiveAction(self._pressed)
-            self.update()
+            self._request_update()
         event.accept()
 
     mouseDoubleClickEvent = mousePressEvent
@@ -581,7 +581,7 @@ class QMenu(QWidget):
         if event.button() == Qt.LeftButton and pressed is self.actionAt(event.pos()):
             self._activate(pressed)
         if pressed is not None:
-            self.update()
+            self._request_update()
         event.accept()
 
     def wheelEvent(self, event):

@@ -37,7 +37,7 @@ class QScrollArea(QAbstractScrollArea):
         widget.setAutoFillBackground(True)
         if preferred is not None and preferred.isValid():
             widget.resize(preferred)
-        widget.show()
+        type(widget).show(widget)
         self._layout_viewport()
         self.updateGeometry()
 
@@ -63,7 +63,7 @@ class QScrollArea(QAbstractScrollArea):
         super().setupViewport(viewport)
         if self._widget is not None:
             self._widget.setParent(viewport)
-            self._widget.show()
+            type(self._widget).show(self._widget)
 
     def widgetResizable(self):
         """Return whether the area should resize its child to fit."""

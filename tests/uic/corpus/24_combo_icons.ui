@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ComboIcons</class>
+ <widget class="QWidget" name="ComboIcons">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QComboBox" name="kind">
+     <property name="currentIndex"><number>2</number></property>
+     <item>
+      <property name="text"><string>All</string></property>
+     </item>
+     <item>
+      <property name="text"><string>Files</string></property>
+     </item>
+     <item>
+      <property name="text"><string>Folders</string></property>
+      <property name="toolTip"><string>Only folders</string></property>
+     </item>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -107,7 +107,7 @@ class QTabBar(QWidget):
         self._hover_animation.setEasingCurve(QEasingCurve.OutCubic)
         self._hover_animation.setStartValue(0.0)
         self._hover_animation.setEndValue(1.0)
-        self._hover_animation.valueChanged.connect(lambda amount: self.update())
+        self._hover_animation.valueChanged.connect(lambda amount: self._request_update())
         self._pressed = None
         self._pressed_close = None
         self._press_pos = QPoint()
@@ -203,7 +203,7 @@ class QTabBar(QWidget):
         self._current = tab
         if tab is not None:
             self._make_visible(tab)
-        self.update()
+        self._request_update()
         self.currentChanged.emit(self.currentIndex())
 
     def tabText(self, index):
@@ -280,7 +280,7 @@ class QTabBar(QWidget):
                 self._select(replacement)
         elif self._current is None and enabled and tab.visible:
             self._select(tab)
-        self.update()
+        self._request_update()
 
     def isTabVisible(self, index):
         """Return whether the tab participates in the strip."""
@@ -351,7 +351,7 @@ class QTabBar(QWidget):
     def setDocumentMode(self, set):
         """Set document presentation mode."""
         self._document = bool(set)
-        self.update()
+        self._request_update()
 
     def drawBase(self):
         """Return whether the divider baseline is drawn."""
@@ -360,7 +360,7 @@ class QTabBar(QWidget):
     def setDrawBase(self, drawTheBase):
         """Show or hide the divider baseline."""
         self._draw_base = bool(drawTheBase)
-        self.update()
+        self._request_update()
 
     def selectionBehaviorOnRemove(self):
         """Return the policy for replacing a removed current tab."""
@@ -418,7 +418,7 @@ class QTabBar(QWidget):
     def _changed(self):
         self._layout_tabs()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _layout_tabs(self):
         widths = self._natural_widths()
@@ -485,7 +485,7 @@ class QTabBar(QWidget):
             if previous is not None:
                 self._offset = max(previous.x(), self._offset - self._clip.width())
         self._layout_tabs()
-        self.update()
+        self._request_update()
 
     def tabRect(self, index):
         """Return the tab's rectangle in strip coordinates."""
@@ -609,7 +609,7 @@ class QTabBar(QWidget):
         if self._app.isEffectEnabled(Qt.UI_General):
             self._hover_animation.start()
         self.setToolTip(tab.tooltip if tab is not None else "")
-        self.update()
+        self._request_update()
 
     def _update_pointer(self, pos):
         index = self.tabAt(pos) if pos is not None else -1
@@ -619,7 +619,7 @@ class QTabBar(QWidget):
         after = pos is not None and close.contains(pos)
         self._hover_pos = pos
         if tab is self._hovered and before != after:
-            self.update()
+            self._request_update()
         self._set_hovered(tab)
 
     def enterEvent(self, event):

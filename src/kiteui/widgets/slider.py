@@ -41,7 +41,7 @@ class QSlider(_LinearSlider):
         """Show ticks on the indicated sides of the groove."""
         self._tick_position = self.TickPosition(position)
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def tickInterval(self):
         """Return the explicit tick interval, or zero for automatic spacing."""
@@ -50,7 +50,7 @@ class QSlider(_LinearSlider):
     def setTickInterval(self, interval):
         """Set the step between adjacent ticks."""
         self._tick_interval = max(0, int(interval))
-        self.update()
+        self._request_update()
 
     def initStyleOption(self, option):
         """Include groove, handle and tick information in the slider option."""

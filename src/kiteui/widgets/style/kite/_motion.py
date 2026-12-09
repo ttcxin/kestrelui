@@ -22,7 +22,7 @@ class _Transitions(QObject):
     def hover(self, amount):
         self._hover = amount
         if self._repaint:
-            self.parent().update()
+            self.parent()._request_update()
 
     @Property(float)
     def press(self):
@@ -32,7 +32,7 @@ class _Transitions(QObject):
     def press(self, amount):
         self._press = amount
         if self._repaint:
-            self.parent().update()
+            self.parent()._request_update()
 
     def _change(self, name, end):
         if (not self._repaint or not _animation._animations_enabled

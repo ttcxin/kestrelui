@@ -106,7 +106,7 @@ class _WidgetFocus:
         if self._keyboard_focus_mode != keyboard:
             self._keyboard_focus_mode = keyboard
             if self._window_focus is not None:
-                self._window_focus.update()
+                self._window_focus._request_update()
                 self._schedule_focus_ring_update()
 
     def _add_focus_members(self, members=None):
@@ -268,8 +268,8 @@ class _WidgetFocus:
 
     def focusInEvent(self, event):
         """Handle the widget gaining keyboard focus."""
-        self.update()
+        self._request_update()
 
     def focusOutEvent(self, event):
         """Handle the widget losing keyboard focus."""
-        self.update()
+        self._request_update()

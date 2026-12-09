@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Wizard</class>
+ <widget class="QWizard" name="Wizard">
+  <property name="windowTitle"><string>New workspace</string></property>
+  <widget class="QWizardPage" name="welcomePage">
+   <property name="title"><string>Welcome</string></property>
+   <property name="subTitle"><string>Set up your workspace</string></property>
+   <layout class="QVBoxLayout" name="welcomeLayout">
+    <item>
+     <widget class="QLabel" name="welcomeMessage">
+      <property name="text"><string>Select Next to continue.</string></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QWizardPage" name="choicePage">
+   <property name="title"><string>Choose a template</string></property>
+   <attribute name="pageId"><number>5</number></attribute>
+   <layout class="QVBoxLayout" name="choiceLayout">
+    <item>
+     <widget class="QComboBox" name="templateBox">
+      <item>
+       <property name="text"><string>Blank</string></property>
+      </item>
+      <item>
+       <property name="text"><string>Project</string></property>
+      </item>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <property name="startId"><number>5</number></property>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

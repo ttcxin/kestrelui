@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MethodNames</class>
+ <widget class="QWidget" name="MethodNames">
+  <layout class="QVBoxLayout" name="layout">
+   <item><widget class="QLabel" name="scroll">
+    <property name="text"><string>Scrollable notes</string></property>
+   </widget></item>
+   <item><widget class="QPushButton" name="close">
+    <property name="text"><string>Close</string></property>
+   </widget></item>
+   <item><widget class="QLabel" name="show">
+    <property name="text"><string>Visible notes</string></property>
+   </widget></item>
+   <item><widget class="QLabel" name="update">
+    <property name="text"><string>Updated notes</string></property>
+   </widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection><sender>close</sender><signal>clicked()</signal><receiver>MethodNames</receiver><slot>close()</slot></connection>
+ </connections>
+</ui>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Table</class>
+ <widget class="QWidget" name="Table">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QTableWidget" name="matrix">
+     <property name="rowCount"><number>2</number></property>
+     <attribute name="horizontalHeaderStretchLastSection"><bool>true</bool></attribute>
+     <attribute name="verticalHeaderVisible"><bool>false</bool></attribute>
+     <column><property name="text"><string>Item</string></property></column>
+     <column><property name="text"><string>Count</string></property></column>
+     <row><property name="text"><string>Today</string></property></row>
+     <row><property name="text"><string>Tomorrow</string></property></row>
+     <item row="0" column="0">
+      <property name="text"><string>Paper</string></property>
+     </item>
+     <item row="0" column="1">
+      <property name="text"><string>40</string></property>
+      <property name="textAlignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+     </item>
+     <item row="1" column="0">
+      <property name="text"><string>Pens</string></property>
+     </item>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

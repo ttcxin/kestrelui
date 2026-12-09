@@ -213,7 +213,7 @@ class QMdiSubWindow(QWidget):
         """Collapse the document while leaving its title at its current position."""
         self._shaded = True
         self._set_state(self._state & Qt.WindowActive)
-        self.show()
+        type(self).show(self)
 
     def _toggle_maximize(self):
         if self.isMaximized() or self.isMinimized() or self.isShaded():
@@ -264,7 +264,7 @@ class QMdiSubWindow(QWidget):
         # Keep the title controls clickable where they meet the top resize strip.
         for button in self._buttons:
             button.raise_()
-        self.update()
+        self._request_update()
 
     def _remember_geometry(self):
         if not (self._positioning or self._is_tabbed() or self.isMaximized() or self.isMinimized() or self.isShaded()):
@@ -306,7 +306,7 @@ class QMdiSubWindow(QWidget):
 
     def closeEvent(self, event):
         """Offer the contained widget a chance to veto close."""
-        if self._widget is not None and not self._widget.close():
+        if self._widget is not None and not type(self._widget).close(self._widget):
             event.ignore()
         else:
             event.accept()
@@ -693,12 +693,12 @@ class QMdiArea(QAbstractScrollArea):
     def closeActiveSubWindow(self):
         """Request close on the current document."""
         if self._active is not None:
-            self._active.close()
+            type(self._active).close(self._active)
 
     def closeAllSubWindows(self):
         """Request close on every document."""
         for sub in list(self._windows):
-            sub.close()
+            type(sub).close(sub)
 
     def _arrange_windows(self, rectangles):
         for sub, rect in zip(self._shown, rectangles):
@@ -866,7 +866,7 @@ class QMdiArea(QAbstractScrollArea):
     def _tab_close(self, index):
         sub = self._tabs.tabData(index)
         if sub is not None:
-            sub.close()
+            type(sub).close(sub)
 
     def _content_ranges(self, size):
         if self._mode == self.TabbedView or any(sub.isMaximized() for sub in self._shown):

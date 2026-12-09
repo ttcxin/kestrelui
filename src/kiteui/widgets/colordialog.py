@@ -78,7 +78,7 @@ class _Swatch(QPushButton):
         self.color = QColor(color)
         form = QColor.HexRgb if color.alpha() == 255 else QColor.HexArgb
         self.setToolTip(color.name(form) if color.isValid() else "Empty")
-        self.update()
+        self._request_update()
 
     def paintEvent(self, event):
         option = QStyleOption()

@@ -87,10 +87,10 @@ class QMenuBar(QWidget):
         if widget is not None:
             self._corner_widgets[corner] = widget
             widget.setParent(self)
-            widget.show()
+            type(widget).show(widget)
         self._layout_corners()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def cornerWidget(self, corner=Qt.TopRightCorner):
         """Return the auxiliary widget in the selected corner."""
@@ -110,18 +110,18 @@ class QMenuBar(QWidget):
         self._menu_keyboard_mode = False
         if menu is not None:
             menu.hide()
-        self.update()
+        self._request_update()
 
     def _menu_hidden(self, menu):
         if self._open_menu is menu:
             self._open_menu = self._active = None
             self._menu_keyboard_mode = False
             status_tip(self, "")
-            self.update()
+            self._request_update()
         if menu._bar is self:
             menu._bar = None
         for widget in self._app._popups:
-            widget.update()
+            widget._request_update()
 
     def _select(self, action, *, opening):
         if action is self._active and (not opening or self._open_menu is not None):
@@ -139,7 +139,7 @@ class QMenuBar(QWidget):
             rect = self.actionGeometry(action)
             rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
             menu._popup_at(rect.bottomLeft() + QPoint(0, 1), anchor=rect)
-        self.update()
+        self._request_update()
 
     def _step(self, direction, *, opening):
         actions = [act for act in self._actions if act.isEnabled() and not act.isSeparator()]
@@ -246,7 +246,7 @@ class QMenuBar(QWidget):
         if action is self._active and (event.type() == QEvent.ActionRemoved or not action.isEnabled()):
             self._close()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _items(self, width=None):
         height = self.height()
@@ -298,7 +298,7 @@ class QMenuBar(QWidget):
         """Highlight the title under the pointer."""
         if not self._hover_global(event.globalPos()) and self._open_menu is None:
             self._active = None
-            self.update()
+            self._request_update()
         event.accept()
 
     def leaveEvent(self, event):
@@ -306,7 +306,7 @@ class QMenuBar(QWidget):
         if self._open_menu is None and not self._menu_keyboard_mode:
             self._active = None
             status_tip(self, "")
-            self.update()
+            self._request_update()
 
     def mousePressEvent(self, event):
         """Open a menu or trigger a standalone title."""

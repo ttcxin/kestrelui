@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>RtlLocale</class>
+ <widget class="QWidget" name="RtlLocale">
+  <property name="layoutDirection"><enum>Qt::RightToLeft</enum></property>
+  <property name="locale"><locale language="Arabic" country="Egypt"/></property>
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QLabel" name="nameLabel">
+     <property name="text"><string>الاسم</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="nameInput">
+     <property name="placeholderText"><string>اكتب هنا</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

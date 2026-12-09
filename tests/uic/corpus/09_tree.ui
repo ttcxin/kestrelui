@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Tree</class>
+ <widget class="QWidget" name="Tree">
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QTreeWidget" name="catalog">
+     <attribute name="headerStretchLastSection"><bool>false</bool></attribute>
+     <attribute name="headerDefaultSectionSize"><number>135</number></attribute>
+     <column><property name="text"><string>Name</string></property></column>
+     <column><property name="text"><string>Type</string></property></column>
+     <item>
+      <property name="text"><string>Hardware</string></property>
+      <property name="text"><string>Group</string></property>
+      <item>
+       <property name="text"><string>Adapter</string></property>
+       <property name="text"><string>Part</string></property>
+      </item>
+     </item>
+     <item>
+      <property name="text"><string>Supplies</string></property>
+      <property name="text"><string>Group</string></property>
+     </item>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

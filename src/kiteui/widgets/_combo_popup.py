@@ -69,7 +69,7 @@ class ComboPopup(QWidget):
         animate = self._app.isEffectEnabled(Qt.UI_General)
         if animate:
             self._animate(0.0)
-        self.show()
+        type(self).show(self)
         if animate:
             self._fade.start()
 
@@ -103,7 +103,7 @@ class ComboPopup(QWidget):
             text = self._combo.itemText(row)
             self._combo.highlighted[str].emit(text)
             self._combo.textHighlighted.emit(text)
-        self.update()
+        self._request_update()
 
     def event(self, event):
         """Keep popup navigation keys ahead of application shortcuts."""
@@ -180,7 +180,7 @@ class ComboPopup(QWidget):
         self._wheel_delta -= steps * 120
         if steps:
             self._top = max(0, min(self._combo.count() - self._rows, self._top - steps * 3))
-            self.update()
+            self._request_update()
         event.accept()
 
     def paintEvent(self, event):

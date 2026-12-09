@@ -1149,7 +1149,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 rect = self.visualRect(index)
                 if rect.intersects(viewport):
                     entry.delegate.updateEditorGeometry(entry.widget, self._style_option(rect), index)
-                    entry.widget.show()
+                    type(entry.widget).show(entry.widget)
                 else:
                     entry.widget.hide()
             for index, widget in self._widgets[:]:
@@ -1161,7 +1161,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 rect = self.visualRect(index)
                 if rect.intersects(viewport):
                     widget.setGeometry(rect)
-                    widget.show()
+                    type(widget).show(widget)
                 else:
                     widget.hide()
         finally:

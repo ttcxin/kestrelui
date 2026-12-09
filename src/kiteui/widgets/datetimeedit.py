@@ -480,7 +480,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         editor.setText(text)
         if editor.hasFocus():
             self._select_section()
-        self.update()
+        self._request_update()
 
     def _select_section(self):
         if self._selecting or not self._spans:
@@ -510,7 +510,7 @@ class QDateTimeEdit(QAbstractSpinBox):
             value = self.dateTimeFromText(text)
             if value.isValid():
                 self._set_value(value)
-        self.update()
+        self._request_update()
 
     def _interpret(self):
         if not self._pattern:
@@ -714,7 +714,7 @@ class QDateTimeEdit(QAbstractSpinBox):
             self._calendar_popup_window.hide()
         self._position_editor()
         self.updateGeometry()
-        self.update()
+        self._request_update()
 
     def _popup_available(self):
         return self._use_popup and bool(self.displayedSections() & (self.DaySection | self.MonthSection | self.YearSection))

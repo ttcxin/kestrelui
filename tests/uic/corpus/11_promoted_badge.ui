@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PromotedBadge</class>
+ <widget class="QWidget" name="PromotedBadge">
+  <layout class="QVBoxLayout" name="badgeLayout">
+   <item>
+    <widget class="QLabel" name="caption">
+     <property name="text"><string>Build status</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="StatusBadge" name="statusBadge">
+     <property name="text"><string>Complete</string></property>
+     <property name="severity"><string>success</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets><customwidget><class>StatusBadge</class><extends>QLabel</extends><header>promoted.h</header></customwidget></customwidgets>
+ <resources/>
+ <connections/>
+</ui>

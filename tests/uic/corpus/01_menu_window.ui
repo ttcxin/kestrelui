@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MenuWindow</class>
+ <widget class="QMainWindow" name="MenuWindow">
+  <property name="windowTitle"><string>Notebook</string></property>
+  <widget class="QWidget" name="workspace">
+   <layout class="QVBoxLayout" name="centralLayout">
+    <item>
+     <widget class="QPlainTextEdit" name="notes">
+      <property name="plainText"><string>Draft</string></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="mainMenu">
+   <widget class="QMenu" name="fileMenu">
+    <property name="title"><string>&amp;File</string></property>
+    <addaction name="actionOpen"/>
+    <addaction name="separator"/>
+    <widget class="QMenu" name="recentMenu">
+     <property name="title"><string>Recent</string></property>
+     <addaction name="actionRecent"/>
+    </widget>
+    <addaction name="recentMenu"/>
+   </widget>
+   <addaction name="fileMenu"/>
+  </widget>
+  <widget class="QStatusBar" name="mainStatus"/>
+  <action name="actionOpen">
+   <property name="text"><string>&amp;Open</string></property>
+   <property name="shortcut"><string>Ctrl+O</string></property>
+   <property name="statusTip"><string>Open a notebook</string></property>
+  </action>
+  <action name="actionRecent">
+   <property name="text"><string>Planning notes</string></property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

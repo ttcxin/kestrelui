@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Gradient</class>
+ <widget class="QWidget" name="Gradient">
+  <property name="autoFillBackground"><bool>true</bool></property>
+  <property name="palette"><palette><active><colorrole role="Window"><brush brushstyle="LinearGradientPattern"><gradient type="LinearGradient" startx="0" starty="0" endx="1" endy="1" spread="ReflectSpread" coordinatemode="ObjectBoundingMode"><gradientStop position="0"><color><red>56</red><green>65</green><blue>90</blue></color></gradientStop><gradientStop position="1"><color><red>75</red><green>109</green><blue>155</blue></color></gradientStop></gradient></brush></colorrole></active><inactive/><disabled/></palette></property>
+  <layout class="QVBoxLayout" name="outer">
+   <item>
+    <widget class="QLabel" name="gradientLabel">
+     <property name="text"><string>Gradient preview</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

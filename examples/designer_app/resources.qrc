@@ -1,0 +1,6 @@
+<RCC>
+ <qresource prefix="/designer">
+  <file alias="open.svg">open.svg</file>
+  <file alias="about.json">about.json</file>
+ </qresource>
+</RCC>
