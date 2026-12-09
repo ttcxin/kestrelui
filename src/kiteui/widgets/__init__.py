@@ -59,3 +59,17 @@ from .style.kite import _buttons as _kite_buttons
 
 QFormLayout._labelFactory = staticmethod(_form_label)
 # --- end p4-buttons exports ---
+
+# --- p5_views exports ---
+from .abstractitemview import QAbstractItemView
+from .completer import QCompleter
+from .headerview import QHeaderView
+from .itemdelegate import QAbstractItemDelegate
+from .listview import QListView
+from .listwidget import QListWidget, QListWidgetItem
+from .styleditemdelegate import QItemDelegate, QStyledItemDelegate
+from .tableview import QTableView
+from .tablewidget import QTableWidget, QTableWidgetItem
+from .treeview import QTreeView
+from .treewidget import QTreeWidget, QTreeWidgetItem
+# --- end p5_views exports ---

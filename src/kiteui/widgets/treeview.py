@@ -1,0 +1,468 @@
+"""A virtualized tree outline with expandable sibling runs."""
+
+from bisect import bisect_right
+
+from kiteui.core import QItemSelection, QModelIndex, QPersistentModelIndex, QRect, Qt, Signal
+
+from ._views_properties import view_property
+from .abstractitemview import QAbstractItemView
+from .headerview import QHeaderView
+from .style import QStyle
+
+
+class QTreeView(QAbstractItemView):
+    """Present a hierarchy with branches, indentation and a horizontal header."""
+
+    expanded = Signal(QModelIndex)
+    collapsed = Signal(QModelIndex)
+
+    def __init__(self, parent=None):
+        self._tree_header = None
+        self._aligning_header = False
+        self._indentation = 20
+        self._root_decorated = True
+        self._expandable = True
+        self._double_expand = True
+        self._uniform_heights = False
+        self._sorting = False
+        self._animated = False
+        self._all_focus = False
+        self._expanded_items = {}
+        self._hidden_items = {}
+        self._spanned_items = {}
+        self._tree_runs = []
+        self._run_starts = []
+        self._parent_runs = {}
+        self._tree_size = 0
+        super().__init__(parent)
+        self._selection_behavior = self.SelectRows
+        self.setHeader(QHeaderView(Qt.Horizontal, self))
+
+    def header(self):
+        """Return the horizontal header."""
+        return self._tree_header
+
+    def setHeader(self, header):
+        """Replace the header used for the tree's columns."""
+        if not isinstance(header, QHeaderView) or header.orientation() != Qt.Horizontal:
+            raise ValueError("a tree requires a horizontal header")
+        if header is self._tree_header:
+            return
+        if self._tree_header is not None:
+            self._tree_header.geometriesChanged.disconnect(self._header_geometry_changed)
+            self._tree_header.sortIndicatorChanged.disconnect(self._sort_indicator_changed)
+            self._tree_header.hide()
+            self._tree_header.deleteLater()
+        self._tree_header = header
+        header.setParent(self)
+        header.setModel(self.model())
+        header.setRootIndex(self.rootIndex())
+        header.setSectionsClickable(True)
+        header.setStretchLastSection(True)
+        header.setSortIndicatorShown(self._sorting)
+        header.geometriesChanged.connect(self._header_geometry_changed)
+        header.sortIndicatorChanged.connect(self._sort_indicator_changed)
+        header.show()
+        self._header_geometry_changed()
+
+    def setModel(self, model):
+        """Install a model and reset tree-specific item visibility."""
+        if model is self.model():
+            return
+        self._expanded_items.clear()
+        self._hidden_items.clear()
+        self._spanned_items.clear()
+        if self._tree_header is not None:
+            self._tree_header.setModel(model)
+        super().setModel(model)
+        if self._sorting and model is not None:
+            self._sort_indicator_changed(self.header().sortIndicatorSection(), self.header().sortIndicatorOrder())
+
+    def setRootIndex(self, index):
+        """Use the children of the given index as the outline's roots."""
+        super().setRootIndex(index)
+        if self._tree_header is not None:
+            self._tree_header.setRootIndex(self.rootIndex())
+
+    def setHeaderHidden(self, hide):
+        """Show or hide the tree header."""
+        self._tree_header.setVisible(not hide)
+        self._header_geometry_changed()
+
+    def isHeaderHidden(self):
+        """Return whether the tree header is explicitly hidden."""
+        return self._tree_header.isHidden()
+
+    def _header_geometry_changed(self):
+        if self._destroying or self._tree_header is None or self._aligning_header:
+            return
+        self._aligning_header = True
+        try:
+            top = 0 if self._tree_header.isHidden() else self._tree_header.sizeHint().height()
+            self.setViewportMargins(0, top, 0, 0)
+            self._position_content()
+            self.viewport().update()
+        finally:
+            self._aligning_header = False
+
+    def _position_content(self):
+        super()._position_content()
+        if self._tree_header is not None:
+            rect = self.viewport().geometry()
+            self._tree_header.setGeometry(rect.x(), self.contentsRect().y(), rect.width(), self.viewportMargins().top())
+            self._tree_header.setOffset(self._offsets(rect.width())[0])
+
+    def scrollContentsBy(self, dx, dy):
+        """Keep the header's horizontal offset aligned with the outline."""
+        super().scrollContentsBy(dx, dy)
+        if self._tree_header is not None:
+            self._tree_header.setOffset(self._offsets(self.viewport().width())[0])
+
+    def _layout_columns(self, width):
+        header = self._tree_header
+        if header is None:
+            return super()._layout_columns(width)
+        geometry = header._section_geometry(width)
+        return [(header.logicalIndex(slot), geometry.pos(slot), geometry.size(slot))
+                for slot in range(geometry.count) if geometry.size(slot)]
+
+    def columnWidth(self, column):
+        """Return a column's current width."""
+        return self.header().sectionSize(column)
+
+    def setColumnWidth(self, column, width):
+        """Set a column's width."""
+        self.header().resizeSection(column, width)
+
+    def _model_structure(self, *args):
+        for name in ("_expanded_items", "_hidden_items", "_spanned_items"):
+            tracker = getattr(self, name)
+            setattr(self, name, {QModelIndex(value): value for value in tracker.values() if value.isValid()})
+        self._rebuild_tree()
+
+    def _rebuild_tree(self):
+        self._tree_runs.clear()
+        self._run_starts.clear()
+        self._parent_runs.clear()
+        self._tree_size = 0
+        model = self.model()
+        if model is not None:
+            toggles = {}
+            for index in self._expanded_items:
+                toggles.setdefault(index.parent(), {})[index.row()] = index
+            for index in self._hidden_items:
+                toggles.setdefault(index.parent(), {})[index.row()] = None
+            root = self.rootIndex()
+
+            def ranges(parent, depth):
+                start = 0
+                count = model.rowCount(parent)
+                for row, child in sorted(toggles.get(parent, {}).items()):
+                    if row >= count:
+                        break
+                    if child is not None:
+                        yield parent, depth, start, row + 1
+                        yield child, depth + 1, None, None
+                    elif row > start:
+                        yield parent, depth, start, row
+                    start = row + 1
+                if start < count:
+                    yield parent, depth, start, count
+
+            pending = [iter(ranges(root, 0))]
+            while pending:
+                branch = next(pending[-1], None)
+                if branch is None:
+                    pending.pop()
+                    continue
+                parent, depth, first, end = branch
+                if first is None:
+                    pending.append(iter(ranges(parent, depth)))
+                    continue
+                self._parent_runs.setdefault(parent, []).append((first, end, self._tree_size))
+                self._run_starts.append(self._tree_size)
+                self._tree_runs.append(branch)
+                self._tree_size += end - first
+        self._invalidate_items()
+
+    def _row_count(self):
+        return self._tree_size
+
+    def _row_info(self, slot):
+        run = bisect_right(self._run_starts, slot) - 1
+        parent, depth, first, _ = self._tree_runs[run]
+        return first + slot - self._run_starts[run], parent, depth
+
+    def _slot(self, index):
+        if not index.isValid() or index.model() is not self.model():
+            return -1
+        runs = self._parent_runs.get(index.parent(), ())
+        position = bisect_right(runs, (index.row(), float("inf"), float("inf"))) - 1
+        if position >= 0:
+            first, end, slot = runs[position]
+            if index.row() < end:
+                return slot + index.row() - first
+        return -1
+
+    indentation, setIndentation = view_property("indentation", "_indentation", lambda x: max(0, int(x)), "_invalidate_items")
+    rootIsDecorated, setRootIsDecorated = view_property("rootIsDecorated", "_root_decorated", bool, "_invalidate_items")
+    itemsExpandable, setItemsExpandable = view_property("itemsExpandable", "_expandable", bool)
+    expandsOnDoubleClick, setExpandsOnDoubleClick = view_property("expandsOnDoubleClick", "_double_expand", bool)
+    uniformRowHeights, setUniformRowHeights = view_property("uniformRowHeights", "_uniform_heights", bool)
+    allColumnsShowFocus, setAllColumnsShowFocus = view_property("allColumnsShowFocus", "_all_focus", bool, "_invalidate_items")
+    isAnimated, setAnimated = view_property("isAnimated", "_animated", bool)
+
+    def resetIndentation(self):
+        """Restore the Kite indentation of 20 pixels."""
+        self.setIndentation(20)
+
+    def _branch_index(self, index):
+        return index.siblingAtColumn(0) if index.isValid() and index.column() != 0 else index
+
+    def isExpanded(self, index):
+        """Return whether a branch is expanded."""
+        return self._branch_index(index) in self._expanded_items
+
+    def setExpanded(self, index, expanded):
+        """Set an individual branch's expansion state."""
+        index = self._branch_index(index)
+        model = self.model()
+        if model is None or index.model() is not model:
+            return
+        was_expanded = index in self._expanded_items
+        if bool(expanded) == was_expanded:
+            return
+        if expanded:
+            if model.canFetchMore(index):
+                model.fetchMore(index)
+            if not model.hasChildren(index):
+                return
+            self._expanded_items[index] = QPersistentModelIndex(index)
+            signal = self.expanded
+        else:
+            del self._expanded_items[index]
+            signal = self.collapsed
+        self._rebuild_tree()
+        signal.emit(index)
+
+    def expand(self, index):
+        """Reveal an item's children."""
+        self.setExpanded(index, True)
+
+    def collapse(self, index):
+        """Hide an item's descendants."""
+        self.setExpanded(index, False)
+
+    def expandAll(self):
+        """Expand already available branches without fetching more rows."""
+        self._expand_depth(None)
+
+    def expandToDepth(self, depth):
+        """Expand the branches from the root through the supplied depth."""
+        if depth >= 0:
+            self._expand_depth(depth)
+
+    def _expand_depth(self, depth):
+        model = self.model()
+        if model is None:
+            return
+        root = self.rootIndex()
+        pending = [(root, 0)]
+        expanded = self._expanded_items
+        newly = []
+        while pending:
+            parent, level = pending.pop()
+            for row in range(model.rowCount(parent)):
+                index = model.index(row, 0, parent)
+                if model.hasChildren(index):
+                    if index not in expanded:
+                        expanded[index] = QPersistentModelIndex(index)
+                        newly.append(index)
+                    if depth is None or level < depth:
+                        pending.append((index, level + 1))
+        self._rebuild_tree()
+        for index in newly:
+            self.expanded.emit(index)
+
+    def collapseAll(self):
+        """Collapse all expanded branches."""
+        previous = list(self._expanded_items)
+        self._expanded_items.clear()
+        self._rebuild_tree()
+        for index in previous:
+            self.collapsed.emit(index)
+
+    def setRowHidden(self, row, parent, hide):
+        """Show or hide a row under the given parent."""
+        if self.model() is None:
+            return
+        index = self.model().index(row, 0, parent)
+        if index.isValid() and bool(hide) != (index in self._hidden_items):
+            if hide:
+                self._hidden_items[index] = QPersistentModelIndex(index)
+            else:
+                del self._hidden_items[index]
+            self._rebuild_tree()
+
+    def isRowHidden(self, row, parent):
+        """Return whether a row under the given parent is explicitly hidden."""
+        return self.model() is not None and self.model().index(row, 0, parent) in self._hidden_items
+
+    def setFirstColumnSpanned(self, row, parent, span):
+        """Make the first column cover the full width of a row."""
+        if self.model() is None:
+            return
+        index = self.model().index(row, 0, parent)
+        if index.isValid():
+            if span:
+                self._spanned_items[index] = QPersistentModelIndex(index)
+            else:
+                self._spanned_items.pop(index, None)
+            self._invalidate_items()
+
+    def isFirstColumnSpanned(self, row, parent):
+        """Return whether the first cell spans across the row."""
+        return self.model() is not None and self.model().index(row, 0, parent) in self._spanned_items
+
+    def _column_rects(self, slot, width):
+        if self._spanned_items:
+            row, parent, _ = self._row_info(slot)
+            if self.isFirstColumnSpanned(row, parent):
+                return [(0, 0, max(width, self._content_width(width)))]
+        return self._layout_columns(width)
+
+    def _cell_has_focus(self, index, current):
+        return index == current or (self._all_focus and index.row() == current.row()
+                                    and index.parent() == current.parent())
+
+    def visualRect(self, index):
+        """Return the viewport rectangle for the item, excluding its branch gutter."""
+        rect = super().visualRect(index)
+        if rect.isEmpty():
+            return rect
+        slot = self._slot(index)
+        return self._item_rect(rect, index, self._row_info(slot)[2])
+
+    def _event_option(self, index):
+        return self._style_option(self.visualRect(index))
+
+    def _item_rect(self, rect, index, depth):
+        if index.column() != 0:
+            return rect
+        indent = self._indentation * (depth + self._root_decorated)
+        if self.layoutDirection() == Qt.RightToLeft:
+            return rect.adjusted(0, 0, -indent, 0)
+        return rect.adjusted(indent, 0, 0, 0)
+
+    def _branch_rect(self, rect, depth):
+        indent = self._indentation * (depth + self._root_decorated - 1)
+        space = max(0, (self._indentation - 10) // 2)
+        left = (rect.right() - indent - space - 9 if self.layoutDirection() == Qt.RightToLeft
+                else rect.x() + indent + space)
+        return QRect(left, rect.y(), 10, rect.height())
+
+    def _before_cell(self, painter, option, index, rect, depth):
+        if index.column() != 0 or not (depth or self._root_decorated):
+            return
+        if not self.model().hasChildren(index) and not self.model().canFetchMore(index):
+            return
+        branch = self._branch_rect(rect, depth)
+        option.rect = QRect(branch.x(), branch.y() + (branch.height() - 10) // 2, 10, 10)
+        state = option.state
+        if index in self._expanded_items:
+            option.state |= QStyle.State_Open
+        self.style().drawPrimitive(QStyle.PE_IndicatorBranch, option, painter, self)
+        option.state = state
+
+    def _branch_input(self, index, event):
+        if not self._expandable:
+            return False
+        first = self._branch_index(index)
+        model = self.model()
+        if not (model.hasChildren(first) or model.canFetchMore(first)):
+            return False
+        if index.column() == 0:
+            slot = self._slot(index)
+            depth = self._row_info(slot)[2]
+            hit = self._branch_rect(super().visualRect(index), depth).adjusted(-4, 0, 4, 0)
+            if (depth or self._root_decorated) and hit.contains(event.pos()):
+                self.setExpanded(first, not self.isExpanded(first))
+                return True
+        return False
+
+    def _pointer_press(self, event, double=False):
+        if double and self._expandable and self._double_expand and event.button() == Qt.LeftButton:
+            index = self.indexAt(event.pos())
+            if index.isValid():
+                first = self._branch_index(index)
+                if self.model().hasChildren(first) or self.model().canFetchMore(first):
+                    modifiers = event.modifiers()
+                    self._interact(index, modifiers, pointer=True)
+                    self.setExpanded(first, not self.isExpanded(first))
+                    self.doubleClicked.emit(index)
+                    if not self._try_edit(index, self.DoubleClicked):
+                        self.activated.emit(index)
+                    self._pressed = QPersistentModelIndex()
+                    return True
+        return super()._pointer_press(event, double)
+
+    def _navigation_index(self, key, modifiers):
+        index = self.currentIndex()
+        if index.isValid() and key in (Qt.Key_Left, Qt.Key_Right):
+            forward = (key == Qt.Key_Right) != (self.layoutDirection() == Qt.RightToLeft)
+            branch = self._branch_index(index)
+            if forward:
+                if not self.isExpanded(branch) and self._expandable and (
+                        self.model().hasChildren(branch) or self.model().canFetchMore(branch)):
+                    self.expand(branch)
+                    return index
+                if self.isExpanded(branch):
+                    return self.model().index(0, index.column(), branch)
+            else:
+                if self.isExpanded(branch) and self._expandable:
+                    self.collapse(branch)
+                    return index
+                if index.parent().isValid() and index.parent() != self.rootIndex():
+                    return index.parent()
+        return super()._navigation_index(key, modifiers)
+
+    def isSortingEnabled(self):
+        """Return whether selecting a header sorts the model."""
+        return self._sorting
+
+    def setSortingEnabled(self, enabled):
+        """Apply the current header sort and enable further header sorting."""
+        enabled = bool(enabled)
+        if enabled != self._sorting:
+            self._sorting = enabled
+            self.header().setSortIndicatorShown(enabled)
+            if enabled:
+                self._sort_indicator_changed(self.header().sortIndicatorSection(), self.header().sortIndicatorOrder())
+
+    def _sort_indicator_changed(self, column, order):
+        if self._sorting and self.model() is not None:
+            self.model().sort(column, order)
+
+    def sortByColumn(self, column, order=None):
+        """Sort the model by a logical column and update its header."""
+        header = self.header()
+        if order is None:
+            order = header.sortIndicatorOrder()
+        before = header.sortIndicatorSection(), header.sortIndicatorOrder()
+        header.setSortIndicator(column, order)
+        if self.model() is not None and (not self._sorting or before == (column, order)):
+            self.model().sort(column, order)
+
+    def scrollTo(self, index, hint=QAbstractItemView.EnsureVisible):
+        """Expand ancestors as needed to reveal an item."""
+        if self._expandable and index.isValid() and index.model() is self.model() and self._slot(index) < 0:
+            parents = []
+            parent = index.parent()
+            root = self.rootIndex()
+            while parent.isValid() and parent != root:
+                parents.append(parent)
+                parent = parent.parent()
+            if parent == root:
+                for ancestor in reversed(parents):
+                    self.expand(ancestor)
+        super().scrollTo(index, hint)
