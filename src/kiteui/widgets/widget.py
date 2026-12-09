@@ -567,6 +567,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._app._window_did_show(self)
 
     def _window_hidden(self):
+        self._app._drag_leaves_window(self)
         self._app._window_did_hide(self)
         if self._app.activeWindow() is self:
             self._app._set_active_window(None)
@@ -1212,6 +1213,29 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Return the widget's context-menu policy."""
         return self._context_policy
 
+    def acceptDrops(self):
+        """Return whether this widget is a drop target."""
+        return self.testAttribute(Qt.WA_AcceptDrops)
+
+    def setAcceptDrops(self, enabled):
+        """Enable or disable drag and drop delivery to this widget."""
+        self.setAttribute(Qt.WA_AcceptDrops, bool(enabled))
+
+    def dragEnterEvent(self, event):
+        """Ignore a new drag unless a subclass accepts it."""
+        event.ignore()
+
+    def dragMoveEvent(self, event):
+        """Keep the drag's proposed action unless overridden."""
+        event.acceptProposedAction()
+
+    def dragLeaveEvent(self, event):
+        """Handle a drag leaving or being canceled."""
+
+    def dropEvent(self, event):
+        """Ignore dropped data unless a subclass consumes it."""
+        event.ignore()
+
     def event(self, event):
         """Dispatch generic widget events to their virtual handlers."""
         kind = event.type()
@@ -1303,6 +1327,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
 
 _WIDGET_EVENTS = {
+    QEvent.DragEnter: "dragEnterEvent", QEvent.DragMove: "dragMoveEvent",
+    QEvent.DragLeave: "dragLeaveEvent", QEvent.Drop: "dropEvent",
     QEvent.MouseButtonPress: "mousePressEvent", QEvent.MouseButtonRelease: "mouseReleaseEvent",
     QEvent.MouseButtonDblClick: "mouseDoubleClickEvent", QEvent.MouseMove: "mouseMoveEvent",
     QEvent.Wheel: "wheelEvent", QEvent.Enter: "enterEvent", QEvent.Leave: "leaveEvent",

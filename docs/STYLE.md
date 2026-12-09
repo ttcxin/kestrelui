@@ -206,6 +206,17 @@ The title is 13 px semibold, placed above the frame rather than notched into the
 - **Tool bar:** 40 px tall, `window` background, holding tool buttons. Separators are 1 × 20 `divider` lines.
 - **Splitter handle:** 6 px wide with an invisible line. On hover it shows a 2-px `accent` @ 50 % line in the centre.
 
+
+### Drag and drop
+
+- Between rows, paint a 2-px accent line with a 4-px accent circle at the
+  leading end. For an on-item target, paint a 1-px accent outline with a
+  4-px corner radius.
+- In text editors, paint an accent drop caret 1 logical pixel wide at the
+  insertion position.
+- Composite a supplied drag pixmap at 80% opacity relative to its hotspot
+  in the window under the pointer.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

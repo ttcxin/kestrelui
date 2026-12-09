@@ -49,7 +49,7 @@ def grabWindow(widget):
     return _snapshot_image(frame, window.devicePixelRatio()) if frame is not None else QImage()
 
 
-from .qtest import QTest
+from .qtest import QTest, simulateExternalDrop
 from .signalspy import QSignalSpy
 
-__all__ = ["QSignalSpy", "QTest", "grabWindow", "offscreen"]
+__all__ = ["QSignalSpy", "QTest", "grabWindow", "offscreen", "simulateExternalDrop"]

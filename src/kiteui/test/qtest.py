@@ -7,7 +7,7 @@ from warnings import warn
 from kiteui.core import QEventLoop, QPoint, Qt, QTimer
 from kiteui.gui import QKeySequence
 from kiteui.platform.base import (
-    KeyEvent, MouseButtonEvent, MouseMoveEvent, TextEditingEvent, TextInputEvent,
+    ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, TextEditingEvent, TextInputEvent,
 )
 from kiteui.platform.offscreen import OffscreenPlatform
 from kiteui.widgets import QApplication
@@ -29,6 +29,7 @@ def _inject(widget, make_events, delay=-1):
 
 
 def _mouse(widget, button, modifier, pos, delay, sequence):
+    modifier |= getattr(widget._app, "_test_held_modifiers", Qt.NoModifier)
     local = widget.rect().center() if pos is None else QPoint(pos)
     point = widget.mapTo(widget.window(), local)
 
@@ -43,6 +44,11 @@ def _mouse(widget, button, modifier, pos, delay, sequence):
                                        held, modifier)
 
     _inject(widget, make_events, delay)
+
+
+def simulateExternalDrop(window, pos, mime):
+    """Inject one external MIME drop at a window-local logical position."""
+    _inject(window, lambda wid: [ExternalDropEvent(wid, pos.x(), pos.y(), mime)])
 
 
 def _wait_for(predicate, timeout):
@@ -76,14 +82,17 @@ class QTest:
         _mouse(widget, button, modifier, pos, delay, (False,))
 
     @staticmethod
-    def mouseMove(widget, pos=None, delay=-1):
+    def mouseMove(widget, pos=None, delay=-1, *, modifier=None):
         """Move the pointer to the given local point."""
-        _mouse(widget, Qt.NoButton, Qt.NoModifier, pos, delay, (None,))
+        _mouse(widget, Qt.NoButton, widget._app.keyboardModifiers() if modifier is None else modifier,
+               pos, delay, (None,))
 
     @staticmethod
     def mouseDClick(widget, button=Qt.LeftButton, modifier=Qt.NoModifier, pos=None, delay=-1):
         """Send two clicks in one batch so the kernel recognizes a double click."""
         _mouse(widget, button, modifier, pos, delay, (True, False, True, False))
+
+    simulateExternalDrop = staticmethod(simulateExternalDrop)
 
     @staticmethod
     def qWait(ms):
@@ -125,7 +134,14 @@ class QTest:
         """Inject a key press, release, or press-and-release pair."""
         action = QTest.KeyAction(action)
         key, modifier, text = _test_key(key, modifier)
-        _inject(widget, lambda wid: _key_events(wid, action, key, modifier, text), delay)
+        held = getattr(widget._app, "_test_held_modifiers", Qt.NoModifier)
+        bit = _MODIFIER_KEYS.get(key, Qt.NoModifier)
+        if action == QTest.Press:
+            held |= bit
+        elif action == QTest.Release:
+            held &= ~bit
+        widget._app._test_held_modifiers = held
+        _inject(widget, lambda wid: _key_events(wid, action, key, modifier | held, text), delay)
 
     @staticmethod
     def keyPress(widget, key, modifier=Qt.NoModifier, delay=-1):
@@ -196,6 +212,8 @@ class QTest:
 
 
 _ignored_warnings = []
+_MODIFIER_KEYS = {Qt.Key_Shift: Qt.ShiftModifier, Qt.Key_Control: Qt.ControlModifier,
+                  Qt.Key_Alt: Qt.AltModifier, Qt.Key_Meta: Qt.MetaModifier}
 _SHIFTED = dict(zip("~!@#$%^&*()_+{}|:\"<>?", "`1234567890-=[]\\;',./"))
 _SPECIAL_TEXT_KEYS = {"\r": Qt.Key_Return, "\n": Qt.Key_Return, "\t": Qt.Key_Tab,
                       "\x08": Qt.Key_Backspace, "\x1b": Qt.Key_Escape}

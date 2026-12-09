@@ -236,6 +236,7 @@ class _WidgetPaint:
                                onscreen=True)
             if ring is not None:
                 ring.paint(canvas, dirty)
+            self._paint_drag_overlay(canvas, dirty)
         finally:
             canvas.restoreToCount(save)
             self._painting_window = False
@@ -352,8 +353,14 @@ class _WidgetPaint:
                 ring = self._focus_ring(target, onscreen=False)
                 if ring is not None:
                     ring.paint(canvas, damage)
+            self._paint_drag_overlay(canvas, damage)
         finally:
             canvas.restoreToCount(save)
+
+    def _paint_drag_overlay(self, canvas, damage):
+        session = self._app._drag_session
+        if session is not None and self is session.window:
+            session.paint(canvas, damage)
 
     def grab(self, rect=None):
         """Return a fresh capture at the widget's current device-pixel ratio."""

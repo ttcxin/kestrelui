@@ -17,7 +17,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `PYQT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | missing |  |
-| `QAbstractItemModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
+| `QAbstractItemModel` | partial | Model/view API subset, including item MIME methods and role handling. |
 | `QAbstractListModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
 | `QAbstractNativeEventFilter` | missing |  |
 | `QAbstractProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
@@ -90,7 +90,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMetaObject` | missing |  |
 | `QMetaProperty` | missing |  |
 | `QMetaType` | missing |  |
-| `QMimeData` | missing |  |
+| `QMimeData` | implemented | Typed MIME values, formats, and lazy retrieval. |
 | `QMimeDatabase` | missing |  |
 | `QMimeType` | missing |  |
 | `QModelIndex` | implemented |  |
@@ -137,7 +137,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QState` | missing |  |
 | `QStateMachine` | missing |  |
 | `QStorageInfo` | missing |  |
-| `QStringListModel` | implemented |  |
+| `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
 | `QSysInfo` | missing |  |
 | `QSystemSemaphore` | missing |  |
 | `QT_VERSION_STR` | partial | Returns the KiteUI release number. |
@@ -191,7 +191,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QBackingStore` | missing |  |
 | `QBitmap` | partial | Raster formats and in-memory image operations. |
 | `QBrush` | partial | Skia raster drawing and a subset of paint operations. |
-| `QClipboard` | partial | Native plain text and app-local rich clipboard data. |
+| `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME. |
 | `QCloseEvent` | implemented |  |
 | `QColor` | implemented |  |
 | `QColorConstants` | missing |  |
@@ -202,11 +202,11 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QCursor` | implemented |  |
 | `QDesktopServices` | partial | Desktop dispatch for string URLs. |
 | `QDoubleValidator` | implemented |  |
-| `QDrag` | missing |  |
-| `QDragEnterEvent` | missing |  |
-| `QDragLeaveEvent` | missing |  |
-| `QDragMoveEvent` | missing |  |
-| `QDropEvent` | missing |  |
+| `QDrag` | partial | In-process drag loop, actions, cursor and image feedback. |
+| `QDragEnterEvent` | implemented | Offers the payload as a drag enters. |
+| `QDragLeaveEvent` | implemented | Reports departure or cancellation. |
+| `QDragMoveEvent` | implemented | Reports movement with optional answer rectangles. |
+| `QDropEvent` | implemented | Position, payload, actions, modifiers, and source. |
 | `QEnterEvent` | implemented |  |
 | `QExposeEvent` | missing |  |
 | `QFileOpenEvent` | missing |  |
@@ -307,8 +307,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSessionManager` | missing |  |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
-| `QStandardItem` | partial | Item roles and hierarchical mutation. Drag/drop transfer is unavailable. |
-| `QStandardItemModel` | partial | Item roles and hierarchical mutation. Drag/drop transfer is unavailable. |
+| `QStandardItem` | partial | Item roles, flags and hierarchical mutation. |
+| `QStandardItemModel` | partial | Item roles, hierarchical mutation, and Kite item MIME transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | missing |  |
@@ -363,7 +363,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QAbstractButton` | implemented |  |
 | `QAbstractGraphicsShapeItem` | missing |  |
 | `QAbstractItemDelegate` | implemented |  |
-| `QAbstractItemView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QAbstractItemView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
@@ -455,8 +455,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QLayout` | implemented |  |
 | `QLayoutItem` | implemented |  |
 | `QLineEdit` | partial | Kite text engine, with common editing, completions and popup behavior. |
-| `QListView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QListWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QListWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | missing |  |
 | `QMainWindow` | partial | Versioned Kite state format. |
@@ -529,8 +529,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSystemTrayIcon` | missing |  |
 | `QTabBar` | partial | North-facing tab strip. |
 | `QTabWidget` | partial | North-facing tab strip. |
-| `QTableView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QTableWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidgetItem` | implemented |  |
 | `QTableWidgetSelectionRange` | missing |  |
 | `QTapAndHoldGesture` | missing |  |
@@ -542,8 +542,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QToolBox` | missing |  |
 | `QToolButton` | implemented |  |
 | `QToolTip` | implemented |  |
-| `QTreeView` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
-| `QTreeWidget` | partial | Virtualized item rendering, editing and selection. Drag/drop transfer is unavailable. |
+| `QTreeView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidgetItem` | implemented |  |
 | `QTreeWidgetItemIterator` | missing |  |
 | `QUndoCommand` | missing |  |

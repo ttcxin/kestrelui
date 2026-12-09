@@ -204,6 +204,10 @@ class QFileSystemModel(QAbstractItemModel):
         self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
         self.layoutChanged.emit([], self.VerticalSortHint)
 
+    def supportedDropActions(self):
+        """Return no drop actions for this read-only filesystem model."""
+        return Qt.IgnoreAction
+
     def flags(self, index):
         """Return selectable flags for an entry, with nonmatching entries disabled."""
         entry = self._entry(index)

@@ -104,11 +104,11 @@ class _MouseRouter:
             widget, button, pos, time = previous
             double = (widget is receiver and button == raw.button and
                       0 <= now - time <= self.doubleClickInterval() / 1000 and
-                      abs(pos.x() - global_pos.x()) + abs(pos.y() - global_pos.y()) <= self.startDragDistance())
+                      abs(pos.x() - global_pos.x()) + abs(pos.y() - global_pos.y()) <= self._double_click_distance)
         kind = QEvent.MouseButtonDblClick if double else QEvent.MouseButtonPress
         self._last_press = None if double else (receiver, raw.button, global_pos, now)
         accepted = self._send_mouse(receiver, kind, raw, global_pos)
-        if grabber is None and _available(accepted):
+        if grabber is None and self._mouse_buttons & raw.button and _available(accepted):
             self._implicit_grabber = accepted
 
     def _send_mouse(self, widget, kind, raw, global_pos):
@@ -397,19 +397,17 @@ class _KeyboardRouter:
     def _handle_raw_batch(self, events):
         from kiteui.platform.base import KeyEvent, TextInputEvent
 
-        index = 0
-        while index < len(events) and not self._deleted:
-            raw = events[index]
-            index += 1
-            if isinstance(raw, KeyEvent) and raw.pressed and index < len(events):
-                paired = events[index]
+        while events and not self._deleted:
+            raw = events.popleft()
+            if self._drag_session is None and isinstance(raw, KeyEvent) and raw.pressed and events:
+                paired = events[0]
                 if isinstance(paired, TextInputEvent) and paired.window_id == raw.window_id:
                     window = self._windows.get(raw.window_id)
                     if window is not None and window._visible and not self._blocking_window(window):
                         target = self._keyboard_receiver(window)
                         if target.testAttribute(Qt.WA_InputMethodEnabled):
+                            events.popleft()
                             self._key_event(window, raw, paired.text)
-                            index += 1
                             continue
             self._handleRawEvent(raw)
 

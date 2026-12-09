@@ -14,6 +14,7 @@ from .. import qtvalues as qt
 from .._raster import _clipped_rects, _make_surface
 from ..base import (
     ClipboardChangedEvent,
+    FileDropEvent,
     KeyEvent,
     MouseButtonEvent,
     MouseMoveEvent,
@@ -198,6 +199,14 @@ class SdlPlatform(PlatformIntegration):
             return QuitRequestedEvent()
         if event_type == sdl.SDL_CLIPBOARDUPDATE:
             return ClipboardChangedEvent()
+        if event_type in _DROP_PHASES:
+            drop = event.drop
+            try:
+                text = _utf8(C.string_at(drop.file)) if drop.file else ""
+                return FileDropEvent(drop.windowID, _DROP_PHASES[event_type], text)
+            finally:
+                if drop.file:
+                    lib.SDL_free(drop.file)
         if event_type == sdl.SDL_DISPLAYEVENT:
             return ScreensChangedEvent()
         if event_type == sdl.SDL_WINDOWEVENT:
@@ -330,6 +339,26 @@ class SdlPlatform(PlatformIntegration):
             ))
         return screens
 
+    def supportsPrimarySelection(self):
+        """Return whether this SDL library exposes primary-selection text."""
+        return all(hasattr(self._sdl, name) for name in
+                   ("SDL_GetPrimarySelectionText", "SDL_SetPrimarySelectionText"))
+
+    def primarySelectionText(self):
+        """Read the SDL primary selection as UTF-8 text."""
+        self._require_open()
+        pointer = self._sdl.SDL_GetPrimarySelectionText()
+        try:
+            return _utf8(C.string_at(pointer)) if pointer else ""
+        finally:
+            self._sdl.SDL_free(pointer)
+
+    def setPrimarySelectionText(self, text):
+        """Publish text to the SDL primary selection."""
+        self._require_open()
+        if self._sdl.SDL_SetPrimarySelectionText(text.encode()) < 0:
+            raise self._error("write the primary selection")
+
     def clipboardText(self) -> str:
         """Read SDL's UTF-8 clipboard and release the returned buffer."""
         self._require_open()
@@ -424,12 +453,13 @@ class SdlPlatform(PlatformIntegration):
                 for cursor in self._cursors.values():
                     lib.SDL_FreeCursor(cursor)
                 self._cursors.clear()
-            # Free extended IME strings still waiting in the queue.
+            # SDL transfers ownership of queued drop and extended IME strings.
             event = sdl.SDL_Event()
-            while lib.SDL_PeepEvents(
-                C.byref(event), 1, sdl.SDL_GETEVENT, sdl.SDL_TEXTEDITING_EXT, sdl.SDL_TEXTEDITING_EXT,
-            ) == 1:
-                lib.SDL_free(event.editExt.text)
+            for first, last in ((sdl.SDL_TEXTEDITING_EXT, sdl.SDL_TEXTEDITING_EXT),
+                                (sdl.SDL_DROPFILE, sdl.SDL_DROPCOMPLETE)):
+                while lib.SDL_PeepEvents(C.byref(event), 1, sdl.SDL_GETEVENT, first, last) == 1:
+                    pointer = event.editExt.text if event.type == sdl.SDL_TEXTEDITING_EXT else event.drop.file
+                    lib.SDL_free(pointer)
             lib.SDL_Quit()
             self._closed = True
             SdlPlatform._running = False
@@ -630,3 +660,11 @@ class SdlWindow(PlatformWindow):
         self._window = self._surface = self._surface_geometry = self._modal_parent = None
         self._platform._windows.pop(self.id, None)
         self._platform._text_input_rects.pop(self.id, None)
+
+
+_DROP_PHASES = {
+    sdl.SDL_DROPBEGIN: "begin",
+    sdl.SDL_DROPFILE: "file",
+    sdl.SDL_DROPTEXT: "text",
+    sdl.SDL_DROPCOMPLETE: "complete",
+}

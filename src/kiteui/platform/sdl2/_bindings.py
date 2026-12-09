@@ -224,6 +224,18 @@ class SDL_MouseWheelEvent(C.Structure):
     ]
 
 
+SDL_DROPFILE = 0x1000
+SDL_DROPTEXT = 0x1001
+SDL_DROPBEGIN = 0x1002
+SDL_DROPCOMPLETE = 0x1003
+
+
+class SDL_DropEvent(C.Structure):
+    """SDL2 drop phase, allocated payload, and window identifier."""
+
+    _fields_ = [*_COMMON, ("file", _Pointer), ("windowID", _Uint32)]
+
+
 class SDL_UserEvent(C.Structure):
     """Application event, including the registered wake notification."""
 
@@ -239,7 +251,7 @@ class SDL_Event(C.Union):
         ("text", SDL_TextInputEvent), ("edit", SDL_TextEditingEvent),
         ("editExt", SDL_TextEditingExtEvent), ("motion", SDL_MouseMotionEvent),
         ("button", SDL_MouseButtonEvent), ("wheel", SDL_MouseWheelEvent),
-        ("user", SDL_UserEvent), ("padding", _Uint8 * 56),
+        ("drop", SDL_DropEvent), ("user", SDL_UserEvent), ("padding", _Uint8 * 56),
     ]
 
 
@@ -322,4 +334,12 @@ def bind(library: C.CDLL) -> C.CDLL:
         function = getattr(library, name)
         function.argtypes = argtypes
         function.restype = restype
+    for name, restype, argtypes in (
+        ("SDL_GetPrimarySelectionText", _Pointer, []),
+        ("SDL_SetPrimarySelectionText", _Int, [_String]),
+    ):
+        function = getattr(library, name, None)
+        if function is not None:
+            function.argtypes = argtypes
+            function.restype = restype
     return library
