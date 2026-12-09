@@ -11,6 +11,8 @@ from .locale import QLocale
 
 
 class _System(IntEnum):
+    """Calendar systems supported by QCalendar."""
+
     Gregorian = 0
     Julian = 8
     Milankovic = 9

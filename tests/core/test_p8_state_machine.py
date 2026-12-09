@@ -9,9 +9,12 @@ import pytest
 from kiteui.QtCore import (
     QAbstractState, QAbstractTransition, QEvent, QEventTransition, QFinalState, QHistoryState,
     QObject, QParallelAnimationGroup, QPropertyAnimation, QSignalTransition, QState,
-    QStateMachine, QRect, Qt, pyqtSignal,
+    QPoint, QRect, QStateMachine, QSize, Qt, pyqtProperty, pyqtSignal,
 )
-from kiteui.QtWidgets import QKeyEventTransition, QMouseEventTransition, QPushButton, QWidget
+from kiteui.QtWidgets import (
+    QKeyEventTransition, QLCDNumber, QMouseEventTransition, QPlainTextEdit, QPushButton,
+    QSpinBox, QWidget,
+)
 from kiteui.core import animation as animation_module
 from kiteui.core.animation import _AnimationDriver
 from kiteui.gui import QPainterPath
@@ -292,6 +295,163 @@ def test_property_restore_across_nested_and_sibling_states(app, policy, property
     post(app, machine, LEAVE)
     if policy == QState.RestoreProperties:
         assert obj.property(property_name) == initial_value
+
+
+@pytest.fixture
+def widget_app():
+    with offscreen() as app:
+        yield app
+
+
+@pytest.fixture
+def animation_clock(monkeypatch):
+    monkeypatch.setattr(animation_module, "_animations_enabled", True)
+    driver = _AnimationDriver.instance()
+    now = monotonic()
+    driver.setClock(lambda: now)
+
+    def advance(ms):
+        nonlocal now
+        now += ms / 1000
+        driver._tick()
+
+    try:
+        yield advance
+    finally:
+        for animation in tuple(driver._running):
+            animation.stop()
+        driver.setClock(None)
+
+
+@pytest.mark.parametrize("animated", [False, True])
+@pytest.mark.parametrize("widget_type,name,getter,assigned", [
+    (QPushButton, "enabled", "isEnabled", False),
+    (QPushButton, "visible", "isVisible", False),
+    (QPushButton, "text", "text", "Active"),
+    (QPushButton, "checked", "isChecked", True),
+    (QSpinBox, "value", "value", 80),
+    (QWidget, "geometry", "geometry", QRect(40, 60, 140, 90)),
+    (QWidget, "pos", "pos", QPoint(40, 60)),
+    (QWidget, "size", "size", QSize(140, 90)),
+    (QWidget, "windowTitle", "windowTitle", "Active window"),
+    (QWidget, "toolTip", "toolTip", "Active tool tip"),
+    (QWidget, "mouseTracking", "hasMouseTracking", True),
+    (QWidget, "windowOpacity", "windowOpacity", 0.5),
+    (QWidget, "minimumWidth", "minimumWidth", 60),
+    (QWidget, "acceptDrops", "acceptDrops", True),
+    (QPlainTextEdit, "plainText", "toPlainText", "Active content"),
+    (QLCDNumber, "intValue", "intValue", 80),
+], ids=[
+    "enabled", "visible", "text", "checked", "value", "geometry", "pos", "size",
+    "windowTitle", "toolTip", "mouseTracking", "windowOpacity", "minimumWidth",
+    "acceptDrops", "plainText", "intValue",
+])
+def test_widget_property_assignment_and_restore(widget_app, animation_clock, animated, widget_type, name, getter, assigned):
+    app = widget_app
+    widget = widget_type()
+    widget.setGeometry(10, 20, 100, 60)
+    if isinstance(widget, QPushButton):
+        widget.setCheckable(True)
+        widget.setText("Original")
+    widget.show()
+    read = getattr(widget, getter)
+    original = read()
+    assert original != assigned
+
+    machine = chart(app)
+    before, after = QState(machine), QState(machine)
+    machine.setGlobalRestorePolicy(QState.RestoreProperties)
+    machine.setAnimated(animated)
+    after.assignProperty(widget, name.encode(), assigned)
+    OnEvent(GO, before, after)
+    OnEvent(BACK, after, before)
+    motion = QPropertyAnimation(widget, name, machine)
+    motion.setDuration(100)
+    machine.addDefaultAnimation(motion)
+    completed = []
+    motion.finished.connect(lambda: completed.append(read()))
+    assigned_values = []
+    after.propertiesAssigned.connect(lambda: assigned_values.append(read()))
+
+    start(app, machine, before)
+    post(app, machine, GO)
+    if animated:
+        assert not assigned_values
+        animation_clock(50)
+        if type(assigned) in (int, float, QRect, QPoint, QSize):
+            assert read() not in (original, assigned)
+        animation_clock(60)
+    assert read() == assigned
+    assert assigned_values == [assigned]
+    assert name.encode() not in widget.dynamicPropertyNames()
+
+    post(app, machine, BACK)
+    if animated:
+        animation_clock(50)
+        if type(assigned) in (int, float, QRect, QPoint, QSize):
+            assert read() not in (original, assigned)
+        animation_clock(60)
+        assert completed == [assigned, original]
+    assert read() == original
+
+
+def test_read_only_widget_property_does_not_become_dynamic(widget_app):
+    widget = QWidget()
+    original = widget.width()
+    machine = chart(widget_app)
+    state = QState(machine)
+    state.assignProperty(widget, "width", original + 20)
+    start(widget_app, machine, state)
+    assert widget.width() == original
+    assert b"width" not in widget.dynamicPropertyNames()
+
+
+@pytest.mark.parametrize("animated", [False, True])
+@pytest.mark.parametrize("name,original", [("amount", 20), ("dynamic", 20), ("property", None)])
+def test_qobject_property_assignment_and_restore(app, animation_clock, animated, name, original):
+    class Target(QObject):
+        def __init__(self):
+            super().__init__()
+            self._amount = 20
+
+        @pyqtProperty(int)
+        def amount(self):
+            return self._amount
+
+        @amount.setter
+        def amount(self, value):
+            self._amount = value
+
+    target = Target()
+    if name != "amount" and original is not None:
+        target.setProperty(name, original)
+    machine = chart(app)
+    before, after = QState(machine), QState(machine)
+    machine.setGlobalRestorePolicy(QState.RestoreProperties)
+    machine.setAnimated(animated)
+    after.assignProperty(target, name, 80)
+    OnEvent(GO, before, after)
+    OnEvent(BACK, after, before)
+    animation = QPropertyAnimation(target, name, machine)
+    animation.setDuration(100)
+    machine.addDefaultAnimation(animation)
+
+    start(app, machine, before)
+    post(app, machine, GO)
+    if animated:
+        animation_clock(50)
+        if original is not None:
+            assert 20 < target.property(name) < 80
+        animation_clock(60)
+    assert target.property(name) == 80
+    post(app, machine, BACK)
+    if animated:
+        animation_clock(50)
+        if original is not None:
+            assert 20 < target.property(name) < 80
+        animation_clock(60)
+    assert target.property(name) == original
+    assert (name.encode() in target.dynamicPropertyNames()) == (name == "dynamic")
 
 
 @pytest.mark.parametrize("appended", [False, True])

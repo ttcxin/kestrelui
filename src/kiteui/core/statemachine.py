@@ -11,7 +11,7 @@ from .animation import QAnimationGroup, QPropertyAnimation
 from .application import QCoreApplication
 from .events import QEvent
 from .metaobject import _signature
-from .object import QObject
+from .object import QObject, _read_named_property, _write_named_property
 from .qt import Qt
 from .signals import Signal, _BoundSignal
 
@@ -1130,22 +1130,14 @@ class QStateMachine(QState):
         pointer, name = key
         obj = _live(pointer)
         if obj is not None:
-            method = getattr(obj, name, None)
-            if callable(method) and callable(getattr(obj, "set" + name[:1].upper() + name[1:], None)):
-                return method()
-            return obj.property(name)
+            return _read_named_property(obj, name)
 
     @staticmethod
     def _write(key, value):
         pointer, name = key
         obj = _live(pointer)
         if obj is not None:
-            setter = getattr(obj, "set" + name[:1].upper() + name[1:], None)
-            getter = getattr(obj, name, None)
-            if callable(setter) and callable(getter):
-                setter(value)
-            else:
-                obj.setProperty(name, value)
+            _write_named_property(obj, name, value)
 
     @staticmethod
     def _property_animations(animation):

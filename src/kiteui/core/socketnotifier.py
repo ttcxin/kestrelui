@@ -15,6 +15,8 @@ from .signals import Signal
 
 
 class _Type(IntEnum):
+    """Descriptor readiness conditions a socket notifier can observe."""
+
     Read = 0
     Write = 1
     Exception = 2

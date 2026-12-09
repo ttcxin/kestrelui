@@ -16,6 +16,8 @@ from .object import QObject
 
 
 class _LoadHint(IntFlag):
+    """Options that control native library symbol resolution and lifetime."""
+
     ResolveAllSymbolsHint = 1
     ExportExternalSymbolsHint = 2
     LoadArchiveMemberHint = 4

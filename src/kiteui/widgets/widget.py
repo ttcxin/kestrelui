@@ -21,6 +21,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     windowIconChanged = Signal(object)
     customContextMenuRequested = Signal(QPoint)
 
+    _property_setter_aliases = {
+        "pos": "move", "size": "resize",
+        "childrenRect": None, "focus": None, "frameGeometry": None,
+        "height": None, "minimumSizeHint": None, "rect": None, "sizeHint": None,
+        "width": None, "x": None, "y": None,
+    }
+
     def __init__(self, parent=None, flags=Qt.Widget):
         app = QApplication.instance()
         if not isinstance(app, QApplication):
