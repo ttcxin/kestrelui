@@ -466,7 +466,48 @@ class QPagedPaintDevice(QPaintDevice):
         raise NotImplementedError
 
 
-class QPdfWriter(QPagedPaintDevice):
+class _SkiaPagedDevice(QPagedPaintDevice):
+    """Share page coordinates and active painter state across Skia backends."""
+
+    def _begin_page(self):
+        self._active_layout = QPageLayout(self._layout)
+        page, paint = self._active_layout.fullRectPoints(), self._active_layout.paintRectPoints()
+        canvas = self._make_page(page)
+        canvas.clipRect(skia.Rect.MakeXYWH(*paint.getRect()))
+        canvas.translate(paint.x(), paint.y())
+        canvas.scale(72 / self._resolution, 72 / self._resolution)
+        return canvas
+
+    def _paint_parameters(self):
+        return 1., QSize(self.width(), self.height()), QFont()
+
+    def _painter_started(self, painter):
+        self._painter = ref(painter)
+
+    def newPage(self):
+        """Start a page with the current layout while preserving drawing settings."""
+        painter = self._painter() if self._painter is not None else None
+        if painter is None or not painter.isActive():
+            return False
+        painter._canvas.restoreToCount(painter._base_save)
+        self._finish_page()
+        previous_rect = QRect(0, 0, self.width(), self.height())
+        painter._canvas = self._begin_page()
+        next_rect = QRect(0, 0, self.width(), self.height())
+        for state in (painter._state, *painter._stack):
+            if not state.view_enabled:
+                if state.viewport == previous_rect:
+                    state.viewport = QRect(next_rect)
+                if state.window == previous_rect:
+                    state.window = QRect(next_rect)
+        painter._base_matrix = painter._canvas.getTotalMatrix()
+        painter._base_save = painter._canvas.save()
+        painter._update_matrix()
+        painter._update_clip()
+        return True
+
+
+class QPdfWriter(_SkiaPagedDevice):
     """Write a vector PDF to a path or an open binary output device."""
 
     def __init__(self, destination):
@@ -508,47 +549,14 @@ class QPdfWriter(QPagedPaintDevice):
                 return None
         else:
             self._stream = skia.DynamicMemoryWStream()
-        metadata = skia.PDF.Metadata()
-        metadata.fTitle, metadata.fCreator = self._title, self._creator
-        self._document = skia.PDF.MakeDocument(self._stream, metadata)
+        self._document = _make_pdf(self._stream, self._title, self._creator)
         return self._begin_page()
 
-    def _begin_page(self):
-        self._active_layout = QPageLayout(self._layout)
-        page, paint = self._active_layout.fullRectPoints(), self._active_layout.paintRectPoints()
-        canvas = self._document.beginPage(page.width(), page.height())
-        canvas.clipRect(skia.Rect.MakeXYWH(*paint.getRect()))
-        canvas.translate(paint.x(), paint.y())
-        canvas.scale(72 / self._resolution, 72 / self._resolution)
-        return canvas
+    def _make_page(self, page):
+        return self._document.beginPage(page.width(), page.height())
 
-    def _paint_parameters(self):
-        return 1., QSize(self.width(), self.height()), QFont()
-
-    def _painter_started(self, painter):
-        self._painter = ref(painter)
-
-    def newPage(self):
-        """Start a page with the current layout while preserving drawing settings."""
-        painter = self._painter() if self._painter is not None else None
-        if painter is None or not painter.isActive():
-            return False
-        painter._canvas.restoreToCount(painter._base_save)
+    def _finish_page(self):
         self._document.endPage()
-        previous_rect = QRect(0, 0, self.width(), self.height())
-        painter._canvas = self._begin_page()
-        next_rect = QRect(0, 0, self.width(), self.height())
-        for state in (painter._state, *painter._stack):
-            if not state.view_enabled:
-                if state.viewport == previous_rect:
-                    state.viewport = QRect(next_rect)
-                if state.window == previous_rect:
-                    state.window = QRect(next_rect)
-        painter._base_matrix = painter._canvas.getTotalMatrix()
-        painter._base_save = painter._canvas.save()
-        painter._update_matrix()
-        painter._update_clip()
-        return True
 
     def _end_paint(self):
         if self._document is None:
@@ -560,3 +568,9 @@ class QPdfWriter(QPagedPaintDevice):
             self._destination.write(bytes(stream.detachAsData()))
         else:
             stream.flush()
+
+
+def _make_pdf(stream, title, creator):
+    metadata = skia.PDF.Metadata()
+    metadata.fTitle, metadata.fCreator = title, creator
+    return skia.PDF.MakeDocument(stream, metadata)

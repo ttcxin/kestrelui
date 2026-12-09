@@ -108,7 +108,7 @@ class QDialog(QWidget):
             if self._loop is not None:
                 self._loop.exit(self._result)
             if self._result == self.Accepted:
-                self.accepted.emit()
+                self._emit_accepted()
             elif self._result == self.Rejected:
                 self.rejected.emit()
             if not self._deleted:
@@ -117,6 +117,9 @@ class QDialog(QWidget):
                 self.deleteLater()
         finally:
             self._completing = False
+
+    def _emit_accepted(self):
+        self.accepted.emit()
 
     def hideEvent(self, event):
         """Wake a nested dialog loop when hidden directly."""

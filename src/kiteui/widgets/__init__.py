@@ -170,3 +170,7 @@ from .itemhelpers import QTableWidgetSelectionRange, QTreeWidgetItemIterator
 from .mdi import QMdiArea, QMdiSubWindow
 from .undo import QUndoCommand, QUndoGroup, QUndoStack, QUndoView
 # --- end p7_widgets_b exports ---
+
+# --- p8_print exports ---
+from .printdialog import QAbstractPrintDialog, QPageSetupDialog, QPrintDialog
+from .printpreview import QPrintPreviewDialog, QPrintPreviewWidget

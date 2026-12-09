@@ -327,6 +327,18 @@ A movie label uses its normal content alignment or fits the available area
 when scaled contents are enabled. Media controls use the standard 32 px
 Kite buttons and inputs.
 
+### Printing
+
+The print dialog uses the standard form controls and dialog footer. Paper
+size, orientation, and four millimetre margin fields are shared with Page Setup.
+The setup dialog previews the sheet and outlines the printable area with a
+dashed accent line.
+
+Print preview uses 32 px auto-raise buttons with 20 px glyphs. The pressed
+and checked treatments match other Kite tool buttons. White paper has a
+1 px `divider` outline and no shadow. The backdrop is `window` darkened
+by 8%, with 24 px gaps around and between sheets.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

@@ -653,6 +653,12 @@ class QTextDocument(QObject):
         """Paint the document into an active painter."""
         self._layout.draw(painter, rect)
 
+    def print_(self, printer):
+        """Lay out and print this document using the device's printable rectangle."""
+        from ._documentprint import print_document
+
+        print_document(self, printer)
+
     def addResource(self, type, name, resource):
         """Register a resource under a type and URL or string key."""
         self._resources[type, _url_string(name)] = resource

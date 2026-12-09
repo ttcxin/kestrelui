@@ -111,3 +111,8 @@ def __getattr__(name):
 
         return getattr(svg, name)
     raise AttributeError(name)
+
+# --- p8_print exports ---
+from .printer import QPrinter, QPrinterInfo
+
+__all__ += ["QPrinter", "QPrinterInfo"]
