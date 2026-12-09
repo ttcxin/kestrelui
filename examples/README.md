@@ -36,6 +36,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Rich text editor](rich_text_editor.py) | Edit lists and tables, add images and export a rich text document. | [Light](../docs/screenshots/rich_text_editor_light_2x.png) · [Dark](../docs/screenshots/rich_text_editor_dark_2x.png) |
 | [State machine](state_machine.py) | A traffic light with a pause/resume history state and animated geometry. | [View](../docs/screenshots/examples/state_machine.png) |
 | [Style sheets](style_sheets.py) | Theme a profile form with gradients, subcontrols and a severity property. | [View](../docs/screenshots/examples/style_sheets.png) |
+| [Stylesheet controls](stylesheet_polish.py) | Try embedded editors, slider handles and dock title buttons in Paper and Kite Midnight. | [View](../docs/screenshots/examples/stylesheet_polish.png) |
 | [Text editor shell](text_editor_shell.py) | Edit plain-text documents with KiteUI menus, actions and dialogs. | [View](../docs/screenshots/examples/text_editor_shell.png) |
 | [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kite palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
 | [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
