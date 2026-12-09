@@ -94,7 +94,9 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             editor.setRange(-1e100, 1e100)
         else:
             editor = QLineEdit(parent)
-        editor._focus_ring_for_text_input = True
+        if not isinstance(getattr(type(editor), "_focus_ring_for_text_input", None), property):
+            # Text editors show their focused look for any focus reason; QComboBox decides by editability.
+            editor._focus_ring_for_text_input = True
         return editor
 
     def setEditorData(self, editor, index):
