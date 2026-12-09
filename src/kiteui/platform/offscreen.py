@@ -14,6 +14,7 @@ from . import qtvalues as qt
 from ._raster import _clipped_rects, _make_surface
 from .base import (
     ClipboardChangedEvent,
+    KeyEvent,
     MouseButtonEvent,
     MouseMoveEvent,
     PlatformIntegration,
@@ -57,6 +58,7 @@ class OffscreenPlatform(PlatformIntegration):
         self._active_window: OffscreenWindow | None = None
         self._clipboard = ""
         self._mouse = (qt.NO_BUTTON, 0.0, 0.0)
+        self._modifiers = qt.NO_MODIFIER
         self.cursorShape = qt.ARROW_CURSOR
         self.textInputActive = False
         self.textInputRect: tuple[int, int, int, int, int] | None = None
@@ -74,13 +76,30 @@ class OffscreenPlatform(PlatformIntegration):
         with self._condition:
             if self._closed:
                 return
+            if isinstance(raw_event, WindowEvent) and raw_event.data:
+                window = self._windows.get(raw_event.window_id)
+                if window is not None and raw_event.kind in (WindowEventKind.MOVED, WindowEventKind.RESIZED):
+                    x, y, w, h = window.geometry()
+                    if raw_event.kind is WindowEventKind.MOVED:
+                        x, y = raw_event.data
+                    else:
+                        w, h = raw_event.data
+                    window.setGeometry(x, y, w, h)
+                    return
             if isinstance(raw_event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
                 window = self._windows.get(raw_event.window_id)
                 x, y = window._geometry[:2] if window is not None else (0, 0)
                 buttons = self._mouse[0] if isinstance(raw_event, WheelEvent) else raw_event.buttons
                 self._mouse = (buttons, x + raw_event.x, y + raw_event.y)
-            self._events.append(raw_event)
-            self._condition.notify()
+            if isinstance(raw_event, (KeyEvent, MouseButtonEvent, MouseMoveEvent, WheelEvent)):
+                self._modifiers = raw_event.modifiers
+            self._enqueue(raw_event)
+
+    def _enqueue(self, event):
+        with self._condition:
+            if not self._closed:
+                self._events.append(event)
+                self._condition.notify()
 
     def wakeUp(self) -> None:
         """Append a wake event from any thread."""
@@ -138,6 +157,15 @@ class OffscreenPlatform(PlatformIntegration):
         """Return the global mouse state from the most recent injected mouse event."""
         return self._mouse
 
+    def keyboardModifiers(self) -> int:
+        """Return modifiers from the latest injected input event."""
+        return self._modifiers
+
+    def setCursorPosition(self, x: int, y: int) -> None:
+        """Set the simulated global pointer position."""
+        with self._condition:
+            self._mouse = (self._mouse[0], float(x), float(y))
+
     def shutdown(self) -> None:
         """Destroy simulated windows and release any event waiters."""
         with self._condition:
@@ -192,7 +220,7 @@ class OffscreenWindow(PlatformWindow):
             raise RuntimeError("Offscreen window has been destroyed")
 
     def _emit(self, kind: WindowEventKind, data: tuple[int, int] | tuple[float] | None = None) -> None:
-        self._platform.inject(WindowEvent(self.id, kind, data))
+        self._platform._enqueue(WindowEvent(self.id, kind, data))
 
     def setTitle(self, title: str) -> None:
         """Set the simulated caption."""
@@ -238,6 +266,10 @@ class OffscreenWindow(PlatformWindow):
             self._emit(WindowEventKind.EXPOSED)
         elif self._platform._active_window is self:
             self._platform._set_active_window(None)
+
+    def isExposed(self) -> bool:
+        """Return whether the simulated window is shown and not minimized."""
+        return self._visible and not self._destroyed and not (self._state & qt.WINDOW_MINIMIZED)
 
     def raise_(self) -> None:
         """Place the window above its simulated siblings."""

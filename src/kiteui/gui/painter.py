@@ -114,7 +114,7 @@ class QPainter:
     """Draw with a saved pen, brush, transform, clip and composition state."""
 
     __slots__ = ("_device", "_canvas", "_state", "_stack", "_dpr", "_base_matrix",
-                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache")
+                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache", "__weakref__")
 
     RenderHint = RenderHints = _RenderHint
     CompositionMode = _CompositionMode
@@ -157,11 +157,20 @@ class QPainter:
             device._end_paint()
             return False
         self._canvas, self._device = canvas, device
-        self._dpr = device.devicePixelRatio()
         self._base_matrix = canvas.getTotalMatrix()
         self._base_save = canvas.save()
-        width, height = math.ceil(device.width()/self._dpr), math.ceil(device.height()/self._dpr)
-        self._state = _PainterState(viewport=QRect(0, 0, width, height), window=QRect(0, 0, width, height))
+        parameters = getattr(device, "_paint_parameters", None)
+        if parameters is None:
+            self._dpr = device.devicePixelRatio()
+            width = math.ceil(device.width() / self._dpr)
+            height = math.ceil(device.height() / self._dpr)
+            self._state = _PainterState(viewport=QRect(0, 0, width, height),
+                                        window=QRect(0, 0, width, height))
+        else:
+            self._dpr, size, font = parameters()
+            rect = QRect(QPoint(), size)
+            self._state = _PainterState(font=font, viewport=rect, window=QRect(rect))
+            device._painter_started(self)
         self._stack.clear()
         self._invalidate_paints()
         self._update_matrix()

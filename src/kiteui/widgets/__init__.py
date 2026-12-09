@@ -5,3 +5,20 @@ from .layout import (
     setDefaultLayoutMetrics,
 )
 # --- end layout exports ---
+
+# --- kernel exports ---
+from .application import QApplication
+from .frame import QFrame
+from .shortcut import QShortcut
+from .widget import QWidget
+from .style import (
+    KiteStyle, QCommonStyle, QProxyStyle, QStyle, QStyleFactory, QStylePainter,
+    QStyleOption, QStyleOptionButton, QStyleOptionComboBox, QStyleOptionComplex,
+    QStyleOptionDockWidget, QStyleOptionFocusRect, QStyleOptionFrame,
+    QStyleOptionGraphicsItem, QStyleOptionGroupBox, QStyleOptionHeader,
+    QStyleOptionMenuItem, QStyleOptionProgressBar, QStyleOptionRubberBand,
+    QStyleOptionSizeGrip, QStyleOptionSlider, QStyleOptionSpinBox, QStyleOptionTab,
+    QStyleOptionTabBarBase, QStyleOptionTabWidgetFrame, QStyleOptionTitleBar,
+    QStyleOptionToolBar, QStyleOptionToolButton, QStyleOptionViewItem,
+)
+# --- end kernel exports ---

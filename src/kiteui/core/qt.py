@@ -122,7 +122,11 @@ _flags("WindowType", Widget=0, Window=1, Dialog=3, Sheet=5, Drawer=7, Popup=9,
 _flags("WindowState", WindowNoState=0, WindowMinimized=1, WindowMaximized=2,
        WindowFullScreen=4, WindowActive=8)
 _install("WidgetAttribute", dict(
-    WA_Disabled=0, WA_UnderMouse=1, WA_MouseTracking=2, WA_OpaquePaintEvent=4,
+    WA_Disabled=0, WA_SetPalette=36, WA_SetFont=37, WA_SetCursor=38,
+    WA_NoMouseReplay=54, WA_QuitOnClose=76, WA_KeyCompression=33,
+    WA_PendingMoveEvent=34, WA_PendingResizeEvent=35, WA_ShowWithoutActivating=98,
+    WA_WState_Visible=15, WA_WState_Hidden=16, WA_WState_ExplicitShowHide=77,
+    WA_DontShowOnScreen=103, WA_UnderMouse=1, WA_MouseTracking=2, WA_OpaquePaintEvent=4,
     WA_StaticContents=5, WA_LaidOut=7, WA_PaintOnScreen=8, WA_NoSystemBackground=9,
     WA_UpdatesDisabled=10, WA_Mapped=11, WA_InputMethodEnabled=14, WA_NoChildEventsFromChildren=19,
     WA_NoChildEventsForParent=20, WA_DeleteOnClose=55, WA_RightToLeft=56,
@@ -220,3 +224,8 @@ _flags("MouseEventFlag", MouseEventCreatedDoubleClick=1, MouseEventFlagMask=0xFF
 _enum("ScrollPhase", "NoScrollPhase ScrollBegin ScrollUpdate ScrollEnd ScrollMomentum")
 _enum("Axis", "XAxis YAxis ZAxis")
 _enum("BGMode", "TransparentMode OpaqueMode")
+
+_flags("ApplicationState", ApplicationSuspended=0, ApplicationHidden=1,
+       ApplicationInactive=2, ApplicationActive=4)
+_enum("UIEffect", "UI_General UI_AnimateMenu UI_FadeMenu UI_AnimateCombo "
+      "UI_AnimateTooltip UI_FadeTooltip UI_AnimateToolBox")

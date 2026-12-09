@@ -130,6 +130,7 @@ class QEvent:
         TouchCancel = 209
         ApplicationStateChange = 214
         ScreenChangeInternal = 216
+        DevicePixelRatioChange = 222
         PlatformSurface = 217
         User = 1000
         MaxUser = 65535
