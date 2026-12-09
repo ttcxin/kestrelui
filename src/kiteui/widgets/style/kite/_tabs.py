@@ -15,7 +15,7 @@ register_pixel_metric(QStyle.PM_TabBarScrollButtonWidth)(_constant(24))
 @register_focus_path(QStyle.CE_TabBarTab)
 def _tab_focus(style, option, widget):
     tab = widget.tabRect(widget.currentIndex())
-    strip = widget._clip
+    strip = widget._visual_tab_rect(widget._clip)
     if not tab.intersects(strip):
         return QPainterPath()
     path = focus_ring_path(tab, CONTROL_RADIUS)
@@ -32,7 +32,12 @@ def _tab_focus(style, option, widget):
 @register_primitive(QStyle.PE_FrameTabBarBase)
 def _tab_base(style, option, painter, widget):
     rect = option.rect
-    painter.fillRect(QRect(rect.x(), rect.bottom(), rect.width(), 1), _token(option, "divider"))
+    y = rect.y() if _top_baseline(option, widget) else rect.bottom()
+    painter.fillRect(QRect(rect.x(), y, rect.width(), 1), _token(option, "divider"))
+
+
+def _top_baseline(option, widget):
+    return getattr(widget, "_honor_tab_shape", False) and option.shape in (widget.RoundedSouth, widget.RoundedWest)
 
 
 @register_primitive(QStyle.PE_FrameTabWidget)
@@ -80,7 +85,8 @@ def _tab_shape(style, option, painter, widget):
         if hover:
             _rounded(painter, rect.adjusted(4, 4, -4, -4), 6, _opacity(_token(option, "accent-soft"), hover))
         if selected:
-            band = QRectF(rect.x() + 4, rect.y() + rect.height() - 2, max(0, rect.width() - 8), 2)
+            y = rect.y() if _top_baseline(option, widget) else rect.bottom() - 1
+            band = QRectF(rect.x() + 4, y, max(0, rect.width() - 8), 2)
             _rounded(painter, band, 1, option.palette.color(QPalette.Highlight))
 
 

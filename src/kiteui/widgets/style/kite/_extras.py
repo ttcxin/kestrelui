@@ -2,15 +2,49 @@
 
 from kiteui.core import QRectF, Qt
 from kiteui.gui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_primitive
-from ._base import CONTROL_RADIUS
+from ._base import CONTROL_RADIUS, _dark_palette
 from ._glyphs import draw_glyph
 
 
 PE_ColorSquare = QStyle.PE_CustomBase + 50
 PE_ColorSwatch = QStyle.PE_CustomBase + 51
+PE_ColorSliderTrack = QStyle.PE_CustomBase + 52
+
+
+@register_primitive(PE_ColorSliderTrack)
+def _color_slider_track(style, option, painter, widget):
+    rect = QRectF(option.rect)
+    if rect.isEmpty():
+        return
+    path = QPainterPath()
+    path.addRoundedRect(rect, 3, 3)
+    start, end = rect.left(), rect.right()
+    if option.upsideDown:
+        start, end = end, start
+    gradient = QLinearGradient(start, 0, end, 0)
+    if option.colorTrack == "hue":
+        for hue in (0, 60, 120, 180, 240, 300, 359):
+            gradient.setColorAt(hue / 359, QColor.fromHsv(hue, 255, 255))
+        painter.fillPath(path, gradient)
+    else:
+        dark = _dark_palette(option.palette)
+        painter.save()
+        painter.setClipPath(path, Qt.IntersectClip)
+        painter.fillRect(rect, tokenColor("window", dark))
+        divider = tokenColor("divider", dark)
+        for row, y in enumerate(range(0, option.rect.height(), 4)):
+            for x in range(4 * (row % 2), option.rect.width(), 8):
+                painter.fillRect(QRectF(rect.x() + x, rect.y() + y, 4, 4), divider)
+        transparent = QColor(option.trackColor)
+        transparent.setAlpha(0)
+        gradient.setColorAt(0, transparent)
+        gradient.setColorAt(1, option.trackColor)
+        painter.fillRect(rect, gradient)
+        painter.restore()
 
 
 def file_glyph_icon(name, palette):

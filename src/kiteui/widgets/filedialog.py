@@ -170,11 +170,11 @@ class QFileDialog(QDialog):
         self.setFileMode(self.AnyFile)
         self.setViewMode(self.List)
         self.setNameFilter(filter or "All Files (*)")
-        start = os.path.expanduser(os.fspath(directory or os.getcwd()))
+        start = os.path.abspath(os.path.expanduser(os.fspath(directory or os.getcwd())))
         if os.path.isdir(start):
             self.setDirectory(start)
         else:
-            base, filename = os.path.split(os.path.abspath(start))
+            base, filename = os.path.split(start)
             self.setDirectory(base if os.path.isdir(base) else os.getcwd())
             self.selectFile(filename)
         self.resize(640, 420)
@@ -223,8 +223,8 @@ class QFileDialog(QDialog):
         return self._model.rootDirectory()
 
     def setDirectory(self, directory):
-        """Set the directory to display."""
-        path = directory.absolutePath() if isinstance(directory, QDir) else self._resolve(directory)
+        """Display a directory, resolving relative paths from the working directory."""
+        path = directory.absolutePath() if isinstance(directory, QDir) else os.path.expanduser(os.fspath(directory))
         self._navigate(path)
 
     def _resolve(self, path):
@@ -236,7 +236,12 @@ class QFileDialog(QDialog):
             self.directoryEntered.emit(self._model.rootPath())
 
     def _navigate(self, path, remember=True):
-        if not os.path.isdir(path) or path == self._model.rootPath():
+        path = QDir.cleanPath(os.path.abspath(path))
+        if not os.path.isdir(path):
+            return False
+        if path == self._model.rootPath():
+            self._location.setText(path)
+            self._location.setProperty("invalid", False)
             return False
         self._changing_directory = True
         try:

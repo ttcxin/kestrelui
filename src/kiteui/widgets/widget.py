@@ -529,6 +529,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._invalidate_parent_layout()
         if self.isWindow():
             if visible and not self._visible:
+                active = self._app.activeWindow()
+                self._set_keyboard_focus_mode(bool(active and active._keyboard_focus_mode))
                 self.ensurePolished()
                 if not self._explicit_size:
                     self.adjustSize()

@@ -99,7 +99,7 @@ class _WidgetFocus:
         self._focus_policy = Qt.NoFocus
         self._focus_proxy = None
         self._window_focus = None
-        self._keyboard_focus_mode = True
+        self._keyboard_focus_mode = False
         self._focus_chain = []
 
     def _set_keyboard_focus_mode(self, keyboard):
