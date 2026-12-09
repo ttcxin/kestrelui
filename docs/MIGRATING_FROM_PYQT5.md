@@ -11,9 +11,10 @@ use the shared API.
 descriptors and decorator. `pyqtBoundSignal` is the type of an instance's
 bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
-points still accept `exec_()`. `PYQT_VERSION_STR` and the packed
-`PYQT_VERSION` advertise the KiteUI release number, as does
-`QLibraryInfo.version()`. With direct imports, `QT_VERSION_STR`, the packed
+points still accept `exec_()`. `PYQT_VERSION_STR` equals
+`kiteui.__version__`, including the `rc1` suffix in `0.1.0rc1`, even
+when the runtime alias is active. The packed `PYQT_VERSION` and
+`QLibraryInfo.version()` carry the numeric components `0.1.0`. With direct imports, `QT_VERSION_STR`, the packed
 `QT_VERSION`, and `qVersion()` also report the KiteUI release number. The
 [runtime alias](#runtime-alias) changes those three Qt version queries while
 installed.

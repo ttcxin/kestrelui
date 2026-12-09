@@ -161,7 +161,8 @@ def test_generated_form_matches_direct_values_and_imports(source, app):
     assert _snapshot(source, direct) == _snapshot(source, owner)
 
 
-def test_corpus_compile_budget(record_property):
+@pytest.mark.perf
+def test_corpus_compile_budget(record_property, perf_budget):
     from io import StringIO
 
     start = perf_counter()
@@ -170,10 +171,11 @@ def test_corpus_compile_budget(record_property):
     elapsed = perf_counter() - start
     record_property("compile_corpus_ms", elapsed * 1000)
     print(f"compile {len(_FORMS)} forms: {elapsed * 1000:.2f} ms")
-    assert elapsed <= 3
+    assert elapsed <= 3 * perf_budget
 
 
-def test_300_widget_load_budget(app, record_property):
+@pytest.mark.perf
+def test_300_widget_load_budget(app, record_property, perf_budget):
     from io import StringIO
 
     widgets = "".join(f'<item><widget class="QPushButton" name="entry{i}">'
@@ -194,4 +196,4 @@ def test_300_widget_load_budget(app, record_property):
         C.delete(window)
     record_property("load_300_widgets_ms", min(timings) * 1000)
     print(f"load 300 widgets: {min(timings) * 1000:.2f} ms best of 3")
-    assert min(timings) <= .150
+    assert min(timings) <= .150 * perf_budget

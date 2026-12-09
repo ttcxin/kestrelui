@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kiteui"
-version = "0.1.0"
+version = "0.1.0rc1"
 description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-style API"
 readme = "README.md"
 license = "MIT"
@@ -15,8 +15,7 @@ dependencies = [
     "uharfbuzz>=0.50",    # Apache-2.0 (HarfBuzz MIT); text shaping
 ]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
-    "License :: OSI Approved :: MIT License",
+    "Development Status :: 4 - Beta",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
@@ -45,16 +44,17 @@ include = [
     "/src",
     "/docs",
     "/examples",
-    "/tests",
     "/tools",
     "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
     "/LICENSE",
     "/README.md",
     "/THIRD_PARTY_NOTICES.md",
     "/pyproject.toml",
 ]
-exclude = ["**/__pycache__", "/tests/_output"]
+exclude = ["**/__pycache__", "/tests", "/tmp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --import-mode=importlib"
+markers = ["perf: functional test with a timing budget"]

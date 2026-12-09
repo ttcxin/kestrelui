@@ -43,7 +43,8 @@ def _sweep(dpr, columns, clock):
 
 
 @pytest.mark.parametrize("dpr", [1, 2])
-def test_hover_time_scales_with_damage(dpr, pytestconfig):
+@pytest.mark.perf
+def test_hover_time_scales_with_damage(dpr, pytestconfig, perf_budget):
     # Use CPU time with cache-contention headroom when other workers are active.
     parallel = hasattr(pytestconfig, "workerinput")
     clock = process_time if parallel else perf_counter
@@ -51,7 +52,7 @@ def test_hover_time_scales_with_damage(dpr, pytestconfig):
     small = min(small for small, _ in runs)
     large = min(large for _, large in runs)
     print(f"DPR {dpr}: 600 px {small:.3f} ms, large {large:.3f} ms, ratio {large / small:.2f}")
-    assert large <= (1.65 if parallel else 1.5) * small
+    assert large <= 1.5 * small * perf_budget
 
 
 @pytest.mark.parametrize("dpr", [1, 2])

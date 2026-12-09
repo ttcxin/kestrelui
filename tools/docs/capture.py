@@ -1,30 +1,43 @@
 """Run an example against an isolated offscreen platform and save its frame."""
 
+import argparse
 import os
 from pathlib import Path
 import runpy
 import sys
 
 
-def capture(example, output):
+def capture(example, output, *, dpr=2, palette=None, theme=None):
     """Run the normal example entry point and record its largest presented window."""
+    from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
+    from kiteui.QtWidgets import QApplication
     from kiteui.platform.offscreen import OffscreenPlatform, OffscreenWindow
 
     init, flush, destroy = OffscreenPlatform.__init__, OffscreenWindow.flush, OffscreenWindow.destroy
+    app_init = QApplication.__init__
     windows = set()
+    first_frames = {}
     best = None
 
-    def configure(platform, dpr=2.0, *args, **kwargs):
+    def configure(platform, _requested_dpr=1.0, *args, **kwargs):
+        kwargs.pop("dpr", None)
         init(platform, dpr, *args, **kwargs)
+
+    def configure_palette(app, *args, **kwargs):
+        app_init(app, *args, **kwargs)
+        if palette:
+            app.setPalette(kiteDarkPalette() if palette == "dark" else kiteLightPalette())
 
     def present(window, dirty):
         flush(window, dirty)
         windows.add(window)
+        if theme and window not in first_frames:
+            first_frames[window] = window.grab()
 
     def remember(window):
         nonlocal best
         if window in windows:
-            frame = window.grab()
+            frame = first_frames.pop(window) if theme else window.grab()
             windows.remove(window)
             if frame is not None:
                 # Prefer ordinary windows to popups, then area, then creation order.
@@ -39,7 +52,11 @@ def capture(example, output):
     OffscreenPlatform.__init__ = configure
     OffscreenWindow.flush = present
     OffscreenWindow.destroy = close
+    QApplication.__init__ = configure_palette
+    previous_argv, previous_path = sys.argv, sys.path[:]
     sys.argv = [str(example), "--frames", "8"]
+    if theme:
+        sys.argv.extend(("--theme", theme))
     sys.path.insert(0, str(example.parent))
     try:
         try:
@@ -53,12 +70,15 @@ def capture(example, output):
         OffscreenPlatform.__init__ = init
         OffscreenWindow.flush = flush
         OffscreenWindow.destroy = destroy
-    if best is None or best[2] != 2.0:
-        raise RuntimeError(f"{example.name} did not present an offscreen frame at DPR 2")
+        QApplication.__init__ = app_init
+        sys.argv, sys.path[:] = previous_argv, previous_path
+    if best is None or best[2] != dpr:
+        raise RuntimeError(f"{example.name} did not present an offscreen frame at DPR {dpr}")
     frame = best[1]
     pixels = frame.toarray().reshape(-1, 4)
     if not (pixels != pixels[0]).any():
         raise RuntimeError(f"{example.name} presented a blank frame")
+    output.parent.mkdir(parents=True, exist_ok=True)
     frame.save(str(output))
 
 
@@ -67,7 +87,14 @@ def main():
     os.environ.pop("DISPLAY", None)
     os.environ.pop("WAYLAND_DISPLAY", None)
     os.environ.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen", KITEUI_ANIMATIONS="0")
-    capture(Path(sys.argv[1]), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("example", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--dpr", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--palette", choices=("light", "dark"))
+    parser.add_argument("--theme", help="select a theme switcher theme and capture before it advances")
+    args = parser.parse_args()
+    capture(args.example.resolve(), args.output, dpr=args.dpr, palette=args.palette, theme=args.theme)
 
 
 if __name__ == "__main__":

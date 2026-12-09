@@ -1,9 +1,74 @@
 # Build a model/view table
 
-A table view asks its model for the text and other values to show. Start
-with `QStandardItemModel` when the rows fit comfortably in memory. A proxy
-lets you change the order or filter what the view receives while the source
-keeps the original inventory.
+Build a workshop inventory with sortable quantities and a live search field.
+
+Run the steps in order in one Python file, or copy the complete listing at the end.
+
+## Create a search field
+
+Give the filter a hint and leave room in the layout for the table.
+
+```python
+from kiteui.QtCore import QSortFilterProxyModel, Qt
+from kiteui.QtGui import QStandardItem, QStandardItemModel
+from kiteui.QtWidgets import QApplication, QLineEdit, QTableView, QVBoxLayout, QWidget
+
+app = QApplication([])
+window = QWidget()
+window.setWindowTitle("Workshop inventory")
+layout = QVBoxLayout(window)
+query = QLineEdit()
+query.setPlaceholderText("Filter by item name")
+layout.addWidget(query)
+```
+
+## Populate the source model
+
+Store quantities as integers in the display role so the view can display them and the proxy can compare them numerically.
+
+```python
+inventory = QStandardItemModel(0, 2, window)
+inventory.setHorizontalHeaderLabels(["Item", "Quantity"])
+for name, quantity in [("Binder clips", 24), ("Paper rolls", 3), ("Pencils", 12)]:
+    count = QStandardItem()
+    count.setData(quantity, Qt.DisplayRole)
+    inventory.appendRow([QStandardItem(name), count])
+```
+
+## Filter names with a proxy
+
+Keep the original inventory in the source. Filter the proxy's first column and respond to each edit in the search field.
+
+```python
+proxy = QSortFilterProxyModel(window)
+proxy.setSourceModel(inventory)
+proxy.setFilterKeyColumn(0)
+proxy.setFilterCaseSensitivity(Qt.CaseInsensitive)
+query.textChanged.connect(proxy.setFilterFixedString)
+```
+
+## Attach the table to the proxy
+
+Enable sorting on the view. A visible index belongs to the proxy, so use mapToSource when an operation needs the original row.
+
+```python
+table = QTableView()
+table.setModel(proxy)
+table.setSortingEnabled(True)
+layout.addWidget(table)
+```
+
+## Try sorting and filtering
+
+Click Quantity to sort. Type “paper” and clear the field again to see the proxy hide and restore the other rows.
+
+```python
+window.resize(420, 240)
+window.show()
+app.exec()
+```
+
+## Complete listing
 
 ```python
 from kiteui.QtCore import QSortFilterProxyModel, Qt
@@ -35,15 +100,10 @@ table = QTableView()
 table.setModel(proxy)
 table.setSortingEnabled(True)
 layout.addWidget(table)
+
 window.resize(420, 240)
 window.show()
 app.exec()
 ```
 
-The quantity uses an integer display role so comparisons can use numbers.
-Click a header to sort and type into the field to filter by item name.
-When you need to update the source for a selected row, convert the view's
-index with `proxy.mapToSource(index)`. An index belongs to its model, so a
-visible row number may refer to a different source row after sorting.
-
-Next, [paint a widget](04-custom-painting.md).
+Continue with [Custom painting](04-custom-painting.md).

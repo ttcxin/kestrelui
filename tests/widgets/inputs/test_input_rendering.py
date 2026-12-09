@@ -272,7 +272,8 @@ def test_ime_adds_pixels_only_in_preedit_span(offscreen):
     assert max(sum(j == y for _, j in diff) for y in range(32)) >= width - 1
 
 
-def test_editor_speed_and_popup_virtualization(offscreen):
+@pytest.mark.perf
+def test_editor_speed_and_popup_virtualization(offscreen, perf_budget):
     edit = QLineEdit()
     edit.resize(120, 32)
     edit.show()
@@ -281,7 +282,7 @@ def test_editor_speed_and_popup_virtualization(offscreen):
     start = perf_counter()
     QTest.keyClicks(edit, "a" * 1000)
     assert len(edit.text()) == 1000
-    assert perf_counter() - start < 1.5
+    assert perf_counter() - start < 1.5 * perf_budget
     edit.setText("abcd" * 2500)
     QTest.keyClick(edit, Qt.Key_Home)
     elapsed = []
@@ -292,7 +293,7 @@ def test_editor_speed_and_popup_virtualization(offscreen):
         elapsed.append(perf_counter() - start)
         assert edit.rect().contains(edit.inputMethodQuery(Qt.ImCursorRectangle))
         QTest.keyClick(edit, Qt.Key_Home)
-    assert sorted(elapsed)[2] < .015
+    assert sorted(elapsed)[2] < .015 * perf_budget
     edit.close()
     combo = QComboBox()
     combo.resize(140, 32)
@@ -301,5 +302,5 @@ def test_editor_speed_and_popup_virtualization(offscreen):
     offscreen.processEvents()
     start = perf_counter()
     QTest.mouseClick(combo, pos=QPoint(125, 16))
-    assert perf_counter() - start < .080
+    assert perf_counter() - start < .080 * perf_budget
     assert offscreen.activePopupWidget()._rows == 10

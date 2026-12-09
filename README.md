@@ -1,40 +1,35 @@
 # KiteUI
 
-KiteUI is an MIT-licensed Python GUI toolkit with a PyQt5-style API. KiteUI
-draws its own widgets with Skia, uses SDL2 for windows and input, and has
-its own text engine for bidirectional layout, font fallback, editing and
-IME composition. HarfBuzz shapes glyphs.
+KiteUI is an MIT-licensed Python desktop GUI toolkit with a PyQt5-style API.
+It draws its own widgets with Skia, uses SDL2 for windows and input, and
+shapes text with HarfBuzz.
 
-| Inventory editor · light | Preferences dialog · dark |
-| --- | --- |
-| ![Inventory editor with a filter and an editable table](docs/screenshots/table_editor_light_2x.png) | ![Preferences dialog with tabs and a profile form](docs/screenshots/settings_dialog_dark_2x.png) |
+## Status: 0.1.0 release candidate
 
-The screenshots were rendered offscreen at 2× device pixel ratio. The
-[example directory](examples/pyqt5_style) contains both applications and
-four more standalone programs. View the [dark inventory
-editor](docs/screenshots/table_editor_dark_2x.png) and the [light
-preferences dialog](docs/screenshots/settings_dialog_light_2x.png).
+The candidate is version `0.1.0rc1`. See the [changelog and known
+limitations](CHANGELOG.md#known-limitations). The licence audit has an open
+release decision. The audited NumPy wheel, a transitive Skia dependency,
+bundles libgfortran under `GPL-3.0-or-later WITH GCC-exception-3.1`. The
+release is blocked on the project owner's decision. [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Install
 
-Install with Python 3.11 or later.
+Use Python 3.11 or newer. From a checkout, build and install the candidate
+with `python -m pip install .`. To install a built candidate wheel, pass its
+filename to pip.
 
-```sh
-python -m pip install kiteui
-```
+Desktop use requires SDL2 2.24 or newer in the 2.x series. Install it for
+your operating system and Python architecture.
 
-For a checkout, use `python -m pip install .` in the repository. The
-pure-Python KiteUI wheel uses native dependency wheels for graphics and
-shaping. The dependency audit has an open release decision. See the
-[third-party notices](THIRD_PARTY_NOTICES.md).
+| OS | SDL2 installation |
+| --- | --- |
+| Linux | Install your distribution's SDL2 runtime. For example, use `sudo apt install libsdl2-2.0-0` on Debian/Ubuntu, or `sudo dnf install SDL2` on Fedora. |
+| macOS | Install the SDL2 runtime, for example with `brew install sdl2`. Set `KITEUI_SDL2_LIBRARY` to the absolute dylib path if automatic discovery fails. |
+| Windows | Place the SDL2 runtime for your architecture on the DLL search path, or set `KITEUI_SDL2_LIBRARY` to the absolute path to `SDL2.dll`. |
 
-For desktop use, install **SDL2 2.24 or newer in the 2.x series** through
-your operating system or supply a shared library. The wheel ships without
-SDL2. KiteUI first tries the path in `KITEUI_SDL2_LIBRARY`, then a
-platform-named library in its optional local `platform/sdl2/lib/`
-directory. It next uses `ctypes.util.find_library` and finally asks the OS
-loader for its standard name (`libSDL2-2.0.so.0`, `SDL2.dll`, or
-`libSDL2-2.0.0.dylib`). The OS loader uses its usual system search paths.
+`KITEUI_PLATFORM=offscreen` selects the in-process test backend. Set
+`KITEUI_SDL2_LIBRARY` to override desktop library discovery. Install the Linux
+accessibility extra from a checkout with `python -m pip install '.[a11y]'`.
 
 ## Quick start
 
@@ -49,36 +44,10 @@ label.show()
 raise SystemExit(app.exec_())
 ```
 
-A form connects a button signal to a Python function.
-
-```python
-from kiteui.QtWidgets import (
-    QApplication, QFormLayout, QLabel, QLineEdit, QPushButton, QWidget,
-)
-
-app = QApplication([])
-window = QWidget()
-window.setWindowTitle("Greeting")
-form = QFormLayout(window)
-name = QLineEdit()
-message = QLabel("Enter a name to get started.")
-greet = QPushButton("&Greet")
-
-def say_hello():
-    message.setText(f"Hello, {name.text().strip() or 'friend'}!")
-
-form.addRow("&Name", name)
-form.addRow(greet)
-form.addRow(message)
-greet.clicked.connect(say_hello)
-name.returnPressed.connect(say_hello)
-window.show()
-raise SystemExit(app.exec_())
-```
-
 ## Moving from PyQt5
 
-Preview and apply an import migration from the command line.
+**Rewrite imports.** Preview changes, apply them to your checkout, then check
+for remaining compatibility imports and unsupported names.
 
 ```sh
 python -m kiteui.port --diff path/to/project
@@ -86,47 +55,41 @@ python -m kiteui.port --write path/to/project
 python -m kiteui.port --check path/to/project
 ```
 
-To start a script with its existing imports, enable the runtime alias through
-the launcher. It passes the remaining arguments to the script.
+**Use the runtime alias.** Launch a script with its existing imports. The
+launcher passes through the remaining arguments.
 
 ```sh
 python -m kiteui.run path/to/app.py --profile studio
 ```
 
-KiteUI's MIT-licensed alias supplies KiteUI modules under compatibility import
-names and contains no PyQt5 code. For API limits and tested workflows, see the
-[coverage table](docs/API_COVERAGE.md), [migration guide](docs/MIGRATING_FROM_PYQT5.md)
-and [compatibility report](docs/COMPAT_REPORT.md).
+The [migration guide](docs/MIGRATING_FROM_PYQT5.md),
+[API coverage](docs/API_COVERAGE.md) and
+[compatibility report](docs/COMPAT_REPORT.md) describe the supported subset.
 
 ## Features
 
-- **Desktop UI** — Widgets, layouts, menus, dialogs, tool boxes, wizards,
-  docked and MDI windows, date and time editors, calendars, undo stacks,
-  splash and progress dialogs, font and key-sequence controls, and context help.
-- **Models and editing** — Lists, trees, tables, column views, item models,
-  data-widget mapping, sorting, filtering, and table concatenation and
-  transposition. Rich text supports frames, lists, tables, inline images,
-  document layout and export, and syntax highlighting.
-- **Graphics and output** — Skia painting, Graphics View scenes, items,
-  layouts and effects, SVG rendering and generation, image I/O and
-  animated images, pixmap caching, vector, matrix and quaternion math,
-  vector PDF output, print dialogs and previews.
-- **Data and text** — Byte and bit arrays, byte-pattern search, URLs, JSON,
-  UUIDs, dates and time zones, locales and calendars, collation, text
-  boundaries, legacy regular expressions and codecs, hashing and HMAC,
-  MIME detection, streaming XML, and binary data streams.
-- **Application services** — Signals, timers and state machines, thread
-  pools and locks, settings, I/O devices, processes, file watching and
-  resources, translations, meta-object inspection, command-line parsing,
-  logging, system and version information, random generation, native event
-  filters, socket notifications, native libraries and Python plugins.
-- **Input and presentation** — Light and dark Kite palettes, HiDPI, keyboard
-  focus, bidirectional text, IME, MIME clipboard data, drag and drop, and
-  headless testing. The tray API records state on SDL2.
+| Area | Included | Documentation |
+| --- | --- | --- |
+| Desktop UI | Widgets, layouts, menus, dialogs, docking, MDI, undo, themes and style sheets | [Widget kernel](docs/WIDGETS.md), [style sheets](docs/tutorials/09-style-sheets.md) |
+| Data and text | Model/view, editable tables, rich documents, bidirectional text, font fallback, IME and syntax highlighting | [Model/view](docs/tutorials/03-model-view.md), [text APIs](docs/MIGRATING_FROM_PYQT5.md#text-painting-and-modelview) |
+| Graphics and output | Skia painting, Graphics View, SVG, animated images, print preview and vector PDF | [Custom painting](docs/tutorials/04-custom-painting.md), [printing](docs/MIGRATING_FROM_PYQT5.md#printing) |
+| Input and windows | HiDPI, keyboard focus, clipboard, drag and drop, QWindow, touch, gestures and kinetic scrolling | [Architecture](docs/DESIGN.md#6-platform-layer-kiteuiplatform) |
+| Application services | Signals, timers, threads, I/O, settings, processes, resources and state machines | [Core APIs](docs/API_COVERAGE.md#qtcore), [signals and slots](docs/tutorials/02-signals-and-slots.md) |
+| Designer forms | Load or compile .ui forms and compile .qrc resources | [Designer tutorial](docs/tutorials/08-designer-files.md) |
+| Accessibility | In-process accessibility tree, custom widget interfaces and a Linux AT-SPI2 bridge | [Accessibility guide](docs/ACCESSIBILITY.md) |
 
-Stylesheets, the public window and gesture APIs, and the remaining
-non-OpenGL compatibility classes are in progress. [OpenGL](docs/OPENGL.md),
-QML, WebEngine, Qt Multimedia, and Qt Network are outside the supported subset.
+## Screenshots
+
+Rendered offscreen at device pixel ratio 2. See the [examples index](examples/README.md)
+for runnable source and the full gallery.
+
+| Example | Light | Dark |
+| --- | --- | --- |
+| [Widgets tour](examples/widgets_tour.py) | ![Widgets tour in Kite Light](docs/screenshots/widgets_tour_light_2x.png) | ![Widgets tour in Kite Dark](docs/screenshots/widgets_tour_dark_2x.png) |
+| [Theme switcher](examples/theme_switcher.py) | ![Theme switcher in Paper](docs/screenshots/theme_switcher_light_2x.png) | ![Theme switcher in Kite Midnight](docs/screenshots/theme_switcher_dark_2x.png) |
+| [Designer app](examples/designer_app/app.py) | ![Designer app in Kite Light](docs/screenshots/designer_app_light_2x.png) | ![Designer app in Kite Dark](docs/screenshots/designer_app_dark_2x.png) |
+| [Rich text editor](examples/rich_text_editor.py) | ![Rich text editor in Kite Light](docs/screenshots/rich_text_editor_light_2x.png) | ![Rich text editor in Kite Dark](docs/screenshots/rich_text_editor_dark_2x.png) |
+| [Diagram editor](examples/diagram_editor.py) | ![Diagram editor in Kite Light](docs/screenshots/diagram_editor_light_2x.png) | ![Diagram editor in Kite Dark](docs/screenshots/diagram_editor_dark_2x.png) |
 
 ## Tutorials
 
@@ -135,40 +98,32 @@ QML, WebEngine, Qt Multimedia, and Qt Network are outside the supported subset.
 3. [Build a model/view table](docs/tutorials/03-model-view.md)
 4. [Custom painting](docs/tutorials/04-custom-painting.md)
 5. [Dialogs and settings](docs/tutorials/05-dialogs-and-settings.md)
-6. [Styling with palettes, fonts and style sheets](docs/tutorials/06-styling.md)
+6. [Styling with palettes and fonts](docs/tutorials/06-styling.md)
 7. [Port a PyQt5 app](docs/tutorials/07-porting-pyqt5.md)
+8. [Qt Designer files](docs/tutorials/08-designer-files.md)
+9. [Style sheets](docs/tutorials/09-style-sheets.md)
+10. [Accessibility for custom widgets](docs/tutorials/10-accessibility.md)
 
 ## Platforms and development
 
-KiteUI targets Linux, Windows, and macOS. This release was exercised on Linux
-using both the in-process offscreen backend and SDL2's offscreen video driver.
-Desktop IME, window-manager behavior and font availability depend on the OS
-and the SDL2 video driver. Set `KITEUI_SDL_RENDERER=software` to force SDL2
-software presentation. Use `KITEUI_PLATFORM=offscreen` for headless runs
-without SDL2.
+KiteUI targets Linux, macOS, and Windows. For a bug report, paste the output
+of `python -m kiteui` or call `kiteui.about()` from an existing app to
+include its selected backend, primary screen DPR and active bridge status.
 
-```sh
-uv venv -p 3.12 .venv
-uv pip install -p .venv/bin/python -e '.[dev]'
-env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
-    KITEUI_ANIMATIONS=0 .venv/bin/python -m pytest
-env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
-    KITEUI_PLATFORM=offscreen .venv/bin/python examples/pyqt5_style/calculator.py --frames 30
-```
-
-Build and serve the documentation from an installed checkout. The build
-renders the examples offscreen and writes the site to `tmp/site`. Serving
-it over HTTP enables the search index.
+Build and serve the documentation site from an installed checkout.
+Serving over HTTP enables its search index.
 
 ```sh
 python tools/docs/build.py --out tmp/site
 python -m http.server --bind 127.0.0.1 --directory tmp/site
 ```
 
+See the [contributor guide](CONTRIBUTING.md) for tests, benchmarks, and galleries.
+
 ## License
 
 KiteUI is licensed under the [MIT License](LICENSE). See the
-[third-party notices](THIRD_PARTY_NOTICES.md) for bundled data and runtime
-dependencies.
+[third-party notices](THIRD_PARTY_NOTICES.md) for bundled data and dependencies.
 
-KiteUI is not affiliated with The Qt Company or Riverbank Computing. "Qt" is a trademark of The Qt Company.
+KiteUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
+trademark of The Qt Company.

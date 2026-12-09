@@ -3,6 +3,8 @@
 from statistics import median
 from time import perf_counter, process_time
 
+import pytest
+
 from kiteui.core import QPoint, QRect
 from kiteui.gui import QPainter, QPalette
 from kiteui.test import QTest
@@ -55,7 +57,8 @@ def test_clipped_rows_are_culled_before_canvas_traversal(offscreen):
         assert _Row.visits == _Row.paints == visible
 
 
-def test_scroll_1000_child_budget(offscreen, record_property, pytestconfig):
+@pytest.mark.perf
+def test_scroll_1000_child_budget(offscreen, record_property, pytestconfig, perf_budget):
     # Workers share CPU caches and memory bandwidth. Keep the 300 ms wall
     # budget in the serial suite and check CPU time with headroom on workers.
     parallel = hasattr(pytestconfig, "workerinput")
@@ -82,4 +85,4 @@ def test_scroll_1000_child_budget(offscreen, record_property, pytestconfig):
     print(f"100 wheel events and frames: {samples!r} ms, max {max_paints} child paints")
     assert max_paints <= (viewport.height() + 19) // 20 + 2
     assert max_visits == max_paints
-    assert median(samples) <= (400 if parallel else 300)
+    assert median(samples) <= 300 * perf_budget

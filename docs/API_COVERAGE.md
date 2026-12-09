@@ -1,6 +1,6 @@
 # PyQt5 API coverage
 
-KiteUI 0.1.0 groups imports by the PyQt5 5.15 public module layout. The index includes
+KiteUI 0.1.0rc1 groups imports by the PyQt5 5.15 public module layout. The index includes
 platform-specific classes. It lists top-level classes, plus selected compatibility names.
 [PyQt5 class index](https://www.riverbankcomputing.com/static/Docs/PyQt5/sip-classes.html)
 
@@ -18,7 +18,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
 | `PYQT_VERSION` | partial | Packed KiteUI release number. |
-| `PYQT_VERSION_STR` | partial | Returns the KiteUI release number. |
+| `PYQT_VERSION_STR` | partial | Equals `kiteui.__version__`, including the pre-release suffix. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | partial | Thread-local dispatcher, blocking notifications, wakeup, interrupt, and native filters. |
 | `QAbstractItemModel` | partial | Model/view API subset, including item MIME methods and role handling. |
