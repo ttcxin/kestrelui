@@ -41,12 +41,16 @@ def _edges(values, rect):
 class Computed:
     """A cascade result shared by widgets with equivalent selector inputs."""
 
-    __slots__ = ("values", "box", "focus_border", "font", "palette", "properties", "geometry")
+    __slots__ = ("values", "box", "insets", "focus_border", "font", "palette", "properties", "geometry")
 
     def __init__(self, values, *, focus_border=False):
         self.values = values
         self.box = any(name.startswith(("border-", "background-", "padding-", "margin-"))
                        for name in values)
+        self.insets = any(name.startswith(("margin-", "padding-"))
+                          or name == "border-image"
+                          or name.startswith("border-") and name.endswith("-style") and values[name] != "none"
+                          for name in values)
         self.focus_border = focus_border
         self.font = any(name.startswith("font-") or name == "text-decoration" for name in values)
         self.palette = any(name in values for name in _PALETTE_ROLES)

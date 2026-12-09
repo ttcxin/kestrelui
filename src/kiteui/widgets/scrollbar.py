@@ -1,6 +1,6 @@
 """An arrowless scroll bar with a page-proportional thumb."""
 
-from kiteui.core import Qt
+from kiteui.core import QEvent, Qt
 
 from ._ranges_track import _LinearSlider
 from .style import QStyle
@@ -8,6 +8,8 @@ from .style import QStyle
 
 class QScrollBar(_LinearSlider):
     """Navigate a scroll range using a track and draggable thumb."""
+
+    _qss_background_mode = "auto"
 
     _scrollbar = True
     _control = QStyle.CC_ScrollBar
@@ -30,8 +32,24 @@ class QScrollBar(_LinearSlider):
         """Describe the scroll track and thumb to the style."""
         super().initStyleOption(option)
         option.subControls = QStyle.SC_ScrollBarGroove | QStyle.SC_ScrollBarSlider
+        if self._qss_context is not None:
+            option.subControls |= (QStyle.SC_ScrollBarAddLine | QStyle.SC_ScrollBarSubLine |
+                                   QStyle.SC_ScrollBarAddPage | QStyle.SC_ScrollBarSubPage)
         if self.isSliderDown():
             option.activeSubControls = self._handle
+        elif self._qss_context is not None:
+            option.activeSubControls = self._hot_subcontrol
+        if self._pressed_subcontrol:
+            option.pressedSubControl = self._pressed_subcontrol
+            option.state |= QStyle.State_Sunken
+
+    def changeEvent(self, event):
+        """Let a containing scroll area remeasure a newly styled extent."""
+        if event.type() == QEvent.StyleChange:
+            parent = self.parentWidget()
+            if parent is not None and self in (getattr(parent, "_horizontal", None), getattr(parent, "_vertical", None)):
+                parent._layout_viewport()
+        super().changeEvent(event)
 
     def sizeHint(self):
         """Return the preferred length and the style's scroll-bar extent."""

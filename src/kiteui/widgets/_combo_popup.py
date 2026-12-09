@@ -4,13 +4,17 @@ from kiteui.core import QEasingCurve, QEvent, QRect, Qt, QVariantAnimation
 from kiteui.gui import QPainter
 
 from ._lineedit_keys import printable
-from .style import QStyleOption
+from .style import QStyle, QStyleOption
 from .style.kite._combo import POPUP_PADDING, POPUP_PANEL, ROW_HEIGHT
 from .widget import QWidget
 
 
 class ComboPopup(QWidget):
     """Paint and hit-test the visible slice of a combo's items."""
+
+    _qss_class_name = "QListView"
+    _qss_type_aliases = ("QAbstractItemView",)
+    _qss_background_mode = "auto"
 
     def __init__(self, combo):
         super().__init__(combo, Qt.Popup | Qt.FramelessWindowHint)
@@ -34,8 +38,11 @@ class ComboPopup(QWidget):
         combo = self._combo
         screen = combo.screen().availableGeometry()
         origin = combo.mapToGlobal(combo.rect().topLeft())
+        top, right, bottom, left = self._popup_insets()
+        row_height = self._row_height()
+        popup_mode = combo.style().styleHint(QStyle.SH_ComboBox_Popup, None, combo)
         self._rows = min(combo.count(), max(1, combo.maxVisibleItems()),
-                         max(1, (screen.height() - 2 * POPUP_PADDING) // ROW_HEIGHT))
+                         max(1, (screen.height() - top - bottom) // row_height))
         row = max(0, combo.currentIndex())
         top_limit = combo.count() - self._rows
         self._top = min(max(0, row - self._rows // 2), top_limit)
@@ -43,17 +50,17 @@ class ComboPopup(QWidget):
         self._pressed = -1
         self._wheel_delta = 0
         width = min(screen.width(), max(combo.width(), 80))
-        height = min(screen.height(), self._rows * ROW_HEIGHT + 2 * POPUP_PADDING)
+        height = min(screen.height(), self._rows * row_height + top + bottom)
         x = origin.x() if combo.layoutDirection() == Qt.LeftToRight else origin.x() + combo.width() - width
         x = min(max(x, screen.left()), screen.right() + 1 - width)
-        row_origin = origin.y() + (combo.height() - ROW_HEIGHT) // 2 - POPUP_PADDING
+        row_origin = origin.y() + (combo.height() - row_height) // 2 - top
         max_y = screen.bottom() + 1 - height
-        min_slot = max(0, row - top_limit, (row_origin - max_y + ROW_HEIGHT - 1) // ROW_HEIGHT)
-        max_slot = min(self._rows - 1, row, (row_origin - screen.top()) // ROW_HEIGHT)
-        if min_slot <= max_slot:
+        min_slot = max(0, row - top_limit, (row_origin - max_y + row_height - 1) // row_height)
+        max_slot = min(self._rows - 1, row, (row_origin - screen.top()) // row_height)
+        if popup_mode and min_slot <= max_slot:
             slot = min(max(row - self._top, min_slot), max_slot)
             self._top = row - slot
-            y = row_origin - slot * ROW_HEIGHT
+            y = row_origin - slot * row_height
         else:
             below = origin.y() + combo.height()
             above = origin.y() - height
@@ -62,7 +69,7 @@ class ComboPopup(QWidget):
             elif above >= screen.top():
                 y = above
             else:
-                ideal_y = row_origin - (row - self._top) * ROW_HEIGHT
+                ideal_y = row_origin - (row - self._top) * row_height
                 y = min(max(ideal_y, screen.top()), max_y)
         self._final_y = y
         self.setGeometry(x, y, width, height)
@@ -85,10 +92,11 @@ class ComboPopup(QWidget):
         self._combo._popup_closed()
 
     def _index_at(self, point):
-        if not self.rect().adjusted(POPUP_PADDING, POPUP_PADDING, -POPUP_PADDING, -POPUP_PADDING).contains(point):
+        top, right, bottom, left = self._popup_insets()
+        if not self.rect().adjusted(left, top, -right, -bottom).contains(point):
             return -1
-        row = self._top + (point.y() - POPUP_PADDING) // ROW_HEIGHT
-        return row if self._combo._selectable(row) else -1
+        row = self._top + (point.y() - top) // self._row_height()
+        return row if row < self._top + self._rows and self._combo._selectable(row) else -1
 
     def _highlight_row(self, row):
         if row < 0:
@@ -190,10 +198,19 @@ class ComboPopup(QWidget):
         with QPainter(self) as painter:
             self.style().drawPrimitive(POPUP_PANEL, option, painter, self)
 
+    def _popup_insets(self):
+        rule = self._qss_rule()
+        return rule.metrics(self).insets if rule.box else (POPUP_PADDING,) * 4
+
+    def _row_height(self):
+        rule = self._qss_rule("item")
+        return rule.metrics(self).length("height", ROW_HEIGHT) or ROW_HEIGHT
+
     def _row_rect(self, row):
-        padding = POPUP_PADDING
-        return QRect(padding, padding + (row - self._top) * ROW_HEIGHT,
-                     self.width() - 2 * padding, ROW_HEIGHT)
+        top, right, _, left = self._popup_insets()
+        height = self._row_height()
+        return QRect(left, top + (row - self._top) * height,
+                     max(0, self.width() - left - right), height)
 
 
 _STEPS = {Qt.Key_Up: -1, Qt.Key_Down: 1, Qt.Key_PageUp: -2, Qt.Key_PageDown: 2}

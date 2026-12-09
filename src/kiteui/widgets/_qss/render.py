@@ -43,6 +43,7 @@ def pixmap(path):
 def clear_images():
     """Invalidate decoded images when stylesheet sources change."""
     _load_pixmap.cache_clear()
+    _load_svg.cache_clear()
 
 
 def rounded_path(rect, radii):
@@ -215,6 +216,14 @@ def draw_box(painter, widget, rule, rect, palette=None):
     """Paint the background, border and optional nine-slice image."""
     if rect.isEmpty():
         return
+    background = rule.get("background-color")
+    if background is not None and not rule.insets and not rule.get("background-image") and not any(
+            name.endswith("-radius") for name in rule.values):
+        from .values import Gradient, PaletteColor
+
+        if not isinstance(background, (Gradient, PaletteColor)):
+            painter.fillRect(rect, background)
+            return
     palette = widget._qss_base_palette() if palette is None else palette
     box = rule.metrics(widget)
     rects = box.rects(rect)
@@ -254,25 +263,51 @@ def draw_box(painter, widget, rule, rect, palette=None):
         painter.restore()
 
 
-def draw_image(painter, rule, rect):
-    """Draw a subcontrol image centered at its intrinsic size."""
-    image = pixmap(rule.get("image"))
-    if image.isNull() or rect.isEmpty():
+@lru_cache(maxsize=64)
+def _load_svg(path, mounts):
+    from kiteui.gui.svg import QSvgRenderer
+
+    return QSvgRenderer(path)
+
+
+def draw_image(painter, rule, rect, *, fit=False):
+    """Paint one raster or SVG image inside its subcontrol content rectangle."""
+    path = rule.get("image")
+    if not path or rect.isEmpty():
+        return False
+    alignment = rule.get("image-position", Qt.AlignCenter)
+    if path.lower().endswith(".svg"):
+        resource = path.startswith(":")
+        renderer = _load_svg(path if resource else os.path.abspath(path), tuple(QResource._mounts) if resource else ())
+        if not renderer.isValid():
+            return False
+        size = renderer.defaultSize().scaled(rect.size(), Qt.KeepAspectRatio)
+        target = QStyle.alignedRect(Qt.LeftToRight, alignment, size, rect)
+        renderer.render(painter, QRectF(target))
+        return True
+    image = pixmap(path)
+    if image.isNull():
         return False
     ratio = image.devicePixelRatio()
     size = QSize(round(image.width() / ratio), round(image.height() / ratio)).boundedTo(rect.size())
-    target = QStyle.alignedRect(Qt.LeftToRight, Qt.AlignCenter, size, rect)
+    if fit:
+        size = QSize(rect.width() if rule.get("width") is not None else size.width(),
+                     rect.height() if rule.get("height") is not None else size.height())
+    target = QStyle.alignedRect(Qt.LeftToRight, alignment, size, rect)
     painter.drawPixmap(target, image)
     return True
 
 
-def part_rect(widget, parent_rule, rule, default, *, origin, position):
+def part_rect(widget, parent_rule, rule, default, *, origin, position,
+              frame=None, size=None, align_default=False):
     """Place a subcontrol inside its selected box using its dimensions and offsets."""
     box = rule.metrics(widget)
-    region = parent_rule.metrics(widget).rects(widget.rect())[rule.get("subcontrol-origin", origin)]
-    size = QSize(box.length("width", default.width()), box.length("height", default.height()))
+    frame = widget.rect() if frame is None else frame
+    region = parent_rule.metrics(widget).rects(frame)[rule.get("subcontrol-origin", origin)]
+    if size is None:
+        size = QSize(box.length("width", default.width()), box.length("height", default.height()))
     absolute = rule.get("position") == "absolute"
-    if rule.get("subcontrol-position") is not None or rule.get("subcontrol-origin") is not None or absolute:
+    if align_default or rule.get("subcontrol-position") is not None or rule.get("subcontrol-origin") is not None or absolute:
         placement = rule.get("subcontrol-position", position)
         rect = QStyle.alignedRect(widget.layoutDirection(), placement, size, region)
         if absolute:

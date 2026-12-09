@@ -366,13 +366,16 @@ def _single(name, raw):
     low = raw.lower()
     if name.startswith("qproperty-"):
         return raw
+    if name in ("combobox-popup", "menu-scrollable", "show-decoration-selected"):
+        if low in ("0", "1", "false", "true"):
+            return low in ("1", "true")
     if name in _BRUSH_PROPERTIES:
         return brush(raw)
     if name in _DIMENSIONS:
         return length(raw, negative=name in SIDES)
     if name in _OPTIONS and low in _OPTIONS[name]:
         return low
-    if name in ("background-position", "subcontrol-position", "text-align"):
+    if name in ("background-position", "subcontrol-position", "image-position", "text-align"):
         return alignment(raw)
     if name in ("background-image", "image"):
         return url(raw)

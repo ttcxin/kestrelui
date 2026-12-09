@@ -9,6 +9,7 @@ from .menu import QMenu
 from .style import QStyleOption
 from .style.kite._p7_widgets_b import CALENDAR_CELL, CALENDAR_PANEL
 from .toolbutton import QToolButton
+from .spinbox import QSpinBox
 from .widget import QWidget
 
 
@@ -22,8 +23,15 @@ def _first_of_month(date):
     return QDate(date.year(), date.month(), 1)
 
 
+class _CalendarView(QWidget):
+    _qss_class_name = "QCalendarView"
+    _qss_type_aliases = ("QTableView", "QAbstractItemView")
+
+
 class QCalendarWidget(QWidget):
     """Display a Gregorian month grid with range-limited date selection."""
+
+    _qss_background_mode = "auto"
 
     class HorizontalHeaderFormat(IntEnum):
         """Choose how weekday names appear along the top."""
@@ -66,17 +74,33 @@ class QCalendarWidget(QWidget):
         self._date_formats = {}
         self._pressed_date = QDate()
 
-        self._previous = QToolButton(self)
+        self._navigation_bar = QWidget(self)
+        self._navigation_bar._qss_background_mode = "auto"
+        self._navigation_bar.setObjectName("qt_calendar_navigationbar")
+        self._calendar_view = _CalendarView(self)
+        self._calendar_view.setObjectName("qt_calendar_calendarview")
+        self._calendar_view.hide()
+        self._previous = QToolButton(self._navigation_bar)
+        self._previous.setObjectName("qt_calendar_prevmonth")
         self._previous.setArrowType(Qt.LeftArrow)
         self._previous.setToolTip("Previous month")
         self._previous.clicked.connect(self.showPreviousMonth)
-        self._next = QToolButton(self)
+        self._next = QToolButton(self._navigation_bar)
+        self._next.setObjectName("qt_calendar_nextmonth")
         self._next.setArrowType(Qt.RightArrow)
         self._next.setToolTip("Next month")
         self._next.clicked.connect(self.showNextMonth)
-        self._month = QToolButton(self)
-        self._year = QToolButton(self)
+        self._month = QToolButton(self._navigation_bar)
+        self._month.setObjectName("qt_calendar_monthbutton")
+        self._year = QToolButton(self._navigation_bar)
+        self._year.setObjectName("qt_calendar_yearbutton")
+        self._year_edit = QSpinBox(self._navigation_bar)
+        self._year_edit.setObjectName("qt_calendar_yearedit")
+        self._year_edit.setToolTip("Year")
+        self._year_edit.hide()
+        self._year_edit.editingFinished.connect(self._commit_year_edit)
         self._month_menu = QMenu(self._month)
+        self._month_menu.setObjectName("qt_calendar_monthmenu")
         self._year_menu = QMenu(self._year)
         for button, menu in ((self._month, self._month_menu), (self._year, self._year_menu)):
             button.setToolButtonStyle(Qt.ToolButtonTextOnly)
@@ -302,12 +326,16 @@ class QCalendarWidget(QWidget):
         rtl = self.layoutDirection() == Qt.RightToLeft
         self._previous.setArrowType(Qt.RightArrow if rtl else Qt.LeftArrow)
         self._next.setArrowType(Qt.LeftArrow if rtl else Qt.RightArrow)
+        self._navigation_bar.setVisible(self._navigation)
         for button in self._nav_buttons():
             button.setVisible(self._navigation)
         self._layout_navigation()
+        if self._year_edit.isVisible():
+            self._year.hide()
 
     def _layout_navigation(self):
         width = self.width()
+        self._navigation_bar.setGeometry(0, 0, width, _NAV)
         self._previous.setGeometry(QRect(2, 2, _CELL, _CELL))
         self._next.setGeometry(QRect(width - _CELL - 2, 2, _CELL, _CELL))
         middle = max(0, width - 2 * (_CELL + 4))
@@ -319,6 +347,7 @@ class QCalendarWidget(QWidget):
             for button in self._nav_buttons():
                 rect = button.geometry()
                 button.move(width - rect.right() - 1, rect.y())
+        self._year_edit.setGeometry(self._year.geometry())
 
     def _populate_month_menu(self):
         self._month_menu.clear()
@@ -330,6 +359,23 @@ class QCalendarWidget(QWidget):
             action.setCheckable(True)
             action.setChecked(month == self.monthShown())
             action.triggered.connect(lambda _checked=False, value=month: self.setCurrentPage(year, value))
+
+    def _open_year_edit(self):
+        self._year_edit.setRange(self._min_date.year(), self._max_date.year())
+        self._year_edit.setValue(self.yearShown())
+        self._year.hide()
+        self._year_edit.show()
+        self._year_edit.setFocus()
+        self._year_edit.selectAll()
+
+    def _commit_year_edit(self):
+        if self._year_edit.isHidden():
+            return
+        year = self._year_edit.value()
+        self._year_edit.hide()
+        self._year.setVisible(self._navigation)
+        if year:
+            self.setCurrentPage(year, self.monthShown())
 
     def _populate_year_menu(self):
         self._year_menu.clear()
@@ -491,6 +537,10 @@ class QCalendarWidget(QWidget):
 
     def keyPressEvent(self, event):
         """Move the selected day or activate it with Return."""
+        if event.key() == Qt.Key_F2 and self._navigation:
+            self._open_year_edit()
+            event.accept()
+            return
         key = event.key()
         if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             if self._selection_mode == self.SingleSelection:

@@ -24,6 +24,8 @@ class _EditorValidator(QValidator):
 class QAbstractSpinBox(QWidget):
     """Provide an editable field with keyboard, wheel and button stepping."""
 
+    _qss_background_mode = "auto"
+
     class ButtonSymbols(IntEnum):
         """Select the appearance of the spin buttons."""
 

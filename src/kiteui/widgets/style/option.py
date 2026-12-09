@@ -156,7 +156,7 @@ class QStyleOptionComboBox(QStyleOptionComplex):
 
     Type = _OptionType.SO_ComboBox
     _defaults = dict(editable=False, frame=True, popupRect=QRect, currentText="",
-                     currentIcon=QIcon, iconSize=QSize)
+                     currentIcon=QIcon, iconSize=QSize, popupOpen=False)
 
 
 class QStyleOptionSpinBox(QStyleOptionComplex):

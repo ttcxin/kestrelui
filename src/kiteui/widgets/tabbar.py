@@ -26,6 +26,8 @@ class _Tab:
 
 
 class _TabScrollButton(QWidget):
+    _qss_class_name = "QToolButton"
+
     def __init__(self, bar, direction):
         super().__init__(bar)
         self._direction = direction
@@ -73,6 +75,8 @@ class QTabBar(QWidget):
 
     All shape values are accepted. Kite renders the RoundedNorth layout.
     """
+
+    _qss_background_mode = "auto"
 
     class Shape(IntEnum):
         """Store the requested tab outline and placement."""
@@ -201,6 +205,8 @@ class QTabBar(QWidget):
             self._history = [entry for entry in self._history if entry is not previous]
             self._history.append(previous)
         self._current = tab
+        if self._styled_tabs():
+            self._changed()
         if tab is not None:
             self._make_visible(tab)
         self.update()
@@ -382,7 +388,11 @@ class QTabBar(QWidget):
             self._changed()
 
     def _vertical_strip(self):
-        return self._honor_tab_shape and self._shape in (self.RoundedWest, self.RoundedEast)
+        return (self._honor_tab_shape or self._styled_tabs()) and int(self._shape) % 4 in (2, 3)
+
+    def _styled_tabs(self):
+        context = self._qss_context
+        return context is not None and "tab" in context.plan.groups
 
     def _strip_size(self, length):
         return QSize(_TAB_HEIGHT, length) if self._vertical_strip() else QSize(length, _TAB_HEIGHT)
@@ -404,11 +414,34 @@ class QTabBar(QWidget):
 
     def _natural_widths(self):
         metrics = QFontMetrics(self._tab_font())
-        return [self._preferred_width(tab, metrics) for tab in self._tabs if tab.visible]
+        return [width for width, _ in self._natural_sizes(metrics)]
+
+    def _natural_sizes(self, metrics):
+        if not self._styled_tabs():
+            return [(self._preferred_width(tab, metrics), _TAB_HEIGHT) for tab in self._tabs if tab.visible]
+        from .style.kite._qss_tabs import measure
+
+        sizes = []
+        visible = [tab for tab in self._tabs if tab.visible]
+        for index, tab in enumerate(visible):
+            option = QStyleOptionTab()
+            self._tab_option(option, tab, visible, index)
+            size = measure(self, option, QSize(self._preferred_width(tab, metrics), _TAB_HEIGHT))
+            sizes.append((size.width(), size.height()))
+        return sizes
+
+    def _scroll_width(self):
+        if self._qss_context is not None:
+            part = self._qss_rule("scroller")
+            if part.values:
+                return max(1, part.metrics(self).length("width", 2 * _SCROLL_BUTTON_WIDTH) // 2)
+        return _SCROLL_BUTTON_WIDTH
 
     def sizeHint(self):
         """Return the preferred strip size before overflow."""
-        return self._strip_size(sum(self._natural_widths()))
+        sizes = self._natural_sizes(QFontMetrics(self._tab_font()))
+        length, breadth = sum(width for width, _ in sizes), max((h for _, h in sizes), default=_TAB_HEIGHT)
+        return QSize(breadth, length) if self._vertical_strip() else QSize(length, breadth)
 
     def minimumSizeHint(self):
         """Return a strip size that preserves navigation in a narrow slot."""
@@ -422,10 +455,11 @@ class QTabBar(QWidget):
 
     def _layout_tabs(self):
         widths = self._natural_widths()
+        button_width = self._scroll_width()
         vertical = self._vertical_strip()
         full, breadth = (self.height(), self.width()) if vertical else (self.width(), self.height())
-        overflow = self._scroll_buttons and sum(widths) > full and full > 2 * _SCROLL_BUTTON_WIDTH
-        available = full - 2 * _SCROLL_BUTTON_WIDTH if overflow else full
+        overflow = self._scroll_buttons and sum(widths) > full and full > 2 * button_width
+        available = full - 2 * button_width if overflow else full
         if widths and self._elide != Qt.ElideNone:
             if overflow:
                 widths = [min(available, width) for width in widths]
@@ -454,8 +488,8 @@ class QTabBar(QWidget):
             tab.rect = QRect(x, 0, width, breadth)
             x += width
         for offset, button in enumerate((self._left, self._right)):
-            x = (0 if rtl else available) + offset * _SCROLL_BUTTON_WIDTH
-            button.setGeometry(self._visual_tab_rect(QRect(x, 0, _SCROLL_BUTTON_WIDTH, breadth)))
+            x = (0 if rtl else available) + offset * button_width
+            button.setGeometry(self._visual_tab_rect(QRect(x, 0, button_width, breadth)))
             if button.isHidden() == overflow:
                 button.setVisible(overflow)
         backward, forward = (self._right, self._left) if rtl else (self._left, self._right)
@@ -502,12 +536,20 @@ class QTabBar(QWidget):
         """Return the index of the tab under a strip-local point."""
         if not self._visual_tab_rect(self._clip).contains(position):
             return -1
+        current = self.currentIndex()
+        if self._styled_tabs() and self.tabRect(current).contains(position):
+            return current
         return next((i for i in range(self.count()) if self.tabRect(i).contains(position)), -1)
 
     def _close_rect(self, index):
         rect = self.tabRect(index)
         if rect.isEmpty():
             return QRect()
+        if self._qss_context is not None and ({"close-button", "tab"} & self._qss_context.plan.groups.keys()):
+            option = QStyleOptionTab()
+            self._tab_option(option, self._tabs[index])
+            option.rect = rect
+            return self.style().subElementRect(QStyle.SE_TabBarTabRightButton, option, self)
         logical = QRect(rect.right() - 21, rect.y() + (rect.height() - 16) // 2, 16, 16)
         return self.style().visualRect(self.layoutDirection(), rect, logical)
 
@@ -663,16 +705,32 @@ class QTabBar(QWidget):
         tab = self._tab(index)
         if tab is None:
             return
-        option.initFrom(self)
+        self._tab_option(option, tab)
         option.rect = self.tabRect(index)
+        option.closeRect = self._close_rect(index) if self._closable else QRect()
+        option.closeHovered = (tab is self._hovered and self._hover_pos is not None
+                               and option.closeRect.contains(self._hover_pos))
+
+    def _tab_option(self, option, tab, visible=None, position=None):
+        option.initFrom(self)
         option.shape = self._shape
         option.text, option.icon, option.iconSize = tab.text, tab.icon, self.iconSize()
         option.documentMode = self._document
         option.elideMode = self._elide
-        option.closeRect = self._close_rect(index) if self._closable else QRect()
-        option.closeHovered = (tab is self._hovered and self._hover_pos is not None
-                               and option.closeRect.contains(self._hover_pos))
         option.hoverAmount = self._hover_amount(tab)
+        if self._qss_context is not None:
+            if visible is None:
+                visible = [entry for entry in self._tabs if entry.visible]
+                position = visible.index(tab) if tab in visible else -1
+            count = len(visible)
+            option.position = option.TabPosition(3 if count == 1 else 0 if position == 0 else
+                                                 2 if position == count - 1 else 1)
+            if position > 0 and visible[position - 1] is self._current:
+                option.selectedPosition = option.SelectedPosition.PreviousIsSelected
+            elif 0 <= position < count - 1 and visible[position + 1] is self._current:
+                option.selectedPosition = option.SelectedPosition.NextIsSelected
+        if tab is self._pressed:
+            option.state |= QStyle.State_Sunken
         option.state &= ~(QStyle.State_MouseOver | QStyle.State_HasFocus)
         if not tab.enabled:
             option.state &= ~QStyle.State_Enabled
@@ -700,13 +758,29 @@ class QTabBar(QWidget):
                     base.rect = QRect(0, 0, self.height(), self.width())
                 painter.drawPrimitive(QStyle.PE_FrameTabBarBase, base)
             painter.setClipRect(self._clip, Qt.IntersectClip)
-            for index in range(self.count()):
+            indices = list(range(self.count()))
+            if self._styled_tabs() and self.currentIndex() in indices:
+                indices.remove(self.currentIndex())
+                indices.append(self.currentIndex())
+            for index in indices:
                 rect = self._logical_tab_rect(index)
                 if rect.intersects(self._clip):
                     option = QStyleOptionTab()
                     self.initStyleOption(option, index)
                     option.rect = rect
+                    if vertical and not option.closeRect.isEmpty():
+                        close = option.closeRect
+                        option.closeRect = QRect(close.y(), self.width() - close.right() - 1,
+                                                 close.height(), close.width())
                     painter.drawControl(QStyle.CE_TabBarTab, option)
+            if self._qss_context is not None and self._qss_rule("tear").values:
+                option = QStyleOptionTabBarBase()
+                option.initFrom(self)
+                for element, primitive in ((QStyle.SE_TabBarTearIndicatorLeft, QStyle.PE_IndicatorTabTearLeft),
+                                           (QStyle.SE_TabBarTearIndicatorRight, QStyle.PE_IndicatorTabTearRight)):
+                    option.rect = self.style().subElementRect(element, option, self)
+                    if not option.rect.isEmpty():
+                        painter.drawPrimitive(primitive, option)
 
 
 for _enum in (QTabBar.Shape, QTabBar.SelectionBehavior):

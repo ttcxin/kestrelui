@@ -21,20 +21,38 @@ def _parse(text, inline=False):
 
 
 @dataclass(slots=True)
+class _Inputs:
+    properties: tuple
+    states: tuple
+    has_ids: bool
+
+
+@dataclass(slots=True)
 class _Plan:
     groups: dict
-    properties: tuple
+    inputs: dict
     states: tuple
     hover: bool
     ancestor_sensitive: bool
-    has_ids: bool
+    geometry: tuple
+
+
+def _inputs(compounds):
+    return _Inputs(tuple(sorted({name for p in compounds for name, _, _ in p.attributes})),
+                   tuple(sorted({name for p in compounds for name, _ in p.states})),
+                   any(p.ids for p in compounds))
+
+
+def _layout_declaration(name):
+    return (name.startswith(("margin-", "padding-", "min-", "max-", "font-", "subcontrol-", "qproperty-"))
+            or name.startswith("border-") and name.endswith(("-width", "-style"))
+            or name in ("width", "height", "top", "left", "right", "bottom", "position", "border-image",
+                        "image", "spacing", "icon-size", "text-decoration", "combobox-popup", "menu-scrollable"))
 
 
 def _plan(sheets, cls):
     exact, types = names(cls)
     groups = {}
-    properties, states = set(), set()
-    ancestors = ids = False
     for depth, sheet in enumerate(sheets):
         for rule in sheet.rules:
             selector = rule.selector
@@ -43,20 +61,29 @@ def _plan(sheets, cls):
                     or any(name != exact for name in tail.classes)):
                 continue
             groups.setdefault(selector.subcontrol, []).append((depth, rule))
-            ancestors |= bool(selector.combinators)
-            for part in selector.compounds:
-                properties.update(name for name, _, _ in part.attributes)
-                states.update(name for name, _ in part.states)
-                ids |= bool(part.ids)
-    for group in groups.values():
+    inputs, geometry, states = {}, [], set()
+    ancestor_sensitive = False
+    for part, group in groups.items():
         group.sort(key=lambda item: (item[0], item[1].selector.specificity, item[1].order))
-    return _Plan(groups, tuple(sorted(properties)), tuple(sorted(states)), "hover" in states, ancestors, ids)
+        leaves = tuple(rule.selector.compounds[-1] for _, rule in group)
+        ancestors = tuple(c for _, rule in group for c in rule.selector.compounds[:-1])
+        local, ancestor = _inputs(leaves), _inputs(ancestors)
+        inputs[part] = local, ancestor if ancestors else None
+        states.update(local.states)
+        states.update(ancestor.states)
+        ancestor_sensitive |= bool(ancestors)
+        for _, rule in group:
+            values = tuple((name, value) for name, value in rule.values if _layout_declaration(name))
+            box = any(name.startswith(("background-", "padding-", "margin-", "border-")) for name, _ in rule.values)
+            if part or values:
+                geometry.append((rule.selector, values, box))
+    return _Plan(groups, inputs, tuple(sorted(states)), "hover" in states, ancestor_sensitive, tuple(geometry))
 
 
 class Context:
     """Retain a widget's cascade plan and its last notified state."""
 
-    __slots__ = ("engine", "plan", "sheets", "rule", "busy", "suspended", "added_hover", "parts")
+    __slots__ = ("engine", "plan", "sheets", "rule", "busy", "suspended", "added_hover", "parts", "static_ancestors")
 
     def __init__(self, engine, sheets, plan):
         self.engine = engine
@@ -65,6 +92,7 @@ class Context:
         self.rule = EMPTY
         self.busy = self.suspended = self.added_hover = False
         self.parts = {}
+        self.static_ancestors = {}
 
     def resolve(self, widget, part="", overrides=None):
         """Return the cascade result for this widget or one of its parts."""
@@ -73,13 +101,23 @@ class Context:
         if self.busy and not part:
             return self.rule
         plan = self.plan
+        local, parent = plan.inputs[part]
         chain = ()
-        if plan.states or plan.properties or plan.has_ids or plan.ancestor_sensitive:
+        if parent is not None or local.properties or local.states or local.has_ids:
             busy, self.busy = self.busy, True
             try:
-                chain = tuple(subject(node, plan.properties, plan.states, plan.has_ids,
-                                      overrides if node is widget else None)
-                              for node in (widget._ancestors() if plan.ancestor_sensitive else (widget,)))
+                leaf = subject(widget, local.properties, local.states, local.has_ids, overrides)
+                if parent is None:
+                    chain = (leaf,)
+                else:
+                    ancestors = self.static_ancestors.get(part)
+                    if ancestors is None:
+                        owner = widget.parentWidget()
+                        ancestors = tuple(subject(node, parent.properties, parent.states, parent.has_ids)
+                                          for node in (owner._ancestors() if owner is not None else ()))
+                        if not (parent.properties or parent.states):
+                            self.static_ancestors[part] = ancestors
+                    chain = (leaf, *ancestors)
             finally:
                 self.busy = busy
         old = self.parts.get(part)
@@ -202,9 +240,10 @@ class Engine:
         clear_images()
         self.application = _parse(text) if text else None
         self._remember_dependencies(self.application)
-        for widget in tuple(self.app._widgets):
-            if not widget._deleted:
-                self.refresh(widget, reattach=True)
+        widgets = tuple(widget for widget in self.app._widgets if not widget._deleted)
+        # Child metrics can affect the parent's StyleChange layout immediately.
+        previous = {widget: widget._qss_context for widget in widgets}
+        self._reattach(widgets, previous)
 
     def set_widget_sheet(self, widget, text):
         """Replace a local source and refresh its descendants."""
@@ -215,28 +254,53 @@ class Engine:
         self._remember_dependencies(widget._qss_sheet)
         self.subtree(widget, reattach=True)
 
+    def _reattach(self, widgets, previous):
+        for widget in widgets:
+            context = self.attach(widget)
+            if context is not None:
+                context.static_ancestors.clear()
+        for widget in widgets:
+            if not widget._deleted:
+                self.refresh(widget, previous_context=previous[widget], sheet_change=True)
+
     def subtree(self, widget, *, reattach=False):
         """Refresh descendants, including child windows owned by the widget."""
         from ..widget import QWidget
 
-        pending = [widget]
+        pending, widgets = [widget], []
         while pending:
             current = pending.pop()
             if current._deleted:
                 continue
-            self.refresh(current, reattach=reattach)
+            widgets.append(current)
             pending.extend(child for child in reversed(tuple(current._children)) if isinstance(child, QWidget))
+        if reattach:
+            self._reattach(widgets, {node: node._qss_context for node in widgets})
+        else:
+            for node in widgets:
+                if not node._deleted:
+                    if node._qss_context is not None:
+                        node._qss_context.static_ancestors.clear()
+                    self.refresh(node)
 
-    def refresh(self, widget, *, reattach=False, force=True):
+    def refresh(self, widget, *, reattach=False, force=True, previous_context=..., sheet_change=False):
         """Apply polish-time properties and deliver invalidations for changes."""
-        previous = widget._qss_context
+        previous = widget._qss_context if previous_context is ... else previous_context
         if previous is not None and previous.busy:
             return
         old = previous.rule if previous is not None else EMPTY
-        context = self.attach(widget) if reattach else previous
+        context = self.attach(widget) if reattach else widget._qss_context
         new = context.resolve(widget) if context is not None else EMPTY
         if not force and old is new:
             return
+        layout_changed = force
+        if sheet_change and previous is not None and context is not None:
+            layout_changed = previous.plan.geometry != context.plan.geometry
+            # Even a paint-only box changes native content insets on controls.
+            if old.box != new.box:
+                layout_changed = True
+        elif sheet_change and context is not previous:
+            layout_changed = bool((previous or context).plan.groups)
         if context is not None:
             context.rule = new
             context.busy = True
@@ -252,9 +316,9 @@ class Engine:
                 widget._appearance_event("font")
             if old.palette or new.palette:
                 widget._appearance_event("palette")
-            if force and (previous is not None or context is not None):
+            if layout_changed and (previous is not None or context is not None):
                 widget._send(QEvent.StyleChange)
-            if force or old.geometry != new.geometry or old.font or new.font:
+            if layout_changed or old.geometry != new.geometry or old.font or new.font:
                 if old.geometry or new.geometry:
                     widget._size_bounds_changed()
                 else:

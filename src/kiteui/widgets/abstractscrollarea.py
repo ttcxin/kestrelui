@@ -6,7 +6,7 @@ from kiteui.core import QEvent, QMargins, QRect, QSize, Qt
 
 from .frame import QFrame
 from .scrollbar import QScrollBar
-from .style import QStyle
+from .style import QStyle, QStyleOption, QStylePainter
 from .widget import QWidget
 
 
@@ -38,6 +38,7 @@ class QAbstractScrollArea(QFrame):
         self._arranging_scroll_area = False
         self._last_scroll = (0, 0)
         self._bars_shown = (False, False)
+        self._scroll_corner_rect = QRect()
         self._horizontal.valueChanged.connect(self._scroll_changed)
         self._vertical.valueChanged.connect(self._scroll_changed)
         self._horizontal.rangeChanged.connect(self._range_changed)
@@ -118,9 +119,9 @@ class QAbstractScrollArea(QFrame):
     def maximumViewportSize(self):
         """Return the viewport size with only permanently visible bars."""
         rect = self._available_rect()
-        extent = self._bar_extent()
-        width = rect.width() - extent * (self.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)
-        height = rect.height() - extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)
+        h_extent, v_extent = self._bar_extents()
+        width = rect.width() - v_extent * (self.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)
+        height = rect.height() - h_extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)
         return QSize(max(0, width), max(0, height))
 
     def sizeAdjustPolicy(self):
@@ -146,17 +147,17 @@ class QAbstractScrollArea(QFrame):
         if self._first_hint is not None:
             return self._qss_size(QSize(self._first_hint))
         margins = self.contentsMargins() + self._viewport_margins
-        extent = self._bar_extent()
+        h_extent, v_extent = self._bar_extents()
         return self._qss_size(self.viewportSizeHint() + QSize(
-            margins.left() + margins.right() + extent * (self.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn),
-            margins.top() + margins.bottom() + extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)))
+            margins.left() + margins.right() + v_extent * (self.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn),
+            margins.top() + margins.bottom() + h_extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)))
 
     def minimumSizeHint(self):
         """Allow space for a small viewport and either scroll bar."""
-        extent = self._bar_extent()
+        h_extent, v_extent = self._bar_extents()
         margins = self.contentsMargins() + self._viewport_margins
-        return self._qss_size(QSize(2 * extent + margins.left() + margins.right(),
-                                    2 * extent + margins.top() + margins.bottom()))
+        return self._qss_size(QSize(2 * v_extent + margins.left() + margins.right(),
+                                    2 * h_extent + margins.top() + margins.bottom()))
 
     def cornerWidget(self):
         """Return the widget occupying the bar intersection, if installed."""
@@ -192,8 +193,10 @@ class QAbstractScrollArea(QFrame):
         m = self._viewport_margins
         return self.contentsRect().adjusted(m.left(), m.top(), -m.right(), -m.bottom())
 
-    def _bar_extent(self):
-        return self.style().pixelMetric(QStyle.PM_ScrollBarExtent, None, self) or 12
+    def _bar_extents(self):
+        native = self.style().pixelMetric(QStyle.PM_ScrollBarExtent, None, self) or 12
+        return tuple(bar.style().pixelMetric(QStyle.PM_ScrollBarExtent, None, bar) or native
+                     if bar._qss_context is not None else native for bar in (self._horizontal, self._vertical))
 
     def _range_changed(self, minimum, maximum):
         self._layout_viewport()
@@ -216,12 +219,12 @@ class QAbstractScrollArea(QFrame):
 
     def _arrange_viewport(self):
         rect = self._available_rect()
-        extent = self._bar_extent()
+        h_extent, v_extent = self._bar_extents()
         horizontal, vertical = (policy == Qt.ScrollBarAlwaysOn for policy in self._policies)
         # Adding one bar can make the other necessary by narrowing the viewport.
         while True:
-            size = QSize(max(0, rect.width() - vertical * extent),
-                         max(0, rect.height() - horizontal * extent))
+            size = QSize(max(0, rect.width() - vertical * v_extent),
+                         max(0, rect.height() - horizontal * h_extent))
             ranges = self._content_ranges(size)
             need_h, need_v = (policy == Qt.ScrollBarAsNeeded and high > low
                               for policy, (low, high) in zip(self._policies, ranges))
@@ -230,14 +233,18 @@ class QAbstractScrollArea(QFrame):
             horizontal, vertical = horizontal or need_h, vertical or need_v
 
         rtl = self.layoutDirection() == Qt.RightToLeft
-        view_x = rect.x() + (extent if rtl and vertical else 0)
+        view_x = rect.x() + (v_extent if rtl and vertical else 0)
         bar_x = rect.x() if rtl else view_x + size.width()
         bar_y = rect.y() + size.height()
         self._bars_shown = horizontal, vertical
         self._viewport.setGeometry(QRect(view_x, rect.y(), size.width(), size.height()))
-        self._place_bar(self._horizontal, QRect(view_x, bar_y, size.width(), extent), horizontal)
-        self._place_bar(self._vertical, QRect(bar_x, rect.y(), extent, size.height()), vertical)
-        self._set_child_geometry(self._corner, QRect(bar_x, bar_y, extent, extent), horizontal and vertical)
+        self._place_bar(self._horizontal, QRect(view_x, bar_y, size.width(), h_extent), horizontal)
+        self._place_bar(self._vertical, QRect(bar_x, rect.y(), v_extent, size.height()), vertical)
+        corner = QRect(bar_x, bar_y, v_extent, h_extent) if horizontal and vertical else QRect()
+        if corner != self._scroll_corner_rect:
+            self.update(self._scroll_corner_rect.united(corner))
+            self._scroll_corner_rect = corner
+        self._set_child_geometry(self._corner, corner, horizontal and vertical)
         # Layout children before calculating their final scroll offsets.
         self._apply_viewport_size(size)
         self._horizontal.setRange(*ranges[0])
@@ -325,6 +332,16 @@ class QAbstractScrollArea(QFrame):
             self._vertical.keyPressEvent(event)
         else:
             super().keyPressEvent(event)
+
+    def paintEvent(self, event):
+        """Draw the frame and the intersection of the two scrollbars."""
+        super().paintEvent(event)
+        if self._qss_context is not None and not self._scroll_corner_rect.isEmpty():
+            option = QStyleOption()
+            option.initFrom(self)
+            option.rect = self._scroll_corner_rect
+            with QStylePainter(self) as painter:
+                painter.drawPrimitive(QStyle.PE_PanelScrollAreaCorner, option)
 
     def resizeEvent(self, event):
         """Reposition the viewport and the scroll bars."""

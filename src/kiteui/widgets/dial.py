@@ -11,6 +11,8 @@ from .style import QStyle, QStyleOptionSlider, QStylePainter
 class QDial(QAbstractSlider):
     """Select an integer by rotating a pointer around a dial."""
 
+    _qss_background_mode = "auto"
+
     _kite_focus_control = QStyle.CC_Dial
 
     def __init__(self, parent=None):

@@ -150,22 +150,28 @@ def _spin_rect(style, option, part, widget):
 def _spinbox(style, option, painter, widget):
     if option.frame:
         panel(style, option, painter, widget)
+    enabled = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
+    for part, name, flag in ((QStyle.SC_SpinBoxUp, "up", 1), (QStyle.SC_SpinBoxDown, "down", 2)):
+        rect = _spin_rect(style, option, part, widget)
+        if not rect.isEmpty():
+            spin_button(style, option, painter, widget, rect, name, enabled and option.stepEnabled & flag,
+                        bool(option.activeSubControls & part), getattr(option, "pressedSubControl", None) == part)
+
+
+def spin_button(style, option, painter, widget, rect, name, active, hovered, pressed,
+                *, surface=True, draw_arrow=True):
+    """Paint a stepper half using Kite's hover and press treatment."""
     palette = option.palette
     dark = _dark_palette(palette)
-    enabled = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
-    for part, glyph, flag in ((QStyle.SC_SpinBoxUp, "spin-up", 1), (QStyle.SC_SpinBoxDown, "spin-down", 2)):
-        rect = _spin_rect(style, option, part, widget)
-        if rect.isEmpty():
-            continue
-        active = enabled and option.stepEnabled & flag
-        ink = palette.color(QPalette.PlaceholderText) if active else tokenColor("text-disabled", dark)
-        if active and option.activeSubControls & part:
-            hover = style.hoverProgress(widget)
-            press = style.pressProgress(widget) if getattr(option, "pressedSubControl", None) == part else 0
-            fill = blend(palette.color(QPalette.Base), tokenColor("hover", dark), hover)
-            fill = blend(fill, tokenColor("pressed", dark), press)
-            ink = blend(ink, palette.color(QPalette.Text), hover)
-            top, bottom = (2, 1) if part == QStyle.SC_SpinBoxUp else (1, 2)
+    ink = palette.color(QPalette.PlaceholderText) if active else tokenColor("text-disabled", dark)
+    if active and hovered:
+        hover = style.hoverProgress(widget)
+        press = style.pressProgress(widget) if pressed else 0
+        fill = blend(palette.color(QPalette.Base), tokenColor("hover", dark), hover)
+        fill = blend(fill, tokenColor("pressed", dark), press)
+        ink = blend(ink, palette.color(QPalette.Text), hover)
+        if surface:
+            top, bottom = (2, 1) if name == "up" else (1, 2)
             painter.save()
             try:
                 painter.setRenderHint(QPainter.Antialiasing)
@@ -174,7 +180,8 @@ def _spinbox(style, option, painter, widget):
                 painter.drawRoundedRect(rect.adjusted(2, top, -2, -bottom), 4, 4)
             finally:
                 painter.restore()
+    if draw_arrow:
         size = SPIN_GLYPH_SIZE
         glyph_rect = QRectF(rect.x() + (rect.width() - size) / 2,
                             rect.y() + (rect.height() - size) / 2, size, size)
-        style.drawGlyph(glyph, painter, glyph_rect, palette, ink)
+        style.drawGlyph("spin-" + name, painter, glyph_rect, palette, ink)

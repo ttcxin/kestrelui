@@ -10,6 +10,9 @@ from .widget import QWidget
 
 
 class _Column(QListView):
+    _qss_class_name = "QListView"
+    _qss_type_aliases = ("QColumnView",)
+
     def __init__(self, owner):
         super().__init__(owner.viewport())
         self.owner = owner

@@ -154,21 +154,29 @@ def _slider(style, option, painter, widget):
             _pill_segment(painter, groove, 2, _token(option, "surface-sunken"), segment, accent)
     if option.subControls & QStyle.SC_SliderTickmarks:
         _ticks(style, option, painter, groove, handle)
-    if option.subControls & QStyle.SC_SliderHandle and not handle.isEmpty():
-        rect = QRectF(handle)
-        press = style.pressProgress(widget)
-        if option.state & QStyle.State_Sunken:
-            _rounded(painter, rect.adjusted(-4, -4, 4, 4), 13, _opacity(accent, 0.20 * press))
-        shadow = _token(option, "shadow")
-        for blur, alpha in ((2, 0.12), (1, 0.19), (0, 0.35)):
-            _rounded(painter, rect.adjusted(-blur, 1 - blur, blur, 1 + blur), 9 + blur,
-                     _opacity(shadow, alpha))
-        hovered = style.hoverProgress(widget) if option.activeSubControls & QStyle.SC_SliderHandle else 0
-        border = _blend(option.palette.color(QPalette.Dark), accent, hovered)
-        painter.setPen(QPen(border, 1))
-        painter.setBrush(option.palette.color(QPalette.Base))
-        painter.drawEllipse(rect.adjusted(0.5, 0.5, -0.5, -0.5))
+    if option.subControls & QStyle.SC_SliderHandle:
+        slider_knob(style, option, painter, widget, handle)
     painter.restore()
+
+
+def slider_knob(style, option, painter, widget, handle):
+    """Draw the Kite handle within its supplied geometry."""
+    if handle.isEmpty():
+        return
+    rect = QRectF(handle)
+    accent = _accent(option)
+    press = style.pressProgress(widget)
+    if option.state & QStyle.State_Sunken:
+        _rounded(painter, rect.adjusted(-4, -4, 4, 4), 13, _opacity(accent, 0.20 * press))
+    shadow = _token(option, "shadow")
+    for blur, alpha in ((2, 0.12), (1, 0.19), (0, 0.35)):
+        _rounded(painter, rect.adjusted(-blur, 1 - blur, blur, 1 + blur), 9 + blur,
+                 _opacity(shadow, alpha))
+    hovered = style.hoverProgress(widget) if option.activeSubControls & QStyle.SC_SliderHandle else 0
+    border = _blend(option.palette.color(QPalette.Dark), accent, hovered)
+    painter.setPen(QPen(border, 1))
+    painter.setBrush(option.palette.color(QPalette.Base))
+    painter.drawEllipse(rect.adjusted(0.5, 0.5, -0.5, -0.5))
 
 
 @register_complex_control(QStyle.CC_ScrollBar)

@@ -1,6 +1,6 @@
 """Kite menu panels, command rows, and menu bar items."""
 
-from kiteui.core import QRect, QRectF, Qt
+from kiteui.core import QRect, QRectF, QSize, Qt
 from kiteui.gui import QFontMetrics, QIcon, QPalette, QPen
 from kiteui.gui.tokens import tokenColor
 
@@ -55,12 +55,18 @@ def discard_item_feedback(widget, action):
             transition.deleteLater()
 
 
-def _text(style, option, painter, widget, rect, text, role, group):
+def _text(style, option, painter, widget, rect, text, role, group, part=None):
     flags = mnemonic_flags(style, option, widget, text)
     font = painter.font()
     text = elided_mnemonic(text, font, QFontMetrics(font), Qt.ElideRight, max(0, rect.width()), flags)
     alignment = QStyle.visualAlignment(option.direction, Qt.AlignLeft | Qt.AlignVCenter)
-    painter.setPen(option.palette.color(group, role))
+    ink = part.get("color") if part is not None else None
+    if ink is not None:
+        from ..._qss.computed import resolve_brush
+
+        painter.setPen(resolve_brush(ink, option.palette).color())
+    else:
+        painter.setPen(option.palette.color(group, role))
     painter.drawText(rect, int(alignment) | int(flags) | int(Qt.TextSingleLine), text)
 
 
@@ -68,38 +74,82 @@ def _text(style, option, painter, widget, rect, text, role, group):
 def _panel(style, option, painter, widget):
     palette = option.palette
     dark = _dark_palette(palette)
+    styled = widget._qss_context is not None
+    if styled:
+        from ._qss_menus import action_states, menu_row, scroll_rects, tear_rect
+        from ._qss_parts import glyph, paint, place, rule
+
     painter.setRenderHint(painter.Antialiasing)
-    painter.setPen(QPen(palette.color(QPalette.Mid), 1))
-    painter.setBrush(palette.color(QPalette.Base))
-    painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
-    painter.setClipRect(option.rect.adjusted(4, 4, -4, -4))
-    for action, rect, font, shortcut in widget._visible_rows():
-        if action.isSeparator() and not action.text():
-            painter.fillRect(QRect(rect.x() + 8, rect.center().y(), max(0, rect.width() - 16), 1),
+    if not styled or not rule(widget).box:
+        painter.setPen(QPen(palette.color(QPalette.Mid), 1))
+        painter.setBrush(palette.color(QPalette.Base))
+        painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
+    if styled:
+        for name, rect in zip(("chevron-up", "chevron-down"), scroll_rects(widget)):
+            if not rect.isEmpty():
+                part = rule(widget, "scroller")
+                paint(painter, widget, part, rect)
+                style.drawGlyph(name, painter, QStyle.alignedRect(option.direction, Qt.AlignCenter,
+                                QSize(10, 10), rect), palette, palette.color(QPalette.Text))
+        tear = tear_rect(widget)
+        if not tear.isEmpty() and not paint(painter, widget, rule(widget, "tearoff"), tear):
+            painter.fillRect(QRect(tear.x() + 5, tear.center().y(), max(0, tear.width() - 10), 1),
                              tokenColor("divider", dark))
+    painter.setClipRect(widget._rows_clip(), Qt.IntersectClip)
+    for action, rect, font, shortcut in widget._visible_rows():
+        part = menu_row(widget, action) if styled else None
+        boxed = part is not None and paint(painter, widget, part, rect)
+        if action.isSeparator() and not action.text():
+            if not boxed:
+                painter.fillRect(QRect(rect.x() + 8, rect.center().y(), max(0, rect.width() - 16), 1),
+                                 tokenColor("divider", dark))
             continue
         fill = item_feedback(widget, action, palette, pressed=action is widget._pressed)
-        if fill is not None:
+        if fill is not None and not boxed:
             rounded(painter, rect, 4, fill)
+        frame = rect
+        if part is not None:
+            if part.box:
+                rect = part.metrics(widget).rects(rect)["content"]
+            if part.font:
+                font = part.apply_font(widget._font_for(action))
         group = palette.currentColorGroup() if action.isEnabled() else QPalette.Disabled
         painter.setFont(font)
-        gutter = QRect(rect.x() + 12, rect.y() + (rect.height() - 16) // 2, 16, 16)
+        inset = 0 if boxed else 12
+        gutter = QRect(rect.x() + inset, rect.y() + (rect.height() - 16) // 2, 16, 16)
         gutter = QStyle.visualRect(option.direction, rect, gutter)
         icon = action.icon()
         has_icon = action.isIconVisibleInMenu() and not icon.isNull()
-        if action.isChecked():
+        indicator_painted = False
+        icon_painted = False
+        if styled:
+            local = action_states(widget, action)
+            indicator = rule(widget, "indicator", local)
+            menu_icon = rule(widget, "icon", local)
+            if action.isCheckable() and indicator.values:
+                target = place(widget, part, indicator, frame, gutter, Qt.AlignLeft | Qt.AlignVCenter, intrinsic=True)
+                indicator_painted = paint(painter, widget, indicator, target)
+            elif menu_icon.values:
+                gutter = place(widget, part, menu_icon, frame, gutter, Qt.AlignLeft | Qt.AlignVCenter, intrinsic=True)
+                icon_painted = paint(painter, widget, menu_icon, gutter)
+        if action.isChecked() and not indicator_painted:
             style.drawGlyph("check", painter, gutter.adjusted(1, 1, -1, -1), palette,
                             palette.color(group, QPalette.Highlight))
-        elif has_icon:
+        elif has_icon and not (indicator_painted or icon_painted):
             mode = QIcon.Normal if action.isEnabled() else QIcon.Disabled
             painter.drawPixmap(gutter, icon.pixmap(gutter.size(), mode=mode,
                                                            devicePixelRatio=widget.devicePixelRatio()))
-        reserve = 12
+        reserve = 0 if boxed else 12
         if action.menu() is not None:
-            glyph = QRect(rect.right() - 21, rect.y() + (rect.height() - 10) // 2, 10, 10)
-            glyph = QStyle.visualRect(option.direction, rect, glyph)
-            style.drawGlyph("chevron-left" if option.direction == Qt.RightToLeft else "chevron-right",
-                            painter, glyph, palette, palette.color(group, QPalette.PlaceholderText))
+            slot = QRect(rect.right() - reserve - 9, rect.y() + (rect.height() - 10) // 2, 10, 10)
+            slot = QStyle.visualRect(option.direction, rect, slot)
+            name = "chevron-left" if option.direction == Qt.RightToLeft else "chevron-right"
+            arrow = rule(widget, "right-arrow", local) if styled else None
+            if arrow is not None and arrow.values:
+                slot = place(widget, part, arrow, frame, slot, Qt.AlignRight | Qt.AlignVCenter, intrinsic=True)
+                glyph(style, painter, widget, arrow, slot, name, palette, palette.color(group, QPalette.PlaceholderText))
+            else:
+                style.drawGlyph(name, painter, slot, palette, palette.color(group, QPalette.PlaceholderText))
             reserve += 16
         if shortcut:
             width = QFontMetrics(font).horizontalAdvance(shortcut) + 1
@@ -108,15 +158,17 @@ def _panel(style, option, painter, widget):
             painter.setPen(palette.color(group, QPalette.PlaceholderText))
             painter.drawText(shortcut_rect, int(Qt.AlignVCenter | Qt.AlignHCenter) | int(Qt.TextSingleLine), shortcut)
             reserve += width + 16
-        text_rect = rect.adjusted(12 if action.isSeparator() and not has_icon else 32, 0, -reserve, 0)
+        leading = inset if action.isSeparator() and not has_icon else inset + max(20, gutter.width() + 4)
+        text_rect = rect.adjusted(leading, 0, -reserve, 0)
         if text_rect.width() > 0:
             _text(style, option, painter, widget, QStyle.visualRect(option.direction, rect, text_rect),
-                  action.text(), QPalette.Text, group)
+                  action.text(), QPalette.Text, group, part)
 
 
 @register_control(QStyle.CE_MenuBarEmptyArea)
 def _bar(style, option, painter, widget):
-    painter.fillRect(option.rect, option.palette.brush(QPalette.Window))
+    if not widget._qss_rule().box:
+        painter.fillRect(option.rect, option.palette.brush(QPalette.Window))
 
 
 @register_control(QStyle.CE_MenuBarItem)
@@ -128,9 +180,17 @@ def _bar_item(style, option, painter, widget):
     painter.setRenderHint(painter.Antialiasing)
     fill = item_feedback(widget, action, palette,
                          pressed=action is widget.activeAction() and widget._open_menu is not None)
-    if fill is not None:
+    part = None
+    if widget._qss_context is not None:
+        from ._qss_menus import menu_row
+        from ._qss_parts import paint
+
+        part = menu_row(widget, action, bar=True)
+        paint(painter, widget, part, option.rect)
+    if fill is not None and not (part is not None and part.box):
         rounded(painter, rect, 6, fill)
-    content = rect.adjusted(10, 0, -10, 0)
+    content = (part.metrics(widget).rects(option.rect)["content"] if part is not None and part.box
+               else rect.adjusted(10, 0, -10, 0))
     icon = action.icon()
     if not icon.isNull():
         target = QRect(content.x(), content.y() + (content.height() - 16) // 2, 16, 16)
@@ -139,4 +199,4 @@ def _bar_item(style, option, painter, widget):
                            icon.pixmap(target.size(), mode=mode, devicePixelRatio=widget.devicePixelRatio()))
         content.adjust(20, 0, 0, 0)
     _text(style, option, painter, widget, QStyle.visualRect(option.direction, rect, content),
-          action.text(), QPalette.WindowText, group)
+          action.text(), QPalette.WindowText, group, part)

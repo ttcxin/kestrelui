@@ -109,15 +109,24 @@ DATE_POPUP_PANEL = QStyle.PE_CustomBase + 129
 @register_primitive(CALENDAR_PANEL)
 def _calendar_panel(style, option, painter, widget):
     dark = _dark_palette(option.palette)
-    painter.fillRect(option.rect, option.palette.brush(QPalette.Base))
-    if not option.navigation.isEmpty():
+    parent_rule = widget._qss_rule()
+    view = widget._calendar_view
+    grid = view._qss_rule()
+    if grid.box:
+        from ..._qss.render import draw_box
+
+        draw_box(painter, view, grid, widget._grid_rect())
+    elif not parent_rule.box:
+        painter.fillRect(option.rect, option.palette.brush(QPalette.Base))
+    if not option.navigation.isEmpty() and not widget._navigation_bar._qss_rule().box:
         painter.fillRect(option.navigation, option.palette.brush(QPalette.Window))
         painter.fillRect(0, option.navigation.bottom(), option.rect.width(), 1, tokenColor("divider", dark))
 
 
 @register_primitive(CALENDAR_CELL)
 def _calendar_cell(style, option, painter, widget):
-    palette = option.palette
+    view = widget._calendar_view
+    palette = view.palette() if view._qss_context is not None and view._qss_rule().palette else option.palette
     dark = _dark_palette(palette)
     rect = option.rect
     fmt = option.text_format

@@ -31,6 +31,8 @@ class _Item:
 class QComboBox(QWidget):
     """Select one item from a drop-down or enter text in an editable field."""
 
+    _qss_background_mode = "auto"
+
     class InsertPolicy(IntEnum):
         """Choose where newly entered text is inserted."""
 
@@ -729,6 +731,9 @@ class QComboBox(QWidget):
         option.currentIcon = self.itemIcon(self._current)
         option.iconSize = self.iconSize()
         option.popupOpen = self._popup is not None and self._popup.isVisible()
+        if option.popupOpen:
+            option.popupRect = self._popup.geometry()
+            option.popupRect.moveTopLeft(self.mapFromGlobal(option.popupRect.topLeft()))
         option.invalid = bool(self.property("invalid"))
         if self._editor is not None:
             option.invalid |= bool(self._editor.property("invalid") or self._editor._invalid)

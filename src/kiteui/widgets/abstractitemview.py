@@ -546,6 +546,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             option.rect = rect
         option.widget = self
         option.decorationSize = self._icon_size
+        if self._qss_context is not None:
+            decoration = self._qss_rule().get("show-decoration-selected")
+            if decoration is not None:
+                option.showDecorationSelected = decoration
+                option._selection_text_only = not decoration
         option.textElideMode = self._elide
         option._base_item_font = self.font()
         option._base_item_metrics = option.fontMetrics
@@ -590,13 +595,15 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             if self._model is None or not self._row_count():
                 return
             option._view_reusable = True
+            if self._qss_context is not None:
+                option._qss_item_rules = {}
             width = viewport.width()
             xoffset, yoffset = self._offsets(width)
             slots = self._paint_slots(damage, xoffset, yoffset, width)
             selected = self._selection._effective() if self._selection is not None else []
             hover, leaving = self._hovered, self._previous_hover
             hover_parent, leaving_parent = hover.parent(), leaving.parent()
-            focused, base = self.hasFocus(), option.state & QStyle.State_Enabled
+            focused, base = self.hasFocus(), option.state & (QStyle.State_Enabled | QStyle.State_Active)
             current = self.currentIndex() if focused else _ROOT
             may_extend = self._may_extend_cells()
             features = QStyleOptionViewItem.ViewItemFeature
@@ -616,9 +623,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                               if top <= row <= bottom and grid == parent]
                 row_selected = full_rows and bool(selections)
                 whole = QRect(0, y, width, height)
-                if self._full_row_backdrop() and (row_selected or hover_amount or alternate):
+                text_only = getattr(option, "_selection_text_only", False)
+                if self._full_row_backdrop() and (row_selected and not text_only or hover_amount or alternate):
                     option.rect = whole
-                    option._backdrop = (row_selected, hover_amount, alternate, focused and row_selected)
+                    option._backdrop = (row_selected and not text_only, hover_amount, alternate,
+                                        focused and row_selected and not text_only)
                     self.style().drawPrimitive(QStyle.PE_PanelItemViewRow, option, painter, self)
                 for column, x, size in self._column_rects(slot, width):
                     rect = self._rtl_rect(QRect(x - xoffset, y, size, height), width)
@@ -631,7 +640,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                     if may_extend and not rect.intersects(damage):
                         continue
                     is_selected = any(left <= column <= right for left, right in selections)
-                    if self._full_row_backdrop() and is_selected and not row_selected:
+                    if self._full_row_backdrop() and is_selected and not row_selected and not text_only:
                         option.rect = rect
                         option._backdrop = (True, False, False, focused)
                         self.style().drawPrimitive(QStyle.PE_PanelItemViewRow, option, painter, self)

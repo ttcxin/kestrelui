@@ -34,6 +34,8 @@ class QTabWidget(QWidget):
     Kite draws the north placement for each stored tab position.
     """
 
+    _qss_background_mode = "auto"
+
     class TabPosition(IntEnum):
         """Select the requested edge for the tab strip."""
 
@@ -347,8 +349,36 @@ class QTabWidget(QWidget):
                 x += (available - width) // 2
             elif alignment & Qt.AlignRight:
                 x += available - width
-        self._bar.setGeometry(x, area.y(), width, height)
-        self._stack.setGeometry(area.x(), area.y() + height, area.width(), max(0, area.height() - height))
+        bar = QRect(x, area.y(), width, height)
+        pane = QRect(area.x(), area.y() + height, area.width(), max(0, area.height() - height))
+        context = self._qss_context
+        if context is not None and not context.suspended:
+            from .style.kite._qss_parts import place
+
+            shape = int(self._bar.shape()) % 4
+            if shape == 1:
+                bar.moveBottom(area.bottom())
+                pane = area.adjusted(0, 0, 0, -height)
+            elif shape in (2, 3) and self._bar._vertical_strip():
+                width, height = min(area.width(), hint.width()), min(area.height(), hint.height())
+                bar = QRect(area.x() if shape == 2 else area.right() + 1 - width, area.y(), width, height)
+                pane = area.adjusted(width if shape == 2 else 0, 0, -width if shape == 3 else 0, 0)
+            bar_rule = self._qss_rule("tab-bar")
+            bar = place(self, self._qss_rule(), bar_rule, area, bar,
+                        Qt.AlignTop | Qt.AlignLeft) if bar_rule.get("subcontrol-position") is not None else bar
+            if bar_rule.get("subcontrol-position") is None and bar_rule.values:
+                box = bar_rule.metrics(self)
+                bar.translate(box.length("left") - box.length("right"), box.length("top") - box.length("bottom"))
+            pane_rule = self._qss_rule("pane")
+            self._pane_rect = place(self, self._qss_rule(), pane_rule, pane, pane, Qt.AlignLeft | Qt.AlignTop)
+            if pane_rule.box:
+                pane = pane_rule.metrics(self).rects(self._pane_rect)["content"]
+            else:
+                pane = self._pane_rect
+        else:
+            self._pane_rect = pane
+        self._bar.setGeometry(bar)
+        self._stack.setGeometry(pane)
         self.update()
 
     def _hint(self, minimum):
@@ -416,6 +446,7 @@ class QTabWidget(QWidget):
         option.selectedTabRect = self._bar.tabRect(self.currentIndex()).translated(self._bar.pos())
         option.lineWidth = 0 if self.documentMode() else 1
         option.contentRect = self._stack.geometry()
+        option.paneRect = getattr(self, "_pane_rect", option.contentRect)
 
     def paintEvent(self, event):
         """Draw the tab page surface and optional frame."""

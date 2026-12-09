@@ -162,7 +162,13 @@ def _center(rect, width, height):
 
 def _paint_icon(style, option, painter, icon_rect, color, arrow, tint):
     if arrow:
-        style.drawGlyph(arrow, painter, icon_rect, option.palette, color)
+        part = getattr(option, "_qss_arrow", None)
+        if part is not None:
+            from ._qss_parts import glyph
+
+            glyph(style, painter, option.styleObject, part, icon_rect, arrow, option.palette, color)
+        else:
+            style.drawGlyph(arrow, painter, icon_rect, option.palette, color)
         return
     mode = QIcon.Normal if option.state & QStyle.State_Enabled else QIcon.Disabled
     state = QIcon.On if option.state & QStyle.State_On else QIcon.Off
@@ -177,8 +183,13 @@ def _paint_icon(style, option, painter, icon_rect, color, arrow, tint):
         with QPainter(pixmap) as icon_painter:
             icon_painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
             icon_painter.fillRect(QRectF(0, 0, pixmap.width() / dpr, pixmap.height() / dpr), color)
-    painter.drawPixmap(_center(icon_rect, round(pixmap.width() / dpr),
-                              round(pixmap.height() / dpr)).topLeft(), pixmap)
+    widget = option.styleObject
+    if widget is not None and widget._qss_context is not None:
+        size = pixmap.size().scaled(icon_rect.size(), Qt.KeepAspectRatio)
+        painter.drawPixmap(_center(icon_rect, size.width(), size.height()), pixmap)
+    else:
+        painter.drawPixmap(_center(icon_rect, round(pixmap.width() / dpr),
+                                  round(pixmap.height() / dpr)).topLeft(), pixmap)
 
 
 def _draw_content(style, option, painter, widget, rect, color, text, icon,

@@ -16,6 +16,8 @@ _FORMAT_FIELD = re.compile(r"%[pvm]")
 class QProgressBar(QWidget):
     """Show completion as a filled track with an optional progress label."""
 
+    _qss_background_mode = "auto"
+
     class Direction(IntEnum):
         """Set the rotation of a vertical progress label."""
 

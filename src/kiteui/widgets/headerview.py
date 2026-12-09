@@ -275,7 +275,12 @@ class QHeaderView(QAbstractItemView):
 
     def sizeHint(self):
         """Return the standard header height and a compact vertical width."""
-        return QSize(44, 30) if self._orientation == Qt.Vertical else QSize(100, 30)
+        natural = QSize(44, 30) if self._orientation == Qt.Vertical else QSize(100, 30)
+        if self._qss_context is not None:
+            from .style.kite._qss_parts import dimensions
+
+            return dimensions(self, self._qss_rule("section"), natural)
+        return natural
 
     def length(self):
         """Return the sum of visible section sizes."""
@@ -351,9 +356,14 @@ class QHeaderView(QAbstractItemView):
         label = self.fontMetrics().horizontalAdvance("" if text is None else str(text)) + 24
         view = self.parentWidget()
         content = getattr(view, "_header_content_size", None)
-        if self._orientation == Qt.Horizontal:
-            return QSize(max(label, content(self._orientation, logicalIndex) if content else 0), 30)
-        return QSize(label, max(28, content(self._orientation, logicalIndex) if content else 0))
+        measured = content(self._orientation, logicalIndex) if content else 0
+        natural = (QSize(max(label, measured), 30) if self._orientation == Qt.Horizontal else
+                   QSize(label, max(28, measured)))
+        if self._qss_context is not None:
+            from .style.kite._qss_parts import dimensions
+
+            return dimensions(self, self._qss_rule("section"), natural)
+        return natural
 
     stretchLastSection, setStretchLastSection = view_property("stretchLastSection", "_stretch_last", bool, "_sections_changed")
     sectionsMovable, setSectionsMovable = view_property("sectionsMovable", "_movable", bool)
@@ -612,6 +622,8 @@ class QHeaderView(QAbstractItemView):
         viewport = self.viewport()
         rect = viewport.rect()
         geometry = self._section_geometry()
+        first_visible = geometry.slot(0)
+        last_visible = geometry.slot(geometry.visible(geometry.count) - 1)
         with QPainter(viewport) as painter:
             option.rect = event.rect()
             self.style().drawControl(QStyle.CE_HeaderEmptyArea, option, painter, self)
@@ -640,7 +652,14 @@ class QHeaderView(QAbstractItemView):
                         if self._indicator_shown and logical == self._sort_section:
                             option.sortIndicator = (option.SortIndicator.SortUp if self._sort_order == Qt.AscendingOrder
                                                     else option.SortIndicator.SortDown)
+                        option.position = (option.SectionPosition.OnlyOneSection if first_visible == last_visible else
+                                           option.SectionPosition.Beginning if slot == first_visible else
+                                           option.SectionPosition.End if slot == last_visible else
+                                           option.SectionPosition.Middle)
+                        option.selectedPosition = option.SelectedPosition.NotAdjacent
                         option.state = enabled
+                        if self._model.headerData(logical, self._orientation, Qt.CheckStateRole) == Qt.Checked:
+                            option.state |= QStyle.State_On
                         if self._hot == logical:
                             option.state |= QStyle.State_MouseOver
                         if self._down == logical:
@@ -651,6 +670,12 @@ class QHeaderView(QAbstractItemView):
                             intersects = selection.columnIntersectsSelection if straight else selection.rowIntersectsSelection
                             if intersects(logical, self.rootIndex()):
                                 option.state |= QStyle.State_Selected
+                            visible = geometry.visible(slot)
+                            previous = (slot != first_visible and
+                                        intersects(self.logicalIndex(geometry.slot(visible - 1)), self.rootIndex()))
+                            following = (slot != last_visible and
+                                         intersects(self.logicalIndex(geometry.slot(visible + 1)), self.rootIndex()))
+                            option.selectedPosition = option.SelectedPosition(int(following) + 2 * int(previous))
                         self.style().drawControl(QStyle.CE_Header, option, painter, self)
                     slot += 1
             if straight:

@@ -361,17 +361,54 @@ class QTreeView(QAbstractItemView):
                 else rect.x() + indent + space)
         return QRect(left, rect.y(), 10, rect.height())
 
+    def _branch_cell(self, rect, depth):
+        narrow = self._branch_rect(rect, depth)
+        width = self._indentation
+        return QRect(narrow.x() - max(0, (width - narrow.width()) // 2), narrow.y(), width, narrow.height())
+
+    def _branch_state(self, index, state, children):
+        model = self.model()
+        flags = state | QStyle.State_Item
+        if children:
+            flags |= QStyle.State_Children
+        if index in self._expanded_items:
+            flags |= QStyle.State_Open
+        if index.row() + 1 < model.rowCount(index.parent()):
+            flags |= QStyle.State_Sibling
+        return flags
+
     def _before_cell(self, painter, option, index, rect, depth):
         if index.column() != 0 or not (depth or self._root_decorated):
             return
-        if not self.model().hasChildren(index) and not self.model().canFetchMore(index):
+        model = self.model()
+        children = model.hasChildren(index) or model.canFetchMore(index)
+        styled = self._qss_context is not None and "branch" in self._qss_context.plan.groups
+        if not children and not styled:
             return
         branch = self._branch_rect(rect, depth)
-        option.rect = QRect(branch.x(), branch.y() + (branch.height() - 10) // 2, 10, 10)
         state = option.state
-        if index in self._expanded_items:
-            option.state |= QStyle.State_Open
-        self.style().drawPrimitive(QStyle.PE_IndicatorBranch, option, painter, self)
+        if styled:
+            cell = self._branch_cell(rect, depth)
+            pos, width = cell.x(), cell.width()
+            siblings = False
+            for level in range(depth, -1, -1):
+                if not level and not self._root_decorated:
+                    break
+                option.rect = QRect(pos, branch.y(), width, branch.height())
+                option.state = state
+                if level == depth:
+                    option.state = self._branch_state(index, state, children)
+                elif siblings:
+                    option.state |= QStyle.State_Sibling
+                self.style().drawPrimitive(QStyle.PE_IndicatorBranch, option, painter, self)
+                index = index.parent()
+                siblings = index.isValid() and index.row() + 1 < model.rowCount(index.parent())
+                pos += width if self.layoutDirection() == Qt.RightToLeft else -width
+        else:
+            option.rect = QRect(branch.x(), branch.y() + (branch.height() - 10) // 2, 10, 10)
+            if index in self._expanded_items:
+                option.state |= QStyle.State_Open
+            self.style().drawPrimitive(QStyle.PE_IndicatorBranch, option, painter, self)
         option.state = state
 
     def _on_branch(self, index, position):
@@ -384,9 +421,14 @@ class QTreeView(QAbstractItemView):
         if index.column() == 0:
             slot = self._slot(index)
             depth = self._row_info(slot)[2]
-            hit = self._branch_rect(super().visualRect(index), depth).adjusted(-4, 0, 4, 0)
-            if (depth or self._root_decorated) and hit.contains(position):
-                return True
+            if depth or self._root_decorated:
+                row = super().visualRect(index)
+                hit = self._branch_rect(row, depth).adjusted(-4, 0, 4, 0)
+                if self._qss_context is not None and "branch" in self._qss_context.plan.groups:
+                    option = self._style_option(self._branch_cell(row, depth))
+                    option.state = self._branch_state(index, option.state, True)
+                    hit = self.style().subElementRect(QStyle.SE_TreeViewDisclosureItem, option, self)
+                return hit.contains(position)
         return False
 
     def _branch_input(self, index, event):

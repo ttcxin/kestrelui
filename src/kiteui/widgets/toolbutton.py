@@ -185,6 +185,11 @@ class QToolButton(QAbstractButton):
         if self._effective_menu() is not None and event.button() == Qt.LeftButton and self.hitButton(event.pos()):
             trailing = (event.pos().x() < 16 if self.layoutDirection() == Qt.RightToLeft else
                         event.pos().x() >= self.width() - 16)
+            if self._popup_mode == self.MenuButtonPopup and self._qss_context is not None:
+                option = QStyleOptionToolButton()
+                self.initStyleOption(option)
+                trailing = self.style().subControlRect(QStyle.CC_ToolButton, option,
+                                                       QStyle.SC_ToolButtonMenu, self).contains(event.pos())
             if self._popup_mode == self.InstantPopup or (self._popup_mode == self.MenuButtonPopup and trailing):
                 self.showMenu()
                 event.accept()

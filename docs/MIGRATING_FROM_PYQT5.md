@@ -197,7 +197,8 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   include hover, pressed, checked, unchecked, indeterminate, enabled,
   disabled, focus, default, flat, on, off, open, closed, editable, read-only,
   horizontal, vertical, active, window, no-frame, exclusive, non-exclusive,
-  minimized, maximized and edit-focus where the widget exposes that state.
+  minimized, maximized, edit-focus, closable, floatable and movable where the
+  widget exposes that state.
   Tab and item states include selected, first, last, middle, only-one,
   previous-selected, next-selected, alternate, top, bottom, left and right.
   The tree branch states are has-children, has-siblings and adjoins-item.
@@ -207,7 +208,8 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   styles, corner radii, and nine-slice `border-image` with stretch, repeat
   and round. Background properties include color, image, repeat, position,
   attachment, origin and clip. Use absolute paths, paths relative to the
-  working directory, or `:/` resource URLs.
+  working directory, or `:/` resource URLs. Subcontrol `image` accepts a
+  single raster or SVG URL and can be aligned with `image-position`.
 - Appearance properties include `color`, `selection-color`,
   `selection-background-color`, `alternate-background-color`, `gridline-color`,
   font shorthand and longhands, `text-align` and `text-decoration`. Geometry
@@ -219,13 +221,30 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
 - A plain `QWidget` draws its stylesheet background with
   `Qt.WA_StyledBackground`. For Qt 5-style placeholder text coloring, set
   `QPalette.PlaceholderText`; the engine uses that role for the placeholder.
-- Core subcontrols cover group-box `::title`, main-window `::separator`,
-  status-bar `::item`, splitter `::handle`, and push-button
-  `::menu-indicator` positioning. `QSizeGrip` accepts an `image`. Separate
-  rendering work covers indicators, combo and spin-box buttons and arrows,
-  tool-button arrows and menu indicators, slider and scroll-bar parts,
-  progress chunks, tab and header parts, item and branch drawing, menu
-  parts, and dock and toolbar controls.
+- Subcontrol sizes, origins and alignment use logical pixels. Explicit
+  `left` and `right` alignment is physical in RTL. Unspecified parts use
+  Kite geometry and rendering. Nonzero negative margins can extend the
+  painted slider handle or let adjacent tabs overlap.
+- `combobox-popup: 0` anchors the list below the combo when it fits.
+  `combobox-popup: 1` aligns the current row with the combo when it fits.
+  Kite's virtual combo popup matches `QComboBox QAbstractItemView` and
+  `QComboBox QListView` selectors. Both placements use the same view.
+- `menu-scrollable` controls whether long menus show scroll strips.
+  Oversized menus stay reachable by keyboard and wheel. A styled
+  `::tearoff` strip appears with `setTearOffEnabled(True)`.
+  Styled scrollbars reserve space at their styled extent in scroll areas.
+- Built-in item delegates resolve `::item` and `::indicator` with the
+  item's selection, hover, focus, alternation, enabled and active state.
+  The base view supports `show-decoration-selected`, `selection-color`,
+  `selection-background-color` and `alternate-background-color`.
+  Table views also accept `gridline-color`.
+- Calendar selectors can use `#qt_calendar_navigationbar`,
+  `#qt_calendar_prevmonth`, `#qt_calendar_nextmonth`,
+  `#qt_calendar_monthbutton`, `#qt_calendar_yearbutton`,
+  `#qt_calendar_yearedit`, `#qt_calendar_calendarview`, and
+  `#qt_calendar_monthmenu`. Kite opens its inline year editor with F2 and
+  keeps its year menu on mouse activation. The calendar grid is painted
+  by Kite's calendar widget and takes the named view's palette and box.
 - As a Kite extension, changing a dynamic property used by an attribute
   selector automatically refreshes affected widgets. Existing
   `widget.style().unpolish(widget)` / `polish(widget)` calls remain valid.
@@ -233,7 +252,45 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   and its normal inheritance. Polish-time `qproperty-` assignments remain
   ordinary widget property writes.
 
-See the [themed profile form](../examples/style_sheets.py) and the
+| Widget | Styled subcontrols and related support |
+| --- | --- |
+| `QAbstractScrollArea` | `::corner` at the intersection of both scrollbars |
+| `QCheckBox`, `QRadioButton` | `::indicator`, including checked and partial images, and `spacing` |
+| `QComboBox` | `::drop-down`, `::down-arrow`, editable `QLineEdit`, popup view box and `::item` |
+| `QDateEdit`, `QDateTimeEdit`, `QTimeEdit`, `QSpinBox`, `QDoubleSpinBox` | `::up-button`, `::down-button`, `::up-arrow`, `::down-arrow`. Calendar-popup mode accepts `::drop-down` and `::down-arrow`. |
+| `QDockWidget` | `::title`, `::close-button`, `::float-button`. A floating panel returns to the same dock area. |
+| `QGroupBox` | `::title` |
+| `QHeaderView` | `::section`, `::up-arrow`, `::down-arrow` |
+| `QListView`, `QTreeView`, `QTableView`, `QColumnView` | `::item`, `::indicator`. Tree views add `::branch`, tables add `QTableCornerButton::section`, and column views add `::left-arrow` and `::right-arrow`. |
+| `QMainWindow` | `::separator` |
+| `QMenu` | `::item`, `::separator`, `::indicator`, `::icon`, `::right-arrow`, `::scroller`, `::tearoff` |
+| `QMenuBar` | `::item` and `spacing` |
+| `QProgressBar` | `::chunk`, including segmented widths and margins, and `text-align` |
+| `QPushButton` | `::menu-indicator` |
+| `QScrollBar` | `::handle`, `::add-line`, `::sub-line`, `::up-arrow`, `::down-arrow`, `::left-arrow`, `::right-arrow`, `::add-page`, `::sub-page` |
+| `QSlider` | `::groove`, `::handle`, `::add-page`, `::sub-page` |
+| `QSplitter` | `::handle` |
+| `QStatusBar` | `::item` |
+| `QTabBar` | `::tab`, `::tear`, `::scroller`, `::close-button`, and descendant `QToolButton` overflow chrome |
+| `QTabWidget` | `::pane`, `::tab-bar` |
+| `QToolBar` | `::handle`, `::separator` |
+| `QToolBox` | `::tab` |
+| `QToolButton` | `::menu-button`, `::menu-arrow`, `::menu-indicator`, `::arrow`, and `qproperty-arrowType` |
+
+`QCalendarWidget`, `QDial`, `QLCDNumber` and `QRubberBand` support styled
+boxes. `QSizeGrip` takes a direct `image` declaration.
+
+Qt parts still outside this subset include `QGroupBox::indicator`,
+`QAbstractItemView::icon`, the line-edit clear button, the tab widget
+`::left-corner` and `::right-corner`, the scrollbar `::up-button` and
+`::down-button` aliases (use `::sub-line` and `::add-line`), the scrollbar
+first and last buttons, and native or MDI title-bar controls. Kite uses
+its own scroll menu layout, dock restoration, calendar grid, and virtual
+combo popup. A custom delegate renders its own art and can query the widget
+style with a `QStyleOptionViewItem`.
+
+See the [theme switcher](../examples/theme_switcher.py), the
+[themed profile form](../examples/style_sheets.py), and the
 [Qt 5 syntax](https://doc.qt.io/archives/qt-5.15/stylesheet-syntax.html) and
 [property reference](https://doc.qt.io/archives/qt-5.15/stylesheet-reference.html).
 
