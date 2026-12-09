@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from kiteui.core._sentencebreak import sentence_boundaries
 from kiteui.gui.text.bidi import mirrored_char, reorder_visual, resolve_bidi
 from kiteui.gui.text.graphemes import grapheme_boundaries
 from kiteui.gui.text.linebreak import line_breaks
@@ -37,6 +38,7 @@ def _vectors(relative_path):
 @pytest.mark.parametrize("relative_path,boundaries", [
     ("auxiliary/GraphemeBreakTest.txt", grapheme_boundaries),
     ("auxiliary/WordBreakTest.txt", word_boundaries),
+    ("auxiliary/SentenceBreakTest.txt", sentence_boundaries),
     ("auxiliary/LineBreakTest.txt", line_breaks),
 ])
 def test_official_segmentation(relative_path, boundaries):

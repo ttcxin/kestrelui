@@ -164,3 +164,51 @@ __all__ += [
     "QStateMachine",
     "QTransposeProxyModel",
 ]
+
+# --- p8_core_c exports ---
+from .bitarray import QBitArray, QByteArrayMatcher
+from .collator import QCollator, QCollatorSortKey
+from .cryptographichash import QCryptographicHash, QMessageAuthenticationCode
+from .datastream import QDataStream
+from .ipc import QSharedMemory, QSystemSemaphore
+from .mimedatabase import QMimeDatabase, QMimeType
+from .regexp import QRegExp
+from .textboundaryfinder import QTextBoundaryFinder
+from .textcodec import QTextCodec, QTextDecoder, QTextEncoder
+from .xmlstream import (
+    QXmlStreamAttribute,
+    QXmlStreamAttributes,
+    QXmlStreamEntityDeclaration,
+    QXmlStreamEntityResolver,
+    QXmlStreamNamespaceDeclaration,
+    QXmlStreamNotationDeclaration,
+    QXmlStreamReader,
+    QXmlStreamWriter,
+)
+
+__all__ += [
+    "QBitArray",
+    "QByteArrayMatcher",
+    "QCollator",
+    "QCollatorSortKey",
+    "QCryptographicHash",
+    "QDataStream",
+    "QMessageAuthenticationCode",
+    "QMimeDatabase",
+    "QMimeType",
+    "QRegExp",
+    "QSharedMemory",
+    "QSystemSemaphore",
+    "QTextBoundaryFinder",
+    "QTextCodec",
+    "QTextDecoder",
+    "QTextEncoder",
+    "QXmlStreamAttribute",
+    "QXmlStreamAttributes",
+    "QXmlStreamEntityDeclaration",
+    "QXmlStreamEntityResolver",
+    "QXmlStreamNamespaceDeclaration",
+    "QXmlStreamNotationDeclaration",
+    "QXmlStreamReader",
+    "QXmlStreamWriter",
+]

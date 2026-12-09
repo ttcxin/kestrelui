@@ -10,7 +10,7 @@ from kiteui.port import main
 
 
 @pytest.mark.parametrize("source,expected", [
-    ("from PyQt5.QtCore import QTimer, QUrl as URL, QTextCodec as Codec", {"PyQt5.QtCore.QTextCodec"}),
+    ("from PyQt5.QtCore import QTimer, QUrl as URL, QCborStreamReader as Cbor", {"PyQt5.QtCore.QCborStreamReader"}),
     ("from PyQt5 import QtGui as G; G.QMovie(); G.QIcon()", set()),
     ("import PyQt5.QtWidgets as W; W.QCalendarWidget(); W.QWidget()", set()),
     ("import PyQt5.QtWidgets as W; W.QScroller(); W.QWidget()", {"PyQt5.QtWidgets.QScroller"}),
@@ -25,7 +25,7 @@ from kiteui.port import main
     ("from PyQt5.QtCore import Qt; Qt.AlignLeft", set()),
     ("from PyQt5.QtCore import QTimer as Timer; Timer.singleShot(1, None)", set()),
     ("from somewhere.PyQt5 import QUrl; print('from PyQt5 import QtCore')", set()),
-    ("from PyQt5.QtCore import QTextCodec; from PyQt5.QtCore import QTextCodec", {"PyQt5.QtCore.QTextCodec"}),
+    ("from PyQt5.QtCore import QCborStreamWriter; from PyQt5.QtCore import QCborStreamWriter", {"PyQt5.QtCore.QCborStreamWriter"}),
     ("from PyQt5.QtWidgets import *; QCalendarWidget(); QWidget()", set()),
     ("from PyQt5.QtWidgets import *; QScroller(); QWidget()", {"PyQt5.QtWidgets.QScroller"}),
     ("from PyQt5.QtWidgets import *; QCustomWidget = QWidget; QCustomWidget()", set()),

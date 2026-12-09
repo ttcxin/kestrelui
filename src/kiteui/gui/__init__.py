@@ -116,3 +116,8 @@ def __getattr__(name):
 from .printer import QPrinter, QPrinterInfo
 
 __all__ += ["QPrinter", "QPrinterInfo"]
+
+# --- p8_core_c exports ---
+from .validator import QRegExpValidator
+
+__all__ += ["QRegExpValidator"]

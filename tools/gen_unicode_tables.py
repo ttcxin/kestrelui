@@ -90,7 +90,7 @@ def main():
 
     with (dest / "segmentation.py").open("w", encoding="utf-8") as output:
         output.write(HEADER)
-        for name, file in (("GRAPHEME", "Grapheme"), ("WORD", "Word")):
+        for name, file in (("GRAPHEME", "Grapheme"), ("WORD", "Word"), ("SENTENCE", "Sentence")):
             write_ranges(output, name, properties(ucd / f"auxiliary/{file}BreakProperty.txt", "Other"))
         write_ranges(output, "INDIC", properties(
             ucd / "DerivedCoreProperties.txt", "None",

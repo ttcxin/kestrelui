@@ -8,6 +8,7 @@ from ._model_values import sort_key
 from .abstractitemmodel import QModelIndex, QPersistentModelIndex, _ROOT
 from .identityproxymodel import _ProxyModel
 from .qt import Qt
+from .regexp import QRegExp
 
 
 class _Row:
@@ -59,6 +60,7 @@ class QSortFilterProxyModel(_ProxyModel):
         self._root_grid = None
         self._filter_pattern = ""
         self._filter_options = 0
+        self._legacy_filter = None
         self._compiled = re.compile("")
         self._filter_key = 0
         self._filter_role = Qt.DisplayRole
@@ -91,6 +93,13 @@ class QSortFilterProxyModel(_ProxyModel):
         """Return a copy of the current filter expression."""
         from kiteui.gui.validator import QRegularExpression
 
+        if self._legacy_filter is not None:
+            compiled = self._compiled
+            pattern = compiled.pattern if compiled is not None else "["
+            options = self._filter_options
+            if compiled is not None and compiled.flags & re.DOTALL:
+                options |= int(QRegularExpression.DotMatchesEverythingOption)
+            return QRegularExpression(pattern, options)
         return QRegularExpression(self._filter_pattern, self._filter_options)
 
     def setFilterRegularExpression(self, expression):
@@ -99,6 +108,24 @@ class QSortFilterProxyModel(_ProxyModel):
             self._set_pattern(expression, self._filter_options & 1)
         else:
             self._set_pattern(expression.pattern(), int(expression.patternOptions()))
+
+    def filterRegExp(self):
+        """Return a copy of the legacy filter expression."""
+        if self._legacy_filter is not None:
+            return QRegExp(self._legacy_filter)
+        return QRegExp(self._filter_pattern, self.filterCaseSensitivity())
+
+    def setFilterRegExp(self, expression):
+        """Filter on a QRegExp or a legacy pattern string."""
+        regexp = (QRegExp(expression, self.filterCaseSensitivity())
+                  if isinstance(expression, str) else QRegExp(expression))
+        if self._legacy_filter == regexp:
+            return
+        self._legacy_filter = regexp
+        self._filter_pattern = regexp.pattern()
+        self._filter_options = int(regexp.caseSensitivity() == Qt.CaseInsensitive)
+        self._compiled = regexp._compiled
+        self.invalidateFilter()
 
     def setFilterFixedString(self, pattern):
         """Match a literal substring of the filter-role value."""
@@ -109,8 +136,9 @@ class QSortFilterProxyModel(_ProxyModel):
         self._set_pattern(fnmatch.translate(pattern), self._filter_options & 1)
 
     def _set_pattern(self, pattern, options):
-        if (pattern, options) == (self._filter_pattern, self._filter_options):
+        if self._legacy_filter is None and (pattern, options) == (self._filter_pattern, self._filter_options):
             return
+        self._legacy_filter = None
         self._filter_pattern, self._filter_options = pattern, options
         flags = (re.IGNORECASE if options & 1 else 0) | (re.DOTALL if options & 2 else 0)
         flags |= re.MULTILINE if options & 4 else 0
@@ -136,6 +164,11 @@ class QSortFilterProxyModel(_ProxyModel):
 
     def setFilterCaseSensitivity(self, sensitivity):
         """Set whether the filter treats case as significant."""
+        if self._legacy_filter is not None:
+            regexp = self.filterRegExp()
+            regexp.setCaseSensitivity(sensitivity)
+            self.setFilterRegExp(regexp)
+            return
         self._set_pattern(self._filter_pattern, (self._filter_options & ~1) | (sensitivity == Qt.CaseInsensitive))
 
     def filterRole(self):

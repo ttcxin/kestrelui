@@ -5,6 +5,7 @@ from enum import IntEnum
 
 from .buffer import QBuffer
 from .iodevice import QIODevice
+from .textcodec import QTextCodec
 
 
 class QTextStream:
@@ -52,8 +53,12 @@ class QTextStream:
         self._reset_codec()
 
     def setCodec(self, codec):
-        """Choose a Python codec by name."""
-        self._codec = codecs.lookup(codec.decode("ascii") if isinstance(codec, bytes) else codec)
+        """Choose a QTextCodec or a Python codec by name."""
+        if isinstance(codec, QTextCodec):
+            self._codec = codec._codec
+        else:
+            name = bytes(codec).decode("ascii") if not isinstance(codec, str) else codec
+            self._codec = codecs.lookup(name)
         self._reset_codec()
 
     setEncoding = setCodec

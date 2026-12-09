@@ -26,23 +26,23 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QAbstractTransition` | implemented | Custom guards and actions, target sets, internal transitions, and animations. |
 | `QAnimationGroup` | implemented |  |
 | `QBasicTimer` | implemented |  |
-| `QBitArray` | missing |  |
+| `QBitArray` | implemented | Packed bits, range fill, resize, counts, and bitwise operations. |
 | `QBuffer` | partial | Random-access byte-array I/O. |
 | `QByteArray` | partial | Mutable byte operations, numeric conversions and common encodings. |
-| `QByteArrayMatcher` | missing |  |
+| `QByteArrayMatcher` | implemented | Reusable byte-pattern searches, including offset and length overloads. |
 | `QCalendar` | partial | Five calendar systems, date conversion, calendar-specific lengths, and built-in locale labels. |
 | `QCborError` | missing |  |
 | `QCborStreamReader` | missing |  |
 | `QCborStreamWriter` | missing |  |
 | `QChildEvent` | implemented |  |
-| `QCollator` | missing |  |
-| `QCollatorSortKey` | missing |  |
+| `QCollator` | partial | Unicode weights with German, Swedish and Spanish ordering, numeric mode and punctuation options. |
+| `QCollatorSortKey` | implemented | Reusable keys with comparison and swap. |
 | `QCommandLineOption` | partial | Aliases, value labels, defaults and help flags. |
 | `QCommandLineParser` | partial | Qt-style options, positional arguments and built-in help and version handling. |
 | `QConcatenateTablesProxyModel` | partial | Flat sources, minimum column count, source mapping, and remapped model notifications. |
 | `QCoreApplication` | partial | Kite event dispatcher, platform integration and runtime translators. |
-| `QCryptographicHash` | missing |  |
-| `QDataStream` | missing |  |
+| `QCryptographicHash` | partial | MD5, SHA-1/2/3, Keccak and BLAKE2. MD4 is unsupported. |
+| `QDataStream` | partial | Qt 5 binary formats for primitive values, geometry, dates, colors, URLs and a subset of QVariant. |
 | `QDate` | partial | Proleptic Gregorian arithmetic, Julian days and Qt-style patterns. |
 | `QDateTime` | partial | Millisecond timestamps, zone conversion and Qt patterns within Python's date range. |
 | `QDeadlineTimer` | partial | Monotonic relative deadlines, remaining time and Forever. |
@@ -76,12 +76,12 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QLibraryInfo` | partial | Version reports KiteUI's package version. |
 | `QLine` | implemented |  |
 | `QLineF` | implemented |  |
-| `QLocale` | partial | Built-in formatting and parsing data for 16 locales including C. |
+| `QLocale` | partial | Built-in formatting and parsing data for 17 locales including C. |
 | `QLockFile` | partial | PID and hostname lock files with timeout and stale recovery. |
 | `QLoggingCategory` | partial | Category thresholds, severity overrides and wildcard rules. |
 | `QMargins` | implemented |  |
 | `QMarginsF` | implemented |  |
-| `QMessageAuthenticationCode` | missing |  |
+| `QMessageAuthenticationCode` | partial | Incremental HMAC over supported digest algorithms. |
 | `QMessageLogContext` | partial | Source and category metadata passed to message handlers. |
 | `QMessageLogger` | missing |  |
 | `QMetaClassInfo` | implemented | Name and value entries on Python classes. |
@@ -91,8 +91,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMetaProperty` | partial | Declared Python property access and notify metadata. |
 | `QMetaType` | missing |  |
 | `QMimeData` | implemented | Typed MIME values, formats, and lazy retrieval. |
-| `QMimeDatabase` | missing |  |
-| `QMimeType` | missing |  |
+| `QMimeDatabase` | partial | Built-in MIME catalog and format signatures, with filename, data, device and URL queries. |
+| `QMimeType` | partial | Names, inheritance, extensions and icon hints from the built-in catalog. |
 | `QModelIndex` | implemented |  |
 | `QMutex` | implemented |  |
 | `QMutexLocker` | implemented |  |
@@ -114,7 +114,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRect` | implemented |  |
 | `QRectF` | implemented |  |
 | `QRecursiveMutex` | implemented | Python recursive mutex. |
-| `QRegExp` | missing |  |
+| `QRegExp` | partial | Legacy regex dialects on Python re, with wildcard, fixed string and match state. |
 | `QRegularExpression` | partial | Uses Python regular expressions. |
 | `QRegularExpressionMatch` | partial | Uses Python regular expressions. |
 | `QRegularExpressionMatchIterator` | missing |  |
@@ -125,30 +125,30 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QSemaphoreReleaser` | implemented | Scope-based semaphore release. |
 | `QSequentialAnimationGroup` | implemented |  |
 | `QSettings` | partial | Kite JSON native format and an INI subset. |
-| `QSharedMemory` | missing |  |
+| `QSharedMemory` | partial | Same-user POSIX shared segments with lock-file synchronization. |
 | `QSignalBlocker` | implemented | Scope-based signal blocking with unblock and reblock. |
 | `QSignalMapper` | partial | Integer, string and QObject sender mappings. |
 | `QSignalTransition` | implemented | Bound signal overload or signature matching, with captured arguments. |
 | `QSize` | implemented |  |
 | `QSizeF` | implemented |  |
 | `QSocketNotifier` | partial | Owner-thread activation for sockets and POSIX descriptors through a readiness thread. |
-| `QSortFilterProxyModel` | partial | Model/view APIs with a subset of virtual methods and role handling. |
+| `QSortFilterProxyModel` | partial | Model/view APIs including QRegExp filtering and a subset of virtual methods. |
 | `QStandardPaths` | partial | Common local filesystem operations and locations. |
 | `QState` | implemented | Hierarchical and parallel states, transitions, property assignment, and completion. |
 | `QStateMachine` | partial | State chart microsteps, history, priorities, delayed events, and animated assignments. |
 | `QStorageInfo` | partial | Volume enumeration and capacities from OS APIs. |
 | `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
 | `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
-| `QSystemSemaphore` | missing |  |
+| `QSystemSemaphore` | partial | Same-user POSIX counting semaphore with a persistent file-backed counter. |
 | `QT_VERSION` | implemented | Packed KiteUI release number. |
 | `QT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QTemporaryDir` | implemented | Unique temporary directory with optional cleanup. |
 | `QTemporaryFile` | partial | Unique temporary file with optional cleanup. |
-| `QTextBoundaryFinder` | missing |  |
-| `QTextCodec` | missing |  |
-| `QTextDecoder` | missing |  |
-| `QTextEncoder` | missing |  |
-| `QTextStream` | partial | Device and byte-array text, codec selection and output manipulators. |
+| `QTextBoundaryFinder` | partial | Unicode 16 grapheme, word, sentence and line segmentation using code-point offsets. |
+| `QTextCodec` | partial | Built-in codec registry and IANA MIBs backed by Python codecs. |
+| `QTextDecoder` | partial | Incremental decoder with header handling and invalid-data flags. |
+| `QTextEncoder` | partial | Incremental encoder with header handling and invalid-data flags. |
+| `QTextStream` | partial | Device and byte-array text, codec names or QTextCodec objects, and output manipulators. |
 | `QThread` | partial | Python threading, callable factory and event loops with affinity. |
 | `QThreadPool` | partial | Priority queue, worker limits, reservations and idle expiry. |
 | `QTime` | partial | Millisecond wall times, pattern formatting and wrapping arithmetic. |
@@ -167,14 +167,14 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QWaitCondition` | implemented |  |
 | `QWinEventNotifier` | missing |  |
 | `QWriteLocker` | implemented | Scope-based exclusive locking. |
-| `QXmlStreamAttribute` | missing |  |
-| `QXmlStreamAttributes` | missing |  |
-| `QXmlStreamEntityDeclaration` | missing |  |
-| `QXmlStreamEntityResolver` | missing |  |
-| `QXmlStreamNamespaceDeclaration` | missing |  |
-| `QXmlStreamNotationDeclaration` | missing |  |
-| `QXmlStreamReader` | missing |  |
-| `QXmlStreamWriter` | missing |  |
+| `QXmlStreamAttribute` | implemented | Attribute name, namespace, value and DTD default flag. |
+| `QXmlStreamAttributes` | implemented | Ordered attributes with qualified-name and namespace lookup. |
+| `QXmlStreamEntityDeclaration` | implemented | General entity declaration values exposed by Expat. |
+| `QXmlStreamEntityResolver` | partial | Resolver interface stub. |
+| `QXmlStreamNamespaceDeclaration` | implemented | Prefix and URI pairs on XML start elements. |
+| `QXmlStreamNotationDeclaration` | implemented | Notation name and external identifiers exposed by Expat. |
+| `QXmlStreamReader` | partial | Incremental Expat parsing, token traversal, namespace lookup and DTD declarations. |
+| `QXmlStreamWriter` | partial | Escaped XML output with namespaces, layout and byte or text targets. |
 | `Q_ARG` | implemented | Create an invocation argument. |
 | `Q_ENUM` | partial | Register a Python enum in a QObject class body. |
 | `Q_RETURN_ARG` | implemented | Request an invocation return value. |
@@ -315,7 +315,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRadialGradient` | implemented |  |
 | `QRasterWindow` | missing |  |
 | `QRawFont` | missing |  |
-| `QRegExpValidator` | partial | Alias of QRegularExpressionValidator. Legacy QRegExp is unavailable. |
+| `QRegExpValidator` | partial | Validates complete matches and prefixes of supported QRegExp patterns. |
 | `QRegion` | partial | Vector and raster geometry built on Skia. |
 | `QRegularExpressionValidator` | partial | Uses Python regular expressions. |
 | `QResizeEvent` | implemented |  |
