@@ -19,7 +19,21 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 ## Core behavior
 
 - `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
-- `QRegularExpression.globalMatch` uses Python regular expressions and code-point offsets. Partial matching approximates the Qt modes for supported regex constructs.
+- `QRegularExpression` translates PCRE2 named groups and backreferences, literal spans,
+  character escapes, Unicode 16 general categories and scripts, POSIX classes, and
+  inline or scoped `i`, `m`, `s`, and `x` options to Python's regex engine.
+  Atomic groups and possessive quantifiers use Python 3.11 semantics.
+- Branch-reset groups, recursion and subroutine calls, conditionals on names or
+  assertions, callouts, the `\G` anchor, and other PCRE2 verbs or inline options
+  produce invalid expressions. Leading `(*UTF)` and `(*UCP)` are accepted as
+  no-ops. Shorthand classes such as `\d` and `\w` use Python's Unicode rules,
+  and POSIX classes use ASCII ranges with Python case folding.
+- Python's fixed-width lookbehind and backreference restrictions apply, including
+  the limit of 99 for numeric references. Compilation diagnostics identify the
+  original pattern with UTF-16 offsets. Engine errors that lack a source
+  position use the first lookbehind or the end of the pattern.
+- `QRegularExpression.globalMatch` and match results use code-point offsets.
+  Partial matching approximates the Qt modes for supported regex constructs.
 - `QMessageLogger` formats string messages and sends source metadata through the normal handler. It has no C++ stream-style message builder.
 - `QCborValue` preserves input bytes on ordinary encoding. Use `toCbor(canonical=True)` for RFC 8949 deterministic encoding. Stream readers buffer device input, may need `reparse()` after more bytes arrive, and accept nested values up to the parser's depth limit. JSON output converts bytes to text and loses non-JSON distinctions such as tags.
 

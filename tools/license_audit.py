@@ -255,11 +255,12 @@ def _report():
 
     return "\n\n".join([
         "# Third-party notices",
-        "The generated tables in `src/kiteui/gui/text/_data/` derive from the Unicode\n"
-        "Character Database, version 16.0.0, © 2024 Unicode, Inc.",
+        "The generated tables in `src/kiteui/gui/text/_data/` and\n"
+        "`src/kiteui/core/_regex_unicode.py` derive from the Unicode Character Database,\n"
+        "version 16.0.0, © 2024 Unicode, Inc.",
         "The data is distributed under the Unicode Data Files and Software License\n"
         "(Unicode-3.0). The [copyright and permission notice](src/kiteui/gui/text/_data/LICENSE)\n"
-        "is included alongside the data.",
+        "is included with the project.",
         "## Runtime dependency audit",
         "**A6 blocked.** The NumPy wheel embeds libgfortran under the license shown below. "
         "The GCC Runtime Library Exception adds distribution permissions for eligible "

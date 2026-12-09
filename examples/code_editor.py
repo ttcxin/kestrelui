@@ -6,7 +6,7 @@ import keyword
 import re
 from sys import argv
 
-from kiteui.core import QRect, Qt, QTimer, delete
+from kiteui.core import QRect, QRegularExpression, Qt, QTimer, delete
 from kiteui.gui import (
     QFont, QPainter, QPalette, QSyntaxHighlighter, QTextFormat,
 )
@@ -31,7 +31,7 @@ if __name__ == "__main__":
     show_files(Path("."))'''
 
 
-_TOKEN = re.compile(r'''(?P<triple>"""|\x27\x27\x27)|(?P<quote>"|')|(?P<comment>\#)|(?P<word>\b\w+\b)''')
+_TOKEN = QRegularExpression(r'''(?<triple>"""|\x27\x27\x27)|(?<quote>"|')|(?<comment>#)|(?<word>\b\w+\b)''')
 
 
 class PythonHighlighter(QSyntaxHighlighter):
@@ -59,23 +59,24 @@ class PythonHighlighter(QSyntaxHighlighter):
             start = end
             self.setFormat(0, end, self._string)
         self.setCurrentBlockState(0)
-        while (token := _TOKEN.search(text, start)):
-            start = token.end()
-            if token.lastgroup == "comment":
-                self.setFormat(token.start(), len(text) - token.start(), self._comment)
+        while (token := _TOKEN.match(text, start)).hasMatch():
+            start = token.capturedEnd()
+            token_start = token.capturedStart()
+            if token.captured("comment"):
+                self.setFormat(token_start, len(text) - token_start, self._comment)
                 break
-            if token.lastgroup in ("quote", "triple"):
-                quote = token[0]
+            triple = token.captured("triple")
+            if quote := triple or token.captured("quote"):
                 end = self._closing_quote(text, quote, start)
                 if end < 0:
-                    self.setFormat(token.start(), len(text) - token.start(), self._string)
-                    if token.lastgroup == "triple":
+                    self.setFormat(token_start, len(text) - token_start, self._string)
+                    if triple:
                         self.setCurrentBlockState(triple_quotes.index(quote) + 1)
                     break
-                self.setFormat(token.start(), end - token.start(), self._string)
+                self.setFormat(token_start, end - token_start, self._string)
                 start = end
-            elif keyword.iskeyword(token[0]) or keyword.issoftkeyword(token[0]):
-                self.setFormat(token.start(), len(token[0]), self._keyword)
+            elif keyword.iskeyword(token.captured()) or keyword.issoftkeyword(token.captured()):
+                self.setFormat(token_start, token.capturedLength(), self._keyword)
 
     @staticmethod
     def _closing_quote(text, quote, start):

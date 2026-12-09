@@ -54,8 +54,8 @@ def main():
     app = QApplication([])
     selector = QFileSelector()
     path = Path(selector.select(Path(__file__).resolve()))
-    expression = QRegularExpression(r"[A-Za-z]+")
-    words = [match.captured() for match in expression.globalMatch(path.stem)]
+    expression = QRegularExpression(r"(?<word>\p{L}+)")
+    words = [match.captured("word") for match in expression.globalMatch(path.stem)]
     payload = QCborValue.fromVariant(QVariant({"example": path.name, "parts": words}))
     qInfo(QCborValue.fromCbor(payload.toCbor(canonical=True)).toDiagnosticNotation())
     box = QToolBox()

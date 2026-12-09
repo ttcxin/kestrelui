@@ -9,6 +9,7 @@ from .abstractitemmodel import QModelIndex, QPersistentModelIndex, _ROOT
 from .identityproxymodel import _ProxyModel
 from .qt import Qt
 from .regexp import QRegExp
+from .regularexpression import QRegularExpression
 
 
 class _Row:
@@ -91,11 +92,14 @@ class QSortFilterProxyModel(_ProxyModel):
 
     def filterRegularExpression(self):
         """Return a copy of the current filter expression."""
-        from kiteui.gui.validator import QRegularExpression
-
         if self._legacy_filter is not None:
             compiled = self._compiled
             pattern = compiled.pattern if compiled is not None else "["
+            if compiled is not None:
+                # The legacy adapter encodes strict end anchors using Python's \Z.
+                pattern = re.sub(r"\\([\\Z])", lambda token: (
+                    r"\z" if token[1] == "Z" else token[0]
+                ), pattern)
             options = self._filter_options
             if compiled is not None and compiled.flags & re.DOTALL:
                 options |= int(QRegularExpression.DotMatchesEverythingOption)
@@ -133,19 +137,17 @@ class QSortFilterProxyModel(_ProxyModel):
 
     def setFilterWildcard(self, pattern):
         """Filter role values using shell wildcard syntax."""
-        self._set_pattern(fnmatch.translate(pattern), self._filter_options & 1)
+        translated = fnmatch.translate(pattern)
+        if translated.endswith(r"\Z"):
+            translated = translated[:-2] + r"\z"
+        self._set_pattern(translated, self._filter_options & 1)
 
     def _set_pattern(self, pattern, options):
         if self._legacy_filter is None and (pattern, options) == (self._filter_pattern, self._filter_options):
             return
         self._legacy_filter = None
         self._filter_pattern, self._filter_options = pattern, options
-        flags = (re.IGNORECASE if options & 1 else 0) | (re.DOTALL if options & 2 else 0)
-        flags |= re.MULTILINE if options & 4 else 0
-        try:
-            self._compiled = re.compile(pattern, flags)
-        except re.error:
-            self._compiled = None
+        self._compiled = QRegularExpression(pattern, options)._compiled
         self.invalidateFilter()
 
     def filterKeyColumn(self):

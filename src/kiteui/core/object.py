@@ -7,6 +7,7 @@ import weakref
 from .eventloop import ThreadData, _current_data, _report_exception, _routing_lock
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, _DeferredDeleteEvent
 from .qt import Qt
+from .regularexpression import QRegularExpression
 from .signals import Property, Signal, _connection_lock, _sender_for
 
 
@@ -151,7 +152,12 @@ class QObject:
         return list(self._children)
 
     def _find(self, object_type, name, recursive, first_only=False):
-        pattern = name if isinstance(name, re.Pattern) else None
+        if isinstance(name, QRegularExpression):
+            if not name.isValid():
+                return
+            pattern = name._compiled
+        else:
+            pattern = name if isinstance(name, re.Pattern) else None
 
         def matches(child):
             if not isinstance(child, object_type):

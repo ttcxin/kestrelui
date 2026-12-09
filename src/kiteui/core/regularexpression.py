@@ -3,6 +3,8 @@
 from enum import IntEnum, IntFlag
 import re
 
+from ._pcre import compile_pattern
+
 
 class QRegularExpressionMatch:
     """The result of searching for a regular expression in text."""
@@ -81,9 +83,9 @@ class QRegularExpressionMatch:
 
 
 class QRegularExpression:
-    """A Python regular expression with flags matching the supported Qt options."""
+    """A Qt-style regular expression backed by Python's regex engine."""
 
-    __slots__ = ("_pattern", "_options", "_compiled")
+    __slots__ = ("_pattern", "_options", "_compiled", "_error", "_error_offset")
 
     class PatternOption(IntFlag):
         """Options controlling matching throughout the pattern."""
@@ -92,12 +94,14 @@ class QRegularExpression:
         CaseInsensitiveOption = 1
         DotMatchesEverythingOption = 2
         MultilineOption = 4
+        ExtendedPatternSyntaxOption = 8
 
     PatternOptions = PatternOption
     NoPatternOption = PatternOption.NoPatternOption
     CaseInsensitiveOption = PatternOption.CaseInsensitiveOption
     DotMatchesEverythingOption = PatternOption.DotMatchesEverythingOption
     MultilineOption = PatternOption.MultilineOption
+    ExtendedPatternSyntaxOption = PatternOption.ExtendedPatternSyntaxOption
     # Short names also describe the supported options.
     CaseInsensitive = CaseInsensitiveOption
     MultiLine = MultilineOption
@@ -124,8 +128,10 @@ class QRegularExpression:
 
     def __init__(self, pattern="", options=PatternOption.NoPatternOption):
         if isinstance(pattern, QRegularExpression):
-            options = pattern.patternOptions()
-            pattern = pattern.pattern()
+            self._pattern, self._options = pattern._pattern, pattern._options
+            self._compiled = pattern._compiled
+            self._error, self._error_offset = pattern._error, pattern._error_offset
+            return
         self._pattern = pattern
         self._options = self.PatternOption(options)
         self._compile()
@@ -134,13 +140,19 @@ class QRegularExpression:
         flags = re.NOFLAG
         for option, flag in ((self.CaseInsensitiveOption, re.IGNORECASE),
                              (self.MultilineOption, re.MULTILINE),
-                             (self.DotMatchesEverythingOption, re.DOTALL)):
+                             (self.DotMatchesEverythingOption, re.DOTALL),
+                             (self.ExtendedPatternSyntaxOption, re.VERBOSE)):
             if self._options & option:
                 flags |= flag
+        self._error, self._error_offset = "no error", -1
         try:
-            self._compiled = re.compile(self._pattern, flags)
-        except (re.error, OverflowError, RecursionError):
+            self._compiled = compile_pattern(self._pattern, flags)
+        except (re.error, OverflowError, RecursionError) as error:
             self._compiled = None
+            self._error = error.msg if isinstance(error, re.error) else str(error)
+            pos = error.pos if isinstance(error, re.error) else None
+            prefix = self._pattern[:pos]
+            self._error_offset = len(prefix.encode("utf-16-le", errors="surrogatepass")) // 2
 
     def pattern(self):
         """Return the expression text."""
@@ -163,6 +175,14 @@ class QRegularExpression:
     def isValid(self):
         """Return whether the pattern compiled successfully."""
         return self._compiled is not None
+
+    def errorString(self):
+        """Return the reason an invalid pattern could not be compiled."""
+        return self._error
+
+    def patternErrorOffset(self):
+        """Return the error's UTF-16 offset in the original pattern, or -1."""
+        return self._error_offset
 
     def match(self, subject, offset=0, matchType=NormalMatch, matchOptions=NoMatchOption):
         """Search for the first match, using a negative offset relative to the end."""

@@ -123,9 +123,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRectF` | implemented |  |
 | `QRecursiveMutex` | implemented | Python recursive mutex. |
 | `QRegExp` | partial | Legacy regex dialects on Python re, with wildcard, fixed string and match state. |
-| `QRegularExpression` | partial | Uses Python regular expressions. |
-| `QRegularExpressionMatch` | partial | Uses Python regular expressions. |
-| `QRegularExpressionMatchIterator` | partial | Lookahead and iteration with Python regular expressions and code-point offsets. |
+| `QRegularExpression` | partial | Translates a subset of PCRE2, with diagnostics in original pattern coordinates. |
+| `QRegularExpressionMatch` | partial | Captures from translated PCRE2 patterns, with code-point offsets. |
+| `QRegularExpressionMatchIterator` | partial | Lookahead and iteration over translated PCRE2 matches, with code-point offsets. |
 | `QResource` | partial | Directory and ZIP mounts for colon-prefixed paths. |
 | `QRunnable` | implemented | Runnable subclassing and callable factories. |
 | `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
@@ -325,7 +325,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QRawFont` | partial | Resolved fonts, glyph metrics, raster coverage, outlines and OpenType tables. |
 | `QRegExpValidator` | partial | Validates complete matches and prefixes of supported QRegExp patterns. |
 | `QRegion` | partial | Vector and raster geometry built on Skia. |
-| `QRegularExpressionValidator` | partial | Uses Python regular expressions. |
+| `QRegularExpressionValidator` | partial | Validates complete matches and prefixes of supported PCRE2 patterns. |
 | `QResizeEvent` | implemented |  |
 | `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
 | `QScreen` | partial | Platform screen geometry, DPR, refresh rate and name. |
