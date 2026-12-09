@@ -5,7 +5,7 @@ from kiteui.gui import QIcon, QPalette, QPen
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
-from . import register_complex_control, register_primitive, register_sub_control
+from . import register_complex_control, register_primitive, register_style_hint, register_sub_control
 from ._base import _dark_palette
 from ._inputs import INPUT_PADDING, panel
 
@@ -13,6 +13,11 @@ POPUP_PADDING = 4
 ROW_HEIGHT = 28
 ARROW_WIDTH = 30
 POPUP_PANEL = QStyle.PE_CustomBase + 1
+
+
+@register_style_hint(QStyle.SH_ComboBox_Popup)
+def _popup_hint(style, option, widget, return_data):
+    return True
 
 
 @register_sub_control(QStyle.CC_ComboBox)
@@ -83,11 +88,14 @@ def _popup(style, option, painter, widget):
     combo = widget._combo
     palette = option.palette
     dark = _dark_palette(palette)
-    painter.setPen(QPen(palette.color(QPalette.Mid), 1))
-    painter.setBrush(palette.color(QPalette.Base))
+    styled = widget._qss_context is not None
+    parent = widget._qss_rule() if styled else None
     # An opaque popup uses the one-pixel platform fallback outline.
     painter.setRenderHint(painter.Antialiasing)
-    painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
+    if parent is None or not parent.box:
+        painter.setPen(QPen(palette.color(QPalette.Mid), 1))
+        painter.setBrush(palette.color(QPalette.Base))
+        painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
     for index in range(widget._top, min(combo.count(), widget._top + widget._rows)):
         row = widget._row_rect(index)
         item = combo._items[index]
@@ -95,26 +103,50 @@ def _popup(style, option, painter, widget):
             painter.fillRect(QRect(row.x() + 8, row.center().y(), max(0, row.width() - 16), 1),
                              tokenColor("divider", dark))
             continue
-        if index == widget._highlight:
+        selected = index == widget._highlight
+        item_rule = widget._qss_rule("item", {"selected": selected, "hover": selected}) if styled else None
+        role = QPalette.Text
+        if item_rule is not None and item_rule.box:
+            from ._qss_parts import paint
+
+            paint(painter, widget, item_rule, row)
+        elif selected and parent is not None and parent.get("selection-background-color") is not None:
+            painter.fillRect(row, palette.brush(QPalette.Highlight))
+        elif selected:
             painter.save()
             painter.setRenderHint(painter.Antialiasing)
             painter.setPen(Qt.NoPen)
             painter.setBrush(tokenColor("hover", dark))
             painter.drawRoundedRect(row, 4, 4)
             painter.restore()
+        if selected and parent is not None and parent.get("selection-color") is not None:
+            role = QPalette.HighlightedText
+        if item_rule is not None and item_rule.palette:
+            ink = item_rule.get("color")
+            if ink is not None:
+                from ..._qss.computed import resolve_brush
+                item_palette = QPalette(palette)
+                item_palette.setBrush(role, resolve_brush(ink, palette))
+            else:
+                item_palette = palette
+        else:
+            item_palette = palette
         if index == combo.currentIndex():
-            check = QRect(row.x() + 5, row.y() + (ROW_HEIGHT - 14) // 2, 14, 14)
+            check = QRect(row.x() + 5, row.y() + (row.height() - 14) // 2, 14, 14)
             check = QStyle.visualRect(option.direction, row, check)
             style.drawGlyph("check", painter, check, palette, palette.color(QPalette.Highlight))
-        logical = row.adjusted(24, 0, -9, 0)
+        area = item_rule.metrics(widget).rects(row)["content"] if item_rule is not None and item_rule.box else row
+        logical = area.adjusted(24, 0, -9, 0)
         content = QStyle.visualRect(option.direction, row, logical)
         font = combo.itemData(index, Qt.FontRole)
-        _item(painter, widget, content, item.text, item.icon, combo.iconSize(), palette, QPalette.Text, font)
+        if item_rule is not None and item_rule.font:
+            font = item_rule.apply_font(font or widget.font())
+        _item(painter, widget, content, item.text, item.icon, combo.iconSize(), item_palette, role, font)
     if combo.count() > widget._rows:
-        track = widget._rows * ROW_HEIGHT
+        track = widget._rows * widget._row_height()
         height = max(24, round(track * widget._rows / combo.count()))
         offset = round((track - height) * widget._top / (combo.count() - widget._rows))
-        thumb = QRect(option.rect.right() - 8, POPUP_PADDING + offset, 6, height)
+        thumb = QRect(option.rect.right() - 8, widget._popup_insets()[0] + offset, 6, height)
         thumb = QStyle.visualRect(option.direction, option.rect, thumb)
         color = palette.color(QPalette.Text)
         color.setAlphaF(.28)

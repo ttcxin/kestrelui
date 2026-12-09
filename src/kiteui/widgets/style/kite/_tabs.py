@@ -5,7 +5,8 @@ from kiteui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
 from kiteui.gui.keysequence import _platform
 
 from ..base import QStyle
-from . import register_control, register_focus_path, register_pixel_metric, register_primitive, register_style_hint
+from . import (register_control, register_focus_path, register_pixel_metric, register_primitive,
+               register_style_hint, register_sub_element)
 from ._base import CONTROL_RADIUS, _constant, elided_mnemonic, focus_ring_path, mnemonic_flags
 from ._ranges import _blend, _opacity, _rounded, _token
 
@@ -16,6 +17,25 @@ register_pixel_metric(QStyle.PM_TabBarScrollButtonWidth)(_constant(24))
 @register_style_hint(QStyle.SH_TabBar_Alignment)
 def _tab_bar_alignment(style, option, widget, return_data):
     return Qt.AlignHCenter if _platform() == "mac" else Qt.AlignLeading
+
+
+def _tab_button_rect(option, widget, size, alignment):
+    if option.rect.isEmpty() or size.isEmpty():
+        return QRect()
+    tab_bar = hasattr(widget, "_logical_button_rect")
+    rect = widget._logical_button_rect(option.rect) if tab_bar else option.rect
+    button = QStyle.alignedRect(option.direction, alignment | Qt.AlignVCenter, size, rect.adjusted(6, 0, -6, 0))
+    return widget._visual_tab_rect(button) if tab_bar else button
+
+
+@register_sub_element(QStyle.SE_TabBarTabLeftButton)
+def _tab_left_button(style, option, widget):
+    return _tab_button_rect(option, widget, option.leftButtonSize, Qt.AlignLeft)
+
+
+@register_sub_element(QStyle.SE_TabBarTabRightButton)
+def _tab_right_button(style, option, widget):
+    return _tab_button_rect(option, widget, option.rightButtonSize, Qt.AlignRight)
 
 
 @register_focus_path(QStyle.CE_TabBarTab)
@@ -100,6 +120,11 @@ def _tab_shape(style, option, painter, widget):
 
 @register_control(QStyle.CE_TabBarTabLabel)
 def _tab_label(style, option, painter, widget):
+    tab_label(style, option, painter, widget)
+
+
+def tab_label(style, option, painter, widget, *, part=None, close_part=None):
+    """Draw text, its icon, and an optional close affordance."""
     rect = option.rect
     enabled = bool(option.state & QStyle.State_Enabled)
     selected = bool(option.state & QStyle.State_Selected)
@@ -107,20 +132,39 @@ def _tab_label(style, option, painter, widget):
     hover_amount = getattr(option, "hoverAmount", float(hover))
     rtl = option.direction == Qt.RightToLeft
     close = getattr(option, "closeRect", QRect())
-    content = rect.adjusted(12, 0, -12, 0)
+    content = part.metrics(widget).rects(rect)["content"] if part is not None and part.box else rect.adjusted(12, 0, -12, 0)
+    for button in (getattr(option, "leftButtonRect", QRect()), getattr(option, "rightButtonRect", QRect())):
+        if not button.isEmpty() and button != close:
+            if button.center().x() < rect.center().x():
+                content.setLeft(max(content.left(), button.right() + 4))
+            else:
+                content.setRight(min(content.right(), button.left() - 4))
     if not close.isEmpty():
-        content.adjust(22 if rtl else 0, 0, 0 if rtl else -22, 0)
+        if close_part is not None and close_part.values:
+            if close.center().x() < rect.center().x():
+                content.setLeft(max(content.left(), close.right() + 4))
+            else:
+                content.setRight(min(content.right(), close.left() - 4))
+        else:
+            content.adjust(22 if rtl else 0, 0, 0 if rtl else -22, 0)
         if (hover or selected) and enabled:
             close_hovered = getattr(option, "closeHovered", False)
             if close_hovered:
                 _rounded(painter, close, 4, _token(option, "hover"))
             color = option.palette.color(QPalette.Text if close_hovered else QPalette.PlaceholderText)
-            style.drawGlyph("close", painter, close, option.palette, color)
+            if close_part is not None and close_part.values:
+                from ._qss_parts import glyph
+
+                glyph(style, painter, widget, close_part, close, "close", option.palette, color)
+            else:
+                style.drawGlyph("close", painter, close, option.palette, color)
     if content.isEmpty():
         return
     font = QFont(painter.font())
     if selected:
         font.setWeight(QFont.DemiBold)
+    if part is not None and part.font:
+        font = part.apply_font(font)
     painter.setFont(font)
     metrics = painter.fontMetrics()
     total_icon = option.iconSize.width() + 6 if not option.icon.isNull() else 0
@@ -141,6 +185,10 @@ def _tab_label(style, option, painter, widget):
     color = option.palette.color(QPalette.WindowText)
     if enabled and not selected:
         color = _blend(option.palette.color(QPalette.PlaceholderText), color, hover_amount)
+    if part is not None and (ink := part.get("color")) is not None:
+        from ..._qss.computed import resolve_brush
+
+        color = resolve_brush(ink, option.palette).color()
     painter.setPen(color)
     painter.save()
     painter.setClipRect(content, Qt.IntersectClip)

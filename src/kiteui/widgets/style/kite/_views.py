@@ -68,18 +68,24 @@ def item_palette(option):
     alternate = tokenColor("surface-sunken", dark)
     alternate.setAlphaF(.5)
     widget = option.styleObject
-    if (widget is not None and getattr(widget, "_qss_context", None) is not None
-            and widget._qss_rule().get("alternate-background-color") is not None):
-        alternate = palette.color(QPalette.AlternateBase)
-    return (palette.color(QPalette.Base), tokenColor("accent-soft", dark),
-            tokenColor("hover", dark), alternate, palette.color(QPalette.Highlight),
-            palette.color(QPalette.Active, QPalette.Text), tokenColor("text-disabled", dark),
-            tokenColor("divider", dark))
+    selection = tokenColor("accent-soft", dark)
+    selected_ink = None
+    if widget is not None and getattr(widget, "_qss_context", None) is not None:
+        rule = widget._qss_rule()
+        if rule.get("alternate-background-color") is not None:
+            alternate = palette.brush(QPalette.AlternateBase)
+        if rule.get("selection-background-color") is not None:
+            selection = palette.brush(QPalette.Highlight)
+        if rule.get("selection-color") is not None:
+            selected_ink = palette.color(QPalette.HighlightedText)
+    return (palette.color(QPalette.Base), selection, tokenColor("hover", dark), alternate,
+            palette.color(QPalette.Highlight), palette.color(QPalette.Active, QPalette.Text),
+            tokenColor("text-disabled", dark), tokenColor("divider", dark), selected_ink)
 
 
 def item_background(painter, rect, option, *, selected, hovered, alternate, focus):
     """Draw the cell or row background and optional focus bar."""
-    _, selection, hover, alternating, accent, _, _, _ = option._item_colors
+    _, selection, hover, alternating, accent, *_ = option._item_colors
     if selected:
         painter.fillRect(rect, selection)
     elif hovered:
@@ -109,7 +115,7 @@ def _row_panel(style, option, painter, widget):
 
 
 @register_control(QStyle.CE_ItemViewItem)
-def _item(style, option, painter, widget):
+def _item(style, option, painter, widget, *, part=None, proxy=None):
     if not hasattr(option, "_item_colors"):
         option._item_colors = item_palette(option)
     enabled = bool(option.state & QStyle.State_Enabled)
@@ -117,22 +123,36 @@ def _item(style, option, painter, widget):
     hovered = bool(option.state & QStyle.State_MouseOver)
     features = QStyleOptionViewItem.ViewItemFeature
     rect = option.rect
-    if not getattr(option, "_row_drawn", False):
-        item_background(painter, rect, option, selected=selected, hovered=getattr(option, "_hover_amount", hovered),
+    styled_box = part is not None and part.box
+    text_only = selected and getattr(option, "_selection_text_only", False)
+    if styled_box:
+        from ._qss_parts import paint
+
+        if not text_only:
+            paint(painter, widget, part, rect)
+    elif not getattr(option, "_row_drawn", False):
+        item_background(painter, rect, option, selected=selected and not text_only, hovered=getattr(option, "_hover_amount", hovered),
                         alternate=bool(option.features & features.Alternate),
                         focus=selected and bool(option.state & QStyle.State_HasFocus))
     bg = getattr(option, "backgroundBrush", None)
-    if not selected and not hovered and isinstance(bg, (QColor, QBrush)):
+    if not styled_box and not selected and not hovered and isinstance(bg, (QColor, QBrush)):
         painter.fillRect(rect, bg)
-    left = 8
+    explicit_insets = styled_box and part.insets
+    area = part.metrics(widget).rects(rect)["content"] if explicit_insets else rect
+    left = 0 if explicit_insets else 8
     if option.features & features.HasCheckIndicator:
-        check_rect = style.proxy().subElementRect(QStyle.SE_ItemViewItemCheckIndicator, option, widget)
+        proxy = proxy or style.proxy()
+        saved = option.rect
+        option.rect = area
+        check_rect = proxy.subElementRect(QStyle.SE_ItemViewItemCheckIndicator, option, widget)
+        option.rect = saved
         check = QStyleOptionViewItem()
         check.rect, check.palette, check.checkState = check_rect, option.palette, option.checkState
         check.state = option.state
-        style.proxy().drawPrimitive(QStyle.PE_IndicatorItemViewItemCheck, check, painter, widget)
-        left += 24
-    text_rect = rect.adjusted(left, 0, -8, 0)
+        proxy.drawPrimitive(QStyle.PE_IndicatorItemViewItemCheck, check, painter, widget)
+        left = (area.right() - check_rect.left() + 9 if option.direction == Qt.RightToLeft
+                else check_rect.right() - area.left() + 9)
+    text_rect = area.adjusted(left, 0, 0 if explicit_insets else -8, 0)
     stacked = getattr(option, "_icon_grid", False)
     if option.features & features.HasDecoration:
         icon = option.icon
@@ -153,31 +173,48 @@ def _item(style, option, painter, widget):
                 painter.drawPixmap(style.visualRect(option.direction, rect, target), icon)
     if not option.text or text_rect.width() <= 0:
         return
+    if text_only:
+        logical = QRect(text_rect)
+        logical.setWidth(min(logical.width(), option.fontMetrics.horizontalAdvance(option.text) + 2))
+        highlight = style.visualRect(option.direction, area, logical)
+        if styled_box:
+            paint(painter, widget, part, highlight)
+        else:
+            painter.fillRect(highlight, option._item_colors[1])
     foreground = getattr(option, "foregroundBrush", None)
     if isinstance(foreground, QBrush):
         foreground = foreground.color()
     if not enabled or not isinstance(foreground, QColor):
         foreground = option._item_colors[5 if enabled else 6]
+    if selected and option._item_colors[8] is not None:
+        foreground = option._item_colors[8]
+    if part is not None and (ink := part.get("color")) is not None:
+        from ..._qss.computed import resolve_brush
+
+        foreground = resolve_brush(ink, option.palette).color()
     painter.setPen(foreground)
-    if getattr(option, "_paint_font", None) != option.font:
-        painter.setFont(option.font)
-        option._paint_font = option.font
-    text_rect = style.visualRect(option.direction, rect, text_rect)
+    font = part.apply_font(option.font) if part is not None and part.font else option.font
+    if getattr(option, "_paint_font", None) != font:
+        painter.setFont(font)
+        option._paint_font = font
+    text_rect = style.visualRect(option.direction, area, text_rect)
     align = Qt.AlignHCenter if stacked else style.visualAlignment(option.direction, option.displayAlignment)
+    if part is not None:
+        align = part.get("text-align", align)
     if not align & Qt.AlignVertical_Mask:
         align |= Qt.AlignVCenter
     if option.features & features.WrapText and rect.height() > 28:
         painter.drawText(text_rect, int(align) | int(Qt.TextWordWrap), option.text)
     else:
-        elided = option.fontMetrics.elidedText(option.text, option.textElideMode, text_rect.width())
+        metrics = option.fontMetrics if font is option.font else QFontMetrics(font)
+        elided = metrics.elidedText(option.text, option.textElideMode, text_rect.width())
         painter.drawText(text_rect, int(align) | int(Qt.TextSingleLine), elided)
 
 
-@register_control(QStyle.CE_Header)
-def _header(style, option, painter, widget):
+def header_surface(option, painter):
+    """Draw standard header section feedback and dividers."""
     straight = option.orientation == Qt.Horizontal
-    palette = option.palette
-    dark = _dark_palette(palette)
+    dark = _dark_palette(option.palette)
     rect = option.rect
     hover = option.state & QStyle.State_MouseOver
     pressed = option.state & QStyle.State_Sunken
@@ -187,6 +224,14 @@ def _header(style, option, painter, widget):
     painter.fillRect(rect.right(), rect.y(), 1, rect.height(), divider)
     if not straight:
         painter.fillRect(rect.x(), rect.bottom(), rect.width(), 1, divider)
+
+
+@register_control(QStyle.CE_Header)
+def _header(style, option, painter, widget):
+    header_surface(option, painter)
+    palette = option.palette
+    dark = _dark_palette(palette)
+    rect = option.rect
     content = rect.adjusted(8, 0, -8, 0)
     if option.sortIndicator:
         glyph = "chevron-up" if option.sortIndicator == option.SortIndicator.SortUp else "chevron-down"

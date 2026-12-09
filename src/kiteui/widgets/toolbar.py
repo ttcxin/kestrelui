@@ -16,6 +16,8 @@ from .widgetaction import QWidgetAction
 class QToolBar(QWidget):
     """Present actions and custom widgets with overflow on short edges."""
 
+    _qss_background_mode = "auto"
+
     actionTriggered = Signal(QAction)
     allowedAreasChanged = Signal(Qt.ToolBarArea)
     iconSizeChanged = Signal(QSize)
@@ -250,7 +252,15 @@ class QToolBar(QWidget):
                 continue
             widget = self._presentations.get(action)
             if action.isSeparator() or widget is None:
-                yield action, widget, 9 if action.isSeparator() else 0, 0
+                if action.isSeparator() and self._qss_context is not None:
+                    from .style.kite._qss_parts import dimensions
+
+                    horizontal = self._orientation == Qt.Horizontal
+                    size = dimensions(self, self._qss_rule("separator"),
+                                      QSize(9, 20) if horizontal else QSize(20, 9))
+                    yield action, widget, *oriented(self._orientation, size.width(), size.height())
+                else:
+                    yield action, widget, 9 if action.isSeparator() else 0, 0
                 continue
             size = self._sizes.get(action)
             if size is None:
@@ -262,7 +272,7 @@ class QToolBar(QWidget):
     def sizeHint(self):
         """Return the preferred strip size including all action presentations."""
         entries = list(self._entries())
-        length = 8 + sum(entry[2] + 4 for entry in entries)
+        length = 8 + self._handle_extent() + sum(entry[2] + 4 for entry in entries)
         breadth = max(40, 8 + max((entry[3] for entry in entries), default=0))
         return QSize(*oriented(self._orientation, length, breadth))
 
@@ -270,13 +280,24 @@ class QToolBar(QWidget):
         """Return a strip large enough for the extension control."""
         return QSize(*oriented(self._orientation, 40, 40))
 
+    def _handle_extent(self):
+        if self._qss_context is None:
+            return 0
+        from .style.kite._qss_chrome import toolbar_handle
+
+        option = QStyleOption()
+        option.initFrom(self)
+        rect = toolbar_handle(option, self)
+        return rect.width() if self._orientation == Qt.Horizontal else rect.height()
+
     def _layout_strip(self):
         length, breadth = oriented(self._orientation, self.width(), self.height())
         entries = list(self._entries())
-        total = 8 + sum(extent + 4 for _, _, extent, _ in entries)
+        handle = self._handle_extent()
+        total = 8 + handle + sum(extent + 4 for _, _, extent, _ in entries)
         overflow = total > length + 4
         limit = length - (40 if overflow else 4)
-        x = 4
+        x = 4 + handle
         self._geometries = {}
         self._separators = []
         self._overflowed = []

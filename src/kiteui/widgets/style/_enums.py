@@ -236,6 +236,9 @@ class SubControl(IntFlag):
     SC_ScrollBarGroove = 128
     SC_TitleBarContextHelpButton = 128
     SC_TitleBarLabel = 256
+    # Kite extensions for separately styled slider page areas.
+    SC_SliderSubPage = 512
+    SC_SliderAddPage = 1024
     SC_All = 0xffffffff
 
 

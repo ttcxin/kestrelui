@@ -36,9 +36,15 @@ def _button_surface(style, option, painter, widget):
 
 @register_control(TOOLBOX_HEADER)
 def _toolbox(style, option, painter, widget):
-    _button_surface(style, option, painter, widget)
+    part = widget._tab_rule() if widget._qss_context is not None else None
+    if part is not None and part.box:
+        from ._qss_parts import paint
+
+        paint(painter, widget.parentWidget(), part, option.rect)
+    else:
+        _button_surface(style, option, painter, widget)
     rect = option.rect
-    if widget.divided:
+    if widget.divided and not (part is not None and part.box):
         painter.fillRect(rect.x(), rect.y(), rect.width(), 1, _token(option, "divider"))
     rtl = option.direction == Qt.RightToLeft
     icon = QStyle.visualRect(option.direction, rect, QRect(rect.right() - 23, rect.y() + 15, 10, 10))
@@ -50,7 +56,9 @@ def _toolbox(style, option, painter, widget):
     style.drawGlyph("chevron-left" if rtl else "chevron-right", painter, icon, option.palette,
                     option.palette.color(QPalette.ButtonText))
     painter.restore()
-    text = QStyle.visualRect(option.direction, rect, rect.adjusted(TOOLBOX_INSET, 0, -36, 0))
+    content = part.metrics(widget).rects(rect)["content"] if part is not None and part.box else rect
+    text = QStyle.visualRect(option.direction, content, content.adjusted(
+        0 if part is not None and part.box else TOOLBOX_INSET, 0, -36, 0))
     if not option.icon.isNull():
         size = option.iconSize
         logical = QRect(text.x(), text.y() + (text.height() - size.height()) // 2, size.width(), size.height())
@@ -64,9 +72,16 @@ def _toolbox(style, option, painter, widget):
             text.adjust(inset, 0, 0, 0)
     alignment = QStyle.visualAlignment(option.direction, Qt.AlignLeft | Qt.AlignVCenter)
     flags = mnemonic_flags(style, option, widget, option.text)
-    painter.setPen(option.palette.color(QPalette.ButtonText))
+    ink = option.palette.color(QPalette.ButtonText)
+    if part is not None and part.get("color") is not None:
+        from ..._qss.computed import resolve_brush
+
+        ink = resolve_brush(part.get("color"), option.palette).color()
+    font = part.apply_font(widget.font()) if part is not None and part.font else widget.font()
+    painter.setFont(font)
+    painter.setPen(ink)
     painter.drawText(text, int(alignment | flags | Qt.TextSingleLine),
-                     elided_mnemonic(option.text, widget.font(), option.fontMetrics,
+                     elided_mnemonic(option.text, font, painter.fontMetrics(),
                                      Qt.ElideRight, max(0, text.width()), flags))
 
 

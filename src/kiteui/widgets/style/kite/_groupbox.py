@@ -6,7 +6,7 @@ from kiteui.gui import QPainter, QPalette, QPen
 from ..base import QStyle
 from ..option import QStyleOptionButton, QStyleOptionFrame, QStyleOptionGroupBox
 from . import register_complex_control, register_focus_path, register_sub_control
-from ._base import focus_ring_path, mnemonic_flags
+from ._base import elided_mnemonic, focus_ring_path, mnemonic_flags
 from ._ranges import _token
 
 
@@ -53,7 +53,9 @@ def _group_box(style, option, painter, widget):
         painter.setPen(option.palette.color(QPalette.WindowText))
         alignment = Qt.AlignRight if option.direction == Qt.RightToLeft else Qt.AlignLeft
         flags = mnemonic_flags(style, option, widget, option.text)
-        painter.drawText(label, alignment | Qt.AlignVCenter | flags, option.text)
+        text = elided_mnemonic(option.text, painter.font(), painter.fontMetrics(), Qt.ElideRight,
+                               max(0, label.width()), flags)
+        painter.drawText(label, alignment | Qt.AlignVCenter | flags, text)
     if option.subControls & QStyle.SC_GroupBoxCheckBox:
         indicator = QStyleOptionButton(option)
         indicator.rect = _group_box_part(style, option, QStyle.SC_GroupBoxCheckBox, widget)

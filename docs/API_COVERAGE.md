@@ -437,7 +437,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QDialog` | implemented |  |
 | `QDialogButtonBox` | implemented |  |
 | `QDirModel` | partial | Synchronous local directory model with filters, sorting and filesystem changes. |
-| `QDockWidget` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
+| `QDockWidget` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
 | `QFileDialog` | partial | Kite-drawn choosers with common options. |
@@ -543,7 +543,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStackedWidget` | implemented |  |
 | `QStandardItemEditorCreator` | partial | Python editor class constructor with explicit or inferred user property. |
 | `QStatusBar` | implemented |  |
-| `QStyle` | partial | Kite style primitives, metrics and options. |
+| `QStyle` | partial | Kite style primitives, metrics, options and styled subcontrol geometry. |
 | `QStyleFactory` | partial | Kite style primitives, metrics and options. |
 | `QStyleHintReturn` | implemented | Base style hint result with type and version. |
 | `QStyleHintReturnMask` | implemented | Region result for Kite tooltip, rubber-band and frame hints. |
@@ -577,7 +577,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStyledItemDelegate` | implemented |  |
 | `QSwipeGesture` | implemented | Direction and angle from a touch flick |
 | `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
-| `QTabBar` | partial | North-facing tab strip. |
+| `QTabBar` | partial | Tab selection, closable tabs, per-tab button widgets and styled overlaps. |
 | `QTabWidget` | partial | North-facing tab strip. |
 | `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
@@ -588,7 +588,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
-| `QToolBar` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
+| `QToolBar` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
 | `QToolTip` | implemented |  |
@@ -620,14 +620,40 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 ## Style sheets
 
 `QApplication` and `QWidget` support `setStyleSheet()` and `styleSheet()`. The
-stylesheet style wraps the current `QStyle` and implements palette, font and
-polish integration. The box renderer covers QWidget, QFrame, QLabel,
-QPushButton, QToolButton, QLineEdit, QTextEdit, QPlainTextEdit,
-QAbstractScrollArea, QGroupBox, QDialog, QMainWindow, QStatusBar, QToolTip,
-QSplitter, QSizeGrip, QStackedWidget and QScrollArea.
+stylesheet style wraps the current `QStyle` and implements palette, font,
+polish and box integration. The following supports rendering and geometry
+through the proxy or the corresponding widget layout and input APIs.
 
-The [migration guide](MIGRATING_FROM_PYQT5.md#style-sheets) lists selectors,
-properties and deferred subcontrols.
+| Widget | Subcontrols |
+| --- | --- |
+| `QAbstractScrollArea` | `corner` |
+| `QCheckBox`, `QRadioButton` | `indicator` |
+| `QComboBox` | `drop-down`, `down-arrow`, editable field, popup item view box and `item` |
+| `QDateEdit`, `QDateTimeEdit`, `QTimeEdit`, `QSpinBox`, `QDoubleSpinBox` | `up-button`, `down-button`, `up-arrow`, `down-arrow`. Date popup mode also accepts `drop-down`. |
+| `QDockWidget` | `title`, `close-button`, `float-button` |
+| `QGroupBox` | `title` |
+| `QHeaderView` | `section`, `up-arrow`, `down-arrow` |
+| `QListView`, `QTreeView`, `QTableView`, `QColumnView` | `item`, `indicator`, tree `branch`, `QTableCornerButton::section`, column `left-arrow` and `right-arrow` |
+| `QMainWindow` | `separator` |
+| `QMenu` | `item`, `separator`, `indicator`, `icon`, `right-arrow`, `scroller`, `tearoff` |
+| `QMenuBar` | `item` |
+| `QProgressBar` | `chunk` |
+| `QPushButton` | `menu-indicator` |
+| `QScrollBar` | `handle`, `add-line`, `sub-line`, `up-arrow`, `down-arrow`, `left-arrow`, `right-arrow`, `add-page`, `sub-page` |
+| `QSlider` | `groove`, `handle`, `add-page`, `sub-page` |
+| `QSplitter` | `handle` |
+| `QStatusBar` | `item` |
+| `QTabBar` | `tab`, `tear`, `scroller`, `close-button`, descendant `QToolButton` |
+| `QTabWidget` | `pane`, `tab-bar` |
+| `QToolBar` | `handle`, `separator` |
+| `QToolBox` | `tab` |
+| `QToolButton` | `menu-button`, `menu-arrow`, `menu-indicator`, `arrow` |
+
+Calendar, dial, LCD, and rubber band boxes are stylable. `QSizeGrip`
+accepts `image`. Unsupported parts include the group-box indicator, item-view icon, line-edit
+clear button, tab widget corner slots, scrollbar up/down-button aliases
+and first/last buttons, and MDI or native window decorations. The [migration guide](MIGRATING_FROM_PYQT5.md#style-sheets)
+lists selectors, properties and compatibility details.
 
 ## KiteUI extensions
 

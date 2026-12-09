@@ -29,7 +29,7 @@ QLabel#notice {{ color:{muted}; }}
 QGroupBox {{ margin-top:10px; border:1px solid {border}; border-radius:8px; padding:12px; }}
 QGroupBox::title {{
     subcontrol-origin: margin; subcontrol-position: top left; left:14px;
-    background:{top}; color:{accent}; font-weight:bold; padding:1px 5px;
+    color:{accent}; font-weight:bold; padding:1px 5px;
 }}
 QLineEdit {{
     background:{surface}; color:{text}; border:1px solid {border}; border-radius:6px; padding:4px 8px;
@@ -37,6 +37,7 @@ QLineEdit {{
 }}
 QLineEdit:focus {{ border-color:{accent}; }}
 QLineEdit[severity="error"] {{ border-color:{error}; color:{error}; }}
+QLabel#notice[severity="error"] {{ color:{error}; }}
 QPushButton, QToolButton {{
     background:{button}; color:{text}; border:1px solid {border}; border-radius:6px; padding:4px 10px;
 }}
@@ -75,7 +76,9 @@ def build_form(theme="dark"):
 
     def toggle_error():
         invalid = mail.property("severity") != "error"
-        mail.setProperty("severity", "error" if invalid else "")
+        severity = "error" if invalid else ""
+        mail.setProperty("severity", severity)
+        notice.setProperty("severity", severity)
         style = mail.style()
         style.unpolish(mail)
         style.polish(mail)

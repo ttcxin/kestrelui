@@ -779,7 +779,8 @@ class QDateTimeEdit(QAbstractSpinBox):
     def initStyleOption(self, option):
         """Populate the spin-box style option, replacing arrows in popup mode."""
         super().initStyleOption(option)
-        if self._popup_available():
+        option.calendarPopup = self._popup_available()
+        if option.calendarPopup:
             option.buttonSymbols = self.NoButtons
 
     def _position_editor(self):
@@ -791,11 +792,13 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._calendar_button.setEnabled(not self.isReadOnly())
         if popup:
             rtl = self.layoutDirection() == Qt.RightToLeft
-            self._calendar_button.setGeometry(0 if rtl else self.width() - _POPUP_BUTTON, 0,
-                                              _POPUP_BUTTON, self.height())
-            rect = self.lineEdit().geometry()
-            self.lineEdit().setGeometry(rect.adjusted(_POPUP_BUTTON if rtl else 0, 0,
-                                                      0 if rtl else -_POPUP_BUTTON, 0))
+            from .style.kite._qss_chrome import date_popup_rect
+            from .style.kite._qss_parts import trim_trailing
+
+            _, button = date_popup_rect(self._style_option(), self)
+            self._calendar_button.setGeometry(button)
+            self.lineEdit().setGeometry(trim_trailing(self.lineEdit().geometry(), button,
+                                                       Qt.RightToLeft if rtl else Qt.LeftToRight))
             self._calendar_button.raise_()
 
     def setReadOnly(self, readOnly):

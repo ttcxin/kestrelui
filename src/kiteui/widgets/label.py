@@ -341,6 +341,11 @@ class QLabel(_ButtonProperties, QFrame):
         return QPointF(rect.x(), rect.y() + max(0., offset))
 
     def _pixmap_size(self):
+        if self._qss_context is not None:
+            rule = self._qss_rule()
+            if rule.get("icon-size") is not None:
+                size = rule.metrics(self).length("icon-size")
+                return self._pixmap.size().scaled(QSize(size, size), Qt.KeepAspectRatio)
         ratio = self._pixmap.devicePixelRatio()
         return QSize(ceil(self._pixmap.width() / ratio), ceil(self._pixmap.height() / ratio))
 
@@ -494,8 +499,14 @@ class QLabel(_ButtonProperties, QFrame):
     def changeEvent(self, event):
         """Invalidate cached text after appearance changes."""
         super().changeEvent(event)
-        if event.type() in (QEvent.FontChange, QEvent.PaletteChange, QEvent.EnabledChange,
-                            QEvent.LayoutDirectionChange, QEvent.StyleChange):
+        if event.type() == QEvent.PaletteChange:
+            # A palette updates rich-text link ink and leaves text metrics intact.
+            if self._rich():
+                self._document = None
+                self._layouts.clear()
+            self.update()
+        elif event.type() in (QEvent.FontChange, QEvent.EnabledChange,
+                              QEvent.LayoutDirectionChange, QEvent.StyleChange):
             self._document = None
             self._invalidate_layout()
 

@@ -80,6 +80,7 @@ class Sheet:
     properties: frozenset
     states: frozenset
     has_ids: bool
+    dropped_declarations: tuple = ()
 
 
 class _Selectors:
@@ -186,7 +187,7 @@ class _Selectors:
             self.space()
 
 
-def _body(tokens):
+def _body(tokens, dropped):
     group = []
     # Only paired delimiters protect semicolons. An unfinished function
     # therefore leaves the next declaration available for recovery.
@@ -211,7 +212,13 @@ def _body(tokens):
                     prop = "qproperty-" + prop[10:]
                 else:
                     prop = prop.lower()
-                yield from declarations(prop, _IMPORTANT.sub("", value).strip())
+                parsed = declarations(prop, _IMPORTANT.sub("", value).strip())
+                if parsed:
+                    yield from parsed
+                else:
+                    dropped.append(raw)
+            elif raw:
+                dropped.append(raw)
             group.clear()
             continue
         if index in opening:
@@ -226,7 +233,7 @@ def parse(source, *, inline=False):
     tokens = list(tokenize(source))
     if inline and not any(kind == "symbol" and value == "{" for kind, value in tokens):
         tokens = [("atom", "*"), ("symbol", "{"), *tokens, ("symbol", "}")]
-    rules, header, body = [], [], []
+    rules, header, body, dropped = [], [], [], []
     depth = 0
     for token in tokens:
         kind, value = token
@@ -249,7 +256,10 @@ def parse(source, *, inline=False):
                         selectors = list(_Selectors(header).group())
                     except ValueError:
                         selectors = []
-                    values = tuple(_body(body))
+                    diagnostics = dropped if selectors else []
+                    values = tuple(_body(body, diagnostics))
+                    if not selectors and (values or diagnostics):
+                        dropped.append("".join(value for _, value in body).strip())
                     if values:
                         rules.extend(Rule(selector, values, len(rules)) for selector in selectors)
                 header.clear()
@@ -258,4 +268,5 @@ def parse(source, *, inline=False):
         body.append(token)
     compounds = tuple(p for rule in rules for p in rule.selector.compounds)
     return Sheet(tuple(rules), frozenset(name for p in compounds for name, _, _ in p.attributes),
-                 frozenset(name for p in compounds for name, _ in p.states), any(p.ids for p in compounds))
+                 frozenset(name for p in compounds for name, _ in p.states), any(p.ids for p in compounds),
+                 tuple(dropped))

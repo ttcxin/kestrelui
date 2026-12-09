@@ -219,12 +219,16 @@ class QMainWindow(QWidget):
         self._arrange()
 
     def _adopt_dock(self, dock, area, existing):
+        was_floating = dock.isFloating()
         dock.setParent(self)
+        dock._floating_area = Qt.NoDockWidgetArea
         self._dock_areas[dock] = area
         self._key_for(dock, self._dock_keys)
         if not existing:
             dock._requested_visible = True
             dock.toggleViewAction().setChecked(True)
+        if was_floating:
+            dock.topLevelChanged.emit(False)
 
     def _take_dock(self, dock):
         area = self._dock_areas.pop(dock, 0)

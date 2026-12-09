@@ -10,6 +10,8 @@ from .style import QStyle, QStyleOptionButton, QStylePainter
 class QCheckBox(QAbstractButton):
     """Select an independent option or cycle through three check states."""
 
+    _qss_background_mode = "auto"
+
     _property_readers = QAbstractButton._property_readers | {"tristate": "isTristate"}
     _kite_focus_indicator = QStyle.SE_CheckBoxIndicator, 4
 

@@ -25,7 +25,10 @@ def _label(style, option, painter, widget):
                 painter.drawPixmap(option.rect, pixmap)
             else:
                 rect = style.alignedRect(option.direction, widget._effective_alignment(), widget._pixmap_size(), option.rect)
-                painter.drawPixmap(rect.topLeft(), pixmap)
+                if widget._qss_context is not None and widget._qss_rule().get("icon-size") is not None:
+                    painter.drawPixmap(rect, pixmap)
+                else:
+                    painter.drawPixmap(rect.topLeft(), pixmap)
         return
 
     layout = widget._layout_for(option.rect.width())

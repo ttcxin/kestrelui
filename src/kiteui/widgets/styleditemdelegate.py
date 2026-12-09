@@ -79,7 +79,14 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             width += 24
         if option.features & features.HasDecoration:
             width += option.decorationSize.width() + 8
-        return QSize(width, max(28, option.fontMetrics.height() + 8, option.decorationSize.height() + 8))
+        natural = QSize(width, max(28, option.fontMetrics.height() + 8, option.decorationSize.height() + 8))
+        widget = option.widget
+        if widget is not None and widget._qss_context is not None:
+            from .style.kite._qss_parts import dimensions
+            from .style.kite._qss_views import item_rule
+
+            return dimensions(widget, item_rule(widget, option), natural)
+        return natural
 
     def itemEditorFactory(self):
         """Return the explicitly assigned editor factory, if any."""
@@ -148,6 +155,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             return False
         event_type = event.type()
         if event_type in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick):
+            option = self._prepare(option, index)
             style = option.widget.style() if option.widget is not None else QApplication.style()
             indicator = style.subElementRect(QStyle.SE_ItemViewItemCheckIndicator, option, option.widget)
             if event.button() != Qt.LeftButton or not indicator.contains(event.pos()):

@@ -51,12 +51,33 @@ class _Header(QPushButton):
         else:
             super().keyPressEvent(event)
 
+    def _tab_rule(self):
+        parent = self.parentWidget()
+        pages = parent._pages
+        return parent._qss_rule("tab", {"selected": parent._current_page is not None and
+                                        self is parent._current_page.header,
+                                        "first": bool(pages) and self is pages[0].header,
+                                        "last": bool(pages) and self is pages[-1].header,
+                                        "only-one": len(pages) == 1, "hover": self.underMouse(),
+                                        "pressed": self.isDown(), "disabled": not self.isEnabled(),
+                                        "enabled": self.isEnabled()})
+
+    def changeEvent(self, event):
+        """Apply a styled tab height to the accordion header."""
+        if event.type() == QEvent.StyleChange and hasattr(self, "motion"):
+            from .style.kite._qss_parts import dimensions
+
+            part = self._tab_rule() if self._qss_context is not None else None
+            height = dimensions(self, part, QSize(0, 40)).height() if part is not None and part.get("height") is not None else 40
+            self.setFixedHeight(height)
+        super().changeEvent(event)
+
     def sizeHint(self):
         size = super().sizeHint()
-        return QSize(size.width() + 20, 40)
+        return QSize(size.width() + 20, self.minimumHeight())
 
     def minimumSizeHint(self):
-        return QSize(64, 40)
+        return QSize(64, self.minimumHeight())
 
     def paintEvent(self, event):
         from .style import QStyleOptionButton

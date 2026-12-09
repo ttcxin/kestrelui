@@ -1,0 +1,195 @@
+/* Paper · warm white surfaces, moss controls and a muted ink palette. */
+QWidget#themeShowcase, QDialog, QMainWindow {
+    background: #f1eee3; color: #24352e;
+}
+QLabel, QCheckBox, QRadioButton { color: #24352e; }
+QPushButton, QToolButton, QComboBox, QSpinBox, QDoubleSpinBox,
+QDateTimeEdit, QLineEdit {
+    color: #24352e; background: #fffdf6; border: 1px solid #b8bfad;
+    border-radius: 3px; padding: 3px 7px;
+}
+QPushButton:hover, QToolButton:hover, QComboBox:hover { background: #dbe8d8; }
+QPushButton:pressed, QToolButton:pressed, QComboBox:on { background: #cce1cf; }
+QPushButton:disabled, QToolButton:disabled, QComboBox:disabled,
+QCheckBox:disabled, QRadioButton:disabled { color: #596e61; }
+QPushButton::menu-indicator, QToolButton::menu-indicator, QToolButton::menu-arrow {
+    width: 12px; height: 12px; image: url("examples/themes/art/down.png");
+    background: #437653; border-radius: 3px;
+}
+QToolButton::menu-button { width: 18px; background: #dbe8d8; border-left: 1px solid #b8bfad; }
+QToolButton[arrowType]::arrow { width: 14px; height: 14px; color: #437653; }
+QToolButton#themeArrow { qproperty-arrowType: RightArrow; }
+QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator, QAbstractItemView::indicator {
+    width: 14px; height: 14px; border: 1px solid #b8bfad;
+    border-radius: 3px; background: #e9e7dc;
+}
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
+    background: #437653; image: url("examples/themes/art/check.png");
+}
+QCheckBox::indicator:indeterminate, QAbstractItemView::indicator:indeterminate {
+    background: #437653; image: url("examples/themes/art/minus.png");
+}
+QRadioButton::indicator:checked { background: #437653; image: url("examples/themes/art/dot.png"); }
+
+QComboBox { combobox-popup: 0; }
+QComboBox::drop-down, QDateEdit::drop-down {
+    subcontrol-origin: padding; subcontrol-position: top right;
+    width: 25px; border-left: 1px solid #b8bfad; background: #437653;
+}
+QComboBox::down-arrow, QDateEdit::down-arrow {
+    width: 14px; height: 14px; image: url("examples/themes/art/down.png");
+}
+QComboBox::down-arrow:on { top: 1px; }
+QComboBox QLineEdit { border: 0; padding: 3px 6px; background: transparent; }
+QComboBox QAbstractItemView {
+    background: #fffdf6; color: #24352e; border: 1px solid #b8bfad; padding: 4px;
+    selection-background-color: #dbe8d8; selection-color: #24352e;
+}
+QComboBox QAbstractItemView::item:selected { background: #cce1cf; border-radius: 3px; }
+
+QSpinBox, QDoubleSpinBox, QDateTimeEdit { padding-right: 25px; }
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button,
+QDateTimeEdit::up-button, QDateTimeEdit::down-button {
+    width: 23px; background: #437653; border-left: 1px solid #b8bfad;
+}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: #cce1cf; }
+QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: #31563e; }
+QAbstractSpinBox::up-button:off, QAbstractSpinBox::down-button:off { background: #b8bfad; }
+QAbstractSpinBox::up-arrow { width: 13px; height: 13px; image: url("examples/themes/art/up.png"); }
+QAbstractSpinBox::down-arrow { width: 13px; height: 13px; image: url("examples/themes/art/down.png"); }
+
+QSlider::groove:horizontal { height: 6px; background: #e9e7dc; border-radius: 3px; }
+QSlider::groove:vertical { width: 6px; background: #e9e7dc; border-radius: 3px; }
+QSlider::sub-page { background: #437653; border-radius: 3px; }
+QSlider::add-page { background: #e9e7dc; border-radius: 3px; }
+QSlider::handle:horizontal {
+    width: 16px; margin: -5px 0; border: 1px solid #437653; border-radius: 7px; background: #fffdf6;
+}
+QSlider::handle:vertical {
+    height: 16px; margin: 0 -5px; border: 1px solid #437653; border-radius: 7px; background: #fffdf6;
+}
+QSlider::handle:hover { background: #dbe8d8; }
+QSlider::handle:pressed { background: #cce1cf; }
+
+QScrollBar { background: #e9e7dc; border: 1px solid #b8bfad; }
+QScrollBar:vertical { width: 13px; }
+QScrollBar:horizontal { height: 13px; }
+QScrollBar::handle { background: #437653; border-radius: 4px; margin: 1px; }
+QScrollBar::add-page, QScrollBar::sub-page { background: #e9e7dc; }
+QScrollBar::add-line, QScrollBar::sub-line { background: #437653; width: 13px; height: 13px; }
+QScrollBar::add-line:hover, QScrollBar::sub-line:hover { background: #31563e; }
+QScrollBar::up-arrow { width: 11px; height: 11px; image: url("examples/themes/art/up.png"); }
+QScrollBar::down-arrow { width: 11px; height: 11px; image: url("examples/themes/art/down.png"); }
+QScrollBar::left-arrow { width: 11px; height: 11px; image: url("examples/themes/art/left.png"); }
+QScrollBar::right-arrow { width: 11px; height: 11px; image: url("examples/themes/art/right.png"); }
+
+QProgressBar {
+    background: #e9e7dc; color: #24352e; border: 1px solid #b8bfad;
+    border-radius: 3px; padding: 2px; text-align: center;
+}
+QProgressBar::chunk { width: 12px; margin: 0 2px 0 0; border-radius: 2px; background: #437653; }
+
+QTabWidget::pane { background: #fffdf6; border: 1px solid #b8bfad; top: -1px; padding: 6px; }
+QTabWidget::tab-bar { subcontrol-position: top left; left: 4px; }
+QTabBar::tab {
+    color: #596e61; background: #e9e7dc; border: 1px solid #b8bfad;
+    padding: 6px 11px; margin-right: -1px; border-top-left-radius: 3px; border-top-right-radius: 3px;
+}
+QTabBar::tab:selected { color: #24352e; background: #fffdf6; border-bottom-color: #437653; }
+QTabBar::tab:!selected:hover { background: #dbe8d8; }
+QTabBar::tab:first, QTabBar::tab:only-one { margin-left: 0; }
+QTabBar::tab:last { margin-right: 0; }
+QTabBar::close-button {
+    width: 12px; height: 12px; background: #437653; border-radius: 3px;
+    image: url("examples/themes/art/close.png"); subcontrol-position: right center;
+}
+QTabBar::tear { width: 4px; background: #437653; }
+QTabBar::scroller { width: 40px; background: #e9e7dc; }
+QTabBar QToolButton { background: #dbe8d8; color: #24352e; }
+
+QHeaderView { background: #fffdf6; color: #24352e; }
+QHeaderView::section {
+    background: #e9e7dc; color: #24352e; border-right: 1px solid #b8bfad;
+    border-bottom: 1px solid #b8bfad; padding: 5px 8px; font-weight: 600;
+}
+QHeaderView::section:hover, QHeaderView::section:checked { background: #dbe8d8; }
+QHeaderView::section:pressed { background: #cce1cf; }
+QHeaderView::up-arrow, QHeaderView::down-arrow {
+    width: 10px; height: 10px; color: #40594b;
+}
+
+QAbstractItemView { font-size: 13px; }
+QAbstractItemView, QScrollArea {
+    background: #fffdf6; color: #24352e; border: 1px solid #b8bfad;
+    selection-background-color: #dbe8d8; selection-color: #24352e; alternate-background-color: #e9e7dc;
+    show-decoration-selected: 1; gridline-color: #b8bfad;
+}
+QAbstractItemView::item:hover { background: #dbe8d8; }
+QAbstractItemView::item:selected { background: #cce1cf; color: #24352e; }
+QAbstractItemView::item:selected:!active { background: #dbe8d8; }
+QTreeView::branch:has-siblings:!adjoins-item { image: url("examples/themes/art/branch-vline.png"); }
+QTreeView::branch:has-siblings:adjoins-item:!has-children { image: url("examples/themes/art/branch-more.png"); }
+QTreeView::branch:!has-siblings:adjoins-item:!has-children { image: url("examples/themes/art/branch-end.png"); }
+QTreeView::branch:has-children:closed {
+    image: url("examples/themes/art/right.png"); width: 14px; height: 14px; background: #437653; border-radius: 3px;
+}
+QTreeView::branch:has-children:open {
+    image: url("examples/themes/art/down.png"); width: 14px; height: 14px; background: #437653; border-radius: 3px;
+}
+QTableCornerButton::section { background: #e9e7dc; border: 1px solid #b8bfad; }
+QAbstractScrollArea::corner { background: #e9e7dc; }
+
+QMenu { background: #fffdf6; color: #24352e; border: 1px solid #b8bfad; padding: 4px; menu-scrollable: 1; }
+QMenu::item { padding: 3px 7px; }
+QMenu::item:selected { background: #dbe8d8; color: #24352e; border-radius: 4px; }
+QMenu::item:disabled { color: #596e61; }
+QMenu::separator { height: 1px; margin: 4px 6px; background: #b8bfad; }
+QMenu::indicator:checked { background: #437653; border-radius: 3px; image: url("examples/themes/art/check.png"); }
+QMenu::indicator:exclusive:checked { image: url("examples/themes/art/dot.png"); }
+QMenu::icon { width: 16px; height: 16px; }
+QMenu::right-arrow {
+    width: 12px; height: 12px; image: url("examples/themes/art/right.png");
+    background: #437653; border-radius: 3px; right: 4px;
+}
+QMenu::scroller { background: #dbe8d8; height: 18px; }
+QMenu::tearoff { background: #e9e7dc; height: 8px; border-bottom: 1px dashed #b8bfad; }
+QMenuBar { background: #f1eee3; color: #24352e; spacing: 3px; padding: 2px; }
+QMenuBar::item { padding: 4px 9px; }
+QMenuBar::item:selected { background: #dbe8d8; border-radius: 4px; }
+QMenuBar::item:pressed { background: #cce1cf; }
+
+QToolBar { background: #f1eee3; border-bottom: 1px solid #b8bfad; }
+QToolBar::handle { width: 7px; background: #b8bfad; border-radius: 2px; }
+QToolBar::separator { width: 3px; height: 20px; background: #b8bfad; margin: 4px 1px; }
+QDockWidget { background: #f1eee3; border: 1px solid #b8bfad; }
+QDockWidget::title { background: #e9e7dc; color: #24352e; padding: 2px 8px; text-align: left; }
+QDockWidget::close-button {
+    subcontrol-position: right center; width: 18px; height: 18px; right: 4px;
+    image: url("examples/themes/art/close.png"); background: #31563e; border-radius: 4px;
+}
+QDockWidget::float-button {
+    subcontrol-position: right center; width: 18px; height: 18px; right: 28px;
+    image: url("examples/themes/art/float.png"); background: #437653; border-radius: 4px;
+}
+
+QToolBox::tab { background: #e9e7dc; border: 1px solid #b8bfad; padding: 4px 8px; color: #24352e; }
+QToolBox::tab:selected { background: #dbe8d8; }
+QToolBox::tab:first, QToolBox::tab:last { border-radius: 3px; }
+QSplitter::handle { background: #b8bfad; }
+QSizeGrip { image: url("examples/themes/art/grip.png"); }
+QCalendarWidget { background: #fffdf6; }
+QCalendarWidget QWidget#qt_calendar_navigationbar { background: #e9e7dc; }
+QCalendarWidget QToolButton#qt_calendar_monthbutton,
+QCalendarWidget QToolButton#qt_calendar_yearbutton,
+QCalendarWidget QSpinBox#qt_calendar_yearedit { color: #24352e; background: #dbe8d8; }
+QCalendarWidget QToolButton#qt_calendar_prevmonth,
+QCalendarWidget QToolButton#qt_calendar_nextmonth { color: #437653; }
+QCalendarWidget #qt_calendar_calendarview {
+    background: #fffdf6; color: #24352e; selection-background-color: #437653; selection-color: #ffffff;
+}
+QDial { background: #e9e7dc; border: 1px solid #b8bfad; border-radius: 3px; }
+QLCDNumber { background: #e9e7dc; color: #437653; border: 1px solid #b8bfad; border-radius: 3px; }
+QRubberBand { background: rgba(77, 143, 234, 35%); border: 1px solid #437653; }

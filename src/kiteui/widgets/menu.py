@@ -7,7 +7,7 @@ from kiteui.gui import QFont, QFontMetrics, QKeySequence, QPainter
 
 from ._app_support import action_args, mnemonic, status_tip
 from .action import QAction
-from .style import QStyleOption
+from .style import QStyle, QStyleOption
 from .style.kite._menus import MENU_PANEL, discard_item_feedback
 from .widget import QWidget
 from .widgetaction import QWidgetAction
@@ -15,6 +15,8 @@ from .widgetaction import QWidgetAction
 
 class QMenu(QWidget):
     """Present a popup list of commands, embedded controls, and submenus."""
+
+    _qss_background_mode = "auto"
 
     aboutToShow = Signal()
     aboutToHide = Signal()
@@ -35,6 +37,8 @@ class QMenu(QWidget):
         self._rows = None
         self._offset = 0
         self._tear_off = False
+        self._torn_menu = None
+        self._detached = False
         self._collapse = True
         self._tips = self._is_context_menu = False
         self._loop = self._chosen = None
@@ -170,13 +174,54 @@ class QMenu(QWidget):
     def setTearOffEnabled(self, enabled):
         """Store the preference for a detachable menu."""
         self._tear_off = bool(enabled)
+        if not enabled:
+            self.hideTearOffMenu()
+        self._invalidate_rows()
 
     def isTearOffMenuVisible(self):
         """Return whether a torn-off menu is visible."""
-        return False
+        return self._torn_menu is not None and self._torn_menu.isVisible()
 
     def hideTearOffMenu(self):
-        """Hide a torn-off menu if the platform supports it."""
+        """Close the detached command window."""
+        if self._torn_menu is not None:
+            self._torn_menu.close()
+
+    def _detach_menu(self):
+        if self._torn_menu is None:
+            self._torn_menu = QMenu(self.title(), self)
+            self._torn_menu._detached = True
+            self._torn_menu.setWindowFlags(Qt.Tool)
+        window = self._torn_menu
+        window.clear()
+        window.addActions([action for action in self.actions() if not isinstance(action, QWidgetAction)])
+        position = self.pos()
+        self.hide()
+        window.resize(window.sizeHint().boundedTo(self.screen().availableGeometry().size()))
+        window.move(position)
+        window.show()
+
+    def _menu_insets(self):
+        part = self._qss_rule()
+        return part.metrics(self).insets if part.box else (4, 4, 4, 4)
+
+    def _scrollable_strips(self):
+        if self._qss_context is None:
+            return False
+        declared = self._qss_rule().get("menu-scrollable")
+        strips = bool(declared) if declared is not None else bool(self._qss_rule("scroller").values)
+        if not strips:
+            return False
+        self._measure()
+        return self._hint.height() > self.height()
+
+    def _rows_clip(self):
+        from .style.kite._qss_menus import scroll_rects, tear_rect
+
+        top, right, bottom, left = self._menu_insets()
+        before, after = scroll_rects(self)
+        return self.rect().adjusted(left, top + before.height() + tear_rect(self).height(),
+                                    -right, -bottom - after.height())
 
     def separatorsCollapsible(self):
         """Return whether adjacent and edge separators are collapsed."""
@@ -290,11 +335,21 @@ class QMenu(QWidget):
                 clean.append(pending)
                 pending = None
             clean.append(action)
-        width, y = 180, 4
+        from .style.kite._qss_menus import menu_row
+        from .style.kite._qss_parts import dimensions
+
+        top, right, bottom, left = self._menu_insets()
+        tear = self._qss_rule("tearoff")
+        if self._tear_off and tear.values:
+            top += dimensions(self, tear, QSize(0, 12)).height()
+        width, y = 180, top
         metrics = {}
         for action in clean:
             widget = self._embeds.get(action)
             font = self._font_for(action)
+            part = menu_row(self, action, sizing=True) if self._qss_context is not None else None
+            if part is not None and part.font:
+                font = part.apply_font(font)
             key = font.key()
             if key not in metrics:
                 metrics[key] = QFontMetrics(font)
@@ -303,6 +358,10 @@ class QMenu(QWidget):
             text_width = fm.size(Qt.TextHideMnemonic, action.text()).width()
             row_width = 72 + text_width + (20 + fm.horizontalAdvance(shortcut) if shortcut else 0)
             height = 9 if action.isSeparator() and not action.text() else 28
+            if part is not None and part.values:
+                content_height = 1 if action.isSeparator() and not action.text() else max(20, fm.height())
+                measured = dimensions(self, part, QSize(row_width, content_height if part.box else height))
+                row_width, height = measured.width(), measured.height()
             if widget is not None:
                 hint = widget.sizeHint().expandedTo(widget.minimumSize())
                 row_width = max(row_width, hint.width() + 16)
@@ -314,7 +373,7 @@ class QMenu(QWidget):
         self._rows = rows
         self._starts = starts
         self._row_indices = {row[0]: i for i, row in enumerate(rows)}
-        self._hint = QSize(width, y + 4)
+        self._hint = QSize(width + left + right - 8, y + bottom)
 
     def _shortcut_text(self, action):
         if not self._is_context_menu or action.isShortcutVisibleInContextMenu():
@@ -332,7 +391,11 @@ class QMenu(QWidget):
 
     def _row_rect(self, index):
         _, y, height, _, _ = self._rows[index]
-        return QRect(4, y - self._offset, max(0, self.width() - 8), height)
+        from .style.kite._qss_menus import scroll_rects
+
+        _, right, _, left = self._menu_insets()
+        leading = scroll_rects(self)[0].height()
+        return QRect(left, y - self._offset + leading, max(0, self.width() - left - right), height)
 
     def actionGeometry(self, action):
         """Return the local rectangle of a represented action."""
@@ -343,29 +406,35 @@ class QMenu(QWidget):
     def actionAt(self, point):
         """Return the action at a menu-local position."""
         self._measure()
-        if not self.rect().adjusted(4, 4, -4, -4).contains(point):
+        if not self._rows_clip().contains(point):
             return None
-        index = bisect_right(self._starts, point.y() + self._offset) - 1
+        from .style.kite._qss_menus import scroll_rects
+
+        index = bisect_right(self._starts, point.y() + self._offset - scroll_rects(self)[0].height()) - 1
         if index >= 0 and self._row_rect(index).contains(point):
             return self._rows[index][0]
         return None
 
     def _scroll(self, offset):
-        self._offset = max(0, min(offset, self.sizeHint().height() - self.height()))
+        from .style.kite._qss_menus import scroll_rects
+
+        reserve = sum(rect.height() for rect in scroll_rects(self))
+        self._offset = max(0, min(offset, self.sizeHint().height() + reserve - self.height()))
         self._layout_embeds()
         self._request_update()
 
     def _reveal(self, action):
         rect = self.actionGeometry(action)
-        if rect.top() < 4:
-            self._scroll(self._offset + rect.top() - 4)
-        elif rect.bottom() > self.height() - 5:
-            self._scroll(self._offset + rect.bottom() - self.height() + 5)
+        clip = self._rows_clip()
+        if rect.top() < clip.top():
+            self._scroll(self._offset + rect.top() - clip.top())
+        elif rect.bottom() > clip.bottom():
+            self._scroll(self._offset + rect.bottom() - clip.bottom())
 
     def _layout_embeds(self):
         for action, widget in self._embeds.items():
             row = self.actionGeometry(action)
-            show = not row.isEmpty() and self.rect().adjusted(4, 4, -4, -4).contains(row)
+            show = not row.isEmpty() and self._rows_clip().contains(row)
             if show:
                 widget.setGeometry(row)
                 widget.setEnabled(action.isEnabled())
@@ -500,7 +569,10 @@ class QMenu(QWidget):
             root._chosen = action
             root = root._parent_menu
         root._chosen = action
-        root.hide()
+        if not root._detached:
+            root.hide()
+        elif root._child_menu is not None:
+            root._child_menu.hide()
         action.trigger()
 
     def _move_selection(self, step):
@@ -566,6 +638,18 @@ class QMenu(QWidget):
 
     def mousePressEvent(self, event):
         """Record a pending click on an enabled row."""
+        from .style.kite._qss_menus import scroll_rects, tear_rect
+
+        if event.button() == Qt.LeftButton:
+            if tear_rect(self).contains(event.pos()):
+                self._detach_menu()
+                event.accept()
+                return
+            for step, rect in zip((-1, 1), scroll_rects(self)):
+                if rect.contains(event.pos()):
+                    self._scroll(self._offset + step * 28)
+                    event.accept()
+                    return
         action = self.actionAt(event.pos())
         self._pressed = action if action is not None and self._selectable(action) else None
         if self._pressed is not None:
@@ -598,10 +682,12 @@ class QMenu(QWidget):
             self.style().drawPrimitive(MENU_PANEL, option, painter, self)
 
     def _visible_rows(self):
-        first = max(0, bisect_right(self._starts, self._offset + 4) - 1)
+        clip = self._rows_clip()
+        top = self._starts[0] if self._starts else 0
+        first = max(0, bisect_right(self._starts, self._offset + top) - 1)
         for index in range(first, len(self._rows)):
             rect = self._row_rect(index)
-            if rect.top() >= self.height() - 4:
+            if rect.top() > clip.bottom():
                 break
             action, _, _, font, shortcut = self._rows[index]
             if action not in self._embeds:

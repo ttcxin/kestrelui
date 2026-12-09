@@ -10,6 +10,10 @@ from .style.kite._views import ITEM_GRID
 from .toolbutton import QToolButton
 
 
+class _CornerButton(QToolButton):
+    _qss_class_name = "QTableCornerButton"
+
+
 class QTableView(QAbstractItemView):
     """Display a model grid with rows, columns, spans and headers."""
 
@@ -26,7 +30,7 @@ class QTableView(QAbstractItemView):
         super().__init__(parent)
         self.setDragDropOverwriteMode(True)
         self._tab_navigation = True
-        self._corner_button = QToolButton(self)
+        self._corner_button = _CornerButton(self)
         self._corner_button.setFocusPolicy(Qt.NoFocus)
         self._corner_button.clicked.connect(self.selectAll)
         self.setHorizontalHeader(QHeaderView(Qt.Horizontal, self))

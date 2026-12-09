@@ -12,6 +12,8 @@ from .widget import QWidget
 class QRubberBand(QWidget):
     """Draw a line or rectangular selection overlay without accepting input."""
 
+    _qss_background_mode = "auto"
+
     class Shape(IntEnum):
         """Available outline geometries."""
         Line = 0

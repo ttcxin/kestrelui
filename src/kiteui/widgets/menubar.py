@@ -14,6 +14,8 @@ from .widget import QWidget
 class QMenuBar(QWidget):
     """Display application menus across the top of a window."""
 
+    _qss_background_mode = "auto"
+
     triggered = Signal(QAction)
     hovered = Signal(QAction)
 
@@ -256,13 +258,34 @@ class QMenuBar(QWidget):
         available = width - (max(0, right.sizeHint().width()) if right is not None else 0)
         x = max(0, left.sizeHint().width()) if left is not None else 0
         metrics = self.fontMetrics()
+        context = self._qss_context
+        if context is not None:
+            from .style.kite._qss_menus import menu_row
+            from .style.kite._qss_parts import dimensions
+
+            parent = self._qss_rule()
+            if parent.box:
+                top, right, bottom, leading = parent.metrics(self).insets
+                x += leading
+                available -= right
+            else:
+                top, bottom = 0, 0
+            gap = self._qss_layout_spacing(0)
+        else:
+            top, bottom, gap = 0, 0, 0
         for action in self._actions:
             if action.isVisible():
                 length = (8 if action.isSeparator() else 20 + metrics.size(Qt.TextHideMnemonic, action.text()).width()
                           + (20 if not action.icon().isNull() else 0))
-                rect = QRect(x, 0, max(0, min(length, available - x)), height)
+                if context is not None and not action.isSeparator():
+                    part = menu_row(self, action, bar=True, sizing=True)
+                    if part.values:
+                        text = metrics.size(Qt.TextHideMnemonic, action.text()).width()
+                        content = text + (20 if not action.icon().isNull() else 0)
+                        length = dimensions(self, part, QSize(content if part.box else length, height)).width()
+                rect = QRect(x, top, max(0, min(length, available - x)), max(0, height - top - bottom))
                 yield action, QStyle.visualRect(self.layoutDirection(), QRect(0, 0, width, height), rect)
-                x += length
+                x += length + gap
 
     def actionAt(self, point):
         """Return the action at a bar-local coordinate."""
@@ -274,10 +297,17 @@ class QMenuBar(QWidget):
 
     def sizeHint(self):
         """Return the preferred bar size for all titles and corner widgets."""
-        width = sum(rect.width() for _, rect in self._items(16777215))
+        items = tuple(self._items(16777215))
+        width = sum(rect.width() for _, rect in items) + self._qss_layout_spacing(0) * max(0, len(items) - 1)
+        if self._qss_context is not None and (parent := self._qss_rule()).box:
+            top, right, bottom, left = parent.metrics(self).insets
+            width += left + right
+            height = 32 + top + bottom
+        else:
+            height = 32
         hints = [widget.sizeHint() for widget in self._corner_widgets.values()]
         return QSize(width + sum(max(0, size.width()) for size in hints),
-                     max([32, *(size.height() for size in hints)]))
+                     max([height, *(size.height() for size in hints)]))
 
     def minimumSizeHint(self):
         """Return the bar height with flexible width."""

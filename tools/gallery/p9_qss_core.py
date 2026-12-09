@@ -47,7 +47,10 @@ QWidget[sample="true"], QFrame[sample="true"], QGroupBox, QDialog, QMainWindow,
 QPlainTextEdit, QTextEdit, QAbstractScrollArea, QScrollArea, QStatusBar, QStackedWidget {{
     border:1px solid {border}; border-radius:6px; background:{surface}; padding:4px;
 }}
-QLabel[sample="true"] {{ border:1px solid {border}; border-radius:4px; padding:3px 7px; }}
+QLabel[sample="true"] {{ icon-size:16px; border:1px solid {border}; border-radius:4px; padding:3px 7px; }}
+QPushButton, QToolButton {{ icon-size:16px; }}
+QPushButton:hover, QToolButton:hover {{ background:{accent}; color:{surface}; }}
+QPushButton:pressed, QToolButton:pressed {{ background:{error}; color:{surface}; }}
 QPushButton:checked, QToolButton:checked {{ background:{pressed}; }}
 QLineEdit:hover {{ border-color:{accent}; }}
 QPlainTextEdit:focus, QTextEdit:focus {{ border-color:{accent}; }}
@@ -76,6 +79,16 @@ def _art(theme, tokens):
     _save(image, path.name)
     return path
 
+
+
+def _sample_icon(tokens):
+    image = QPixmap(16, 16)
+    image.fill(Qt.transparent)
+    with QPainter(image) as painter:
+        painter.fillRect(1, 1, 14, 14, QColor(tokens["accent"]))
+        painter.fillRect(4, 4, 8, 2, QColor(tokens["surface"]))
+        painter.fillRect(4, 8, 6, 2, QColor(tokens["surface"]))
+    return QIcon(image)
 
 def _save(pixmap, filename):
     if not pixmap.save(str(OUTPUT / filename), "PNG"):
@@ -181,10 +194,16 @@ def _capture(app, kind, state, icon):
     app.processEvents()
 
     target = widget.handle(1) if kind is QSplitter else widget
+    if not widget.isWindow():
+        QTest.mouseMove(host, QPoint(1, host.height() - 1))
     if state in ("Hover", "Pressed"):
         QTest.mouseMove(target, target.rect().center())
     if state == "Pressed":
         QTest.mousePress(target, pos=target.rect().center())
+    app.processEvents()
+    if kind in (QPushButton, QToolButton) and state in ("Rest", "Hover", "Pressed"):
+        assert widget.underMouse() == (state != "Rest")
+        assert widget.isDown() == (state == "Pressed")
     if state == "Focused":
         anchor.setFocus()
         QTest.keyClick(anchor, Qt.Key_Tab)
@@ -270,7 +289,7 @@ def main():
                 _save(form.grab(), f"form_{theme}_{dpr}x_invalid.png")
                 delete(form)
                 app.setStyleSheet(FORM_SHEET.format(**tokens) + CHROME.format(**tokens, grip=grip))
-                contact, links = _contact(app, theme, dpr, QIcon(str(grip)))
+                contact, links = _contact(app, theme, dpr, _sample_icon(tokens))
                 label = f"{theme.capitalize()} at {dpr}×"
                 sections.append(f'<section><h2>{label}</h2><p><a href="form_{theme}_{dpr}x.png">Profile form</a>'
                                 f' · <a href="form_{theme}_{dpr}x_invalid.png">Validation state</a>'

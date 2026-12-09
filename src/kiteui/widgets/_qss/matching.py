@@ -23,7 +23,7 @@ def names(cls):
     mro = tuple(base.__name__ for base in cls.__mro__ if base.__name__.startswith("Q") or
                 not base.__module__.startswith("kiteui."))
     exact = getattr(cls, "_qss_class_name", cls.__name__)
-    return exact, frozenset((*mro, exact))
+    return exact, frozenset((*mro, exact, *getattr(cls, "_qss_type_aliases", ())))
 
 
 def get_property(widget, name):
@@ -91,7 +91,7 @@ def _tab_position(widget):
 
 
 def _open(widget):
-    if hasattr(widget, "view") and hasattr(widget, "showPopup"):
+    if hasattr(widget, "showPopup"):
         return bool(getattr(widget, "_popup", None) and widget._popup.isVisible())
     menu = _call(widget, "menu", None)
     return menu.isVisible() if menu else widget.isVisible()
@@ -107,7 +107,7 @@ _STATE = {
     "pressed": lambda w: _call(w, "isDown") or bool(getattr(w, "_pressed", False))
     or getattr(w, "_anchor", None) is not None and names(type(w))[0] == "QSplitterHandle",
     "checked": _checked, "unchecked": _unchecked,
-    "indeterminate": _indeterminate, "on": _checked, "off": _unchecked,
+    "indeterminate": _indeterminate, "on": lambda w: _open(w) if hasattr(w, "showPopup") else _checked(w), "off": lambda w: not _open(w) if hasattr(w, "showPopup") else _unchecked(w),
     "disabled": lambda w: not w.isEnabled(), "enabled": lambda w: w.isEnabled(),
     "focus": lambda w: w.hasFocus(), "default": lambda w: _call(w, "isDefault"),
     "flat": lambda w: _call(w, "isFlat"), "open": _open, "closed": lambda w: not _open(w),
@@ -121,6 +121,9 @@ _STATE = {
     "exclusive": _exclusive, "non-exclusive": lambda w: _chosen(w) and not _exclusive(w),
     "minimized": lambda w: w.isMinimized(), "maximized": lambda w: w.isMaximized(),
     "edit-focus": lambda w: _call(w, "hasEditFocus"),
+    "closable": lambda w: bool(_call(w, "features", 0) & getattr(w, "DockWidgetClosable", 0)),
+    "floatable": lambda w: bool(_call(w, "features", 0) & getattr(w, "DockWidgetFloatable", 0)),
+    "movable": lambda w: bool(_call(w, "features", 0) & getattr(w, "DockWidgetMovable", 0)) or _call(w, "isMovable"),
     "top": lambda w: _tab_position(w) == "top",
     "bottom": lambda w: _tab_position(w) == "bottom",
     "left": lambda w: _tab_position(w) == "left",
