@@ -123,8 +123,8 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 
 ### Checkbox / radio
 - **Checkbox:** 16 × 16, radius 4, 1-px `border-strong`, `surface` fill. Hover turns the border `accent`.
-  - Checked: `accent` fill with a check stroke in `on-accent`, 2 px, round caps. The check's polyline points, in box units, are (3.5, 8.5) → (6.5, 11.5) → (12.5, 4.5).
-  - Partially checked: `accent` fill with a horizontal 8 × 2 bar.
+  - Checked: `accent` fill with the `check` glyph (§7) in `on-accent`, stroked at 2 px instead of 1.5 (the box is small, so the mark needs the extra weight).
+  - Partially checked: `accent` fill with the `indeterminate` glyph in `on-accent` at 2 px (an 8 × 2 bar after round caps).
 - **Radio:** 16 px circle, 1-px `border-strong`. Checked shows an `accent` ring of 5 px width, which leaves a 6-px `on-accent` centre.
 - **Label:** 8-px gap to the indicator. The focus ring goes around the indicator only.
 
