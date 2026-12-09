@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from kiteui.core import Qt
 
 from .brush import QBrush
+from .color import QColor
 from .font import QFont
 
 
@@ -86,6 +87,41 @@ class QTextFormat:
         ImageHeight = 0x5011
         FullWidthSelection = 0x06000
         UserProperty = 0x100000
+        AnchorName = 8242
+        BackgroundImageUrl = 2083
+        BlockCodeFence = 4241
+        BlockCodeLanguage = 4240
+        BlockLeftMargin = 4146
+        BlockNonBreakableLines = 4176
+        BlockQuoteLevel = 4224
+        BlockRightMargin = 4147
+        FirstFontProperty = 8160
+        FontCapitalization = 8160
+        FontFamilies = 8167
+        FontFixedPitch = 8200
+        FontHintingPreference = 8166
+        FontKerning = 8165
+        FontLetterSpacing = 8161
+        FontLetterSpacingType = 8243
+        FontOverline = 8198
+        FontSizeAdjustment = 8194
+        FontSizeIncrement = 8194
+        FontStretch = 8244
+        FontStyleHint = 8163
+        FontStyleName = 8168
+        FontStyleStrategy = 8164
+        FontWordSpacing = 8162
+        ImageAltText = 20482
+        ImageTitle = 20481
+        LastFontProperty = 8201
+        OutlinePen = 2064
+        TabPositions = 4149
+        TextIndent = 4148
+        TextOutline = 8226
+        TextToolTip = 8228
+        TextUnderlineColor = 8208
+        TextUnderlineStyle = 8227
+        TextVerticalAlignment = 8225
 
     class FormatType(IntEnum):
         """Distinguish character and block formats."""
@@ -96,6 +132,7 @@ class QTextFormat:
         ListFormat = 3
         FrameFormat = 5
         UserFormat = 100
+        TableFormat = 4
 
     class ObjectTypes(IntEnum):
         """Object identifiers stored in a text format."""
@@ -268,8 +305,8 @@ class QTextFormat:
 
 
 for _enum in (QTextFormat.Property, QTextFormat.FormatType, QTextFormat.ObjectTypes, QTextFormat.PageBreakFlag):
-    for _member in _enum.__members__.values():
-        setattr(QTextFormat, _member.name, _member)
+    for _name, _member in _enum.__members__.items():
+        setattr(QTextFormat, _name, _member)
 
 
 def _accessors(key, default, convert, label):
@@ -287,15 +324,76 @@ def _accessors(key, default, convert, label):
 class QTextCharFormat(QTextFormat):
     """Per-run font, color, decoration and hyperlink properties."""
 
+    class UnderlineStyle(IntEnum):
+        """Decoration styles stored in character formats."""
+
+        NoUnderline = 0
+        SingleUnderline = 1
+        DashUnderline = 2
+        DotLine = 3
+        DashDotLine = 4
+        DashDotDotLine = 5
+        WaveUnderline = 6
+        SpellCheckUnderline = 7
+
+    locals().update(UnderlineStyle.__members__)
+
     _type = QTextFormat.CharFormat
     fontFamily, setFontFamily = _accessors(QTextFormat.FontFamily, "", str, "font family")
     fontPointSize, _set_point_size = _accessors(QTextFormat.FontPointSize, 0., float, "point size")
     fontWeight, setFontWeight = _accessors(QTextFormat.FontWeight, QFont.Normal, int, "font weight")
     fontItalic, setFontItalic = _accessors(QTextFormat.FontItalic, False, bool, "italic flag")
-    fontUnderline, setFontUnderline = _accessors(QTextFormat.FontUnderline, False, bool, "underline flag")
     fontStrikeOut, setFontStrikeOut = _accessors(QTextFormat.FontStrikeOut, False, bool, "strikeout flag")
     anchorHref, setAnchorHref = _accessors(QTextFormat.AnchorHref, "", str, "link destination")
     isAnchor, setAnchor = _accessors(QTextFormat.IsAnchor, False, bool, "anchor flag")
+
+    toolTip, setToolTip = _accessors(QTextFormat.TextToolTip, "", str, "text tooltip")
+    fontStyleHint, _set_style_hint = _accessors(QTextFormat.FontStyleHint, QFont.Helvetica,
+                                               QFont.StyleHint, "font style hint")
+    fontStyleStrategy, setFontStyleStrategy = _accessors(
+        QTextFormat.FontStyleStrategy, QFont.PreferDefault, QFont.StyleStrategy, "font style strategy")
+    def underlineColor(self):
+        """Return a copy of the decoration color, invalid when inherited."""
+        return QColor(self.property(self.TextUnderlineColor) or QColor())
+
+    def setUnderlineColor(self, color):
+        """Set the decoration color without changing the foreground brush."""
+        self.setProperty(self.TextUnderlineColor, QColor(color))
+
+    def setFontStyleHint(self, hint, strategy=QFont.PreferDefault):
+        """Set the requested generic font family and its matching strategy."""
+        self._set_style_hint(hint)
+        QTextCharFormat.setFontStyleStrategy(self, strategy)
+
+    def fontFamilies(self):
+        """Return explicit family preferences, or None if this format inherits them."""
+        families = self.property(self.FontFamilies)
+        return None if families is None else list(families)
+
+    def setFontFamilies(self, families):
+        """Set the ordered font family preferences for this format."""
+        self.setProperty(self.FontFamilies, tuple(map(str, families)))
+
+    def underlineStyle(self):
+        """Return the named underline decoration."""
+        style = self.property(self.TextUnderlineStyle)
+        if style is None:
+            return self.SingleUnderline if self.property(self.FontUnderline) else self.NoUnderline
+        return self.UnderlineStyle(style)
+
+    def setUnderlineStyle(self, style):
+        """Set the decoration and update the legacy single-underline flag."""
+        style = self.UnderlineStyle(style)
+        self.setProperty(self.TextUnderlineStyle, style)
+        self.setProperty(self.FontUnderline, style == self.SingleUnderline)
+
+    def fontUnderline(self):
+        """Return whether single underlining is selected."""
+        return QTextCharFormat.underlineStyle(self) == self.SingleUnderline
+
+    def setFontUnderline(self, enabled):
+        """Select single underlining or turn underlining off."""
+        self.setProperty(self.TextUnderlineStyle, self.SingleUnderline if enabled else self.NoUnderline)
 
     def setFontPointSize(self, size):
         """Set the point size and clear any previous pixel size."""
@@ -326,6 +424,7 @@ class QTextCharFormat(QTextFormat):
         """Copy the supported font properties from font."""
         for key, getter, _ in _FONT_PROPERTIES:
             self.setProperty(key, getattr(font, getter)())
+        self.setProperty(self.TextUnderlineStyle, self.SingleUnderline if font.underline() else self.NoUnderline)
         if font.pixelSize() > 0:
             self.setProperty(self.FontPixelSize, font.pixelSize())
             self.clearProperty(self.FontPointSize)
@@ -339,6 +438,10 @@ class QTextCharFormat(QTextFormat):
                 value = self._props[key]
                 if key != self.FontPointSize or value > 0:
                     getattr(font, setter)(value)
+        if self.hasProperty(self.FontFamilies):
+            font.setFamilies(self.property(self.FontFamilies))
+        if self.hasProperty(self.TextUnderlineStyle):
+            font.setUnderline(QTextCharFormat.fontUnderline(self))
         if not self.hasProperty(self.FontPointSize) and self.hasProperty(self.FontPixelSize):
             pixel_size = self.property(self.FontPixelSize)
             if pixel_size > 0:
@@ -348,6 +451,8 @@ class QTextCharFormat(QTextFormat):
 
 _FONT_PROPERTIES = (
     (QTextFormat.FontFamily, "family", "setFamily"),
+    (QTextFormat.FontStyleHint, "styleHint", "setStyleHint"),
+    (QTextFormat.FontStyleStrategy, "styleStrategy", "setStyleStrategy"),
     (QTextFormat.FontPointSize, "pointSizeF", "setPointSizeF"),
     (QTextFormat.FontWeight, "weight", "setWeight"),
     (QTextFormat.FontItalic, "italic", "setItalic"),

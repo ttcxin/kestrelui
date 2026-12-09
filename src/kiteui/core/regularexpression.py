@@ -94,13 +94,14 @@ class QRegularExpression:
         DotMatchesEverythingOption = 2
         MultilineOption = 4
         ExtendedPatternSyntaxOption = 8
+        DontAutomaticallyOptimizeOption = 256
+        DontCaptureOption = 32
+        InvertedGreedinessOption = 16
+        OptimizeOnFirstUsageOption = 128
+        UseUnicodePropertiesOption = 64
 
     PatternOptions = PatternOption
-    NoPatternOption = PatternOption.NoPatternOption
-    CaseInsensitiveOption = PatternOption.CaseInsensitiveOption
-    DotMatchesEverythingOption = PatternOption.DotMatchesEverythingOption
-    MultilineOption = PatternOption.MultilineOption
-    ExtendedPatternSyntaxOption = PatternOption.ExtendedPatternSyntaxOption
+    locals().update(PatternOption.__members__)
     # Short names also describe the supported options.
     CaseInsensitive = CaseInsensitiveOption
     MultiLine = MultilineOption

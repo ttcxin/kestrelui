@@ -104,6 +104,8 @@ def _popup(style, option, painter, widget):
                              tokenColor("divider", dark))
             continue
         selected = index == widget._highlight
+        if widget._paint_item_delegate(painter, row, index, selected):
+            continue
         item_rule = widget._qss_rule("item", {"selected": selected, "hover": selected}) if styled else None
         role = QPalette.Text
         if item_rule is not None and item_rule.box:

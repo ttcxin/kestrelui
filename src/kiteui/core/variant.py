@@ -28,6 +28,8 @@ _Type = IntEnum("Type", {
         QCursor QKeySequence QPen QTextLength QTextFormat QMatrix QTransform QMatrix4x4
         QVector2D QVector3D QVector4D QQuaternion QPolygonF QColorSpace""".split(), 64)},
     "QSizePolicy": 121, "User": 1024,
+    'FirstGuiType': 64,
+    'LastCoreType': 55,
 })
 _Type.__doc__ = "Built-in Qt 5 metatype identifiers."
 _VariantType = IntEnum("Type", {

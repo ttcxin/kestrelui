@@ -89,7 +89,7 @@ def test_modifier_and_mouse_event_enums():
     from kiteui.core import Qt
     assert Qt.CTRL == Qt.Modifier.CTRL == Qt.ControlModifier
     assert int(Qt.SHIFT | Qt.Key_A) == 0x02000041
-    assert Qt.UNICODE_ACCEL == 0 and Qt.MODIFIER_MASK == 0xFE000000
+    assert Qt.UNICODE_ACCEL == 0 and Qt.MODIFIER_MASK == -0x02000000
     assert Qt.MouseEventSynthesizedByApplication == 3
     assert Qt.MouseEventCreatedDoubleClick == 1
     assert (Qt.NoScrollPhase, Qt.ScrollBegin, Qt.ScrollUpdate, Qt.ScrollEnd, Qt.ScrollMomentum) == (0, 1, 2, 3, 4)

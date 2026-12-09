@@ -54,8 +54,7 @@ class QMessageBox(QDialog):
     StandardButtons = StandardButton
     ButtonRole = QDialogButtonBox.ButtonRole
     NoButton = StandardButton.NoButton
-    (Ok, Save, SaveAll, Open, Yes, YesToAll, No, NoToAll, Abort, Retry, Ignore,
-     Close, Cancel, Discard, Help, Apply, Reset, RestoreDefaults) = StandardButton
+    locals().update(StandardButton.__members__)
     (InvalidRole, AcceptRole, RejectRole, DestructiveRole, ActionRole, HelpRole,
      YesRole, NoRole, ResetRole, ApplyRole) = ButtonRole
     buttonClicked = Signal(object)

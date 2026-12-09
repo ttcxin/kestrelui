@@ -3,7 +3,7 @@
 from kiteui.core import QPoint, Qt, Signal
 from kiteui.gui import QIcon, QStandardItemModel
 
-from ._views_items import _WidgetItem
+from ._views_items import _WidgetItem, _items_from_mime
 from .listview import QListView
 
 
@@ -143,6 +143,10 @@ class QListWidget(QListView):
     def indexFromItem(self, item):
         """Return the model index of an owned item."""
         return self._item_model.index(self.row(item), 0)
+
+    def items(self, data):
+        """Return the live list items attached to an in-process drop payload."""
+        return _items_from_mime(self, data, QListWidgetItem)
 
     def itemFromIndex(self, index):
         """Recover the list item corresponding to an index."""

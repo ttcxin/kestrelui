@@ -31,18 +31,39 @@ class _ImageFormat(IntEnum):
     Format_RGBA8888 = 17
     Format_RGBA8888_Premultiplied = 18
     Format_Grayscale8 = 24
+    Format_A2BGR30_Premultiplied = 20
+    Format_A2RGB30_Premultiplied = 22
+    Format_ARGB4444_Premultiplied = 15
+    Format_ARGB6666_Premultiplied = 10
+    Format_ARGB8555_Premultiplied = 12
+    Format_ARGB8565_Premultiplied = 8
+    Format_Alpha8 = 23
+    Format_BGR30 = 19
+    Format_BGR888 = 29
+    Format_Grayscale16 = 28
+    Format_MonoLSB = 2
+    Format_RGB16 = 7
+    Format_RGB30 = 21
+    Format_RGB444 = 14
+    Format_RGB555 = 11
+    Format_RGB666 = 9
+    Format_RGBA64 = 26
+    Format_RGBA64_Premultiplied = 27
+    Format_RGBX64 = 25
+    Format_RGBX8888 = 16
 
 
 _F = _ImageFormat
 _DEPTH = {
     _F.Format_Mono: 1, _F.Format_Indexed8: 8, _F.Format_RGB32: 32,
     _F.Format_ARGB32: 32, _F.Format_ARGB32_Premultiplied: 32,
-    _F.Format_RGB888: 24, _F.Format_RGBA8888: 32,
+    _F.Format_RGB888: 24, _F.Format_RGBX8888: 32, _F.Format_RGBA8888: 32,
     _F.Format_RGBA8888_Premultiplied: 32, _F.Format_Grayscale8: 8,
 }
 _INDEXED = {_F.Format_Mono, _F.Format_Indexed8}
 _PREMUL = {_F.Format_ARGB32_Premultiplied, _F.Format_RGBA8888_Premultiplied}
 _NATIVE = {_F.Format_RGB32, _F.Format_ARGB32, _F.Format_ARGB32_Premultiplied}
+_OPAQUE_32 = {_F.Format_RGB32, _F.Format_RGBX8888}
 _ALPHA = {*_PREMUL, _F.Format_ARGB32, _F.Format_RGBA8888}
 _NATIVE_ORDER = (2, 1, 0, 3) if sys.byteorder == "little" else (3, 0, 1, 2)
 _FROM_NATIVE = tuple(_NATIVE_ORDER.index(i) for i in range(4))
@@ -83,9 +104,7 @@ class QImage(QPaintDevice):
                  "_surface", "_staged", "_color_space", "__dict__")
 
     Format = _ImageFormat
-    (Format_Invalid, Format_Mono, Format_Indexed8, Format_RGB32, Format_ARGB32,
-     Format_ARGB32_Premultiplied, Format_RGB888, Format_RGBA8888,
-     Format_RGBA8888_Premultiplied, Format_Grayscale8) = Format
+    locals().update(Format.__members__)
 
     def __init__(self, *args, size=None, devicePixelRatio=1.):
         super().__init__()
@@ -148,8 +167,8 @@ class QImage(QPaintDevice):
         self._data = data
         if format == self.Format_Mono:
             self._table = (0xFF000000, 0xFFFFFFFF)
-        if format == self.Format_RGB32 and pixels is None:
-            self._array()[..., _FROM_NATIVE[3]] = 255
+        if format in _OPAQUE_32 and pixels is None:
+            self._array()[..., _FROM_NATIVE[3] if format in _NATIVE else 3] = 255
 
     def _replace(self, image, *, share=False):
         image._sync_staged()
@@ -330,7 +349,7 @@ class QImage(QPaintDevice):
             result[..., 3] = 255
         else:
             result = data.copy()
-        if self._format == self.Format_RGB32:
+        if self._format in _OPAQUE_32:
             result[..., 3] = 255
         if straight and self._format in _PREMUL:
             alpha = result[..., 3:4].astype(np.uint16)
@@ -352,7 +371,7 @@ class QImage(QPaintDevice):
             return
         data[...] = rgba[..., _NATIVE_ORDER] if self._format in _NATIVE else rgba
         alpha_index = _FROM_NATIVE[3] if self._format in _NATIVE else 3
-        if self._format == self.Format_RGB32:
+        if self._format in _OPAQUE_32:
             data[..., alpha_index] = 255
         elif self._format in _PREMUL:
             alpha = rgba[..., 3:4].astype(np.uint16)
@@ -438,7 +457,8 @@ class QImage(QPaintDevice):
             pixel = int.from_bytes(value, sys.byteorder)
             return pixel | 0xFF000000 if self._format == self.Format_RGB32 else pixel
         if count == 4:
-            return _packed(value)
+            packed = _packed(value)
+            return packed | 0xFF000000 if self._format == self.Format_RGBX8888 else packed
         if count == 1:
             return _packed((value[0], value[0], value[0], 255))
         return _packed((*value, 255))
@@ -464,7 +484,7 @@ class QImage(QPaintDevice):
             return bytes(((r*11 + g*16 + b*5)//32,))
         if self._format == self.Format_RGB888:
             return bytes((r, g, b))
-        return bytes((r, g, b, a))
+        return bytes((r, g, b, 255 if self._format == self.Format_RGBX8888 else a))
 
     def setPixel(self, *args):
         """Write packed ARGB channels or a palette index."""
@@ -565,7 +585,7 @@ class QImage(QPaintDevice):
     def _begin_paint(self):
         if self.isNull() or self._format in _INDEXED:
             return None
-        if self._format in (self.Format_RGB32, self.Format_RGB888) or (
+        if self._format in _OPAQUE_32 or self._format == self.Format_RGB888 or (
                 sys.byteorder != "little" and self._format in _NATIVE):
             if self.hasAlphaChannel():
                 color_type, alpha_type = skia.kRGBA_8888_ColorType, skia.kUnpremul_AlphaType

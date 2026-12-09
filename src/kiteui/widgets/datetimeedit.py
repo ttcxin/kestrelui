@@ -70,6 +70,8 @@ class QDateTimeEdit(QAbstractSpinBox):
         DaySection = 0x100
         MonthSection = 0x200
         YearSection = 0x400
+        DateSections_Mask = 1792
+        TimeSections_Mask = 31
 
     Sections = Section
     locals().update(Section.__members__)

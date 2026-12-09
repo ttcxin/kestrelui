@@ -35,6 +35,7 @@ class _RenderHint(IntFlag):
     HighQualityAntialiasing = 0x08
     NonCosmeticDefaultPen = 0x10
     LosslessImageRendering = 0x40
+    Qt4CompatiblePainting = 32
 
 
 class _CompositionMode(IntEnum):
@@ -64,6 +65,20 @@ class _CompositionMode(IntEnum):
     CompositionMode_SoftLight = 21
     CompositionMode_Difference = 22
     CompositionMode_Exclusion = 23
+    RasterOp_ClearDestination = 35
+    RasterOp_NotDestination = 37
+    RasterOp_NotSource = 30
+    RasterOp_NotSourceAndDestination = 31
+    RasterOp_NotSourceAndNotDestination = 27
+    RasterOp_NotSourceOrDestination = 33
+    RasterOp_NotSourceOrNotDestination = 28
+    RasterOp_NotSourceXorDestination = 29
+    RasterOp_SetDestination = 36
+    RasterOp_SourceAndDestination = 25
+    RasterOp_SourceAndNotDestination = 32
+    RasterOp_SourceOrDestination = 24
+    RasterOp_SourceOrNotDestination = 34
+    RasterOp_SourceXorDestination = 26
 
 
 _BLEND = tuple(getattr(skia.BlendMode, "k" + name) for name in (
@@ -148,12 +163,7 @@ class QPainter:
     RenderHint = RenderHints = _RenderHint
     CompositionMode = _CompositionMode
     PixmapFragment = _PixmapFragment
-    Antialiasing = _RenderHint.Antialiasing
-    TextAntialiasing = _RenderHint.TextAntialiasing
-    SmoothPixmapTransform = _RenderHint.SmoothPixmapTransform
-    HighQualityAntialiasing = _RenderHint.HighQualityAntialiasing
-    NonCosmeticDefaultPen = _RenderHint.NonCosmeticDefaultPen
-    LosslessImageRendering = _RenderHint.LosslessImageRendering
+    locals().update(RenderHint.__members__)
 
     def __init__(self, device=None):
         self._device = self._canvas = self._custom_engine = None
@@ -367,7 +377,10 @@ class QPainter:
 
     def setCompositionMode(self, mode):
         """Set the blend mode used for subsequent drawing."""
-        self._state.blend = self.CompositionMode(mode)
+        mode = self.CompositionMode(mode)
+        if mode >= len(_BLEND):
+            raise ValueError("raster operations are unavailable for this painter")
+        self._state.blend = mode
         self._invalidate_paints()
 
     def compositionMode(self):

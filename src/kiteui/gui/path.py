@@ -106,7 +106,7 @@ def _arc_direction(angle):
 class QPainterPath:
     """A collection of open and closed contours with a configurable fill rule."""
 
-    __slots__ = ("_path", "_after_close", "_measure", "__dict__")
+    __slots__ = ("_path", "_after_close", "_measure", "_reserved", "__dict__")
 
     class ElementType(IntEnum):
         """Identify the role of a point in a path."""
@@ -138,7 +138,9 @@ class QPainterPath:
     def __init__(self, start=None):
         self._after_close = False
         self._measure = None
+        self._reserved = 0
         if isinstance(start, QPainterPath):
+            self._reserved = start._reserved
             self._path = skia.Path(start._path)
             self._after_close = start._after_close
         else:
@@ -557,6 +559,31 @@ class QPainterPath:
                     kind = self.CurveToElement if i == 0 else self.CurveToDataElement
                     elements.append(self.Element(point.x(), point.y(), kind))
         return elements
+
+    def reserve(self, size):
+        """Reserve point storage without adding a drawable segment."""
+        size = int(size)
+        if size <= self.capacity():
+            return
+        self._path.incReserve(size - self._path.countPoints())
+        self._reserved = size
+        if not self._path.countPoints():
+            self.moveTo(0, 0)
+
+    def capacity(self):
+        """Return the point capacity requested or already in use."""
+        return max(self._reserved, self._path.countPoints())
+
+    def clear(self):
+        """Remove segments while keeping the fill rule and point capacity."""
+        self._reserved = self.capacity()
+        fill_type = self._path.getFillType()
+        self._path.rewind()
+        self._path.setFillType(fill_type)
+        self._after_close = False
+        self._measure = None
+        if self._reserved:
+            self.moveTo(0, 0)
 
     def elementCount(self):
         """Return the number of move, line and Bézier elements."""

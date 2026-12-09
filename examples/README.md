@@ -13,6 +13,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Core io jobs](core_io_jobs.py) | Run a background job, save its output, and display changes to the saved file. | [View](../docs/screenshots/examples/core_io_jobs.png) |
 | [Core values](core_values.py) | Preview a localized export with a timestamp, file URL and JSON payload. | [View](../docs/screenshots/examples/core_values.png) |
 | [Delegate editor](delegate_editor.py) | Edit dispatch limits with a model-aware delegate and live total. | [View](../docs/screenshots/examples/delegate_editor.png) |
+| [Swatch picker](p17_surface.py) | Paint custom combo rows and copy an RGBX image to the clipboard. | |
 | [Depth demo](depth_demo.py) | Preview nested graphics layouts, stacked pages, and two progress bars in a custom dialog layout. | |
 | [Designer app](designer_app/app.py) | Field Notes, a runnable Designer form and compiled dialog example. | [Light](../docs/screenshots/designer_app_light_2x.png) · [Dark](../docs/screenshots/designer_app_dark_2x.png) |
 | [Diagnostics](diagnostics.py) | Collect the active application's environment in a copyable bug report. | [View](../docs/screenshots/examples/diagnostics.png) |

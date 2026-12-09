@@ -66,9 +66,11 @@ class QFileDialog(QDialog):
         ShowDirsOnly = 1
         DontResolveSymlinks = 2
         DontConfirmOverwrite = 4
-        DontUseNativeDialog = 8
-        ReadOnly = 16
-        HideNameFilterDetails = 32
+        DontUseNativeDialog = 16
+        ReadOnly = 32
+        HideNameFilterDetails = 64
+        DontUseCustomDirectoryIcons = 128
+        DontUseSheet = 8
 
     Options = Option
     locals().update(FileMode.__members__)

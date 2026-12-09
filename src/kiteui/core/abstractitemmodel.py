@@ -61,6 +61,10 @@ class QModelIndex:
         """Return the parent cell, or an invalid index for a top-level cell."""
         return self._model.parent(self) if self.isValid() else QModelIndex()
 
+    def child(self, row, column):
+        """Return a cell directly below this index if it is valid."""
+        return self._model.index(row, column, self) if self.isValid() else QModelIndex()
+
     def sibling(self, row, column):
         """Return another cell under this cell's parent."""
         return self._model.sibling(row, column, self) if self.isValid() else QModelIndex()
@@ -123,6 +127,10 @@ class QPersistentModelIndex:
     def parent(self):
         """Return the current parent."""
         return self._index.parent()
+
+    def child(self, row, column):
+        """Return a child of the cell's current position."""
+        return self._index.child(row, column)
 
     def sibling(self, row, column):
         """Return a sibling of the current cell."""

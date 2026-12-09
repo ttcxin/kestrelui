@@ -4,7 +4,7 @@ from kiteui.core import QEasingCurve, QEvent, QRect, Qt, QVariantAnimation
 from kiteui.gui import QPainter
 
 from ._lineedit_keys import printable
-from .style import QStyle, QStyleOption
+from .style import QStyle, QStyleOption, QStyleOptionViewItem
 from .style.kite._combo import POPUP_PADDING, POPUP_PANEL, ROW_HEIGHT
 from .widget import QWidget
 
@@ -197,6 +197,32 @@ class ComboPopup(QWidget):
         option.initFrom(self)
         with QPainter(self) as painter:
             self.style().drawPrimitive(POPUP_PANEL, option, painter, self)
+
+    def _paint_item_delegate(self, painter, row_rect, row, selected):
+        combo = self._combo
+        view = combo._item_view
+        if view is None:
+            return False
+        index = view.model().index(row, 0)
+        delegate = view.itemDelegate(index)
+        if delegate is None or delegate is combo._default_item_delegate:
+            return False
+        option = QStyleOptionViewItem()
+        option.initFrom(self)
+        option.widget = view
+        option.rect = row_rect
+        option.decorationSize = combo.iconSize()
+        if selected:
+            option.state |= QStyle.State_Selected
+        if not combo._selectable(row):
+            option.state &= ~QStyle.State_Enabled
+        painter.save()
+        try:
+            painter.setClipRect(row_rect, operation=Qt.IntersectClip)
+            delegate.paint(painter, option, index)
+        finally:
+            painter.restore()
+        return True
 
     def _popup_insets(self):
         rule = self._qss_rule()

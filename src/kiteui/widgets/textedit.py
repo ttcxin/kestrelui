@@ -1,7 +1,8 @@
 """Rich text editing and formatting on top of the paragraph viewport."""
 
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 
+from kiteui.core._signedflag import _SignedFlag
 from kiteui.core import QEvent, Qt, Signal
 from kiteui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
 
@@ -19,12 +20,12 @@ class QTextEdit(_TextEditor):
 
     NoWrap, WidgetWidth, FixedPixelWidth, FixedColumnWidth = LineWrapMode
 
-    class AutoFormattingFlag(IntFlag):
+    class AutoFormattingFlag(_SignedFlag):
         """Flags reserved for automatic format transformations."""
 
         AutoNone = 0
         AutoBulletList = 1
-        AutoAll = 0xffffffff
+        AutoAll = -1
 
     AutoFormatting = AutoFormattingFlag
     AutoNone = AutoFormattingFlag.AutoNone

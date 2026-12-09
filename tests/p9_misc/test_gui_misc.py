@@ -77,7 +77,13 @@ def test_pixel_format_describes_allocated_images(format):
     info = image.pixelFormat()
     assert info == QImage.toPixelFormat(format)
     assert info.bitsPerPixel() == image.depth()
-    assert QImage.toImageFormat(info) == format
+    allocated = {
+        QImage.Format_Mono, QImage.Format_Indexed8, QImage.Format_RGB32, QImage.Format_ARGB32,
+        QImage.Format_ARGB32_Premultiplied, QImage.Format_RGB888, QImage.Format_RGBX8888,
+        QImage.Format_RGBA8888, QImage.Format_RGBA8888_Premultiplied, QImage.Format_Grayscale8,
+    }
+    assert image.isNull() == (format not in allocated)
+    assert QImage.toImageFormat(info) == (format if format in allocated else QImage.Format_Invalid)
     if image.hasAlphaChannel():
         assert info.alphaUsage() == QPixelFormat.UsesAlpha
         assert info.alphaSize() == 8

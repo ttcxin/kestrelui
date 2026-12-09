@@ -5,8 +5,8 @@ import locale
 import re
 import sys
 from contextvars import ContextVar
-from enum import IntFlag
 
+from ._signedflag import _SignedFlag
 from ._compat_bytes import _bytearray
 
 # Canonical display names, Python codec names, and IANA MIBenum identifiers.
@@ -75,12 +75,12 @@ def _normalized(name):
 class QTextCodec:
     """Describe a text encoding and convert between Unicode and byte arrays."""
 
-    class ConversionFlag(IntFlag):
+    class ConversionFlag(_SignedFlag):
         """Control Unicode headers and substitution for invalid data."""
 
         DefaultConversion = 0
         IgnoreHeader = 1
-        ConvertInvalidToNull = 0x80000000
+        ConvertInvalidToNull = -2147483648
 
     ConversionFlags = ConversionFlag
     DefaultConversion = ConversionFlag.DefaultConversion

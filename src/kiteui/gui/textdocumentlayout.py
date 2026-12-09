@@ -475,7 +475,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
             if style.isAnchor():
                 if color is None:
                     color = link_color
-                if not style.hasProperty(style.FontUnderline):
+                if not (style.hasProperty(style.FontUnderline) or style.hasProperty(style.TextUnderlineStyle)):
                     styled_font = replace(styled_font, underline=True)
             if style.hasProperty(style.BackgroundBrush) and not flags & QTextOption.SuppressColors:
                 a, b = run.start, run.end

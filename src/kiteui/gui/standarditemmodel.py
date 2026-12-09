@@ -1,11 +1,13 @@
 """An in-memory tree of role-based cells."""
 
 from kiteui.core.variant import _unwrap_variant
-from kiteui.core import QAbstractItemModel, QModelIndex, Qt, Signal
+from kiteui.core import QAbstractItemModel, QModelIndex, QSize, Qt, Signal
 from kiteui.core._model_mime import ITEM_DATA
 from kiteui.core._model_values import sort_key
 from kiteui.core.abstractitemmodel import _ROOT, _path
 
+from .brush import QBrush
+from .font import QFont
 from .icon import QIcon
 
 
@@ -62,6 +64,69 @@ class QStandardItem:
     def setToolTip(self, tip):
         """Set the tooltip text."""
         self.setData(str(tip), Qt.ToolTipRole)
+
+    def font(self):
+        """Return the item's font."""
+        value = self.data(Qt.FontRole)
+        return QFont() if value is None else QFont(value)
+
+    def setFont(self, value):
+        """Set the item's font through its model role."""
+        self.setData(QFont(value), Qt.FontRole)
+
+    def background(self):
+        """Return the item's background brush."""
+        value = self.data(Qt.BackgroundRole)
+        return QBrush() if value is None else QBrush(value)
+
+    def setBackground(self, value):
+        """Set the item's background brush through its model role."""
+        self.setData(QBrush(value), Qt.BackgroundRole)
+
+    def foreground(self):
+        """Return the item's foreground brush."""
+        value = self.data(Qt.ForegroundRole)
+        return QBrush() if value is None else QBrush(value)
+
+    def setForeground(self, value):
+        """Set the item's foreground brush through its model role."""
+        self.setData(QBrush(value), Qt.ForegroundRole)
+
+    def sizeHint(self):
+        """Return the item's size hint."""
+        value = self.data(Qt.SizeHintRole)
+        return QSize() if value is None else QSize(value)
+
+    def setSizeHint(self, value):
+        """Set the item's size hint through its model role."""
+        self.setData(QSize(value), Qt.SizeHintRole)
+
+    def textAlignment(self):
+        """Return the item's text alignment."""
+        value = self.data(Qt.TextAlignmentRole)
+        return Qt.Alignment(0) if value is None else Qt.Alignment(value)
+
+    def setTextAlignment(self, value):
+        """Set the item's text alignment through its model role."""
+        self.setData(Qt.Alignment(value), Qt.TextAlignmentRole)
+
+    def statusTip(self):
+        """Return the item's status message."""
+        value = self.data(Qt.StatusTipRole)
+        return "" if value is None else str(value)
+
+    def setStatusTip(self, value):
+        """Set the item's status message through its model role."""
+        self.setData(str(value), Qt.StatusTipRole)
+
+    def whatsThis(self):
+        """Return the item's context help."""
+        value = self.data(Qt.WhatsThisRole)
+        return "" if value is None else str(value)
+
+    def setWhatsThis(self, value):
+        """Set the item's context help through its model role."""
+        self.setData(str(value), Qt.WhatsThisRole)
 
     def data(self, role=Qt.UserRole + 1):
         """Return the stored value of a role."""
