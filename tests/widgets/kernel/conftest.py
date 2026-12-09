@@ -1,1 +1,3 @@
-pytest_plugins = ["kiteui.test"]
+"""Use the in-process platform for every kernel test."""
+
+from kiteui.test import offscreen_fixture

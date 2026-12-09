@@ -233,3 +233,16 @@ def test_query_modifiers_reads_platform_before_dispatch(offscreen):
     assert offscreen.queryKeyboardModifiers() == Qt.ShiftModifier
     offscreen.processEvents()
     assert offscreen.keyboardModifiers() == Qt.ShiftModifier
+
+
+def test_reparent_subtree_preserves_creation_order(offscreen):
+    old, new = QWidget(), QWidget()
+    subtree = QWidget(old)
+    first = Editor(subtree)
+    second = Editor(subtree)
+    third = Editor(first)
+    subtree.setParent(new)
+    assert subtree.nextInFocusChain() is first
+    assert first.nextInFocusChain() is second
+    assert second.nextInFocusChain() is third
+    assert third.nextInFocusChain() is new

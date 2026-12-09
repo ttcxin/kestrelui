@@ -199,14 +199,14 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
             self._set_active_window(window)
         elif kind is Kind.FOCUS_OUT and window is self._active_window and self.activePopupWidget() is None:
             self._set_active_window(None)
-        elif kind is Kind.MOVED and event.data:
-            window._apply_geometry(window.geometry().translated(
-                event.data[0] - window.x(), event.data[1] - window.y()), native=True)
-        elif kind is Kind.RESIZED and event.data:
-            rect = window.geometry()
-            rect.setWidth(event.data[0])
-            rect.setHeight(event.data[1])
-            window._apply_geometry(rect, native=True)
+        elif kind in (Kind.MOVED, Kind.RESIZED) and event.data:
+            from kiteui.core import QRect
+
+            # Native acknowledgments can arrive after a newer resize or move.
+            # The live client rectangle also gives the size of the backing store.
+            native = window._platform_window
+            if native is not None:
+                window._apply_geometry(QRect(*native.geometry()), native=True)
         elif kind in (Kind.MINIMIZED, Kind.MAXIMIZED, Kind.RESTORED):
             state = {Kind.MINIMIZED: Qt.WindowMinimized, Kind.MAXIMIZED: Qt.WindowMaximized,
                      Kind.RESTORED: Qt.WindowNoState}[kind]

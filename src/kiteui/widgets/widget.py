@@ -122,7 +122,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         self._send(QEvent.ParentAboutToChange)
         self._set_visible(False, explicit=False)
-        self._remove_focus_members()
+        members = self._remove_focus_members()
         self._destroy_native()
         if old is not parent and old is not None and old.layout() is not None:
             old.layout()._remove_widget(self)
@@ -130,7 +130,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._hidden = self.isWindow() if parent is None else bool(flags & Qt.Window) or parent.isVisible()
         self._attrs.discard(Qt.WA_WState_ExplicitShowHide)
         QObject.setParent(self, parent)
-        self._add_focus_members()
+        self._add_focus_members(members)
         self._send(QEvent.ParentChange)
         self._appearance_event("font")
         self._appearance_event("palette")
@@ -712,9 +712,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._destroy_native()
         was_window = self.isWindow()
         if was_window != (self.parentWidget() is None or bool(flags & Qt.Window)):
-            self._remove_focus_members()
+            members = self._remove_focus_members()
             self._flags = flags
-            self._add_focus_members()
+            self._add_focus_members(members)
         else:
             self._flags = flags
         if visible:
@@ -911,13 +911,16 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return None
 
     def _child_at(self, x, y):
+        window_bit = int(Qt.Window)
+        transparent = Qt.WA_TransparentForMouseEvents
         for child in reversed(self._children):
-            if not isinstance(child, QWidget) or not child._visible or child._flags & Qt.Window:
+            if not isinstance(child, QWidget) or not child._visible or int(child._flags) & window_bit:
                 continue
-            if Qt.WA_TransparentForMouseEvents in child._attrs:
+            if transparent in child._attrs:
                 continue
-            cx, cy = x - child.x(), y - child.y()
-            if 0 <= cx < child.width() and 0 <= cy < child.height():
+            left, top, width, height = child._geometry.getRect()
+            cx, cy = x - left, y - top
+            if 0 <= cx < width and 0 <= cy < height:
                 return child._child_at(cx, cy) or child
         return None
 

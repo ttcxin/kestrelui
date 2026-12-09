@@ -224,3 +224,27 @@ def test_close(offscreen, delete_on_close, ignore):
         assert widget.isVisible() == ignore
     if not ignore:
         assert offscreen.exec() == 0
+
+
+def test_native_geometry_matches_drawable_and_never_replays_older_sizes(offscreen):
+    class Recorder(QWidget):
+        def resizeEvent(self, event):
+            sizes.append(event.size())
+
+    sizes = []
+    window = Recorder()
+    window.resize(100, 100)
+    window.show()
+    offscreen.processEvents()
+    sizes.clear()
+    window.resize(120, 140)
+    window.resize(160, 180)
+    offscreen.processEvents()
+    assert sizes == [QSize(120, 140), QSize(160, 180)]
+    offscreen._platform.inject(WindowEvent(window.winId(), WindowEventKind.RESIZED, (133, 144)))
+    offscreen.processEvents()
+    native = window.windowHandle()
+    assert sizes[-1] == window.size() == QSize(133, 144)
+    assert (native.backingStore().width(), native.backingStore().height()) == (133, 144)
+    assert offscreen.focusWindow() is native
+    assert native in offscreen.topLevelWindows()

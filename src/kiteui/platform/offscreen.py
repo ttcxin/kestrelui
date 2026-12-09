@@ -76,6 +76,16 @@ class OffscreenPlatform(PlatformIntegration):
         with self._condition:
             if self._closed:
                 return
+            if isinstance(raw_event, WindowEvent) and raw_event.data:
+                window = self._windows.get(raw_event.window_id)
+                if window is not None and raw_event.kind in (WindowEventKind.MOVED, WindowEventKind.RESIZED):
+                    x, y, w, h = window.geometry()
+                    if raw_event.kind is WindowEventKind.MOVED:
+                        x, y = raw_event.data
+                    else:
+                        w, h = raw_event.data
+                    window.setGeometry(x, y, w, h)
+                    return
             if isinstance(raw_event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
                 window = self._windows.get(raw_event.window_id)
                 x, y = window._geometry[:2] if window is not None else (0, 0)
@@ -83,8 +93,13 @@ class OffscreenPlatform(PlatformIntegration):
                 self._mouse = (buttons, x + raw_event.x, y + raw_event.y)
             if isinstance(raw_event, (KeyEvent, MouseButtonEvent, MouseMoveEvent, WheelEvent)):
                 self._modifiers = raw_event.modifiers
-            self._events.append(raw_event)
-            self._condition.notify()
+            self._enqueue(raw_event)
+
+    def _enqueue(self, event):
+        with self._condition:
+            if not self._closed:
+                self._events.append(event)
+                self._condition.notify()
 
     def wakeUp(self) -> None:
         """Append a wake event from any thread."""
@@ -205,7 +220,7 @@ class OffscreenWindow(PlatformWindow):
             raise RuntimeError("Offscreen window has been destroyed")
 
     def _emit(self, kind: WindowEventKind, data: tuple[int, int] | tuple[float] | None = None) -> None:
-        self._platform.inject(WindowEvent(self.id, kind, data))
+        self._platform._enqueue(WindowEvent(self.id, kind, data))
 
     def setTitle(self, title: str) -> None:
         """Set the simulated caption."""

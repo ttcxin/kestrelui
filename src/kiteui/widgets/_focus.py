@@ -97,16 +97,18 @@ class _WidgetFocus:
         self._window_focus = None
         self._focus_chain = []
 
-    def _add_focus_members(self):
+    def _add_focus_members(self, members=None):
         window = self.window()
-        window._focus_chain.extend(self._subtree())
+        window._focus_chain.extend(self._subtree() if members is None else members)
 
     def _remove_focus_members(self):
         window = self.window()
         subtree = set(self._subtree())
+        members = [widget for widget in window._focus_chain if widget in subtree]
         window._focus_chain[:] = [widget for widget in window._focus_chain if widget not in subtree]
         if window._window_focus in subtree:
             window._window_focus = None
+        return members
 
     def focusPolicy(self):
         """Return the style of focus accepted by the widget."""

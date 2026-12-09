@@ -239,8 +239,11 @@ class QGuiApplication(QCoreApplication):
 
     @staticmethod
     def focusWindow():
-        """Return the current window that receives keyboard focus."""
-        return QGuiApplication.instance()._active_window
+        """Return the platform handle of the window receiving keyboard input."""
+        app = QGuiApplication.instance()
+        keyboard_window = getattr(app, "_keyboard_window", None)
+        window = keyboard_window() if keyboard_window is not None else app._active_window
+        return window.windowHandle() if window is not None else None
 
     @staticmethod
     def topLevelWindows():
