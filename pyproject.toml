@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kiteui"
+version = "0.0.1.dev0"
+description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-style API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "skia-python>=144",   # BSD-3-Clause; 2D drawing + text shaping/layout
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: User Interfaces",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kiteui"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
