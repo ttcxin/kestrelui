@@ -79,13 +79,15 @@ The Disabled group uses `text-disabled` for every text role. A user-set palette 
 | Name | Value |
 |---|---|
 | Control height (button, line edit, combo, spin) | **32** (compact mode 26) |
-| Horizontal padding: button / input | 14 / 10 |
+| Horizontal padding: button / input (text inset from the outer edge) | 14 / 8 |
 | Radius: controls / popups and group boxes / checkbox / tooltip | 6 / 8 / 4 / 4 |
 | Layout margins (top-level) / spacing | 16 / 8 |
 | Nested layout margins | 0 (Qt semantics: a child layout adds no margins) |
 | Icon size: small / toolbar / large | 16 / 20 / 32 |
 | Focus ring | 2 px, offset 1 px outside the control outline, following the control's radius + 1 |
 | Minimum hit target | 24 × 24 |
+
+**When the focus ring shows (focus-visible).** The ring is drawn only when focus arrived from the keyboard (`TabFocusReason`, `BacktabFocusReason`, `ShortcutFocusReason`, or a programmatic `setFocus()` while the window is in keyboard mode). A mouse press switches the window to pointer mode: the clicked control takes focus without a ring. Any navigation key (Tab, arrows in a group, Alt+mnemonic) switches back to keyboard mode. Text inputs are the exception: their focused state (accent border plus ring) shows for any focus reason, because it tells the user where typing goes.
 
 ## 4. Elevation
 Popups (menus, combo drop-downs, completers and tooltips) are drawn with `surface` and a 1-px `border`. On top of that come two shadow layers in `shadow` colour: blur 16 / y 6 at 100 % of the token alpha, and blur 3 / y 1 at 60 %. A popup window is enlarged by the shadow extent, its outside area stays transparent, and it uses `WindowFlags.TRANSPARENT`. When the platform cannot make windows transparent, the style drops the shadows and keeps the border.
@@ -120,6 +122,9 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 - **Caret:** 1 px wide (2 px when DPR < 1.5), in `text` colour, blinking at 530 ms. The caret stays solid for 530 ms after any edit or movement.
 - **IME preedit:** drawn inline with a 1-px underline in `text`. The preedit cursor is the caret.
 - **Clear button** (`setClearButtonEnabled`): a 16-px circle-x in `text-secondary`, shown only when there is text.
+- **Read-only:** `window` fill instead of `surface`, `border` kept, no hover change; the caret is shown only while focused.
+- **Text inset:** text starts 8 px from the outer leading edge in every input-like control (line edit, spin box, editable and non-editable combo), so values line up in forms.
+- **Spin buttons:** a 20-px-wide zone at the trailing edge, split into two halves. Each half gets its own `hover` / `pressed` fill as a rounded rect (radius 4) inset 2 px from the frame and 1 px from the other half. The `spin-up` / `spin-down` glyphs are drawn at 14 px, centred in each half, in `text-secondary` (`text` on hover, `text-disabled` when disabled or at the limit without wrapping).
 
 ### Checkbox / radio
 - **Checkbox:** 16 × 16, radius 4, 1-px `border-strong`, `surface` fill. Hover turns the border `accent`.
@@ -129,7 +134,7 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 - **Label:** 8-px gap to the indicator. The focus ring goes around the indicator only.
 
 ### Combo box (`QComboBox`)
-- Looks like a push button when not editable, or like a line edit when editable. A 10-px chevron sits 10 px from the right edge.
+- Looks like a push button when not editable, or like a line edit when editable. A 10-px chevron sits 10 px from the right edge. Keyboard focus draws the focus ring around the whole control in both modes (hover and pressed fills follow the push button).
 - The popup is a list using elevation §4. It has 4-px inner padding, 28-px rows, radius 4 on the row highlight (`hover`), and a 14-px check mark in `accent` at the left of the current item.
 
 ### Slider (`QSlider`)

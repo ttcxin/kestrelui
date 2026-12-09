@@ -538,10 +538,10 @@ class QLineEdit(QWidget):
             self._app.inputMethod().update(Qt.ImCursorRectangle)
 
     def _refresh(self):
-        self._caret_on = self.hasFocus() and not self._read_only
+        self._caret_on = self.hasFocus()
         if self._caret_on:
             self._blink.start(530)
-            if not self._ime_pending:
+            if not self._read_only and not self._ime_pending:
                 self._ime_pending = True
                 QTimer.singleShot(0, self._update_ime)
         else:
@@ -776,6 +776,8 @@ class QLineEdit(QWidget):
         """Draw the input panel and its text through the Kite style."""
         option = QStyleOption()
         option.initFrom(self)
+        if self.isReadOnly():
+            option.state |= QStyle.State_ReadOnly
         option.invalid = self._invalid or bool(self.property("invalid"))
         style = self.style()
         with QPainter(self) as painter:

@@ -25,10 +25,25 @@ STATES = {
     QSpinBox: (*COMMON, *SPIN, "affixes", "special-value", "plus-minus", "wrapping", "integer-base"),
     QDoubleSpinBox: (*COMMON, *SPIN, "affixes", "special-value", "precision", "adaptive"),
     QComboBox: (*COMMON, "empty", "icon", "icon-only", "long-text", "popup", "popup-rtl", "popup-scroll",
-                "editable", "editable-focused", "editable-invalid", "editable-placeholder", "editable-icon",
-                "editable-popup"),
+                "editable", "editable-hover", "editable-pressed", "editable-focused", "editable-read-only",
+                "editable-invalid", "editable-placeholder", "editable-icon", "editable-popup"),
 }
 COLUMNS = tuple(dict.fromkeys(state for cls in CONTROLS for state in STATES[cls]))
+
+
+class _GalleryCombo(QComboBox):
+    """Supply the keyboard focus state while this branch awaits the kernel flag."""
+
+    _tab_focus = False
+
+    def focusInEvent(self, event):
+        self._tab_focus = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason)
+        super().focusInEvent(event)
+
+    def initStyleOption(self, option):
+        super().initStyleOption(option)
+        if self._tab_focus and self.hasFocus():
+            option.state |= QStyle.State_KeyboardFocusChange
 
 
 def _icon(widget):
@@ -100,7 +115,9 @@ def _populate(widget, state):
             widget.insertSeparator(3)
         if state.startswith("editable"):
             widget.setEditable(True)
-            if state == "editable-placeholder":
+            if state == "editable-read-only":
+                widget.lineEdit().setReadOnly(True)
+            elif state == "editable-placeholder":
                 widget.clearEditText()
                 widget.lineEdit().setPlaceholderText("Enter a destination")
     if state in ("rtl", "popup-rtl"):
@@ -118,25 +135,29 @@ def _snapshot(app, cls, state, destination):
     stage.resize(248, 175)
     stage.move(100, 100)
     sink = QLineEdit(stage)
-    sink.setGeometry(12, 120, 180, 32)
-    widget = cls(stage)
-    widget.setGeometry(12, 50, 180, 32)
+    sink.setGeometry(12, 120, 180, sink.sizeHint().height())
+    widget = (_GalleryCombo if cls is QComboBox else cls)(stage)
     _populate(widget, state)
+    widget.setGeometry(12, 50, 180, widget.sizeHint().height())
     stage.show()
     stage.activateWindow()
     sink.setFocus()
     app.processEvents()
     QTest.mouseMove(stage, pos=QPoint(235, 160))
-    point = QPoint(155, 10)
+    point = QPoint(widget.width() - 15, widget.height() // 2)
     if isinstance(widget, QAbstractSpinBox):
         option = widget._style_option()
         part = QStyle.SC_SpinBoxUp
         point = widget.style().subControlRect(QStyle.CC_SpinBox, option, part, widget).center()
-    if state == "hover":
+    if state in ("hover", "editable-hover"):
         QTest.mouseMove(widget, pos=point)
-    elif state == "pressed":
+    elif state in ("pressed", "editable-pressed"):
         QTest.mousePress(widget, pos=point)
-    elif state in ("focused", "editable-focused", "invalid", "editable-invalid", "selection", "ime-preedit", "password-on-edit"):
+    elif state in ("focused", "editable-focused"):
+        QTest.keyClick(sink, Qt.Key_Tab)
+        if not widget.hasFocus() or widget.underMouse():
+            raise RuntimeError(f"Tab did not focus {cls.__name__} with the pointer outside it")
+    elif state in ("invalid", "editable-invalid", "selection", "ime-preedit", "password-on-edit"):
         QTest.mouseClick(widget, pos=QPoint(65, 16))
         if state == "selection":
             QTest.keyClick(widget, Qt.Key_Home)
@@ -157,7 +178,7 @@ def _snapshot(app, cls, state, destination):
     pixmap = (popup or widget).grab()
     if not pixmap.save(str(destination), "PNG"):
         raise RuntimeError(f"Failed to save {destination}")
-    if state == "pressed":
+    if state in ("pressed", "editable-pressed"):
         QTest.mouseRelease(widget, pos=point)
     stage.close()
     stage.deleteLater()

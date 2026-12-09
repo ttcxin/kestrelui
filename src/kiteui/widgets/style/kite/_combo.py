@@ -6,8 +6,8 @@ from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_complex_control, register_primitive, register_sub_control
-from ._base import BUTTON_PADDING, _dark_palette
-from ._inputs import panel
+from ._base import _dark_palette
+from ._inputs import INPUT_PADDING, panel
 
 POPUP_PADDING = 4
 ROW_HEIGHT = 28
@@ -54,7 +54,7 @@ def _item(painter, widget, rect, text, icon, icon_size, palette, role):
 @register_complex_control(QStyle.CC_ComboBox)
 def _combo(style, option, painter, widget):
     if option.frame:
-        panel(style, option, painter, widget, button=not option.editable)
+        panel(style, option, painter, widget, combo=True)
     rect = option.rect
     glyph = QRect(rect.right() - 19, rect.y() + (rect.height() - 10) // 2, 10, 10)
     glyph = QStyle.visualRect(option.direction, rect, glyph)
@@ -62,15 +62,12 @@ def _combo(style, option, painter, widget):
     style.drawGlyph("chevron-down", painter, glyph, option.palette, option.palette.color(role))
     if not option.editable:
         text_rect = _combo_rect(style, option, QStyle.SC_ComboBoxEditField, widget)
-        if option.direction == Qt.LeftToRight:
-            text_rect.adjust(BUTTON_PADDING, 0, -2, 0)
-        else:
-            text_rect.adjust(2, 0, -BUTTON_PADDING, 0)
+        text_rect = QStyle.visualRect(option.direction, text_rect, text_rect.adjusted(INPUT_PADDING, 0, -2, 0))
         _item(painter, widget, text_rect, option.currentText, option.currentIcon, option.iconSize, option.palette, role)
 
     elif not option.currentIcon.isNull():
         field = _combo_rect(style, option, QStyle.SC_ComboBoxEditField, widget)
-        icon_area = QRect(field.x() + 10, field.y(), option.iconSize.width(), field.height())
+        icon_area = QRect(field.x() + INPUT_PADDING, field.y(), option.iconSize.width(), field.height())
         icon_area = QStyle.visualRect(option.direction, field, icon_area)
         _item(painter, widget, icon_area, "", option.currentIcon, option.iconSize, option.palette, role)
 

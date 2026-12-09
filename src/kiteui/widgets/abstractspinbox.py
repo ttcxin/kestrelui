@@ -71,7 +71,7 @@ class QAbstractSpinBox(QWidget):
         self._special_text = ""
         self._wheel_delta = 0
         self._held_step = self._repeat_count = 0
-        self._hover_part = QStyle.SC_None
+        self._hover_part = self._pressed_part = QStyle.SC_None
         self._repeat = QTimer(self)
         self._repeat.timeout.connect(self._repeat_step)
         self.setFocusPolicy(Qt.WheelFocus)
@@ -288,9 +288,10 @@ class QAbstractSpinBox(QWidget):
         option.buttonSymbols = self._button_symbols
         option.stepEnabled = self.stepEnabled()
         option.activeSubControls = self._hover_part
+        option.pressedSubControl = self._pressed_part
         option.invalid = bool(self.property("invalid") or self._editor.property("invalid") or self._editor._invalid)
-        if self._editor.hasFocus():
-            option.state |= QStyle.State_HasFocus
+        if self.isReadOnly():
+            option.state |= QStyle.State_ReadOnly
 
     def _style_option(self):
         option = QStyleOptionSpinBox()
@@ -315,7 +316,7 @@ class QAbstractSpinBox(QWidget):
         if event.button() != Qt.LeftButton or not part:
             event.ignore()
             return
-        self._hover_part = part
+        self._hover_part = self._pressed_part = part
         if self.stepEnabled() & int(part) and not self._read_only:
             self._held_step = 1 if part == QStyle.SC_SpinBoxUp else -1
             self._repeat_count = 0

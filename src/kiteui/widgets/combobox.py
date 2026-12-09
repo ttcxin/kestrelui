@@ -689,8 +689,8 @@ class QComboBox(QWidget):
         option.invalid = bool(self.property("invalid"))
         if self._editor is not None:
             option.invalid |= bool(self._editor.property("invalid") or self._editor._invalid)
-            if self._editor.hasFocus():
-                option.state |= QStyle.State_HasFocus
+            if self._editor.isReadOnly():
+                option.state |= QStyle.State_ReadOnly
 
     def _style_option(self):
         option = QStyleOptionComboBox()

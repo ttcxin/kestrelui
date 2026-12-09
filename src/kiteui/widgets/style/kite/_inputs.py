@@ -7,10 +7,12 @@ from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_complex_control, register_primitive, register_sub_control
-from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, INPUT_PADDING, _dark_palette
+from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, _dark_palette
 
 RING_SPACE = 3
-SPIN_BUTTON_WIDTH = 22
+INPUT_PADDING = 8
+SPIN_BUTTON_WIDTH = 20
+SPIN_GLYPH_SIZE = 14
 EDITOR_CONTENTS = QStyle.PE_CustomBase + 2
 
 
@@ -25,7 +27,7 @@ def blend(first, second, progress):
                     for a, b in zip(first.getRgb(), second.getRgb())))
 
 
-def panel(style, option, painter, widget, *, button=False):
+def panel(style, option, painter, widget, *, combo=False):
     """Paint a rounded input or button with its outline and focus ring."""
     rect = panel_rect(option.rect)
     if rect.isEmpty():
@@ -34,17 +36,24 @@ def panel(style, option, painter, widget, *, button=False):
     dark = _dark_palette(palette)
     enabled = bool(option.state & QStyle.State_Enabled)
     focused = bool(option.state & QStyle.State_HasFocus)
+    read_only = bool(option.state & QStyle.State_ReadOnly)
+    button = combo and not option.editable
+    if button:
+        focused = focused and bool(option.state & QStyle.State_KeyboardFocusChange)
     invalid = getattr(option, "invalid", False)
-    fill = palette.color(QPalette.Button if button else QPalette.Base)
+    fill_role = QPalette.Window if read_only else QPalette.Button if button else QPalette.Base
+    fill = palette.color(fill_role)
     border = palette.color(QPalette.Mid)
-    hover = getattr(style, "hoverProgress", lambda _: 0)(widget)
-    if enabled:
+    if enabled and not read_only:
+        hover = style.hoverProgress(widget)
         border = blend(border, palette.color(QPalette.Dark), hover)
-        if button:
-            press = getattr(style, "pressProgress", lambda _: 0)(widget)
+        if combo:
+            press = style.pressProgress(widget)
+            if option.editable and widget is not None:
+                press = max(press, style.pressProgress(widget.focusProxy()))
             fill = blend(fill, tokenColor("hover", dark), hover)
             fill = blend(fill, tokenColor("pressed", dark), max(press, getattr(option, "popupOpen", False)))
-    elif button:
+    elif not enabled and button:
         fill, border = palette.color(QPalette.Window), tokenColor("divider", dark)
     if invalid or focused:
         border = tokenColor("danger", dark) if invalid else palette.color(QPalette.Highlight)
@@ -80,7 +89,8 @@ def clear_rect(editor):
 
 def editor_rect(editor):
     """Return the single-line text viewport, excluding the clear button."""
-    rect = editor.contentsRect().adjusted(INPUT_PADDING, 4, -INPUT_PADDING, -4)
+    # Include the caret pixel at the right edge of the text viewport.
+    rect = editor.contentsRect().adjusted(INPUT_PADDING, 4, 1 - INPUT_PADDING, -4)
     if not clear_rect(editor).isEmpty():
         if editor.layoutDirection() == Qt.RightToLeft:
             rect.adjust(19, 0, 0, 0)
@@ -148,20 +158,31 @@ def _spin_rect(style, option, part, widget):
 def _spinbox(style, option, painter, widget):
     if option.frame:
         panel(style, option, painter, widget)
+    palette = option.palette
+    dark = _dark_palette(palette)
+    enabled = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
     for part, glyph, flag in ((QStyle.SC_SpinBoxUp, "spin-up", 1), (QStyle.SC_SpinBoxDown, "spin-down", 2)):
         rect = _spin_rect(style, option, part, widget)
         if rect.isEmpty():
             continue
-        palette = option.palette
-        dark = _dark_palette(palette)
-        active = option.stepEnabled & flag and option.state & QStyle.State_Enabled
+        active = enabled and option.stepEnabled & flag
+        ink = palette.color(QPalette.PlaceholderText) if active else tokenColor("text-disabled", dark)
         if active and option.activeSubControls & part:
             hover = style.hoverProgress(widget)
-            press = style.pressProgress(widget)
+            press = style.pressProgress(widget) if getattr(option, "pressedSubControl", None) == part else 0
             fill = blend(palette.color(QPalette.Base), tokenColor("hover", dark), hover)
             fill = blend(fill, tokenColor("pressed", dark), press)
-            painter.fillRect(rect.adjusted(1, 1, -3, -1), fill)
-        ink = palette.color(QPalette.Text) if active else tokenColor("text-disabled", dark)
-        size = min(10, rect.height())
-        glyph_rect = QRect(rect.center().x() - size // 2, rect.center().y() - size // 2, size, size)
+            ink = blend(ink, palette.color(QPalette.Text), hover)
+            top, bottom = (2, 1) if part == QStyle.SC_SpinBoxUp else (1, 2)
+            painter.save()
+            try:
+                painter.setRenderHint(QPainter.Antialiasing)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(fill)
+                painter.drawRoundedRect(rect.adjusted(2, top, -2, -bottom), 4, 4)
+            finally:
+                painter.restore()
+        size = SPIN_GLYPH_SIZE
+        glyph_rect = QRectF(rect.x() + (rect.width() - size) / 2,
+                            rect.y() + (rect.height() - size) / 2, size, size)
         style.drawGlyph(glyph, painter, glyph_rect, palette, ink)
