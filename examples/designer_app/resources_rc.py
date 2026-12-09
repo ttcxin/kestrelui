@@ -12,6 +12,46 @@ _DATA = {
         b'"1.5" stroke-linejoin="round"/>\n'
         b'</svg>\n'
     ), False),
+    'designer/new.svg': ((
+        b'<svg xmlns="http://www.w3.org/20'
+        b'00/svg" width="16" height="16" v'
+        b'iewBox="0 0 16 16">\n  <path d="M'
+        b'3 1.5h6l4 4V14.5H3zm6 0v4h4M8 7v'
+        b'5m-2.5-2.5h5" fill="none" stroke'
+        b'="#687d99" stroke-width="1.4" st'
+        b'roke-linecap="round" stroke-line'
+        b'join="round"/>\n</svg>\n'
+    ), False),
+    'designer/save.svg': ((
+        b'<svg xmlns="http://www.w3.org/20'
+        b'00/svg" width="16" height="16" v'
+        b'iewBox="0 0 16 16">\n  <path d="M'
+        b'2 2h10l2 2v10H2zm3 0v4h6V2m-6 12'
+        b'V9h6v5" fill="none" stroke="#687'
+        b'd99" stroke-width="1.4" stroke-l'
+        b'inecap="round" stroke-linejoin="'
+        b'round"/>\n</svg>\n'
+    ), False),
+    'designer/undo.svg': ((
+        b'<svg xmlns="http://www.w3.org/20'
+        b'00/svg" width="16" height="16" v'
+        b'iewBox="0 0 16 16">\n  <path d="M'
+        b'6 3 2 7l4 4M2 7h8a4 4 0 0 1 4 4v'
+        b'2" fill="none" stroke="#687d99" '
+        b'stroke-width="1.4" stroke-lineca'
+        b'p="round" stroke-linejoin="round'
+        b'"/>\n</svg>\n'
+    ), False),
+    'designer/redo.svg': ((
+        b'<svg xmlns="http://www.w3.org/20'
+        b'00/svg" width="16" height="16" v'
+        b'iewBox="0 0 16 16">\n  <path d="m'
+        b'10 3 4 4-4 4m4-4H6a4 4 0 0 0-4 4'
+        b'v2" fill="none" stroke="#687d99"'
+        b' stroke-width="1.4" stroke-linec'
+        b'ap="round" stroke-linejoin="roun'
+        b'd"/>\n</svg>\n'
+    ), False),
     'designer/about.json': ((
         b'{"title":"Field notes","descript'
         b'ion":"A Qt Designer form running'

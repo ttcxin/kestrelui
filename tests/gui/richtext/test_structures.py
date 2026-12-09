@@ -1,6 +1,6 @@
 """Document structures, editing and geometry through the public API."""
 
-from itertools import product
+from itertools import groupby, product
 
 import pytest
 
@@ -184,6 +184,34 @@ def test_table_width_constraints_and_hit_testing(width, padding, border, spacing
             assert table.cellAt(got) == table.cellAt(row, column)
     assert layout.hitTest(QPointF(-100, -100), Qt.ExactHit) == -1
     assert layout.frameBoundingRect(table).width() > 100
+
+
+@pytest.mark.parametrize("collapse,stroke", [(False, 2), (True, 1)])
+def test_table_draws_one_pixel_at_collapsed_cell_boundaries(collapse, stroke):
+    doc = QTextDocument()
+    doc.setTextWidth(110)
+    fmt = QTextTableFormat()
+    fmt.setBorder(1)
+    fmt.setBorderBrush(QColor("red"))
+    fmt.setCellPadding(4)
+    fmt.setCellSpacing(0)
+    fmt.setBorderCollapse(collapse)
+    table = QTextCursor(doc).insertTable(2, 2, fmt)
+    image = QImage(110, 130, QImage.Format_ARGB32_Premultiplied)
+    image.fill(QColor("white"))
+    with QPainter(image) as painter:
+        doc.drawContents(painter)
+
+    def red_runs(pixels):
+        return [sum(group) for red, group in groupby(pixel == QColor("red") for pixel in pixels) if red]
+
+    # Sample columns and rows away from their intersections. The separated
+    # model draws neighboring cell edges as well as the table's outer border.
+    origin = doc.documentLayout().frameBoundingRect(table).topLeft()
+    x, y = round(origin.x()) + 8, round(origin.y()) + 8
+    expected = [stroke] * 3
+    assert red_runs(image.pixelColor(column, y) for column in range(image.width())) == expected
+    assert red_runs(image.pixelColor(x, row) for row in range(image.height())) == expected
 
 
 def test_cell_formats_are_copies_and_padding_changes_geometry():

@@ -7,8 +7,9 @@ from kiteui.gui.tokens import tokenColor
 from kiteui.test import QTest, grabWindow, offscreen_fixture  # noqa: F401
 from kiteui.widgets import (
     QAbstractScrollArea, QAbstractSpinBox, QCheckBox, QComboBox, QDial, QDoubleSpinBox,
-    QGroupBox, QLineEdit, QPushButton, QRadioButton, QScrollArea, QScrollBar, QSlider,
-    QSpinBox, QSplitter, QStyle, QStyleOptionGroupBox, QTabBar, QTabWidget, QToolButton,
+    QFrame, QGroupBox, QLineEdit, QMainWindow, QPlainTextEdit, QPushButton, QRadioButton,
+    QScrollArea, QScrollBar, QSlider, QSpinBox, QSplitter, QStyle, QStyleOptionGroupBox,
+    QTabBar, QTabWidget, QTextEdit, QToolButton,
     QWidget,
 )
 from kiteui.widgets.style.kite import _base
@@ -168,6 +169,32 @@ def test_overlay_skips_degenerate_and_fully_clipped_focus_targets(offscreen):
     button.move(-64, 8)
     offscreen.processEvents()
     assert _pixels(grabWindow(host), left_of_viewport, dpr) == _pixels(before, left_of_viewport, dpr)
+
+
+@pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
+@pytest.mark.parametrize("kind", [QPlainTextEdit, QTextEdit])
+def test_frameless_central_text_editor_does_not_ring_over_toolbar(offscreen, kind):
+    window = QMainWindow()
+    toolbar = window.addToolBar("Formatting")
+    editor = kind("Document")
+    window.setCentralWidget(editor)
+    window.resize(320, 240)
+    window.show()
+    QTest.mouseClick(editor.viewport(), pos=QPoint(20, 16))
+    assert editor.hasFocus()
+
+    dpr = int(window.devicePixelRatio())
+    x = window.width() // 2 * dpr
+    y = (editor.y() - 2) * dpr
+    assert toolbar.geometry().contains(QPoint(x // dpr, y // dpr))
+    assert grabWindow(window).pixelColor(x, y) != tokenColor("window")
+    editor.setFrameShape(QFrame.NoFrame)
+    offscreen.processEvents()
+    assert editor.hasFocus()
+    assert grabWindow(window).pixelColor(x, y) == tokenColor("window")
+    editor.setFrameShape(QFrame.StyledPanel)
+    offscreen.processEvents()
+    assert grabWindow(window).pixelColor(x, y) != tokenColor("window")
 
 
 @pytest.mark.parametrize(("platform", "underlines"), [("linux", True), ("win", True), ("mac", False)])

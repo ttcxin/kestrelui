@@ -2,12 +2,14 @@
 
 import argparse
 
-from kiteui.QtCore import QRect, Qt, QTimer
+from kiteui.QtCore import QDate, QRect, Qt, QTimer
 from kiteui.QtGui import QFont, QKeySequence, QPainter, QPalette, QPixmap
 from kiteui.QtWidgets import (
-    QApplication, QCommandLinkButton, QErrorMessage, QFocusFrame, QFontComboBox,
-    QKeySequenceEdit, QLabel, QLCDNumber, QLineEdit, QListWidget, QMenu, QProgressDialog,
-    QPushButton, QSplashScreen, QSystemTrayIcon, QToolBox,
+    QApplication, QCalendarWidget, QCheckBox, QComboBox, QCommandLinkButton,
+    QErrorMessage, QFocusFrame, QFontComboBox, QFormLayout, QGroupBox, QHBoxLayout,
+    QHeaderView, QKeySequenceEdit, QLabel, QLCDNumber, QLineEdit, QListWidget, QMenu,
+    QProgressBar, QProgressDialog, QPushButton, QSpinBox, QSplashScreen, QSystemTrayIcon,
+    QTableWidget, QTableWidgetItem, QToolBox,
     QVBoxLayout, QWhatsThis, QWidget, QWizard, QWizardPage,
 )
 
@@ -60,13 +62,91 @@ def splash_pixmap(palette, dpr=1.0):
     return image
 
 
+def _report_inputs(page):
+    columns = QHBoxLayout()
+    columns.setSpacing(16)
+    page.addLayout(columns, 1)
+    left = QVBoxLayout()
+    right = QVBoxLayout()
+    columns.addLayout(left, 3)
+    columns.addLayout(right, 2)
+
+    settings = QGroupBox("Report settings")
+    form = QFormLayout(settings)
+    form.addRow("&Name", QLineEdit("Quarterly field report"))
+    formats = QComboBox()
+    formats.addItems(["PDF document", "Web page", "Plain text"])
+    form.addRow("&Format", formats)
+    shortcut = QKeySequenceEdit(QKeySequence("Ctrl+Shift+K"))
+    shortcut.setWhatsThis("<b>Keyboard shortcut</b><p>Press one or more key combinations to record them.</p>")
+    form.addRow("&Shortcut", shortcut)
+    typeface = QFontComboBox()
+    typeface.setCurrentFont(QFont("DejaVu Sans"))
+    form.addRow("&Typeface", typeface)
+    copies = QSpinBox()
+    copies.setRange(1, 25)
+    copies.setValue(3)
+    form.addRow("&Copies", copies)
+    cover = QCheckBox("Include a cover page")
+    cover.setChecked(True)
+    form.addRow("", cover)
+    left.addWidget(settings)
+
+    queue = QGroupBox("Export queue")
+    table_layout = QVBoxLayout(queue)
+    table_layout.setContentsMargins(12, 12, 12, 12)
+    files = (
+        ("Survey overview", "PDF", "Ready"),
+        ("Observations", "PDF", "Ready"),
+        ("Location index", "CSV", "Ready"),
+        ("Weather log", "CSV", "Ready"),
+        ("Photographs", "ZIP", "Preparing"),
+        ("Raw measurements", "CSV", "Queued"),
+    )
+    table = QTableWidget(len(files), 3)
+    table.setHorizontalHeaderLabels(["File", "Type", "Status"])
+    table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+    table.verticalHeader().setDefaultSectionSize(24)
+    table.verticalHeader().hide()
+    table.setMinimumHeight(177)
+    table.setAlternatingRowColors(True)
+    table.setSelectionBehavior(table.SelectRows)
+    for row, values in enumerate(files):
+        for column, value in enumerate(values):
+            table.setItem(row, column, QTableWidgetItem(value))
+    table.setCurrentCell(4, 0)
+    table_layout.addWidget(table)
+    left.addWidget(queue, 1)
+
+    schedule = QGroupBox("Export date")
+    calendar_layout = QVBoxLayout(schedule)
+    calendar = QCalendarWidget()
+    calendar.setSelectedDate(QDate(2026, 6, 18))
+    calendar_layout.addWidget(calendar)
+    right.addWidget(schedule, 1)
+
+    status = QGroupBox("Export progress")
+    status_layout = QVBoxLayout(status)
+    status_layout.addWidget(QLabel("Estimated time remaining (minutes)"))
+    lcd = QLCDNumber(5)
+    lcd.setMinimumHeight(52)
+    lcd.display(12.5)
+    status_layout.addWidget(lcd)
+    progress = QProgressBar()
+    progress.setRange(0, len(files))
+    progress.setValue(4)
+    progress.setFormat("%v of %m files ready")
+    status_layout.addWidget(progress)
+    right.addWidget(status)
+
+
 class WidgetsTour(QToolBox):
     """Group the controls by the interactions the user can try."""
 
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Kite widgets tour")
-        self.resize(530, 470)
+        self.resize(1080, 680)
 
         column = self._section("Dialogs")
         wizard = QCommandLinkButton("Run wizard", "Name a report and choose its typeface")
@@ -85,17 +165,7 @@ class WidgetsTour(QToolBox):
         self._error = QErrorMessage(self)
         self._error.setWindowTitle("Report export")
 
-        column = self._section("Inputs and displays")
-        column.addWidget(QLabel("Shortcut"))
-        shortcut = QKeySequenceEdit(QKeySequence("Ctrl+Shift+K"))
-        shortcut.setWhatsThis("<b>Keyboard shortcut</b><p>Press one or more key combinations to record them.</p>")
-        column.addWidget(shortcut)
-        column.addWidget(QLabel("Typeface"))
-        column.addWidget(QFontComboBox())
-        lcd = QLCDNumber(5)
-        lcd.display(12.5)
-        column.addWidget(lcd)
-        column.addStretch()
+        _report_inputs(self._section("Inputs and displays"))
 
         column = self._section("Selection and context help")
         view = QListWidget()
@@ -121,6 +191,7 @@ class WidgetsTour(QToolBox):
         available = "available" if self._tray.isSystemTrayAvailable() else "unavailable on this backend"
         column.addWidget(QLabel(f"System tray {available}"))
         column.addStretch()
+        self.setCurrentIndex(1)
 
     def _section(self, title):
         page = QWidget()

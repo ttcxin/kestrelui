@@ -3,12 +3,12 @@
 import argparse
 from pathlib import Path
 
-from kiteui.QtCore import QTimer, Qt
+from kiteui.QtCore import QDate, QDateTime, QTime, QTimer, Qt
 from kiteui.QtGui import QStandardItem, QStandardItemModel, kiteDarkPalette, kiteLightPalette
 from kiteui.QtWidgets import (
     QAbstractScrollArea, QApplication, QCalendarWidget, QCheckBox, QColumnView, QComboBox,
-    QDateEdit, QDateTimeEdit, QDial, QDockWidget, QDoubleSpinBox, QGridLayout, QLabel,
-    QLCDNumber, QListWidget, QMainWindow, QMenu, QMenuBar, QProgressBar, QPushButton,
+    QDateEdit, QDateTimeEdit, QDial, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel,
+    QLCDNumber, QLineEdit, QListWidget, QMainWindow, QMenu, QMenuBar, QProgressBar, QPushButton,
     QRadioButton, QRubberBand, QScrollBar, QSizeGrip, QSlider, QSpinBox,
     QSplitter, QTabBar, QTableWidget, QTableWidgetItem, QTabWidget, QToolBar, QToolBox,
     QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
@@ -41,9 +41,14 @@ def sample(label):
     if label == "QCheckBox":
         widget = QCheckBox("Synchronize")
         widget.setTristate(True)
+        widget.setChecked(True)
         return widget
     if label == "QRadioButton":
-        return QRadioButton("Automatic")
+        widget = QRadioButton("Automatic")
+        widget.setChecked(True)
+        return widget
+    if label == "QLineEdit":
+        return QLineEdit("Maple")
     if label.startswith("QComboBox"):
         widget = QComboBox()
         widget.addItems(["Maple", "Alder", "Juniper"])
@@ -55,9 +60,12 @@ def sample(label):
         widget.setValue(24)
         return widget
     if label == "QDateTimeEdit":
-        return QDateTimeEdit()
+        widget = QDateTimeEdit(QDateTime(QDate(2026, 6, 18), QTime(10, 30)))
+        widget.setDisplayFormat("MMM d, yyyy HH:mm")
+        return widget
     if label == "QDateEdit":
-        widget = QDateEdit()
+        widget = QDateEdit(QDate(2026, 6, 18))
+        widget.setDisplayFormat("MMM d, yyyy")
         widget.setCalendarPopup(True)
         return widget
     if label.startswith(("QSlider", "QScrollBar")):
@@ -164,9 +172,7 @@ def sample(label):
         widget.addAction("Print")
         return widget
     if label == "QDockWidget":
-        widget = QDockWidget("Inspector")
-        widget.setWidget(QLabel("Properties"))
-        return widget
+        return inspector()
     if label == "QToolBox":
         widget = QToolBox()
         widget.addItem(QLabel("Connection settings"), "Network")
@@ -204,6 +210,33 @@ def sample_menu(parent=None):
     return menu
 
 
+def inspector():
+    """Create a dock with editable properties for a sample component."""
+    dock = QDockWidget("Inspector")
+    panel = QWidget()
+    panel.setMinimumWidth(248)
+    column = QVBoxLayout(panel)
+    column.setContentsMargins(16, 16, 16, 16)
+    form = QFormLayout()
+    form.addRow("&Name", QLineEdit("Maple"))
+    for label, value in (("&Width", 320), ("&Height", 180)):
+        field = QSpinBox()
+        field.setRange(1, 4096)
+        field.setValue(value)
+        field.setSuffix(" px")
+        form.addRow(label, field)
+    visible = QCheckBox()
+    visible.setChecked(True)
+    form.addRow("&Visible", visible)
+    colour = QComboBox()
+    colour.addItems(["Indigo", "Moss", "Slate"])
+    form.addRow("&Colour", colour)
+    column.addLayout(form)
+    column.addStretch()
+    dock.setWidget(panel)
+    return dock
+
+
 def build_showcase(app, theme="Kite Midnight"):
     """Build the widget showcase and connect its live theme selector."""
     window = QMainWindow()
@@ -227,6 +260,7 @@ def build_showcase(app, theme="Kite Midnight"):
             ("QCheckBox", "QRadioButton", "QComboBox", "QComboBox editable"),
             ("QSpinBox", "QDoubleSpinBox", "QDateEdit", "QDateTimeEdit"),
             ("QPushButton", "QToolButton", "QSlider", "QLCDNumber"),
+            ("QLineEdit", "QProgressBar", "QScrollBar", "QDial"),
         ),
         "Views": (
             ("QListView", "QTreeView"), ("QTableView", "QColumnView"),
@@ -243,14 +277,22 @@ def build_showcase(app, theme="Kite Midnight"):
     for page, rows in pages.items():
         panel = QWidget()
         grid = QGridLayout(panel)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(24 if page == "Inputs" else 8)
         for row, names in enumerate(rows):
             for col, name in enumerate(names):
                 box = QWidget()
                 layout = QVBoxLayout(box)
                 layout.setContentsMargins(0, 0, 0, 0)
+                layout.setSpacing(8)
                 layout.addWidget(QLabel(name[1:]))
-                layout.addWidget(sample(name), 1)
+                layout.addWidget(sample(name), 0 if page == "Inputs" else 1)
                 grid.addWidget(box, row, col)
+                if page == "Inputs":
+                    layout.addStretch()
+                    grid.setColumnStretch(col, 1)
+        if page == "Inputs":
+            grid.setRowStretch(len(rows), 1)
         tabs.addTab(panel, page)
     column.addWidget(tabs, 1)
     window.setCentralWidget(outer)
@@ -258,7 +300,7 @@ def build_showcase(app, theme="Kite Midnight"):
     window.statusBar().showMessage("Stylesheet controls")
     selector.currentTextChanged.connect(lambda name: apply_theme(app, name))
     apply_theme(app, theme)
-    window.resize(1040, 690)
+    window.resize(1100, 668)
     return window, selector
 
 

@@ -19,7 +19,42 @@ class FieldNotes(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
         uic.loadUi(_HERE / "main.ui", self)
-        self.statusBar().showMessage("Ready")
+        self.statusBar().showMessage("North marsh survey loaded")
+
+    @QtCore.pyqtSlot()
+    def new_note(self):
+        """Reset the form for a new observation."""
+        self.subjectEdit.clear()
+        self.categoryCombo.setCurrentIndex(0)
+        self.dateEdit.setDate(QtCore.QDate.currentDate())
+        self.tagsList.clearSelection()
+        self.notesEdit.clear()
+        self.subjectEdit.setFocus()
+        self.statusBar().showMessage("New observation")
+
+    @QtCore.pyqtSlot()
+    def open_notes(self):
+        """Load a text file into the notes editor."""
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open notes", "", "Text files (*.txt)")
+        if path:
+            try:
+                self.notesEdit.setPlainText(Path(path).read_text(encoding="utf-8"))
+            except (OSError, UnicodeError) as error:
+                QtWidgets.QMessageBox.warning(self, "Open notes", str(error))
+            else:
+                self.statusBar().showMessage(f"Opened {Path(path).name}")
+
+    @QtCore.pyqtSlot()
+    def save_notes(self):
+        """Save the notes editor contents as a text file."""
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save notes", "notes.txt", "Text files (*.txt)")
+        if path:
+            try:
+                Path(path).write_text(self.notesEdit.toPlainText(), encoding="utf-8")
+            except OSError as error:
+                QtWidgets.QMessageBox.warning(self, "Save notes", str(error))
+            else:
+                self.statusBar().showMessage(f"Saved {Path(path).name}")
 
     @QtCore.pyqtSlot()
     def on_aboutButton_clicked(self):
