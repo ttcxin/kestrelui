@@ -21,12 +21,22 @@ def test_curve_and_interactions(plotting, tmp_path):
     import numpy as np
     from pyqtgraph.exporters import ImageExporter
     from PyQt5.QtCore import QPoint, QPointF, Qt
-    from PyQt5.QtGui import QImage
-    from PyQt5.QtWidgets import QWidget
+    from PyQt5.QtGui import QImage, QOpenGLContext
+    from PyQt5.QtWidgets import QOpenGLWidget, QWidget
 
-    # An explicit request still uses the raster viewport.
-    window = pg.PlotWidget(useOpenGL=True)
-    assert type(window.viewport()) is QWidget
+    from kiteui.core import delete
+
+    probe = QOpenGLContext()
+    available = probe.create()
+    delete(probe)
+    # The viewport can own a GL context while scene painting remains raster.
+    window = pg.PlotWidget()
+    window.setViewport(QOpenGLWidget())
+    if available:
+        assert isinstance(window.viewport(), QOpenGLWidget)
+        assert window.viewport().isValid()
+    else:
+        assert type(window.viewport()) is QWidget
     window.resize(700, 460)
     started = perf_counter()
     x = np.linspace(0, 20, 100_000)

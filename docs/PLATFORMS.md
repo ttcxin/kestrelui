@@ -56,6 +56,7 @@ The project policy and existing open dependency audit are recorded in [Third-par
 | `APPDATA` | Windows | Absolute roaming directory for `QStandardPaths` and user-scoped `QSettings` files | `<home>/AppData/Roaming` |
 | `AT_SPI_BUS_ADDRESS` | Linux | Supplies the AT-SPI bus address. With `KITEUI_ACCESSIBILITY=1`, this can bypass the session bus lookup. | Obtain the address from the session bus when the bridge starts |
 | `DBUS_SESSION_BUS_ADDRESS` | Linux | Signals that a session bus is available and supplies its address to Jeepney | Unset. Automatic startup needs this or `AT_SPI_BUS_ADDRESS`. |
+| `DISPLAY` | Linux | An X11 display selects the desktop-first OpenGL provider order when SDL is using a desktop driver. | Unset in headless runs |
 | `HOME` | Linux, macOS | Home directory for `QStandardPaths` and Python home expansion | `Path.home()` for `QStandardPaths`, which uses the user database on POSIX if HOME is unset |
 | `HOMEDRIVE` | Windows | Drive component of Python's home lookup when `USERPROFILE` is unavailable | Empty drive component |
 | `HOMEPATH` | Windows | Path component of Python's home lookup when `USERPROFILE` is unavailable | Python requires a home path if `USERPROFILE` is unset |
@@ -63,6 +64,7 @@ The project policy and existing open dependency audit are recorded in [Third-par
 | `KITEUI_ANIMATIONS` | All | `0` makes toolkit animations complete immediately. Read at import. | Animations enabled |
 | `KITEUI_FSWATCH_INTERVAL_MS` | All | Filesystem watcher polling interval in milliseconds. Values below 1 are clamped to 1. | 500 ms if unset or invalid |
 | `KITEUI_NO_ANIMATIONS` | All | Any nonempty value skips the `QToolBox` transition and disables `QMovie`'s frame-processing time adjustment. | Unset |
+| `KITEUI_OPENGL` | All | Selects `auto`, `sdl`, Linux `egl`, or `0` to disable OpenGL. | `auto` |
 | `KITEUI_PLATFORM` | All | Chooses `sdl2` or `offscreen` when `createPlatform()` receives no explicit name | `sdl2` |
 | `KITEUI_SDL2_LIBRARY` | All | First SDL2 library candidate, before bundled and system lookup | Unset |
 | `KITEUI_SDL_RENDERER` | All | `software` skips the accelerated renderer attempt | Try accelerated, then software |
@@ -84,6 +86,7 @@ The project policy and existing open dependency audit are recorded in [Third-par
 | `TMPDIR` | All | First candidate in Python's `tempfile.gettempdir()` search | `TEMP`, then `TMP`, then Python's platform temp directory search |
 | `TZ` | All | IANA time zone for local date/time conversion, with an optional leading colon | `/etc/localtime` where available, then the OS local offset |
 | `USERPROFILE` | Windows | Home directory for `QStandardPaths` and Python home expansion | `Path.home()` for `QStandardPaths`, with `HOMEDRIVE` and `HOMEPATH` as Python's fallback |
+| `WAYLAND_DISPLAY` | Linux | A Wayland display selects the desktop-first OpenGL provider order when SDL is using a desktop driver. | Unset in headless runs |
 | `XDG_CACHE_HOME` | Linux | Absolute writable cache base in `QStandardPaths` | `<home>/.cache` |
 | `XDG_CONFIG_DIRS` | Linux | Colon-separated shared config roots for `QStandardPaths`, which skips nonabsolute entries. System-scoped `QSettings` uses only the first entry if absolute. | `/etc/xdg` |
 | `XDG_CONFIG_HOME` | Linux, macOS | On Linux, absolute user config base for `QStandardPaths` and `QSettings`. On macOS, legacy JSON lookup for scoped native settings. | Linux uses `<home>/.config`. macOS checks for legacy JSON in the scoped Library/Preferences directory. |

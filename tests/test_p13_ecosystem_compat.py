@@ -364,7 +364,8 @@ def test_graphics_scene_mouse_virtuals(consume):
 
 
 @pytest.mark.parametrize("attached", [False, True])
-def test_scene_falls_back_from_opengl_and_reads_null_context(attached):
+def test_scene_falls_back_from_opengl_and_reads_null_context(attached, monkeypatch):
+    monkeypatch.setenv("KITEUI_OPENGL", "0")
     with offscreen():
         view = QtWidgets.QGraphicsView()
         gl = QtWidgets.QOpenGLWidget(view if attached else None)

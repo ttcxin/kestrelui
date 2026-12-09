@@ -150,7 +150,7 @@ Coordinates are window-relative and in logical units (floats). `button` and `but
 ### 6.3 SDL2 backend rules
 - The ctypes binding is our own and binds only what we use. The `SDL_Event` union must be exactly 56 bytes, and struct layouts must be verified against `ctypes.sizeof`.
 - Hints: High-DPI awareness is set on Windows (`SDL_HINT_WINDOWS_DPI_AWARENESS=permonitorv2`) and windows are created with `SDL_WINDOW_ALLOW_HIGHDPI`. Click-through on focus is enabled. Extended IME text is turned on (`SDL_HINT_IME_SUPPORT_EXTENDED_TEXT`) and the OS draws the candidate window (`SDL_HINT_IME_SHOW_UI`). Text input is **stopped** at startup.
-- Presenting a frame: each window has an `SDL_Renderer` (accelerated by default, software when `KITEUI_SDL_RENDERER=software`) and a streaming `ARGB8888` texture at physical size. That texture matches Skia's `BGRA_8888` premultiplied layout on little-endian machines. On flush, only the dirty rects are copied, and vsync is off. GPU rendering through Skia on GL is a later option, behind the same `backingStore`/`flush` interface.
+- Presenting a frame: each window has an `SDL_Renderer` (accelerated by default, software when `KITEUI_SDL_RENDERER=software`) and a streaming `ARGB8888` texture at physical size. That texture matches Skia's `BGRA_8888` premultiplied layout on little-endian machines. On flush, only the dirty rects are copied, and vsync is off. OpenGL content is first read back and painted into this same raster store.
 - `wakeUp` uses `SDL_PushEvent` with an event type registered by `SDL_RegisterEvents`.
 - Mouse capture (`SDL_CaptureMouse`) is on while any button is held, so drags keep working outside the window.
 - Known limitation: on Windows and macOS, SDL2 blocks inside the OS live-resize loop. An event watch for repainting during live resize is planned later.
@@ -193,7 +193,11 @@ Each top-level `QWidget` owns a `PlatformWindow` and draws into its backing stor
 2. Painting walks the widget tree in z-order (children above parents, later siblings on top). For each visible widget that intersects the dirty region, it sets the canvas to translate to the widget, clip to the intersection, and scale by DPR. It then fills the background when `autoFillBackground` is set and calls `paintEvent` with a `QPainter` on the Skia canvas.
 3. `flush(dirty_rects)` sends the result to the screen.
 
-Widgets do not get native child windows. All coordinates are logical, and DPR scaling lives in exactly one place: the painter setup.
+Widgets do not get native child windows. Raster painting uses logical
+coordinates and applies DPR in the painter setup. GL widgets and windows
+render into a separate physical-pixel framebuffer, read it into a QImage,
+and composite that image through the raster painter. The GL context uses
+a hidden SDL drawable or Linux EGL pbuffer. See [OPENGL.md](OPENGL.md).
 
 ## 9. Look and feel
 Full visual spec: [STYLE.md](STYLE.md) (tokens, metrics, per-control anatomy). It overrides anything below if they differ.

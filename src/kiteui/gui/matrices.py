@@ -266,6 +266,13 @@ class QMatrix4x4(_Matrix):
         except np.linalg.LinAlgError:
             return QMatrix4x4(), False
 
+    def normalMatrix(self):
+        """Return the inverse transpose of the upper-left 3×3, or identity if singular."""
+        try:
+            return QMatrix3x3(np.linalg.inv(self._values[:3, :3]).T)
+        except np.linalg.LinAlgError:
+            return QMatrix3x3()
+
     def determinant(self):
         """Return the determinant."""
         return float(np.linalg.det(self._values))

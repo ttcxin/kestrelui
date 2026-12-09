@@ -18,7 +18,7 @@ install(qtpy=False)
 | --- | --- | --- | --- |
 | [Matplotlib](https://pypi.org/project/matplotlib/3.11.2/) | 3.11.2 | PSF-style, BSD-compatible | QtAgg and Qt5Agg with an embedded canvas, toolbar interaction, and 30 timed blitted frames. The Qt embedding and color-vision deficiency toolbar examples both pass. |
 | [Colorspacious](https://pypi.org/project/colorspacious/1.1.2/) | 1.1.2 | MIT | Color conversions for Matplotlib's `mplcvd.py` example |
-| [pyqtgraph](https://pypi.org/project/pyqtgraph/0.14.0/) | 0.14.0 | MIT | A 100,000-point curve, segmented paths, ImageView, GraphicsLayoutWidget, ViewBox pan and zoom, InfiniteLine drag, ParameterTree, PNG export, and raster fallback for a requested OpenGL viewport |
+| [pyqtgraph](https://pypi.org/project/pyqtgraph/0.14.0/) | 0.14.0 | MIT | A 100,000-point curve, segmented paths, ImageView, GraphicsLayoutWidget, ViewBox pan and zoom, InfiniteLine drag, ParameterTree, PNG export, and raster scene painting with an OpenGL viewport |
 | [QDarkStyle](https://pypi.org/project/QDarkStyle/3.2.3/) | 3.2.3 | MIT | Compiled light and dark stylesheets, resource images, and the widgets showcase |
 | [QtAwesome](https://pypi.org/project/QtAwesome/1.4.2/) | 1.4.2 | MIT | Font Awesome 5 flag through QIconEngine, file and memory font loading, IconWidget, and Spin |
 | [superqt](https://pypi.org/project/superqt/0.9.2/) | 0.9.2 | BSD-3-Clause | Range and labeled range sliders, collapsible sections, searchable and enum combos, elided labels, large integer spin boxes, and offline font icons |
@@ -46,8 +46,7 @@ metadata is unchanged.
   old because `PYQT_VERSION_STR` identifies the installed KiteUI release.
 - pyqtgraph's raster paths are supported for the exercised cases. Keep its
   experimental native path-memory option off. The alias supplies writable packed SIP arrays for floating-point points,
-  lines, rectangles and pixmap fragments. Native Qt object pointers and
-  OpenGL contexts remain outside this subset. Python 3.12 provides the
+  lines, rectangles and pixmap fragments. Native Qt object pointers remain outside this subset. See the OpenGL examples below for context support. Python 3.12 provides the
   buffer protocol used by segmented curves and primitive arrays.
 - Each QDarkStyle 3.2.3 palette produces 480 parsed rules and 10 reported
   drops. Both palettes use the same declaration shapes. Offscreen probes
@@ -210,7 +209,7 @@ events and completes all seven stages before closing its dialog.
 | `Symbols.py` | Pass |
 | `TableWidget.py` | Pass |
 | `TreeWidget.py` | Pass |
-| `VideoSpeedTest.py` | Fail. The benchmark unconditionally creates its optional OpenGL texture widget when the class can be imported. The raster binding has no QOpenGLTexture. |
+| `VideoSpeedTest.py` | Fail. The benchmark unconditionally creates its optional OpenGL texture widget when the class can be imported. The binding had no QOpenGLTexture in the original run. The OpenGL rerun below passes. |
 | `ViewBox.py` | Pass |
 | `ViewBoxFeatures.py` | Pass |
 | `ViewLimits.py` | Pass |
@@ -243,6 +242,49 @@ events and completes all seven stages before closing its dialog.
 | `scrollingPlots.py` | Pass |
 | `text.py` | Pass |
 | `verlet_chain_demo.py` | Pass |
+
+## pyqtgraph OpenGL examples
+
+The isolated 0.14.0 runner installs the BSD-licensed, pure-Python PyOpenGL
+3.1.10 wheel. On Linux it selects the EGL backend for both PyOpenGL and
+KiteUI. The examples run unmodified in fresh offscreen processes. Each
+capture follows four timer ticks. The runner checks for a valid framebuffer
+and measures the scene in the captured frame. It checks for pending GL
+errors while the paint context is current, captures driver errors through
+KHR_debug where available, and rejects printed Python tracebacks and GL
+errors. The suite fails if any example fails. `VideoSpeedTest.py` selects `RawGLImageWidget` and
+checks its framebuffer directly to verify texture upload and blitting.
+All **15 of 15** examples passed at both DPR 1 and DPR 2.
+[PyOpenGL wheel](https://pypi.org/project/PyOpenGL/3.1.10/).
+
+Area thresholds are in logical pixels, computed from the physical pixel
+counts and DPR. Color masks exclude the gray grid. The grayscale scenes
+use intensities above the grid or check specific regions. Thresholds sit
+below the measured counts at both scales to allow for driver rasterization,
+animation and random input.
+
+| Example | Minimum visible content |
+| --- | --- |
+| `GLBarGraphItem.py` | 1,500 bright pixels from the solid bars. The bare grids produced 156 at DPR 2. |
+| `GLGradientLegendItem.py` | 2,000 colored pixels each in the legend strip and the center cylinder region. |
+| `GLGraphItem.py` | 90 bright pixels from the sparse white edges and nodes. |
+| `GLImageItem.py` | 3,000 near-white and 3,000 midtone pixels from the textured slices. |
+| `GLIsosurface.py` | 12,000 colored pixels from the broad translucent orbital. |
+| `GLLinePlotItem.py` | 2,500 colored pixels from the rainbow cross-sections. |
+| `GLMeshItem.py` | 3,000 colored pixels from the mesh faces. The gray grid and white wireframe contribute zero. |
+| `GLPainterItem.py` | 100 near-white pixels for the upper-left camera text, 12 for the lower-right label, and 1,000 for the projected dots. |
+| `GLScatterPlotItem.py` | 1,000 colored pixels from the animated point cloud. |
+| `GLSurfacePlot.py` | 1,500 colored pixels in each of the four surface regions, with a red-channel dominance check for the animated orange surface. |
+| `GLTextItem.py` | 250 light-green text pixels. The mask excludes the pure green axis and yellow anchor lines. |
+| `GLViewWidget.py` | 90 colored axis pixels and 25 gray box-edge pixels around the center. |
+| `GLVolumeItem.py` | 6,000 red and 3,000 cyan pixels from the volume. The extent rules out the thin colored axes. |
+| `GLshaders.py` | 1,000 colored or grayscale-shaded pixels in each of the six shader regions. |
+| `VideoSpeedTest.py` | 5,000 midtones and 1,000 near-white pixels in the GL texture view. |
+
+```sh
+tmp/eco-venv/bin/python -m tools.ecosystem.examples pyqtgraph-gl \
+    --dpr 2 --gallery-dir tmp/pyqtgraph-gl --results tmp/pyqtgraph-gl.json
+```
 
 ## Graphics layout and high-DPI captures
 

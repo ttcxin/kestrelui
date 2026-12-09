@@ -459,7 +459,7 @@ class QGraphicsView(QAbstractScrollArea):
         """Install the viewport, using a raster QWidget when OpenGL is unavailable."""
         from ..opengl import QOpenGLWidget
 
-        if isinstance(widget, QOpenGLWidget):
+        if isinstance(widget, QOpenGLWidget) and not widget._ensure_gl():
             type(widget).hide(widget)
             widget.deleteLater()
             widget = None
