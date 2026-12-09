@@ -1,7 +1,9 @@
 """Kite item drawing and built-in editors for common role values."""
 
+from math import ceil
+
 from kiteui.core import QEvent, QSize, Qt
-from kiteui.gui import QFont, QFontMetrics, QIcon, QPixmap
+from kiteui.gui import QFont, QFontMetrics, QFontMetricsF, QIcon, QPixmap
 
 from .application import QApplication
 from .itemdelegate import QAbstractItemDelegate
@@ -72,7 +74,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             return QSize(explicit)
         option = self._prepare(option, index)
         features = QStyleOptionViewItem.ViewItemFeature
-        width = 16 + option.fontMetrics.horizontalAdvance(option.text)
+        width = 16 + ceil(QFontMetricsF(option.font).horizontalAdvance(option.text))
         if option.features & features.HasCheckIndicator:
             width += 24
         if option.features & features.HasDecoration:

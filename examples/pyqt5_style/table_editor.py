@@ -34,9 +34,10 @@ class TableEditor(QWidget):
         self.table.setModel(self.proxy)
         self.table.setSortingEnabled(True)
         self.table.sortByColumn(0, Qt.AscendingOrder)
-        self.table.setColumnWidth(0, 200)
-        self.table.setColumnWidth(1, 170)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        header = self.table.horizontalHeader()
+        for column in range(header.count() - 1):
+            self.table.resizeColumnToContents(column)
+        header.setStretchLastSection(True)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self.show_row_menu)
         self.menu = QMenu(self.table)

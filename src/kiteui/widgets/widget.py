@@ -122,6 +122,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if old is parent and self._flags == flags:
             return
         old_locales = self._locale_snapshot()
+        old_directions = self._direction_snapshot()
         self._send(QEvent.ParentAboutToChange)
         self._set_visible(False, explicit=False)
         members = self._remove_focus_members()
@@ -137,6 +138,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._appearance_event("font")
         self._appearance_event("palette")
         self._notify_locale_changes(old_locales)
+        self._notify_direction_changes(old_directions)
 
     def _ancestors(self):
         node = self
@@ -1166,9 +1168,20 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setLayoutDirection(self, direction):
         """Set the direction used to lay out content."""
+        previous = self._direction_snapshot()
         self._direction = Qt.LayoutDirection(direction)
-        self._send(QEvent.LayoutDirectionChange)
-        self.updateGeometry()
+        self._notify_direction_changes(previous)
+
+    def _direction_snapshot(self):
+        return [(widget, widget.layoutDirection()) for widget in self._subtree()]
+
+    @staticmethod
+    def _notify_direction_changes(previous):
+        for widget, direction in previous:
+            if not widget._deleted and widget.layoutDirection() != direction:
+                widget._send(QEvent.LayoutDirectionChange)
+                widget.updateGeometry()
+                widget.update()
 
     def unsetLayoutDirection(self):
         """Inherit the layout direction from the parent."""

@@ -73,6 +73,8 @@ class _WidgetPaint:
     _clips_focus_ring = False
     # Text inputs keep their focus overlay in pointer mode.
     _focus_ring_for_text_input = False
+    # Rounded containers may clip descendants inside their own painted frame.
+    _child_clip_path = None
 
     def _init_paint(self):
         self._effect = None
@@ -313,6 +315,10 @@ class _WidgetPaint:
             _clip(canvas, damage)
             self._paint_widget(canvas, damage, dpr, background)
             if flags & self.DrawChildren and not self._deleted:
+                if self._child_clip_path is not None:
+                    path = self._child_clip_path()
+                    if path is not None:
+                        canvas.clipPath(path._path, True)
                 bounds = damage.boundingRect()
                 left, top, width, height = bounds.getRect()
                 right, bottom = left + width, top + height

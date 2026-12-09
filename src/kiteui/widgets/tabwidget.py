@@ -11,6 +11,23 @@ from .tabbar import QTabBar
 from .widget import QWidget
 
 
+class _TabWidgetBar(QTabBar):
+    def updateGeometry(self):
+        """Refresh the owning tab widget when the bar's size hint changes."""
+        super().updateGeometry()
+        owner = self.parentWidget()
+        if owner is not None and getattr(owner, "_bar", None) is self and hasattr(owner, "_stack"):
+            owner._layout_pages()
+            owner.updateGeometry()
+
+    def setDrawBase(self, drawTheBase):
+        """Invalidate the page-wide baseline along with the strip's baseline."""
+        super().setDrawBase(drawTheBase)
+        owner = self.parentWidget()
+        if owner is not None:
+            owner.update()
+
+
 class QTabWidget(QWidget):
     """Present one page at a time with a tab strip above the content.
 
@@ -42,7 +59,7 @@ class QTabWidget(QWidget):
         self._corners = {}
         self._position = self.North
         self._shape = self.Rounded
-        self._bar = QTabBar(self)
+        self._bar = _TabWidgetBar(self)
         self._stack = QStackedWidget(self)
         self._stack._clips_focus_ring = True
         self._stack.setContentsMargins(1, 0, 1, 1)
@@ -207,8 +224,8 @@ class QTabWidget(QWidget):
         """Set document presentation on the strip and content frame."""
         self._bar.setDocumentMode(set)
         self._stack.setContentsMargins(*(0, 0, 0, 0) if set else (1, 0, 1, 1))
+        self._layout_pages()
         self.updateGeometry()
-        self.update()
 
     def tabText(self, index):
         """Return a page's tab label."""
@@ -309,14 +326,28 @@ class QTabWidget(QWidget):
         area = self.contentsRect()
         left = self._corner_hint(Qt.TopLeftCorner)
         right = self._corner_hint(Qt.TopRightCorner)
-        height = max(self._bar.sizeHint().height() if self.count() else 0, left.height(), right.height())
+        hint = self._bar.sizeHint()
+        height = max(hint.height() if self.count() else 0, left.height(), right.height())
         if Qt.TopLeftCorner in self._corners:
             self._corners[Qt.TopLeftCorner].setGeometry(area.x(), area.y(), left.width(), height)
         if Qt.TopRightCorner in self._corners:
             self._corners[Qt.TopRightCorner].setGeometry(area.right() + 1 - right.width(), area.y(),
                                                         right.width(), height)
-        self._bar.setGeometry(area.x() + left.width(), area.y(),
-                              max(0, area.width() - left.width() - right.width()), height)
+        x = area.x() + left.width()
+        available = max(0, area.width() - left.width() - right.width())
+        width = available
+        if not self.documentMode():
+            width = min(available, hint.width())
+            option = QStyleOptionTabWidgetFrame()
+            option.initFrom(self)
+            option.shape = self._bar.shape()
+            alignment = self.style().styleHint(QStyle.SH_TabBar_Alignment, option, self)
+            alignment = QStyle.visualAlignment(option.direction, alignment)
+            if alignment & Qt.AlignHCenter:
+                x += (available - width) // 2
+            elif alignment & Qt.AlignRight:
+                x += available - width
+        self._bar.setGeometry(x, area.y(), width, height)
         self._stack.setGeometry(area.x(), area.y() + height, area.width(), max(0, area.height() - height))
         self.update()
 
@@ -350,7 +381,8 @@ class QTabWidget(QWidget):
     def event(self, event):
         """Reflow tab content when its layout inputs change."""
         result = super().event(event)
-        if hasattr(self, "_stack") and event.type() in (QEvent.ContentsRectChange, QEvent.LayoutRequest):
+        if hasattr(self, "_stack") and event.type() in (
+                QEvent.ContentsRectChange, QEvent.LayoutRequest, QEvent.LayoutDirectionChange, QEvent.StyleChange):
             self._layout_pages()
         return result
 
@@ -378,6 +410,7 @@ class QTabWidget(QWidget):
         option.shape = self._bar.shape()
         option.tabBarSize = self._bar.size()
         option.tabBarRect = self._bar.geometry()
+        option.drawTabBarBase = self._bar.drawBase()
         option.rightCornerWidgetSize = self._corner_hint(Qt.TopRightCorner)
         option.leftCornerWidgetSize = self._corner_hint(Qt.TopLeftCorner)
         option.selectedTabRect = self._bar.tabRect(self.currentIndex()).translated(self._bar.pos())

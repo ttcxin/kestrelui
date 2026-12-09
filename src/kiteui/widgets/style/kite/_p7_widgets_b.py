@@ -1,7 +1,7 @@
 """Kite painting for document windows, column browsers and date controls."""
 
 from kiteui.core import QRectF, Qt
-from kiteui.gui import QBrush, QFontMetrics, QPalette, QPen
+from kiteui.gui import QBrush, QFont, QFontMetrics, QPainterPath, QPalette, QPen
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
@@ -15,6 +15,7 @@ MDI_AREA = QStyle.PE_CustomBase + 122
 MDI_FRAME = QStyle.PE_CustomBase + 123
 MDI_BUTTON = QStyle.PE_CustomBase + 124
 MDI_OUTLINE = QStyle.PE_CustomBase + 125
+_MDI_RADIUS = 8
 
 
 @register_primitive(COLUMN_BRANCH)
@@ -35,6 +36,13 @@ def mdi_background(palette):
     return QBrush(color.lighter(104) if _dark_palette(palette) else color.darker(104))
 
 
+def mdi_inner_path(rect):
+    """Return the rounded opening inside the document window's outline."""
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(rect).adjusted(1, 1, -1, -1), _MDI_RADIUS - 1, _MDI_RADIUS - 1)
+    return path
+
+
 @register_primitive(MDI_AREA)
 def _mdi_area(style, option, painter, widget):
     painter.fillRect(option.rect, option.background)
@@ -45,17 +53,22 @@ def _mdi_frame(style, option, painter, widget):
     palette = option.palette
     dark = _dark_palette(palette)
     painter.setRenderHint(painter.Antialiasing)
-    radius = 0 if option.maximized else 8
-    painter.setPen(QPen(tokenColor("divider", dark), 1))
+    radius = 0 if option.maximized else _MDI_RADIUS - .5
+    divider = tokenColor("divider", dark)
+    outline = palette.color(QPalette.Dark) if option.active and not option.maximized else divider
+    painter.setPen(QPen(outline, 1))
     painter.setBrush(palette.brush(QPalette.Window))
     painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), radius, radius)
     if option.title_rect.isEmpty():
         return
+    separator_y = option.title_rect.bottom()
+    if not option.maximized and separator_y < option.rect.bottom():
+        painter.fillRect(option.rect.x() + 1, separator_y, option.rect.width() - 2, 1, divider)
     font = widget.font()
     if option.active:
-        font.setWeight(63)
+        font.setWeight(QFont.DemiBold)
     painter.setFont(font)
-    painter.setPen(palette.color(QPalette.WindowText) if option.active else tokenColor("text-secondary", dark))
+    painter.setPen(palette.color(QPalette.WindowText if option.active else QPalette.PlaceholderText))
     text = QFontMetrics(font).elidedText(option.title, Qt.ElideRight, option.title_rect.width())
     align = Qt.AlignRight if option.direction == Qt.RightToLeft else Qt.AlignLeft
     painter.drawText(option.title_rect, Qt.AlignVCenter | align, text)
@@ -84,7 +97,7 @@ def _mdi_outline(style, option, painter, widget):
     painter.setRenderHint(painter.Antialiasing)
     painter.setPen(QPen(option.palette.color(QPalette.Highlight), 1))
     painter.setBrush(Qt.NoBrush)
-    painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), 8, 8)
+    painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), _MDI_RADIUS - .5, _MDI_RADIUS - .5)
 
 
 CALENDAR_PANEL = QStyle.PE_CustomBase + 126
