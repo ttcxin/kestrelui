@@ -29,9 +29,9 @@ def _region(args, rect):
 
 
 def _clip(canvas, region):
-    if region.rectCount() == 1:
-        rect = region.boundingRect()
-        canvas.clipRect(skia.Rect.MakeXYWH(rect.x(), rect.y(), rect.width(), rect.height()))
+    native = region._region
+    if native.isRect():
+        canvas.clipRect(skia.Rect.Make(native.getBounds()))
     else:
         canvas.clipPath(region._boundary(), False)
 
