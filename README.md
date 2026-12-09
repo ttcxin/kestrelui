@@ -125,6 +125,7 @@ See the [contributor guide](CONTRIBUTING.md) for tests, benchmarks, and gallerie
 
 KiteUI is licensed under the [MIT License](LICENSE). See the
 [third-party notices](THIRD_PARTY_NOTICES.md) for bundled data and dependencies.
+The [NumPy runtime licence options memo](docs/LICENSE_OPTIONS.md) records the open dependency decision.
 
 KiteUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
 trademark of The Qt Company.
