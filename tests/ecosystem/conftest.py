@@ -30,8 +30,8 @@ def library():
         compat.uninstall()
 
 
-@pytest.fixture(autouse=True)
-def check_gui_callbacks(monkeypatch):
+@pytest.fixture(scope="module", autouse=True)
+def check_gui_callbacks():
     """Surface exceptions dispatched asynchronously by the GUI event loop."""
     import sys
     import traceback
@@ -41,6 +41,7 @@ def check_gui_callbacks(monkeypatch):
     def record(*error):
         errors.append("".join(traceback.format_exception(*error)))
 
-    monkeypatch.setattr(sys, "excepthook", record)
-    yield
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "excepthook", record)
+        yield
     assert not errors, "\n".join(errors)
