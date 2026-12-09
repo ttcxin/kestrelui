@@ -105,6 +105,8 @@ _GENERIC = {
 }
 _HINTING = ("slight", "none", "slight", "full")
 _WORD_START = re.compile(r"\b[^\W_]", re.UNICODE)
+_FONT_SUBSTITUTIONS = {}
+_FONT_SUBSTITUTION_GENERATION = 0
 
 
 def _round(value):
@@ -140,9 +142,12 @@ def _capitalize(text, mode):
 
 
 @lru_cache(maxsize=512)
-def _font_spec(values):
+def _font_spec(values, generation):
     f = dict(zip(_DEFAULTS, values))
-    families = f["families"]
+    families = tuple(dict.fromkeys(
+        name for family in f["families"]
+        for name in (family, *_FONT_SUBSTITUTIONS.get(family.casefold(), ()))
+    ))
     generic = _GENERIC.get(f["style_hint"])
     if generic is None and f["fixed"]:
         generic = "monospace"
@@ -178,13 +183,15 @@ class QFont:
     StyleHint = _StyleHint
     StyleStrategy = _StyleStrategy
 
-    __slots__ = ("_values", "_mask", "_cached_spec")
+    __slots__ = ("_values", "_mask", "_cached_spec", "_substitution_generation")
 
     def __init__(self, family="", pointSize=-1, weight=-1, italic=False):
         self._cached_spec = None
+        self._substitution_generation = _FONT_SUBSTITUTION_GENERATION
         if isinstance(family, QFont):
             self._values, self._mask = family._values.copy(), family._mask
             self._cached_spec = family._cached_spec
+            self._substitution_generation = family._substitution_generation
             return
         self._values, self._mask = _DEFAULTS.copy(), 0
         if family:
@@ -206,8 +213,9 @@ class QFont:
 
     def _spec(self) -> FontSpec:
         """Return a cached immutable request in logical pixels and CSS weight units."""
-        if self._cached_spec is None:
-            self._cached_spec = _font_spec(self._identity())
+        if self._cached_spec is None or self._substitution_generation != _FONT_SUBSTITUTION_GENERATION:
+            self._cached_spec = _font_spec(self._identity(), _FONT_SUBSTITUTION_GENERATION)
+            self._substitution_generation = _FONT_SUBSTITUTION_GENERATION
         return self._cached_spec
 
     def family(self):
@@ -475,6 +483,51 @@ class QFont:
         """Return whether family, weight, slant and requested pitch were matched."""
         return QFontInfo(self).exactMatch()
 
+    def swap(self, other):
+        """Exchange the font requests and their explicit property masks."""
+        for name in QFont.__slots__:
+            first, second = getattr(self, name), getattr(other, name)
+            setattr(self, name, second)
+            setattr(other, name, first)
+
+    @staticmethod
+    def insertSubstitution(family, substitute):
+        """Append one fallback family to the requested family."""
+        QFont.insertSubstitutions(family, [substitute])
+
+    @staticmethod
+    def insertSubstitutions(family, substitutes):
+        """Append ordered fallback families for a case-insensitive family name."""
+        global _FONT_SUBSTITUTION_GENERATION
+        key = family.casefold()
+        existing = _FONT_SUBSTITUTIONS.get(key, ())
+        values = tuple(dict.fromkeys((*existing, *(value.casefold() for value in substitutes))))
+        if values != existing:
+            _FONT_SUBSTITUTIONS[key] = values
+            _FONT_SUBSTITUTION_GENERATION += 1
+
+    @staticmethod
+    def removeSubstitutions(family):
+        """Remove all explicitly configured fallback families for this family."""
+        global _FONT_SUBSTITUTION_GENERATION
+        if _FONT_SUBSTITUTIONS.pop(family.casefold(), None) is not None:
+            _FONT_SUBSTITUTION_GENERATION += 1
+
+    @staticmethod
+    def substitute(family):
+        """Return the first configured substitute, or the original name."""
+        return next(iter(_FONT_SUBSTITUTIONS.get(family.casefold(), ())), family)
+
+    @staticmethod
+    def substitutes(family):
+        """Return the ordered names configured to substitute for this family."""
+        return list(_FONT_SUBSTITUTIONS.get(family.casefold(), ()))
+
+    @staticmethod
+    def substitutions():
+        """Return the family names with explicitly configured substitutes."""
+        return sorted(_FONT_SUBSTITUTIONS)
+
     def __eq__(self, other):
         if not isinstance(other, QFont):
             return NotImplemented
@@ -525,6 +578,22 @@ class QFontInfo:
     def style(self):
         """Return the face's actual slant."""
         return QFont.Style(int(self._face.fontStyle().slant()))
+
+    def styleHint(self):
+        """Return the generic family hint supplied by the font request."""
+        return self._request.styleHint()
+
+    def styleName(self):
+        """Return the resolved typeface's style name."""
+        from .fontdatabase import _face_style
+
+        return _face_style(self._face)
+
+    def swap(self, other):
+        """Exchange both font information snapshots."""
+        self._request, other._request = other._request, self._request
+        self._spec, other._spec = other._spec, self._spec
+        self._face, other._face = other._face, self._face
 
     def italic(self):
         """Return whether the face is slanted."""

@@ -78,6 +78,7 @@ The project policy and existing open dependency audit are recorded in [Third-par
 | `PYTHONTZPATH` | All | Python `zoneinfo` search path for IANA time zones | Python's compiled-in search paths, with optional `tzdata` package fallback |
 | `QT_FILE_SELECTORS` | All | Comma-separated `QFileSelector` selectors after explicit extras and before built-ins. Cached on first use. | No environment selectors |
 | `QT_NO_BUILTIN_SELECTORS` | All | Any nonempty value suppresses the locale, language and platform selectors | Built-ins enabled |
+| `QT_PLUGIN_PATH` | All | Existing directories included in `QCoreApplication.libraryPaths()` | Empty |
 | `QT_SCALE_FACTOR` | All | Positive finite device pixel ratio for the in-process offscreen backend | 1 if unset or invalid |
 | `SDL_VIDEODRIVER` | All | Chooses the SDL2 video driver. `offscreen` keeps SDL active without opening desktop windows. | SDL auto-detection |
 | `SystemRoot` | Windows | Absolute Windows directory for `QStandardPaths` fonts | `Windows` on the home drive |

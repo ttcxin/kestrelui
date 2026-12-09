@@ -137,6 +137,58 @@ class QTreeView(QAbstractItemView):
         """Set a column's width."""
         self.header().resizeSection(column, width)
 
+    def columnAt(self, x):
+        """Return the logical column at a viewport x-coordinate."""
+        return self.header().logicalIndexAt(x)
+
+    def columnViewportPosition(self, column):
+        """Return a column's x-coordinate in the viewport."""
+        return self.header().sectionViewportPosition(column)
+
+    def isColumnHidden(self, column):
+        """Return whether the current header hides the given column."""
+        return self.header().isSectionHidden(column)
+
+    def setColumnHidden(self, column, hidden):
+        """Change the visibility of one logical column."""
+        self.header().setSectionHidden(column, hidden)
+
+    def hideColumn(self, column):
+        """Hide one logical column."""
+        type(self).setColumnHidden(self, column, True)
+
+    def showColumn(self, column):
+        """Make the logical column visible again."""
+        type(self).setColumnHidden(self, column, False)
+
+    def indexAbove(self, index):
+        """Return the index in the same column one visible row above."""
+        return self._adjacent_index(index, -1)
+
+    def indexBelow(self, index):
+        """Return the index in the same column one visible row below."""
+        return self._adjacent_index(index, 1)
+
+    def _adjacent_index(self, index, step):
+        slot = self._slot(index)
+        if slot < 0 or not 0 <= slot + step < self._row_count():
+            return QModelIndex()
+        row, parent, _ = self._row_info(slot + step)
+        return self._model.index(row, index.column(), parent)
+
+    def rowHeight(self, index):
+        """Return the current visual height of the row containing an index."""
+        slot = self._slot(index)
+        return self._row_height(slot, self.viewport().width()) if slot >= 0 else 0
+
+    def indexRowSizeHint(self, index):
+        """Return the largest delegated size hint in an index's row."""
+        if not index.isValid() or index.model() is not self._model:
+            return -1
+        parent = index.parent()
+        return max((type(self).sizeHintForIndex(self, self._model.index(index.row(), col, parent)).height()
+                    for col in range(self._model.columnCount(parent))), default=0)
+
     def _header_content_size(self, orientation, section):
         model = self.model()
         if model is None or orientation != Qt.Horizontal:
@@ -297,11 +349,19 @@ class QTreeView(QAbstractItemView):
         if depth >= 0:
             self._expand_depth(depth)
 
-    def _expand_depth(self, depth):
+    def expandRecursively(self, index, depth=-1):
+        """Expand a branch and its descendants up to the requested relative depth."""
+        if index.isValid() and index.model() is self._model:
+            index = self._branch_index(index)
+            self.setExpanded(index, True)
+            if depth:
+                self._expand_depth(None if depth < 0 else depth - 1, index)
+
+    def _expand_depth(self, depth, root=None):
         model = self.model()
         if model is None:
             return
-        root = self.rootIndex()
+        root = self.rootIndex() if root is None else root
         pending = [(root, 0)]
         expanded = self._expanded_items
         newly = []

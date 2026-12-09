@@ -230,7 +230,9 @@ class QFile(QFileDevice):
                     raise PermissionError("resources are read-only")
                 self._file = io.BytesIO(QResource._read(self._filename))
             else:
-                self._file = self._open_file(self._filename, mode)
+                from .paths import QDir
+
+                self._file = self._open_file(QDir._resolve_search_path(self._filename), mode)
             if mode & self.Append:
                 self._file.seek(0, os.SEEK_END)
         except OSError as error:
@@ -281,7 +283,11 @@ class QFile(QFileDevice):
     def exists(self):
         """Return whether the instance path or supplied path exists."""
         path = self.fileName() if isinstance(self, QFile) else os.fsdecode(self)
-        return QResource(path).isValid() if path.startswith(":") else os.path.exists(path)
+        if path.startswith(":"):
+            return QResource(path).isValid()
+        from .paths import QDir
+
+        return os.path.exists(QDir._resolve_search_path(path))
 
     def remove(self):
         """Close and remove the instance file, or remove the supplied path."""

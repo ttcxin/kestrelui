@@ -334,6 +334,10 @@
       "SinglePrecision": 0,
       "WriteFailed": 3
     },
+    "QtCore.QDate": {
+      "DateFormat": 0,
+      "StandaloneFormat": 1
+    },
     "QtCore.QDeadlineTimer": {
       "Forever": 0
     },
@@ -2862,7 +2866,10 @@
       "BottomDockWidgetArea": 8,
       "BottomEdge": 8,
       "BottomLeftCorner": 2,
+      "BottomLeftSection": 8,
       "BottomRightCorner": 3,
+      "BottomRightSection": 6,
+      "BottomSection": 7,
       "BottomToolBarArea": 8,
       "BusyCursor": 16,
       "BypassGraphicsProxyWidget": 536870912,
@@ -2872,6 +2879,8 @@
       "CaseSensitive": 1,
       "CheckStateRole": 10,
       "Checked": 2,
+      "ChecksumIso3309": 0,
+      "ChecksumItuV41": 1,
       "ClickFocus": 2,
       "ClosedHandCursor": 18,
       "CoarseTimer": 1,
@@ -2926,6 +2935,14 @@
       "ElideNone": 3,
       "ElideRight": 1,
       "EndNativeGesture": 1,
+      "EnterKeyDefault": 0,
+      "EnterKeyDone": 2,
+      "EnterKeyGo": 3,
+      "EnterKeyNext": 6,
+      "EnterKeyPrevious": 7,
+      "EnterKeyReturn": 1,
+      "EnterKeySearch": 5,
+      "EnterKeySend": 4,
       "ExactHit": 0,
       "ExtraButton1": 8,
       "ExtraButton10": 4096,
@@ -3025,6 +3042,8 @@
       "IntersectClip": 2,
       "IntersectsItemBoundingRect": 3,
       "IntersectsItemShape": 1,
+      "InvertedLandscapeOrientation": 8,
+      "InvertedPortraitOrientation": 4,
       "ItemIsAutoTristate": 64,
       "ItemIsDragEnabled": 4,
       "ItemIsDropEnabled": 8,
@@ -3508,12 +3527,14 @@
       "Key_yen": 165,
       "KeyboardModifierMask": -33554432,
       "KeypadModifier": 536870912,
+      "LandscapeOrientation": 2,
       "LastCursor": 21,
       "LayoutDirectionAuto": 2,
       "LeftArrow": 3,
       "LeftButton": 1,
       "LeftDockWidgetArea": 1,
       "LeftEdge": 2,
+      "LeftSection": 1,
       "LeftToRight": 0,
       "LeftToolBarArea": 1,
       "LinearGradientPattern": 15,
@@ -3566,6 +3587,11 @@
       "MouseEventSynthesizedBySystem": 1,
       "MouseFocusReason": 0,
       "MoveAction": 2,
+      "NavigationModeCursorAuto": 3,
+      "NavigationModeCursorForceVisible": 4,
+      "NavigationModeKeypadDirectional": 2,
+      "NavigationModeKeypadTabOrder": 1,
+      "NavigationModeNone": 0,
       "NoArrow": 0,
       "NoBrush": 0,
       "NoButton": 0,
@@ -3581,6 +3607,7 @@
       "NoOpaqueDetection": 256,
       "NoPen": 0,
       "NoScrollPhase": 0,
+      "NoSection": 0,
       "NoTabFocus": 0,
       "NoTextInteraction": 0,
       "NoToolBarArea": 0,
@@ -3601,15 +3628,18 @@
       "PointingHandCursor": 13,
       "Popup": 9,
       "PopupFocusReason": 4,
+      "PortraitOrientation": 1,
       "PreciseTimer": 0,
       "PreferDither": 64,
       "PreferredSize": 1,
       "PreventContextMenu": 4,
+      "PrimaryOrientation": 0,
       "QueuedConnection": 2,
       "RFC2822Date": 8,
       "RadialGradientPattern": 16,
       "ReceivePartialGestures": 2,
       "RelativeSize": 1,
+      "RepeatTile": 1,
       "ReplaceClip": 1,
       "ReplaceSelection": 0,
       "RichText": 1,
@@ -3617,11 +3647,13 @@
       "RightButton": 2,
       "RightDockWidgetArea": 2,
       "RightEdge": 4,
+      "RightSection": 5,
       "RightToLeft": 1,
       "RightToolBarArea": 2,
       "RotateNativeGesture": 5,
       "RoundCap": 32,
       "RoundJoin": 128,
+      "RoundTile": 2,
       "SHIFT": 33554432,
       "Saturday": 6,
       "ScrollBarAlwaysOff": 1,
@@ -3649,6 +3681,7 @@
       "SplitVCursor": 11,
       "SquareCap": 16,
       "StatusTipRole": 4,
+      "StretchTile": 0,
       "StrongFocus": 11,
       "SubWindow": 18,
       "Sunday": 7,
@@ -3690,6 +3723,7 @@
       "ThresholdDither": 32,
       "Thursday": 4,
       "TimeZone": 3,
+      "TitleBarArea": 9,
       "Tool": 11,
       "ToolBarArea_Mask": 15,
       "ToolButtonFollowStyle": 4,
@@ -3702,7 +3736,10 @@
       "TopDockWidgetArea": 4,
       "TopEdge": 1,
       "TopLeftCorner": 0,
+      "TopLeftSection": 2,
       "TopRightCorner": 1,
+      "TopRightSection": 4,
+      "TopSection": 3,
       "TopToolBarArea": 4,
       "TouchPointMoved": 2,
       "TouchPointPressed": 1,
@@ -3837,6 +3874,10 @@
       "WhatsThisCursor": 15,
       "WhatsThisRole": 5,
       "WheelFocus": 15,
+      "WhiteSpaceModeUndefined": -1,
+      "WhiteSpaceNoWrap": 2,
+      "WhiteSpaceNormal": 0,
+      "WhiteSpacePre": 1,
       "Widget": 0,
       "WidgetShortcut": 0,
       "WidgetWithChildrenShortcut": 3,
@@ -3907,20 +3948,44 @@
       "Running": 2,
       "Stopped": 0
     },
+    "QtCore.QAbstractItemModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
     "QtCore.QAbstractItemModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
       "VerticalSortHint": 1
+    },
+    "QtCore.QAbstractListModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
     },
     "QtCore.QAbstractListModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
       "VerticalSortHint": 1
     },
+    "QtCore.QAbstractProxyModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
     "QtCore.QAbstractProxyModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
       "VerticalSortHint": 1
+    },
+    "QtCore.QAbstractTableModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
     },
     "QtCore.QAbstractTableModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
@@ -4177,6 +4242,12 @@
       "ParseAsCompactedShortOptions": 0,
       "ParseAsLongOptions": 1
     },
+    "QtCore.QConcatenateTablesProxyModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
     "QtCore.QConcatenateTablesProxyModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
@@ -4246,6 +4317,10 @@
       "Qt_5_7": 17,
       "Qt_5_8": 17,
       "Qt_5_9": 17
+    },
+    "QtCore.QDate.MonthNameType": {
+      "DateFormat": 0,
+      "StandaloneFormat": 1
     },
     "QtCore.QDeadlineTimer.ForeverConstant": {
       "Forever": 0
@@ -4766,6 +4841,12 @@
       "Truncate": 8,
       "Unbuffered": 32,
       "WriteOnly": 2
+    },
+    "QtCore.QIdentityProxyModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
     },
     "QtCore.QIdentityProxyModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
@@ -5998,6 +6079,12 @@
       "Read": 0,
       "Write": 1
     },
+    "QtCore.QSortFilterProxyModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
     "QtCore.QSortFilterProxyModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
@@ -6362,6 +6449,12 @@
       "WindowUnblocked": 104,
       "ZOrderChange": 126
     },
+    "QtCore.QStringListModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
     "QtCore.QStringListModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
       "NoLayoutChangeHint": 0,
@@ -6627,6 +6720,12 @@
       "WindowTitleChange": 33,
       "WindowUnblocked": 104,
       "ZOrderChange": 126
+    },
+    "QtCore.QTransposeProxyModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
     },
     "QtCore.QTransposeProxyModel.LayoutChangeHint": {
       "HorizontalSortHint": 2,
@@ -6903,6 +7002,10 @@
       "PartiallyChecked": 1,
       "Unchecked": 0
     },
+    "QtCore.Qt.ChecksumType": {
+      "ChecksumIso3309": 0,
+      "ChecksumItuV41": 1
+    },
     "QtCore.Qt.ClipOperation": {
       "IntersectClip": 2,
       "NoClip": 0,
@@ -7007,6 +7110,16 @@
       "LeftEdge": 2,
       "RightEdge": 4,
       "TopEdge": 1
+    },
+    "QtCore.Qt.EnterKeyType": {
+      "EnterKeyDefault": 0,
+      "EnterKeyDone": 2,
+      "EnterKeyGo": 3,
+      "EnterKeyNext": 6,
+      "EnterKeyPrevious": 7,
+      "EnterKeyReturn": 1,
+      "EnterKeySearch": 5,
+      "EnterKeySend": 4
     },
     "QtCore.Qt.EventPriority": {
       "HighEventPriority": 1,
@@ -7763,6 +7876,13 @@
       "SwipeNativeGesture": 6,
       "ZoomNativeGesture": 3
     },
+    "QtCore.Qt.NavigationMode": {
+      "NavigationModeCursorAuto": 3,
+      "NavigationModeCursorForceVisible": 4,
+      "NavigationModeKeypadDirectional": 2,
+      "NavigationModeKeypadTabOrder": 1,
+      "NavigationModeNone": 0
+    },
     "QtCore.Qt.Orientation": {
       "Horizontal": 1,
       "Vertical": 2
@@ -7789,6 +7909,13 @@
       "MPenStyle": 15,
       "NoPen": 0,
       "SolidLine": 1
+    },
+    "QtCore.Qt.ScreenOrientation": {
+      "InvertedLandscapeOrientation": 8,
+      "InvertedPortraitOrientation": 4,
+      "LandscapeOrientation": 2,
+      "PortraitOrientation": 1,
+      "PrimaryOrientation": 0
     },
     "QtCore.Qt.ScrollBarPolicy": {
       "ScrollBarAlwaysOff": 1,
@@ -7862,6 +7989,11 @@
       "TextSelectableByKeyboard": 2,
       "TextSelectableByMouse": 1
     },
+    "QtCore.Qt.TileRule": {
+      "RepeatTile": 1,
+      "RoundTile": 2,
+      "StretchTile": 0
+    },
     "QtCore.Qt.TimeSpec": {
       "LocalTime": 0,
       "OffsetFromUTC": 2,
@@ -7907,6 +8039,12 @@
       "UI_FadeMenu": 2,
       "UI_FadeTooltip": 5,
       "UI_General": 0
+    },
+    "QtCore.Qt.WhiteSpaceMode": {
+      "WhiteSpaceModeUndefined": -1,
+      "WhiteSpaceNoWrap": 2,
+      "WhiteSpaceNormal": 0,
+      "WhiteSpacePre": 1
     },
     "QtCore.Qt.WidgetAttribute": {
       "WA_AcceptDrops": 78,
@@ -8013,6 +8151,18 @@
       "WA_X11NetWmWindowTypeToolTip": 113,
       "WA_X11NetWmWindowTypeUtility": 108,
       "WA_X11OpenGLOverlay": 83
+    },
+    "QtCore.Qt.WindowFrameSection": {
+      "BottomLeftSection": 8,
+      "BottomRightSection": 6,
+      "BottomSection": 7,
+      "LeftSection": 1,
+      "NoSection": 0,
+      "RightSection": 5,
+      "TitleBarArea": 9,
+      "TopLeftSection": 2,
+      "TopRightSection": 4,
+      "TopSection": 3
     },
     "QtCore.Qt.WindowModality": {
       "ApplicationModal": 2,
@@ -8760,30 +8910,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -8983,30 +9109,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -9211,30 +9313,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -9582,30 +9660,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -10103,11 +10157,23 @@
       "extensions": {},
       "missing": {
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -11036,30 +11102,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -11238,46 +11280,6 @@
     "QCoreApplication": {
       "extensions": {},
       "missing": {
-        "addLibraryPath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "applicationDirPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "applicationFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "applicationPid": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -11332,36 +11334,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "eventDispatcher": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "flush": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "hasPendingEvents": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
         "inherits": {
           "arities": [
             [
@@ -11412,16 +11384,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "libraryPaths": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
         "pyqtConfigure": {
           "kind": "callable",
           "owner": "QObject"
@@ -11436,16 +11398,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "removeLibraryPath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
         "senderSignalIndex": {
           "arities": [
             [
@@ -11455,26 +11407,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "setEventDispatcher": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "setLibraryPaths": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
         },
         "setSetuidAllowed": {
           "arities": [
@@ -11987,96 +11919,7 @@
     },
     "QDate": {
       "extensions": {},
-      "missing": {
-        "DateFormat": {
-          "enum": "MonthNameType",
-          "kind": "enum_member",
-          "owner": "QDate",
-          "value": 0
-        },
-        "MonthNameType": {
-          "kind": "enum",
-          "owner": "QDate",
-          "values": {
-            "DateFormat": 0,
-            "StandaloneFormat": 1
-          }
-        },
-        "StandaloneFormat": {
-          "enum": "MonthNameType",
-          "kind": "enum_member",
-          "owner": "QDate",
-          "value": 1
-        },
-        "endOfDay": {
-          "arities": [
-            [
-              0,
-              2
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        },
-        "longDayName": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        },
-        "longMonthName": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        },
-        "shortDayName": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        },
-        "shortMonthName": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        },
-        "startOfDay": {
-          "arities": [
-            [
-              0,
-              2
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDate"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QDateTime": {
@@ -12089,84 +11932,6 @@
             "First": -292275056,
             "Last": 292278994
           }
-        },
-        "fromTime_t": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              2,
-              3
-            ],
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "isDaylightTime": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "setMSecsSinceEpoch": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "setSecsSinceEpoch": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "setTime_t": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "swap": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
-        },
-        "toTime_t": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDateTime"
         }
       },
       "shared": {}
@@ -12230,76 +11995,6 @@
     "QDir": {
       "extensions": {},
       "missing": {
-        "addSearchPath": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "canonicalPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "cd": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "cdUp": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "current": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "currentPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "dirName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
         "drives": {
           "arities": [
             [
@@ -12310,275 +12005,11 @@
           "kind": "callable",
           "owner": "QDir"
         },
-        "entryInfoList": {
-          "arities": [
-            [
-              0,
-              2
-            ],
-            [
-              1,
-              3
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "fromNativeSeparators": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isAbsolute": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isAbsolutePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isEmpty": {
-          "arities": [
-            [
-              0,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isReadable": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isRelative": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isRelativePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "isRoot": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "listSeparator": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "makeAbsolute": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "nameFiltersFromString": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
         "refresh": {
           "arities": [
             [
               0,
               0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "relativeFilePath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "removeRecursively": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "rename": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "rmdir": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "rmpath": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "root": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "rootPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "searchPaths": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "setCurrent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "setSearchPaths": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "swap": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "temp": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "tempPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QDir"
-        },
-        "toNativeSeparators": {
-          "arities": [
-            [
-              1,
-              1
             ]
           ],
           "kind": "callable",
@@ -12823,7 +12254,13 @@
           "owner": "QObject"
         },
         "destroyed": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QObject"
         },
         "disconnect": {
@@ -13035,7 +12472,13 @@
           "owner": "QObject"
         },
         "objectNameChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QObject"
         },
         "parent": {
@@ -13411,11 +12854,23 @@
           "value": 0
         },
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -13843,11 +13298,23 @@
           "value": 0
         },
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -14168,127 +13635,7 @@
     "QFileInfo": {
       "extensions": {},
       "missing": {
-        "absoluteDir": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "absolutePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "birthTime": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
         "bundleName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "caching": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "canonicalFilePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "canonicalPath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "completeBaseName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "created": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "fileTime": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "group": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "groupId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isAbsolute": {
           "arities": [
             [
               0,
@@ -14308,26 +13655,6 @@
           "kind": "callable",
           "owner": "QFileInfo"
         },
-        "isExecutable": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isHidden": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
         "isJunction": {
           "arities": [
             [
@@ -14338,205 +13665,7 @@
           "kind": "callable",
           "owner": "QFileInfo"
         },
-        "isNativePath": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isReadable": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isRelative": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isRoot": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
         "isShortcut": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isSymLink": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isSymbolicLink": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "isWritable": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "lastRead": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "makeAbsolute": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "metadataChangeTime": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "owner": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "ownerId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "permission": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "permissions": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "refresh": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "setCaching": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "setFile": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "swap": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFileInfo"
-        },
-        "symLinkTarget": {
           "arities": [
             [
               0,
@@ -15097,11 +14226,23 @@
       "extensions": {},
       "missing": {
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -15403,30 +14544,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -15675,148 +14792,7 @@
           "owner": "list"
         }
       },
-      "missing": {
-        "first": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "indexOf": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "isEmpty": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "last": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "lastIndexOf": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "move": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "prepend": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "removeAll": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "removeAt": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "replace": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "swap": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "takeAt": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "takeFirst": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        },
-        "takeLast": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QItemSelection"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QItemSelectionModel": {
@@ -17642,96 +16618,7 @@
     },
     "QOperatingSystemVersion": {
       "extensions": {},
-      "missing": {
-        "AndroidJellyBean": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidJellyBean_MR1": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidJellyBean_MR2": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidKitKat": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidLollipop": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidLollipop_MR1": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidMarshmallow": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidNougat": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidNougat_MR1": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "AndroidOreo": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "MacOSBigSur": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "MacOSCatalina": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "MacOSHighSierra": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "MacOSMojave": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "MacOSSierra": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "OSXElCapitan": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "OSXMavericks": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "OSXYosemite": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "Windows10": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "Windows7": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "Windows8": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        },
-        "Windows8_1": {
-          "kind": "value",
-          "owner": "QOperatingSystemVersion"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QParallelAnimationGroup": {
@@ -18200,11 +17087,23 @@
       },
       "missing": {
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "closeReadChannel": {
@@ -18510,7 +17409,14 @@
           "owner": "QIODevice"
         }
       },
-      "shared": {}
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "callable"
+          ]
+        }
+      }
     },
     "QProcessEnvironment": {
       "extensions": {},
@@ -19185,11 +18091,23 @@
           "value": 0
         },
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -19740,7 +18658,13 @@
           "owner": "QObject"
         },
         "destroyed": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QObject"
         },
         "disconnect": {
@@ -19817,16 +18741,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "fallbacksEnabled": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
         "findChild": {
           "arities": [
             [
@@ -19871,16 +18785,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "format": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
         "inherits": {
           "arities": [
             [
@@ -19891,16 +18795,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "iniCodec": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
         "installEventFilter": {
           "arities": [
             [
@@ -19910,16 +18804,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "isAtomicSyncRequired": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
         },
         "isSignalConnected": {
           "arities": [
@@ -19992,7 +18876,13 @@
           "owner": "QObject"
         },
         "objectNameChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QObject"
         },
         "parent": {
@@ -20039,16 +18929,6 @@
           "kind": "callable",
           "owner": "QObject"
         },
-        "scope": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
         "sender": {
           "arities": [
             [
@@ -20068,40 +18948,6 @@
           ],
           "kind": "callable",
           "owner": "QObject"
-        },
-        "setAtomicSyncRequired": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
-        "setFallbacksEnabled": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
-        },
-        "setIniCodec": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QSettings"
         },
         "setObjectName": {
           "arities": [
@@ -20793,30 +19639,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -20882,7 +19704,13 @@
           "owner": "QObject"
         },
         "dynamicSortFilterChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "encodeData": {
@@ -20896,11 +19724,23 @@
           "owner": "QAbstractItemModel"
         },
         "filterCaseSensitivityChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "filterRoleChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "inherits": {
@@ -20968,7 +19808,13 @@
           "owner": "QObject"
         },
         "recursiveFilteringEnabledChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "resetInternalData": {
@@ -21012,15 +19858,33 @@
           "owner": "QSortFilterProxyModel"
         },
         "sortCaseSensitivityChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "sortLocaleAwareChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "sortRoleChanged": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QSortFilterProxyModel"
         },
         "staticMetaObject": {
@@ -21513,30 +20377,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -21834,11 +20674,23 @@
           "value": 0
         },
         "channelBytesWritten": {
-          "kind": "callable",
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "channelReadyRead": {
-          "kind": "callable",
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
           "owner": "QIODevice"
         },
         "commitTransaction": {
@@ -23030,38 +21882,7 @@
     },
     "QTime": {
       "extensions": {},
-      "missing": {
-        "elapsed": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTime"
-        },
-        "restart": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTime"
-        },
-        "start": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTime"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QTimeLine": {
@@ -23785,30 +22606,6 @@
         }
       },
       "missing": {
-        "CheckIndexOption": {
-          "kind": "enum",
-          "owner": "QAbstractItemModel",
-          "values": {
-            "DoNotUseParent": 2,
-            "IndexIsValid": 1,
-            "NoOption": 0,
-            "ParentIsInvalid": 4
-          }
-        },
-        "CheckIndexOptions": {
-          "kind": "class",
-          "owner": "QAbstractItemModel"
-        },
-        "checkIndex": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
         "connectNotify": {
           "arities": [
             [
@@ -23997,26 +22794,6 @@
           "kind": "callable",
           "owner": "QUrl"
         },
-        "fromAce": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
-        "fromStringList": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
         "idnWhitelist": {
           "arities": [
             [
@@ -24037,51 +22814,11 @@
           "kind": "callable",
           "owner": "QUrl"
         },
-        "isParentOf": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
         "setIdnWhitelist": {
           "arities": [
             [
               1,
               1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
-        "swap": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
-        "toAce": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QUrl"
-        },
-        "toStringList": {
-          "arities": [
-            [
-              1,
-              2
             ]
           ],
           "kind": "callable",
@@ -25727,317 +24464,7 @@
           "owner": "Qt"
         }
       },
-      "missing": {
-        "BottomLeftSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 8
-        },
-        "BottomRightSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 6
-        },
-        "BottomSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 7
-        },
-        "ChecksumIso3309": {
-          "enum": "ChecksumType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "ChecksumItuV41": {
-          "enum": "ChecksumType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "ChecksumType": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "ChecksumIso3309": 0,
-            "ChecksumItuV41": 1
-          }
-        },
-        "EnterKeyDefault": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "EnterKeyDone": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "EnterKeyGo": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 3
-        },
-        "EnterKeyNext": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 6
-        },
-        "EnterKeyPrevious": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 7
-        },
-        "EnterKeyReturn": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "EnterKeySearch": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 5
-        },
-        "EnterKeySend": {
-          "enum": "EnterKeyType",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 4
-        },
-        "EnterKeyType": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "EnterKeyDefault": 0,
-            "EnterKeyDone": 2,
-            "EnterKeyGo": 3,
-            "EnterKeyNext": 6,
-            "EnterKeyPrevious": 7,
-            "EnterKeyReturn": 1,
-            "EnterKeySearch": 5,
-            "EnterKeySend": 4
-          }
-        },
-        "InputMethodHints": {
-          "kind": "class",
-          "owner": "Qt"
-        },
-        "InvertedLandscapeOrientation": {
-          "enum": "ScreenOrientation",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 8
-        },
-        "InvertedPortraitOrientation": {
-          "enum": "ScreenOrientation",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 4
-        },
-        "LandscapeOrientation": {
-          "enum": "ScreenOrientation",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "LeftSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "NavigationMode": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "NavigationModeCursorAuto": 3,
-            "NavigationModeCursorForceVisible": 4,
-            "NavigationModeKeypadDirectional": 2,
-            "NavigationModeKeypadTabOrder": 1,
-            "NavigationModeNone": 0
-          }
-        },
-        "NavigationModeCursorAuto": {
-          "enum": "NavigationMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 3
-        },
-        "NavigationModeCursorForceVisible": {
-          "enum": "NavigationMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 4
-        },
-        "NavigationModeKeypadDirectional": {
-          "enum": "NavigationMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "NavigationModeKeypadTabOrder": {
-          "enum": "NavigationMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "NavigationModeNone": {
-          "enum": "NavigationMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "NoSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "PortraitOrientation": {
-          "enum": "ScreenOrientation",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "PrimaryOrientation": {
-          "enum": "ScreenOrientation",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "RepeatTile": {
-          "enum": "TileRule",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "RightSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 5
-        },
-        "RoundTile": {
-          "enum": "TileRule",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "ScreenOrientation": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "InvertedLandscapeOrientation": 8,
-            "InvertedPortraitOrientation": 4,
-            "LandscapeOrientation": 2,
-            "PortraitOrientation": 1,
-            "PrimaryOrientation": 0
-          }
-        },
-        "ScreenOrientations": {
-          "kind": "class",
-          "owner": "Qt"
-        },
-        "StretchTile": {
-          "enum": "TileRule",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "TileRule": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "RepeatTile": 1,
-            "RoundTile": 2,
-            "StretchTile": 0
-          }
-        },
-        "TitleBarArea": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 9
-        },
-        "TopLeftSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "TopRightSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 4
-        },
-        "TopSection": {
-          "enum": "WindowFrameSection",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 3
-        },
-        "WhiteSpaceMode": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "WhiteSpaceModeUndefined": -1,
-            "WhiteSpaceNoWrap": 2,
-            "WhiteSpaceNormal": 0,
-            "WhiteSpacePre": 1
-          }
-        },
-        "WhiteSpaceModeUndefined": {
-          "enum": "WhiteSpaceMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": -1
-        },
-        "WhiteSpaceNoWrap": {
-          "enum": "WhiteSpaceMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 2
-        },
-        "WhiteSpaceNormal": {
-          "enum": "WhiteSpaceMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 0
-        },
-        "WhiteSpacePre": {
-          "enum": "WhiteSpaceMode",
-          "kind": "enum_member",
-          "owner": "Qt",
-          "value": 1
-        },
-        "WindowFrameSection": {
-          "kind": "enum",
-          "owner": "Qt",
-          "values": {
-            "BottomLeftSection": 8,
-            "BottomRightSection": 6,
-            "BottomSection": 7,
-            "LeftSection": 1,
-            "NoSection": 0,
-            "RightSection": 5,
-            "TitleBarArea": 9,
-            "TopLeftSection": 2,
-            "TopRightSection": 4,
-            "TopSection": 3
-          }
-        }
-      },
+      "missing": {},
       "shared": {
         "GestureState": {
           "enum_extensions": {

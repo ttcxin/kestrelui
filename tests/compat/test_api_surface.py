@@ -15,10 +15,14 @@ from kiteui.QtGui import (
 from kiteui.QtWidgets import QComboBox, QListView, QListWidget, QListWidgetItem, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QWidget
 from kiteui.test import QSignalSpy, QTest, offscreen
 from kiteui.widgets import QVBoxLayout
-from tools.api_surface import CorpusVisitor, compare, declared_properties, signal_arity
+from tools.api_surface import CorpusVisitor, compare, declared_properties, describe, signal_arity
 
 
 DATA = Path(__file__).resolve().parents[2] / "docs/api_surface"
+
+
+def test_surface_tool_distinguishes_signals_from_method_descriptors():
+    assert describe(QWidget.windowIconTextChanged, "windowIconTextChanged", False) == {"kind": "signal"}
 
 
 def _facts(field):

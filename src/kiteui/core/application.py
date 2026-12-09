@@ -21,6 +21,7 @@ class QCoreApplication(QObject):
     _organization = ""
     _organization_domain = ""
     _version = ""
+    _library_paths = None
 
     aboutToQuit = Signal()
 
@@ -60,6 +61,90 @@ class QCoreApplication(QObject):
         """Return a copy of the arguments provided to the application."""
         app = QCoreApplication.instance()
         return list(app._arguments) if app is not None else []
+
+    @staticmethod
+    def applicationFilePath():
+        """Return the canonical path of the running executable."""
+        import sys
+
+        return os.path.realpath(sys.executable) if QCoreApplication.instance() and sys.executable else ""
+
+    @staticmethod
+    def applicationDirPath():
+        """Return the directory containing the executable."""
+        return os.path.dirname(QCoreApplication.applicationFilePath())
+
+    @staticmethod
+    def applicationPid():
+        """Return this process's operating-system identifier."""
+        return os.getpid()
+
+    @staticmethod
+    def libraryPaths():
+        """Return the configured application plugin search directories."""
+        if QCoreApplication._library_paths is not None:
+            return QCoreApplication._library_paths.copy()
+        paths = os.environ.get("QT_PLUGIN_PATH", "").split(os.pathsep)
+        paths.append(QCoreApplication.applicationDirPath())
+        return list(dict.fromkeys(os.path.realpath(path) for path in paths
+                                  if path and os.path.isdir(path)))
+
+    @staticmethod
+    def setLibraryPaths(paths):
+        """Replace the application plugin search directory list."""
+        QCoreApplication._library_paths = list(dict.fromkeys(os.fspath(path) for path in paths))
+
+    @staticmethod
+    def addLibraryPath(path):
+        """Prepend an existing directory to the plugin search path."""
+        if path and os.path.isdir(path):
+            path = os.path.realpath(path)
+            paths = QCoreApplication.libraryPaths()
+            if path not in paths:
+                QCoreApplication.setLibraryPaths([path, *paths])
+
+    @staticmethod
+    def removeLibraryPath(path):
+        """Remove the matching plugin search directory."""
+        if path:
+            target = os.path.realpath(path)
+            QCoreApplication.setLibraryPaths(path for path in QCoreApplication.libraryPaths()
+                                             if os.path.realpath(path) != target)
+
+    @staticmethod
+    def eventDispatcher():
+        """Return the application's public event dispatcher."""
+        from .eventdispatcher import QAbstractEventDispatcher
+
+        app = QCoreApplication.instance()
+        return QAbstractEventDispatcher.instance(app.thread()) if app is not None else None
+
+    @staticmethod
+    def setEventDispatcher(dispatcher):
+        """Install the public event dispatcher for the current application thread."""
+        from .eventdispatcher import QAbstractEventDispatcher
+
+        if not isinstance(dispatcher, QAbstractEventDispatcher):
+            raise TypeError("expected a QAbstractEventDispatcher")
+        data = _current_data()
+        with _routing_lock:
+            if data._public_dispatcher is not None or data.depth:
+                return
+            if dispatcher._thread_data is not data:
+                raise ValueError("dispatcher belongs to another thread")
+            data._public_dispatcher = dispatcher
+
+    @staticmethod
+    def hasPendingEvents():
+        """Return whether the calling thread has undelivered posted events."""
+        data = _current_data()
+        with data._lock:
+            return bool(data._pending)
+
+    @staticmethod
+    def flush():
+        """Dispatch posted events on the calling thread."""
+        QCoreApplication.sendPostedEvents()
 
     @staticmethod
     def setApplicationName(name):
@@ -315,3 +400,4 @@ class QCoreApplication(QObject):
                 if ref is not None and ref() is self:
                     self._thread_data.dispatcher = self._default_dispatcher
                     QCoreApplication._instance_ref = None
+                    QCoreApplication._library_paths = None

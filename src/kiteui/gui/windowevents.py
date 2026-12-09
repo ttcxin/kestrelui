@@ -55,6 +55,13 @@ class QFileOpenEvent(QEvent):
         """Return the document URL."""
         return QUrl(self._url)
 
+    def openFile(self, file, flags):
+        """Open the local event path using an existing QFile."""
+        if not self._file or file.isOpen():
+            return False
+        file.setFileName(self._file)
+        return file.open(flags)
+
 
 class QHelpEvent(QEvent):
     """Request tooltip or What's This help at a pointer position."""

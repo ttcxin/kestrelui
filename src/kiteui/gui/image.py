@@ -9,7 +9,7 @@ from enum import IntEnum
 import numpy as np
 import skia
 
-from kiteui.core import QRect, QSize, Qt
+from kiteui.core import QPoint, QRect, QRectF, QSize, Qt
 from kiteui.core.geometry import _round
 
 from .color import QColor
@@ -55,12 +55,13 @@ class _ImageFormat(IntEnum):
 
 _F = _ImageFormat
 _DEPTH = {
-    _F.Format_Mono: 1, _F.Format_Indexed8: 8, _F.Format_RGB32: 32,
+    _F.Format_Mono: 1, _F.Format_MonoLSB: 1, _F.Format_Indexed8: 8, _F.Format_RGB32: 32,
     _F.Format_ARGB32: 32, _F.Format_ARGB32_Premultiplied: 32,
     _F.Format_RGB888: 24, _F.Format_RGBX8888: 32, _F.Format_RGBA8888: 32,
     _F.Format_RGBA8888_Premultiplied: 32, _F.Format_Grayscale8: 8,
 }
-_INDEXED = {_F.Format_Mono, _F.Format_Indexed8}
+_MONO = {_F.Format_Mono, _F.Format_MonoLSB}
+_INDEXED = {*_MONO, _F.Format_Indexed8}
 _PREMUL = {_F.Format_ARGB32_Premultiplied, _F.Format_RGBA8888_Premultiplied}
 _NATIVE = {_F.Format_RGB32, _F.Format_ARGB32, _F.Format_ARGB32_Premultiplied}
 _OPAQUE_32 = {_F.Format_RGB32, _F.Format_RGBX8888}
@@ -101,10 +102,17 @@ class QImage(QPaintDevice):
     """A raster image with addressable scanlines and an explicit pixel format."""
 
     __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
-                 "_surface", "_staged", "_color_space", "__dict__")
+                 "_surface", "_staged", "_color_space", "_density", "_offset", "_text", "__dict__")
 
     Format = _ImageFormat
     locals().update(Format.__members__)
+
+    class InvertMode(IntEnum):
+        """Select the channels affected by pixel inversion."""
+
+        InvertRgb, InvertRgba = range(2)
+
+    InvertRgb, InvertRgba = InvertMode
 
     def __init__(self, *args, size=None, devicePixelRatio=1.):
         super().__init__()
@@ -115,6 +123,9 @@ class QImage(QPaintDevice):
         self._table = ()
         self._surface = self._staged = None
         self._color_space = QColorSpace()
+        self._density = (3937, 3937)
+        self._offset = QPoint()
+        self._text = {}
         if not args:
             return
         first = args[0]
@@ -165,7 +176,7 @@ class QImage(QPaintDevice):
                 data = view[:full]
         self._width, self._height, self._stride, self._format = width, height, stride, format
         self._data = data
-        if format == self.Format_Mono:
+        if format in _MONO:
             self._table = (0xFF000000, 0xFFFFFFFF)
         if format in _OPAQUE_32 and pixels is None:
             self._array()[..., _FROM_NATIVE[3] if format in _NATIVE else 3] = 255
@@ -175,8 +186,84 @@ class QImage(QPaintDevice):
         self._width, self._height = image._width, image._height
         self._format, self._stride, self._dpr = image._format, image._stride, image._dpr
         self._table = image._table
-        self._color_space = QColorSpace(image._color_space)
+        image._copy_metadata(self)
         self._data = image._data if share else bytearray(image._data)
+
+    def _copy_metadata(self, target):
+        target._color_space = QColorSpace(self._color_space)
+        target._density = self._density
+        target._offset = QPoint(self._offset)
+        target._text = self._text.copy()
+        return target
+
+    def devType(self):
+        """Return the raster-image paint-device identifier."""
+        return 3
+
+    def metric(self, metric):
+        """Return dimensions and resolution in the requested paint-device units."""
+        if self.isNull():
+            return 0
+        x, y = self._density
+        return {
+            1: self._width, 2: self._height, 3: _round(self._width * 1000 / x),
+            4: _round(self._height * 1000 / y), 5: len(self._table), 6: self.depth(),
+            7: _round(x * .0254), 8: _round(y * .0254),
+            9: _round(x * .0254), 10: _round(y * .0254),
+            11: int(self._dpr), 12: _round(self._dpr * 65536),
+        }.get(int(metric), 0)
+
+    def dotsPerMeterX(self):
+        """Return horizontal pixel density, or zero for a null image."""
+        return self._density[0] if not self.isNull() else 0
+
+    def dotsPerMeterY(self):
+        """Return vertical pixel density, or zero for a null image."""
+        return self._density[1] if not self.isNull() else 0
+
+    def setDotsPerMeterX(self, value):
+        """Set horizontal pixel density in dots per meter."""
+        if value > 0 and not self.isNull():
+            self._density = (int(value), self._density[1])
+
+    def setDotsPerMeterY(self, value):
+        """Set vertical pixel density in dots per meter."""
+        if value > 0 and not self.isNull():
+            self._density = (self._density[0], int(value))
+
+    def offset(self):
+        """Return a copy of the image's metadata offset."""
+        return QPoint(self._offset)
+
+    def setOffset(self, offset):
+        """Store the picture's offset relative to other images."""
+        if not self.isNull():
+            self._offset = QPoint(offset)
+
+    def textKeys(self):
+        """Return the stored image text keys in alphabetical order."""
+        return sorted(self._text)
+
+    def text(self, key=""):
+        """Return text for one key or a formatted summary of all entries."""
+        if key:
+            return self._text.get(key, "")
+        return "\n\n".join(f"{key}: {' '.join(self._text[key].split())}" for key in self.textKeys())
+
+    def setText(self, key, text):
+        """Set an image text metadata entry."""
+        if not self.isNull():
+            self._text[str(key)] = str(text)
+
+    def swap(self, other):
+        """Exchange the contents and metadata of two inactive images."""
+        if self._surface is not None or other._surface is not None:
+            raise RuntimeError("cannot swap an image during painting")
+        for name in self.__slots__:
+            if name != "__dict__":
+                first, second = getattr(self, name), getattr(other, name)
+                setattr(self, name, second)
+                setattr(other, name, first)
 
     def width(self):
         """Return the width in pixels."""
@@ -211,7 +298,8 @@ class QImage(QPaintDevice):
         if format in _INDEXED or format == _F.Format_Grayscale8:
             model = pixel.Indexed if format in _INDEXED else pixel.Grayscale
             return pixel(model, _DEPTH[format], typeInterpretation=pixel.UnsignedByte,
-                         byteOrder=pixel.BigEndian if format == _F.Format_Mono else pixel.CurrentSystemEndian)
+                         byteOrder={_F.Format_Mono: pixel.BigEndian, _F.Format_MonoLSB: pixel.LittleEndian}
+                         .get(format, pixel.CurrentSystemEndian))
         native = format in _NATIVE
         return pixel(pixel.RGB, 8, 8, 8, alphaSize=0 if format == _F.Format_RGB888 else 8,
                      alphaUsage=pixel.UsesAlpha if format in _ALPHA else pixel.IgnoresAlpha,
@@ -272,6 +360,10 @@ class QImage(QPaintDevice):
         """Return the number of bits per pixel."""
         return _DEPTH.get(self._format, 0)
 
+    def bitPlaneCount(self):
+        """Return the number of pixel bits carrying color and alpha data."""
+        return 24 if self._format in _OPAQUE_32 else self.depth()
+
     def bytesPerLine(self):
         """Return the row stride, including padding."""
         return self._stride
@@ -320,6 +412,103 @@ class QImage(QPaintDevice):
         """Return whether the format or colour table can store alpha."""
         return self._format in _ALPHA or any(color >> 24 != 255 for color in self._table)
 
+    def allGray(self):
+        """Check that every pixel or indexed palette entry is gray."""
+        if self._format in _INDEXED:
+            return all((c >> 16) & 255 == (c >> 8) & 255 == c & 255 for c in self._table)
+        if self.isNull() or self._format == self.Format_Grayscale8:
+            return True
+        rgb = self._rgba()[..., :3]
+        return bool(np.all(rgb == rgb[..., :1]))
+
+    def isGrayscale(self):
+        """Check that the format and palette represent grayscale pixels."""
+        if self._format in _MONO:
+            return False
+        if self._format == self.Format_Indexed8:
+            return all((0xff000000 | n * 0x010101) == (color | 0xff000000)
+                       for n, color in enumerate(self._table))
+        return not self.isNull() and self.allGray()
+
+    def rgbSwapped(self):
+        """Return an image with its red and blue channels exchanged."""
+        if self.isNull():
+            return QImage()
+        if self._format in _INDEXED:
+            result = QImage(self)
+            result.setColorTable((c & 0xff00ff00) | (c & 255) << 16 | (c >> 16) & 255
+                                 for c in self._table)
+            return result
+        rgba = self._rgba()[..., [2, 1, 0, 3]]
+        return self._copy_metadata(self._from_rgba(rgba, self._format, self._dpr))
+
+    def invertPixels(self, mode=InvertRgb):
+        """Invert the RGB channels and optionally the alpha channel in place."""
+        if self.isNull():
+            return
+        mode = self.InvertMode(mode)
+        if self._format in _INDEXED:
+            self._array()[...] ^= 255
+        else:
+            rgba = self._rgba()
+            rgba[..., :4 if mode == self.InvertRgba else 3] ^= 255
+            self._write_rgba(rgba)
+            self._refresh_staged()
+
+    def _mask(self, array, *, reverse=False):
+        result = QImage(self.size(), self.Format_MonoLSB)
+        result._dpr = self._dpr
+        if reverse:
+            result._table = result._table[::-1]
+        result._array()[...] = np.packbits(array, axis=1, bitorder="little")
+        return result
+
+    def createAlphaMask(self, flags=Qt.AutoColor):
+        """Convert image alpha into a one-bit bitmap with a white background."""
+        if self.isNull() or self._format in _OPAQUE_32 or self._format == self.Format_RGB888:
+            return QImage()
+        return self._mask(self._rgba()[..., 3] >= 128, reverse=True)
+
+    def createMaskFromColor(self, color, mode=Qt.MaskInColor):
+        """Build a binary mask by comparing a packed ARGB color to each pixel."""
+        if self.isNull():
+            return QImage()
+        matching = np.all(self._rgba() == QColor.fromRgba(color).getRgb(), axis=-1)
+        rgba_layout = self._format in (self.Format_RGBX8888, self.Format_RGBA8888,
+                                       self.Format_RGBA8888_Premultiplied)
+        return self._mask(~matching if rgba_layout == (mode == Qt.MaskInColor) else matching)
+
+    def createHeuristicMask(self, clipTight=True):
+        """Mask off the corner color connected to the image boundary."""
+        from collections import deque
+        from collections import Counter
+
+        if self.isNull():
+            return QImage()
+        rgb = self._rgba()[..., :3]
+        corners = [tuple(rgb[y, x]) for y in (0, -1) for x in (0, -1)]
+        background = Counter(corners).most_common(1)[0][0]
+        eligible = np.all(rgb == background, axis=-1)
+        mask = np.ones(eligible.shape, dtype=bool)
+        w, h = self._width, self._height
+        pending = deque((x, y) for x, y in (
+            *((x, y) for x in range(w) for y in (0, h - 1)),
+            *((x, y) for y in range(1, h - 1) for x in (0, w - 1)),
+        ) if eligible[y, x])
+        while pending:
+            x, y = pending.popleft()
+            if mask[y, x]:
+                mask[y, x] = False
+                pending.extend((a, b) for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+                               if 0 <= a < w and 0 <= b < h and eligible[b, a] and mask[b, a])
+        if not clipTight:
+            original = mask.copy()
+            mask[1:] |= original[:-1]
+            mask[:-1] |= original[1:]
+            mask[:, 1:] |= original[:, :-1]
+            mask[:, :-1] |= original[:, 1:]
+        return self._mask(mask, reverse=True)
+
     def _array(self):
         if self.depth() < 8:
             return np.ndarray((self._height, (self._width + 7) // 8), np.uint8, self._data,
@@ -328,9 +517,15 @@ class QImage(QPaintDevice):
         return np.ndarray((self._height, self._width, channels), np.uint8, self._data,
                           strides=(self._stride, channels, 1))
 
+    def _bit_order(self):
+        return "little" if self._format == self.Format_MonoLSB else "big"
+
+    def _bit_shift(self, x):
+        return x % 8 if self._format == self.Format_MonoLSB else 7 - x % 8
+
     def _indexes(self):
-        if self._format == self.Format_Mono:
-            return np.unpackbits(self._array(), axis=1)[:, :self._width]
+        if self._format in _MONO:
+            return np.unpackbits(self._array(), axis=1, bitorder=self._bit_order())[:, :self._width]
         return self._array()[..., 0]
 
     def _rgba(self, *, straight=True):
@@ -381,8 +576,8 @@ class QImage(QPaintDevice):
 
     def _write_indexed(self, rgba):
         colors, indexes = np.unique(rgba.reshape(-1, 4), axis=0, return_inverse=True)
-        if len(colors) > (2 if self._format == self.Format_Mono else 256):
-            if self._format == self.Format_Mono:
+        if len(colors) > (2 if self._format in _MONO else 256):
+            if self._format in _MONO:
                 colors = np.array([[0, 0, 0, 255], [255, 255, 255, 255]], np.uint8)
                 indexes = _gray(rgba[..., :3]) >= 128
             else:
@@ -394,8 +589,8 @@ class QImage(QPaintDevice):
         self._table = tuple(map(_packed, colors))
         indexes = indexes.reshape(self._height, self._width)
         data = self._array()
-        if self._format == self.Format_Mono:
-            data[...] = np.packbits(indexes, axis=1)
+        if self._format in _MONO:
+            data[...] = np.packbits(indexes, axis=1, bitorder=self._bit_order())
         else:
             data[..., 0] = indexes
 
@@ -406,12 +601,18 @@ class QImage(QPaintDevice):
     def setColorTable(self, colors):
         """Replace the packed ARGB palette of an indexed image."""
         if self._format in _INDEXED:
-            limit = 2 if self._format == self.Format_Mono else 256
+            limit = 2 if self._format in _MONO else 256
             self._table = tuple(int(color) & 0xFFFFFFFF for color in colors)[:limit]
 
     def colorCount(self):
         """Return the number of colours in the image's palette."""
         return len(self._table)
+
+    def setColorCount(self, count):
+        """Resize an indexed image's palette, initializing new entries to zero."""
+        if self._format in _INDEXED and count >= 0:
+            target = min(count, 2 if self._format in _MONO else 256)
+            self._table = self._table[:target] + (0,) * max(0, target - len(self._table))
 
     def color(self, index):
         """Return the packed ARGB value of one palette entry."""
@@ -419,7 +620,7 @@ class QImage(QPaintDevice):
 
     def setColor(self, index, value):
         """Change one palette value, extending the palette if necessary."""
-        limit = 2 if self._format == self.Format_Mono else 256
+        limit = 2 if self._format in _MONO else 256
         if self._format in _INDEXED and 0 <= index < limit:
             colors = list(self._table)
             colors.extend([0] * (index + 1 - len(colors)))
@@ -437,8 +638,8 @@ class QImage(QPaintDevice):
         if self._format not in _INDEXED or not self.valid(x, y):
             return -1
         offset = y * self._stride
-        if self._format == self.Format_Mono:
-            return (self._data[offset + x//8] >> (7 - x%8)) & 1
+        if self._format in _MONO:
+            return (self._data[offset + x//8] >> self._bit_shift(x)) & 1
         return self._data[offset + x]
 
     def pixel(self, *args):
@@ -494,8 +695,8 @@ class QImage(QPaintDevice):
             return
         self._sync_staged()
         offset = y * self._stride
-        if self._format == self.Format_Mono:
-            mask = 1 << (7 - x % 8)
+        if self._format in _MONO:
+            mask = 1 << self._bit_shift(x)
             index = offset + x//8
             self._data[index] = (self._data[index] & ~mask) | (mask if value & 1 else 0)
         elif self._format == self.Format_Indexed8:
@@ -524,7 +725,7 @@ class QImage(QPaintDevice):
         is_color = isinstance(color, (QColor, Qt.GlobalColor))
         value = self._raw_color(QColor(color)) if is_color else color
         data = self._array()
-        if self._format == self.Format_Mono:
+        if self._format in _MONO:
             data[...] = 255 if value & 1 else 0
         elif self._format == self.Format_Indexed8:
             data[...] = value & 255
@@ -544,16 +745,16 @@ class QImage(QPaintDevice):
         self._sync_staged()
         result = QImage(rect.size(), self._format)
         result._dpr, result._table = self._dpr, self._table
-        result._color_space = self.colorSpace()
+        self._copy_metadata(result)
         area = rect.intersected(self.rect())
         if area.isEmpty():
             return result
         x, y, w, h = area.getRect()
         dx, dy = x - rect.x(), y - rect.y()
-        if self._format == self.Format_Mono:
+        if self._format in _MONO:
             values = result._indexes().copy()
             values[dy:dy+h, dx:dx+w] = self._indexes()[y:y+h, x:x+w]
-            result._array()[...] = np.packbits(values, axis=1)
+            result._array()[...] = np.packbits(values, axis=1, bitorder=self._bit_order())
         else:
             result._array()[dy:dy+h, dx:dx+w] = self._array()[y:y+h, x:x+w]
         return result
@@ -631,7 +832,66 @@ class QImage(QPaintDevice):
             return QImage()
         if format == self._format:
             return QImage(self)
-        return self._from_rgba(self._rgba(), format, self._dpr, self._color_space)
+        result = self._from_rgba(self._rgba(), format, self._dpr, self._color_space)
+        return result if result.isNull() else self._copy_metadata(result)
+
+    def convertTo(self, format, flags=Qt.AutoColor):
+        """Convert the image to another pixel format in place."""
+        if self._format != format and self._surface is None:
+            self._replace(self.convertToFormat(format, flags), share=True)
+
+    def reinterpretAsFormat(self, format):
+        """Change the format tag when both formats use the same number of bits."""
+        format = self.Format(format)
+        if self.isNull() or _DEPTH.get(format) != self.depth() or self._surface is not None:
+            return False
+        self._format = format
+        return True
+
+    def setAlphaChannel(self, alphaChannel):
+        """Multiply existing pixel alpha by the grayscale values of the supplied image."""
+        if self.isNull() or alphaChannel.size() != self.size() or self._surface is not None:
+            return
+        rgba = self._rgba()
+        alpha = _gray(alphaChannel._rgba()[..., :3]).astype(np.uint16)
+        rgba[..., 3] = (rgba[..., 3].astype(np.uint16) * alpha + 127) // 255
+        result = self._from_rgba(rgba, self.Format_ARGB32_Premultiplied, self._dpr)
+        self._replace(self._copy_metadata(result), share=True)
+
+    @staticmethod
+    def trueMatrix(matrix, width, height):
+        """Return the transform translated to put the image bounds at the origin."""
+        from .transform import QTransform
+
+        bounds = matrix.mapRect(QRectF(0, 0, width, height))
+        return matrix * QTransform.fromTranslate(-math.floor(bounds.x()), -math.floor(bounds.y()))
+
+    def transformed(self, matrix, mode=Qt.FastTransformation):
+        """Return the raster mapped into the transformed image bounds."""
+        if self.isNull() or not matrix.isInvertible():
+            return QImage()
+        if matrix.type() <= matrix.TxTranslate:
+            return QImage(self)
+        bounds = matrix.mapRect(QRectF(self.rect())).toAlignedRect()
+        if bounds.isEmpty():
+            return QImage()
+        surface = skia.Surface.MakeRasterN32Premul(bounds.width(), bounds.height())
+        if surface is None:
+            return QImage()
+        canvas = surface.getCanvas()
+        canvas.clear(skia.ColorTRANSPARENT)
+        canvas.concat(self.trueMatrix(matrix, self.width(), self.height())._skia())
+        canvas.drawImage(self._skia_image(), 0, 0, _sampling(mode))
+        rgba = surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType,
+                                                    alphaType=skia.kUnpremul_AlphaType)
+        format = self._format
+        if self._format not in _ALPHA and not np.all(rgba[..., 3] == 255):
+            format = self.Format_ARGB32_Premultiplied
+        return self._copy_metadata(self._from_rgba(rgba, format, self._dpr))
+
+    def smoothScaled(self, width, height):
+        """Resize to exact dimensions with interpolated pixel sampling."""
+        return self.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
     def scaled(self, *args, aspectRatioMode=Qt.IgnoreAspectRatio, transformMode=Qt.FastTransformation):
         """Resize to a target size with optional aspect and sampling modes."""
@@ -648,7 +908,7 @@ class QImage(QPaintDevice):
             return QImage(self)
         image = self._skia_image().resize(w, h, _sampling(sampling))
         rgba = image.toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
-        return self._from_rgba(rgba, self._format, self._dpr, self._color_space)
+        return self._copy_metadata(self._from_rgba(rgba, self._format, self._dpr))
 
     def scaledToWidth(self, width, mode=Qt.FastTransformation):
         """Resize to the given width while preserving aspect ratio."""
@@ -666,8 +926,8 @@ class QImage(QPaintDevice):
             return QImage()
         result = QImage(self)
         rows, cols = slice(None, None, -1 if vertical else 1), slice(None, None, -1 if horizontal else 1)
-        if self._format == self.Format_Mono:
-            result._array()[...] = np.packbits(self._indexes()[rows, cols], axis=1)
+        if self._format in _MONO:
+            result._array()[...] = np.packbits(self._indexes()[rows, cols], axis=1, bitorder=self._bit_order())
         else:
             result._array()[...] = self._array()[rows, cols]
         return result
@@ -815,6 +1075,92 @@ class QPixmap(QPaintDevice):
         result._image = (QImage(image) if flags & Qt.NoFormatConversion
                          else image.convertToFormat(QImage.Format_ARGB32_Premultiplied))
         return result
+
+    @classmethod
+    def fromImageReader(cls, reader, flags=Qt.AutoColor):
+        """Decode the image reader's current image into a pixmap."""
+        return cls() if reader is None else cls.fromImage(reader.read(), flags)
+
+    def convertFromImage(self, image, flags=Qt.AutoColor):
+        """Replace the pixels with a conversion of the supplied image."""
+        if self.paintingActive():
+            return False
+        self._image = type(self).fromImage(image, flags)._image
+        return not self.isNull()
+
+    @staticmethod
+    def defaultDepth():
+        """Return the depth of the platform's default pixmap format."""
+        return 32
+
+    def devType(self):
+        """Return the pixmap paint-device identifier."""
+        return 2
+
+    def metric(self, metric):
+        """Return a requested device metric from the backing raster."""
+        if int(metric) in (7, 8, 9, 10) and not self.isNull():
+            return 96
+        return self._image.metric(metric)
+
+    def swap(self, other):
+        """Exchange two pixmaps, preserving their backing raster formats."""
+        if self.paintingActive() or other.paintingActive():
+            raise RuntimeError("cannot swap a pixmap during painting")
+        self._image, other._image = other._image, self._image
+
+    def isQBitmap(self):
+        """Return whether this pixmap is a monochrome bitmap."""
+        return isinstance(self, QBitmap) and not self.isNull()
+
+    def mask(self):
+        """Return a bitmap with bits set where the pixmap has visible pixels."""
+        if not self.hasAlphaChannel() or self.isNull():
+            return QBitmap()
+        alpha = self._image._rgba()[..., 3]
+        if np.all(alpha == 255):
+            return QBitmap()
+        mask = QBitmap(self.size())
+        mask.setDevicePixelRatio(self.devicePixelRatio())
+        mask._image._array()[...] = np.packbits(alpha > 0, axis=1)
+        return mask
+
+    def createHeuristicMask(self, clipTight=True):
+        """Build a bitmap from the background color along the pixmap edges."""
+        mask = self._image.createHeuristicMask(clipTight)
+        result = QBitmap(mask.size())
+        if not mask.isNull():
+            result.setDevicePixelRatio(mask.devicePixelRatio())
+            result._image._array()[...] = np.packbits(mask._indexes(), axis=1)
+        return result
+
+    trueMatrix = staticmethod(QImage.trueMatrix)
+
+    def transformed(self, matrix, mode=Qt.FastTransformation):
+        """Return a pixmap mapped into the bounds of the transformed image."""
+        image = self._image.transformed(matrix, mode)
+        return type(self).fromImage(image, Qt.NoFormatConversion)
+
+    def scroll(self, dx, dy, *rect):
+        """Move pixels within a rectangle and return the newly exposed region."""
+        from .region import QRegion
+
+        if self.paintingActive():
+            return QRegion()
+        area = (rect[0] if len(rect) == 1 else QRect(*rect)).intersected(self.rect())
+        target = area.translated(dx, dy).intersected(area)
+        if not target.isEmpty() and (dx or dy):
+            x, y, w, h = target.getRect()
+            image = self._image
+            if image._format in _MONO:
+                bits = image._indexes()
+                bits[y:y+h, x:x+w] = bits[y-dy:y-dy+h, x-dx:x-dx+w].copy()
+                image._array()[...] = np.packbits(bits, axis=1, bitorder=image._bit_order())
+            else:
+                data = image._array()
+                data[y:y+h, x:x+w] = data[y-dy:y-dy+h, x-dx:x-dx+w].copy()
+        uncovered = QRegion(area).subtracted(QRegion(target))
+        return uncovered if not uncovered.isEmpty() else None
 
     def toImage(self):
         """Return an independent copy of the underlying image."""

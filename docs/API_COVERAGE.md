@@ -26,11 +26,11 @@ QtOpenGL module has no shared exports.
 
 | Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| QtCore | 193 | 18 | 1,532 | 502 | 221 |
-| QtGui | 167 | 23 | 2,702 | 666 | 212 |
-| QtWidgets | 196 | 5 | 8,143 | 915 | 532 |
-| QtSvg | 4 | 0 | 167 | 4 | 4 |
-| QtPrintSupport | 7 | 0 | 477 | 11 | 23 |
+| QtCore | 193 | 18 | 1,313 | 502 | 238 |
+| QtGui | 167 | 23 | 997 | 678 | 250 |
+| QtWidgets | 196 | 5 | 4,483 | 915 | 619 |
+| QtSvg | 4 | 0 | 99 | 4 | 6 |
+| QtPrintSupport | 7 | 0 | 218 | 16 | 31 |
 | QtOpenGL | 0 | 0 | 0 | 0 | 0 |
 
 <!-- api-surface:end -->
@@ -74,13 +74,13 @@ QtOpenGL module has no shared exports.
 | `QCommandLineOption` | partial | Aliases, value labels, defaults and help flags. |
 | `QCommandLineParser` | partial | Qt-style options, positional arguments and built-in help and version handling. |
 | `QConcatenateTablesProxyModel` | partial | Flat sources, minimum column count, source mapping, and remapped model notifications. |
-| `QCoreApplication` | partial | Kite event dispatcher, platform integration and runtime translators. |
+| `QCoreApplication` | partial | Event dispatcher, queued event queries, executable metadata, plugin path settings and runtime translators. |
 | `QCryptographicHash` | partial | MD5, SHA-1/2/3, Keccak and BLAKE2. MD4 is unsupported. |
 | `QDataStream` | partial | Qt 5 binary formats for primitive values, geometry, dates, colors, URLs and a subset of QVariant. |
-| `QDate` | partial | Proleptic Gregorian arithmetic, Julian days and Qt-style patterns. |
-| `QDateTime` | partial | Millisecond timestamps, zone conversion and Qt patterns within Python's date range. |
+| `QDate` | partial | Gregorian arithmetic, Julian days, locale names, and boundaries in a time zone. |
+| `QDateTime` | partial | Millisecond timestamps, setters, legacy Unix seconds, and date-time conversions within Python’s range. |
 | `QDeadlineTimer` | partial | Monotonic relative deadlines, remaining time and Forever. |
-| `QDir` | partial | Path and listing filters, wildcard matching, basic local file operations and locations. |
+| `QDir` | partial | Path manipulation, ordered directory listings, local mutations and search path prefixes. |
 | `QDirIterator` | partial | Local paths, name filters and recursive traversal. |
 | `QDynamicPropertyChangeEvent` | implemented |  |
 | `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
@@ -91,7 +91,7 @@ QtOpenGL module has no shared exports.
 | `QEventTransition` | implemented | Observe QObject events by type and source through an event filter. |
 | `QFile` | partial | Local byte files and read-only mounted resources. |
 | `QFileDevice` | partial | File descriptors, error reporting, resizing and permissions. |
-| `QFileInfo` | partial | Common local filesystem operations and locations. |
+| `QFileInfo` | partial | Local stat caching, timestamps, paths, owners, permissions and symbolic links. |
 | `QFileSelector` | implemented | Ordered nested variants for filesystem paths and local or resource URLs. |
 | `QFileSystemWatcher` | partial | Polling file metadata and directory listings. |
 | `QFinalState` | implemented | Signals completion of an exclusive or parallel state configuration. |
@@ -158,7 +158,7 @@ QtOpenGL module has no shared exports.
 | `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
 | `QSemaphoreReleaser` | implemented | Scope-based semaphore release. |
 | `QSequentialAnimationGroup` | implemented |  |
-| `QSettings` | partial | Registry, plist, and INI backends with typed values, groups, and arrays. |
+| `QSettings` | partial | Registry, plist and INI backends, fallback reads, INI codecs, and configurable atomic sync. |
 | `QSharedMemory` | partial | Same-user POSIX shared segments with lock-file synchronization. |
 | `QSignalBlocker` | implemented | Scope-based signal blocking with unblock and reblock. |
 | `QSignalMapper` | partial | Integer, string and QObject sender mappings. |
@@ -185,14 +185,14 @@ QtOpenGL module has no shared exports.
 | `QTextStream` | partial | Device and byte-array text, codec names or QTextCodec objects, and output manipulators. |
 | `QThread` | partial | Python threading, callable factory and event loops with affinity. |
 | `QThreadPool` | partial | Priority queue, worker limits, reservations and idle expiry. |
-| `QTime` | partial | Millisecond wall times, pattern formatting and wrapping arithmetic. |
+| `QTime` | partial | Millisecond wall times, wrapping arithmetic and stopwatch methods. |
 | `QTimeLine` | partial | Timer-driven eased values, frames and traversal loops. |
 | `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
 | `QTimer` | partial | Constructor property keywords and timer types sharing the monotonic scheduler. |
 | `QTimerEvent` | implemented |  |
 | `QTranslator` | partial | Qt Linguist TS, source-retaining QM, and Kite JSON catalogs with locale plural lookup. |
 | `QTransposeProxyModel` | implemented | Transposed indices, headers, layout hints, and row and column operations. |
-| `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
+| `QUrl` | partial | URI components, URI-list conversions, IDNA, parent tests and RFC 3986 resolution. |
 | `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
 | `QUuid` | partial | UUID text and binary formats, random and name-based generation. |
 | `QVariant` | partial | Explicit wrappers, built-in conversions and native unwrapping at supported boundaries. |
@@ -264,7 +264,7 @@ QtOpenGL module has no shared exports.
 | `QBrush` | partial | Skia raster drawing and a subset of paint operations. |
 | `QClipboard` | partial | Native text and primary selection where supported, with in-process MIME, image and pixmap access. |
 | `QCloseEvent` | implemented |  |
-| `QColor` | implemented |  |
+| `QColor` | implemented | RGB, HSV, HSL, CMYK, extended RGB and 16-bit channel conversion. |
 | `QColorConstants` | implemented | Qt basic colors and SVG color keywords. |
 | `QColorSpace` | partial | RGB working spaces, matrix primaries, transfer functions and Skia ICC handling. |
 | `QColorTransform` | implemented | Skia transformation of QColor and packed ARGB values. |
@@ -285,18 +285,18 @@ QtOpenGL module has no shared exports.
 | `QFont` | partial | Kite text engine and system font resolution. |
 | `QFontDatabase` | partial | System and registered font resolution, including vector scalability queries. |
 | `QFontInfo` | partial | Kite text engine and system font resolution. |
-| `QFontMetrics` | partial | Kite text engine and system font resolution. |
-| `QFontMetricsF` | partial | Kite text engine and system font resolution. |
+| `QFontMetrics` | partial | Kite text engine, device resolution and single-character metric overloads. |
+| `QFontMetricsF` | partial | Fractional metrics from the Kite text engine, including explicit device resolution. |
 | `QGlyphRun` | partial | Positioned glyphs from QTextLayout or custom data. |
-| `QGradient` | implemented |  |
-| `QGuiApplication` | partial | Kite platform integration, default window icon, and stored high-DPI rounding policy. |
+| `QGradient` | implemented | Built-in gradient presets, coordinate modes, stops and brush painting. |
+| `QGuiApplication` | partial | Window and focus queries, change signals, layout direction and Kite platform integration. |
 | `QHelpEvent` | implemented | Tooltip and context-help coordinates |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
 | `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QIconDragEvent` | partial | Constructible accepted event for application-supplied delivery. |
 | `QIconEngine` | partial | Subclassable icon painting and scaled pixmaps. |
-| `QImage` | partial | Raster formats including RGBX8888, writable pixel buffers and DPR-aware SVG loading. |
+| `QImage` | partial | Raster masks, metadata, pixel operations and Skia transforms for supported formats. |
 | `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
 | `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
 | `QImageWriter` | partial | PNG, JPEG and WebP via Skia, with PNG tEXt. |
@@ -342,9 +342,9 @@ QtOpenGL module has no shared exports.
 | `QOpenGLVertexArrayObject` | implemented | Context-local vertex arrays and Binder. |
 | `QOpenGLWindow` | partial | Offscreen GL lifecycle and readback into a top-level raster window. |
 | `QPageLayout` | implemented | Page orientation, units, margins, and printable geometry. |
-| `QPageSize` | partial | Common ISO, JIS, North American, and custom physical page sizes. |
-| `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
-| `QPaintDevice` | partial | Skia raster drawing and a subset of paint operations. |
+| `QPageSize` | partial | Standard ISO, JIS, envelope and North American page dimensions, plus custom sizes. |
+| `QPagedPaintDevice` | partial | Legacy and modern page sizes, orientation, margins and page layout. |
+| `QPaintDevice` | partial | Raster device metrics, Skia drawing and a subset of paint operations. |
 | `QPaintDeviceWindow` | implemented | Damage-coalesced window paint device |
 | `QPaintEngine` | partial | Raster, PDF, SVG and user metadata, with custom text and pixmap callbacks. |
 | `QPaintEngineState` | partial | Read-only painter snapshots passed to custom callbacks. |
@@ -358,7 +358,7 @@ QtOpenGL module has no shared exports.
 | `QPicture` | partial | Skia command recording, replay and versioned Kite serialization. |
 | `QPictureIO` | partial | Compatibility placeholder for obsolete handlers. |
 | `QPixelFormat` | partial | Channel layout information for supported QImage formats. |
-| `QPixmap` | partial | Raster formats, no-format-conversion flag, bitmap masks and DPR-aware SVG loading. |
+| `QPixmap` | partial | Raster transforms, scrolling, bitmap masks and DPR-aware SVG loading. |
 | `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
 | `QPlatformSurfaceEvent` | implemented | Native window surface lifecycle |
 | `QPointingDeviceUniqueId` | partial | Numeric ID value type |
@@ -379,8 +379,8 @@ QtOpenGL module has no shared exports.
 | `QSessionManager` | partial | Placeholder API with inert session signals. |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
-| `QStandardItem` | partial | Item presentation roles, flags and hierarchical mutation. |
-| `QStandardItemModel` | partial | Item roles, hierarchical mutation, and Kite item MIME transfers. |
+| `QStandardItem` | partial | Role data, column operations, accessibility fields, flags and supported item streaming. |
+| `QStandardItemModel` | partial | Item roles, hierarchical mutation, header removal, matching and Kite item transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | partial | Shared interaction settings and fixed platform defaults. |
@@ -389,15 +389,15 @@ QtOpenGL module has no shared exports.
 | `QSyntaxHighlighter` | implemented |  |
 | `QTabletEvent` | partial | Constructible tablet event. SDL2 pen delivery is unavailable. |
 | `QTextBlock` | partial | Code-point positions, fragment iteration, public layout and list membership. |
-| `QTextBlockFormat` | partial | Paragraph format and task-list marker properties. |
+| `QTextBlockFormat` | partial | Paragraph margins, indentation, wrapping, page breaks, tab and task-marker data. |
 | `QTextBlockGroup` | partial | Document block membership and object format access. |
 | `QTextBlockUserData` | implemented |  |
-| `QTextCharFormat` | partial | Character formatting, family preferences, font styles and underline properties. |
-| `QTextCursor` | partial | Code-point text navigation, formatting, frames, tables, lists and inline images. |
-| `QTextDocument` | partial | Rich paragraphs, resources, paged drawing and default HTML tag and class styles. |
+| `QTextCharFormat` | partial | Font properties, outline and positioning data, hyperlink and decoration properties. |
+| `QTextCursor` | partial | Live cursors, paragraph marker formatting, vertical position, frames, tables and lists. |
+| `QTextDocument` | partial | Rich paragraphs, metadata, cloning, retained URLs, resources and paged layout. |
 | `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
 | `QTextDocumentWriter` | partial | UTF-8 plaintext, HTML and Markdown to paths or binary devices. |
-| `QTextFormat` | partial | Sparse value formats with conversions and object, image and box properties. |
+| `QTextFormat` | partial | Sparse formats with typed properties, copying and value conversions. |
 | `QTextFragment` | partial | Kite text model with Python code-point positions. |
 | `QTextFrame` | partial | Nested frame queries, immediate child iteration and boundary cursors. |
 | `QTextFrameFormat` | partial | Borders, margins, length constraints, float position and page-break preferences. |
@@ -464,7 +464,7 @@ QtOpenGL module has no shared exports.
 | `QAbstractButton` | implemented |  |
 | `QAbstractGraphicsShapeItem` | implemented | Pen, brush, path geometry, and default selection painting. |
 | `QAbstractItemDelegate` | implemented |  |
-| `QAbstractItemView` | partial | Virtualized items, editing, selection, column size hints and model MIME drag/drop. |
+| `QAbstractItemView` | partial | Virtualized editing, navigation and model notifications, viewport selection and delegated hints. |
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
@@ -545,7 +545,7 @@ QtOpenGL module has no shared exports.
 | `QGridLayout` | implemented |  |
 | `QGroupBox` | implemented |  |
 | `QHBoxLayout` | implemented |  |
-| `QHeaderView` | partial | Custom section painting with versioned Kite state. |
+| `QHeaderView` | partial | Custom section painting, section swaps and versioned Kite state. |
 | `QInputDialog` | partial | Reusable text and numeric modes, plus static multiline and list prompts. |
 | `QItemDelegate` | implemented |  |
 | `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
@@ -556,7 +556,7 @@ QtOpenGL module has no shared exports.
 | `QLabel` | partial | Rich-text subset, mouse selection, and keyboard link navigation. |
 | `QLayout` | implemented |  |
 | `QLayoutItem` | implemented |  |
-| `QLineEdit` | partial | Kite text engine, with common editing, completions and popup behavior. |
+| `QLineEdit` | partial | Kite text editing, custom text margins, modified state, completions and popups. |
 | `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QListWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QListWidgetItem` | implemented |  |
@@ -632,7 +632,7 @@ QtOpenGL module has no shared exports.
 | `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
 | `QTabBar` | partial | Tab selection, closable tabs, per-tab button widgets and styled overlaps. |
 | `QTabWidget` | partial | North-facing tab strip. |
-| `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTableView` | partial | Virtualized item rendering, editing, row and column selection, and model MIME drag/drop. |
 | `QTableWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QTableWidgetItem` | implemented |  |
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
@@ -645,7 +645,7 @@ QtOpenGL module has no shared exports.
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
 | `QToolTip` | implemented |  |
-| `QTreeView` | partial | Virtualized item rendering, content-based column sizing, editing, selection and model MIME drag/drop. |
+| `QTreeView` | partial | Virtualized rendering, branch navigation, recursive expansion and model MIME drag/drop. |
 | `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTreeWidgetItem` | implemented | Per-column font, brushes and sizing, and row spanning on attached items. |
 | `QTreeWidgetItemIterator` | partial | Filtered pre-order traversal, signed stepping and Python iteration. |

@@ -5,7 +5,7 @@ from enum import IntEnum, IntFlag
 import re
 from urllib.parse import urljoin
 
-from kiteui.core import QObject, Signal, QSizeF
+from kiteui.core import QObject, Qt, QUrl, Signal, QSizeF
 
 from .accessible import QAccessible as _Accessible
 from ._textdoc_blocks import (
@@ -54,6 +54,23 @@ class QTextDocument(QObject):
     undoAvailable = Signal(bool)
     redoAvailable = Signal(bool)
     undoCommandAdded = Signal()
+    baseUrlChanged = Signal(QUrl)
+
+    class MetaInformation(IntEnum):
+        """Document-level title and source URL fields."""
+
+        DocumentTitle, DocumentUrl = range(2)
+
+    DocumentTitle, DocumentUrl = MetaInformation
+
+    class Stacks(IntFlag):
+        """Select which history stacks a clear operation discards."""
+
+        UndoStack = 1
+        RedoStack = 2
+        UndoAndRedoStacks = UndoStack | RedoStack
+
+    locals().update(Stacks.__members__)
 
     class FindFlag(IntFlag):
         """Options for searching within paragraphs."""
@@ -110,6 +127,8 @@ class QTextDocument(QObject):
         self._maximum = 0
         self._resources = {}
         self._base_url = ""
+        self._metadata = {}
+        self._cursor_move_style = Qt.LogicalMoveStyle
         self._default_style_sheet = ""
         self._default_style_rules = ()
         self._enabled_undo = True
@@ -182,6 +201,10 @@ class QTextDocument(QObject):
                          if i == objectIndex and key in nodes), None)
         result = self._objects[objectIndex]
         return result if result._key in self._structure() else None
+
+    def objectForFormat(self, format):
+        """Return the existing document object identified by a format."""
+        return self.object(format.objectIndex()) if format.objectIndex() >= 0 else None
 
     def _format_index(self, fmt):
         for index, existing in enumerate(self._formats):
@@ -332,7 +355,7 @@ class QTextDocument(QObject):
         for cursor in self._cursors:
             changed = []
             for value in (cursor._position, cursor._anchor):
-                if value < position:
+                if value < position or (value == position and not removed and cursor._keep_on_insert):
                     changed.append(value)
                 elif value < end:
                     relative = value - position
@@ -583,6 +606,24 @@ class QTextDocument(QObject):
                 end = self._positions.start(last) + len(before[-1].text) + 1
             self._edit(_Change(first, before, tuple(after), start, end - start, end - start, False), cursor)
 
+    def _format_block_markers(self, cursor, fmt, *, merge=False):
+        start, end = cursor.selectionStart(), cursor.selectionEnd()
+        first, _ = self._positions.locate(start)
+        last, offset = self._positions.locate(end)
+        if first < last and offset == 0:
+            last -= 1
+        before = tuple(record.data for record in self._records[first:last + 1])
+        after = []
+        for data in before:
+            applied = QTextCharFormat(data.initial_format() if merge else fmt)
+            if merge:
+                applied.merge(fmt)
+            after.append(replace(data, char_format=applied))
+        if tuple(after) != before:
+            start = self._positions.start(first)
+            extent = self._positions.start(last) + len(before[-1].text) + 1 - start
+            self._edit(_Change(first, before, tuple(after), start, extent, extent, False), cursor)
+
     def setPlainText(self, text):
         """Replace the document with plain paragraphs and reset undo history."""
         self._load(plain_paragraphs(text))
@@ -590,6 +631,37 @@ class QTextDocument(QObject):
     def toPlainText(self):
         """Return plain text with newlines between paragraphs and at soft breaks."""
         return "\n".join(record.data.text for record in self._records).replace("\u2028", "\n").replace("\xa0", " ")
+
+    def toRawText(self):
+        """Return paragraph and soft line separators without normalizing them."""
+        return "\u2029".join(record.data.text for record in self._records)
+
+    def metaInformation(self, field):
+        """Return the stored document metadata for a field."""
+        return self._metadata.get(self.MetaInformation(field), "")
+
+    def setMetaInformation(self, field, value):
+        """Set the document title or source URL metadata."""
+        self._metadata[self.MetaInformation(field)] = str(value)
+
+    def clone(self, parent=None):
+        """Copy content, formatting and settings into an independent document."""
+        from copy import deepcopy
+
+        clone = QTextDocument(parent=parent)
+        clone._font = QFont(self._font)
+        clone._option = QTextOption(self._option)
+        clone._margin, clone._indent, clone._width = self._margin, self._indent, self._width
+        clone._page_size = QSizeF(self._page_size)
+        clone._maximum, clone._enabled_undo = self._maximum, self._enabled_undo
+        clone._metadata = self._metadata.copy()
+        clone._cursor_move_style = self._cursor_move_style
+        clone._base_url = self._base_url
+        clone._root_format = QTextFrameFormat(self._root_format)
+        clone._resources = self._resources.copy()
+        clone.setDefaultStyleSheet(self._default_style_sheet)
+        clone._load(deepcopy(tuple(record.data for record in self._records)))
+        return clone
 
     def setHtml(self, html):
         """Replace the document with the supported HTML subset."""
@@ -748,6 +820,24 @@ class QTextDocument(QObject):
         """Return a copy of the paragraph layout defaults."""
         return QTextOption(self._option)
 
+    def useDesignMetrics(self):
+        """Return whether layout uses the device-independent font metrics preference."""
+        return self._option.useDesignMetrics()
+
+    def setUseDesignMetrics(self, enabled):
+        """Change the document's design-metrics preference and invalidate layout."""
+        if bool(enabled) != self._option.useDesignMetrics():
+            self._option.setUseDesignMetrics(enabled)
+            self._layout._invalidate()
+
+    def defaultCursorMoveStyle(self):
+        """Return the default cursor movement style for this document."""
+        return self._cursor_move_style
+
+    def setDefaultCursorMoveStyle(self, style):
+        """Store the cursor movement style used by editors of this document."""
+        self._cursor_move_style = Qt.CursorMoveStyle(style)
+
     def setDefaultTextOption(self, option):
         """Set paragraph layout defaults."""
         self._option = QTextOption(option)
@@ -767,6 +857,18 @@ class QTextDocument(QObject):
     def idealWidth(self):
         """Return the widest laid-out line plus the document margins."""
         return self._layout._measure()[0].width()
+
+    def adjustSize(self):
+        """Lay out the document at its natural text width."""
+        self.setTextWidth(-1)
+        self.setTextWidth(self.idealWidth())
+
+    def markContentsDirty(self, position, length):
+        """Invalidate layout and notify it about the specified character span."""
+        start = max(0, int(position))
+        extent = max(0, min(int(length), self.characterCount() - start))
+        if extent:
+            self._layout.documentChanged(start, extent, extent)
 
     def size(self):
         """Return the laid-out document size."""
@@ -837,11 +939,13 @@ class QTextDocument(QObject):
             if not enabled:
                 self.clearUndoRedoStacks()
 
-    def clearUndoRedoStacks(self):
-        """Discard recorded undo and redo commands."""
+    def clearUndoRedoStacks(self, stacks=UndoAndRedoStacks):
+        """Discard commands from the chosen history stacks."""
         previous = self.isUndoAvailable(), self.isRedoAvailable()
-        self._undo.clear()
-        self._redo.clear()
+        if stacks & self.UndoStack:
+            self._undo.clear()
+        if stacks & self.RedoStack:
+            self._redo.clear()
         self._availability(*previous)
 
     def isUndoAvailable(self):
@@ -957,6 +1061,7 @@ class QTextDocument(QObject):
         if url != self._base_url:
             self._base_url = url
             self._layout._invalidate()
+            self.baseUrlChanged.emit(QUrl(url))
 
     def baseUrl(self):
         """Return the base resource URL as a string."""

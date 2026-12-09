@@ -4,6 +4,7 @@ import colorsys
 import math
 import re
 from enum import IntEnum
+from struct import pack, unpack
 
 from kiteui.core import Qt
 
@@ -24,6 +25,15 @@ def _integer(value, maximum=255):
 def _cylindrical_channels(hue, *components):
     hue = -1. if hue < 0 else math.floor(hue * 36000 + 0.5) % 36000 / 36000
     return (hue, *(_integer(c, 65535) / 65535 for c in components))
+
+
+def _half_toward_zero(value):
+    magnitude = min(abs(value), 65504.)
+    encoded = int.from_bytes(pack(">e", magnitude), "big")
+    rounded = unpack(">e", encoded.to_bytes(2, "big"))[0]
+    if rounded > magnitude:
+        rounded = unpack(">e", (encoded - 1).to_bytes(2, "big"))[0]
+    return math.copysign(rounded, value)
 
 
 class QColor:
@@ -63,8 +73,10 @@ class QColor:
             self.setRgb(*args)
 
     def _set(self, spec, channels):
-        if spec == self.Rgb:
+        if spec in (self.Rgb, self.Cmyk):
             channels = tuple(_integer(c, 65535) / 65535 for c in channels)
+        elif spec == self.ExtendedRgb:
+            channels = tuple(map(_half_toward_zero, channels))
         elif spec in (self.Hsv, self.Hsl):
             channels = _cylindrical_channels(*channels)
         self._spec, self._channels = spec, channels
@@ -155,6 +167,10 @@ class QColor:
 
     def getRgbF(self):
         """Return red, green, blue and alpha as floats."""
+        if self._spec == self.Cmyk:
+            cyan, magenta, yellow, black, alpha = self._channels
+            return (*(_integer((1 - channel) * (1 - black), 65535) / 65535
+                      for channel in (cyan, magenta, yellow)), alpha)
         first, second, third, alpha = self._channels
         if self._spec == self.Hsv:
             return (*colorsys.hsv_to_rgb(max(0, first), second if first >= 0 else 0, third), alpha)
@@ -174,6 +190,121 @@ class QColor:
     def rgb(self):
         """Return packed RGB with an opaque alpha byte."""
         return self.rgba() | 0xFF000000
+
+    def rgba64(self):
+        """Return the red, green, blue and alpha channels at 16 bits each."""
+        from .colorconstants import QRgba64
+
+        return QRgba64(*(_integer(c, 65535) for c in self.getRgbF()))
+
+    def setRgba64(self, rgba):
+        """Replace this color with the channels in a QRgba64 value."""
+        self.setRgbF(*(channel / 65535 for channel in
+                       (rgba.red(), rgba.green(), rgba.blue(), rgba.alpha())))
+
+    @classmethod
+    def fromRgba64(cls, *args):
+        """Build a color from a QRgba64 value or individual 16-bit channels."""
+        from .colorconstants import QRgba64
+
+        result = cls()
+        if len(args) == 3:
+            args += (65535,)
+        rgba = args[0] if len(args) == 1 else QRgba64.fromRgba64(*args)
+        result.setRgba64(rgba)
+        return result
+
+    def setCmyk(self, c, m, y, k, a=255):
+        """Replace the color using cyan, magenta, yellow, black and alpha bytes."""
+        self.setCmykF(c / 255, m / 255, y / 255, k / 255, a / 255)
+
+    def setCmykF(self, c, m, y, k, a=1.):
+        """Replace the color using fractional CMYK and alpha channels."""
+        channels = (c, m, y, k, a)
+        if all(0 <= value <= 1 for value in channels):
+            self._set(self.Cmyk, channels)
+
+    @classmethod
+    def fromCmyk(cls, c, m, y, k, a=255):
+        """Create a CMYK color from channel bytes."""
+        result = cls()
+        result.setCmyk(c, m, y, k, a)
+        return result
+
+    @classmethod
+    def fromCmykF(cls, c, m, y, k, a=1.):
+        """Create a CMYK color from fractional channel intensities."""
+        result = cls()
+        result.setCmykF(c, m, y, k, a)
+        return result
+
+    def getCmykF(self):
+        """Return fractional cyan, magenta, yellow, black and alpha channels."""
+        if self._spec == self.Cmyk:
+            return self._channels
+        r, g, b, alpha = (_integer(value, 65535) / 65535 for value in self.getRgbF())
+        light = max(r, g, b)
+        chroma = tuple(1 - value / light for value in (r, g, b)) if light else (0., 0., 0.)
+        if not self.isValid():
+            light = 1.
+        return tuple(_integer(value, 65535) / 65535 for value in (*chroma, 1 - light, alpha))
+
+    def getCmyk(self):
+        """Return cyan, magenta, yellow, black and alpha as bytes."""
+        return tuple(map(_integer, self.getCmykF()))
+
+    def cyan(self):
+        """Return the cyan byte."""
+        return self.getCmyk()[0]
+
+    def cyanF(self):
+        """Return the fractional cyan component."""
+        return self.getCmykF()[0]
+
+    def magenta(self):
+        """Return the magenta byte."""
+        return self.getCmyk()[1]
+
+    def magentaF(self):
+        """Return the fractional magenta component."""
+        return self.getCmykF()[1]
+
+    def yellow(self):
+        """Return the yellow byte."""
+        return self.getCmyk()[2]
+
+    def yellowF(self):
+        """Return the fractional yellow component."""
+        return self.getCmykF()[2]
+
+    def black(self):
+        """Return the black byte."""
+        return self.getCmyk()[3]
+
+    def blackF(self):
+        """Return the fractional black component."""
+        return self.getCmykF()[3]
+
+    def toCmyk(self):
+        """Return the color expressed in the CMYK model."""
+        return QColor.fromCmykF(*self.getCmykF()) if self.isValid() else QColor()
+
+    def toExtendedRgb(self):
+        """Return the color with half-precision extended RGB channels."""
+        result = QColor()
+        if self.isValid():
+            result._set(self.ExtendedRgb, self.getRgbF())
+        return result
+
+    def convertTo(self, colorSpec):
+        """Return the color expressed in the requested color model."""
+        spec = self.Spec(colorSpec)
+        if spec == self._spec:
+            return QColor(self)
+        conversions = {self.Invalid: QColor, self.Rgb: self.toRgb, self.Hsv: self.toHsv,
+                       self.Cmyk: self.toCmyk, self.Hsl: self.toHsl,
+                       self.ExtendedRgb: self.toExtendedRgb}
+        return conversions[spec]()
 
     def _set_cylindrical(self, spec, h, s, component, a):
         if (h == -1 or 0 <= h <= 1) and all(0 <= c <= 1 for c in (s, component, a)):
@@ -257,7 +388,10 @@ class QColor:
 
     def toRgb(self):
         """Return the same colour in the RGB model."""
-        return QColor.fromRgbF(*self.getRgbF()) if self.isValid() else QColor()
+        result = QColor()
+        if self.isValid():
+            result._set(self.Rgb, self.getRgbF())
+        return result
 
     def toHsv(self):
         """Return the same colour in the HSV model."""
@@ -279,7 +413,7 @@ class QColor:
         result = QColor.fromHsvF(h, saturation / 65535, min(level, 65535) / 65535, a)
         if self._spec == self.Hsv:
             return result
-        return result.toHsl() if self._spec == self.Hsl else result.toRgb()
+        return result.convertTo(self._spec)
 
     def lighter(self, factor=150):
         """Increase HSV value and reduce saturation by any overflow."""
@@ -296,7 +430,7 @@ class QColor:
 
     def setAlphaF(self, alpha):
         """Set opacity from a normalized value while preserving the colour model."""
-        self._channels = (*self._channels[:3], _integer(alpha, 65535) / 65535)
+        self._set(self._spec, (*self._channels[:-1], _integer(alpha, 65535) / 65535))
 
     def __eq__(self, other):
         if not isinstance(other, QColor):

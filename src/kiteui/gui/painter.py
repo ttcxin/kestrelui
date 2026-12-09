@@ -1116,7 +1116,7 @@ class QPainter:
 
     def fontMetrics(self):
         """Return integer metrics for the current font."""
-        return QFontMetrics(self._state.font, self._device)
+        return QFontMetrics(self._state.font)
 
     def fontInfo(self):
         """Return the resolved typeface and size for the current font."""

@@ -1,5 +1,7 @@
 """An in-memory tree of role-based cells."""
 
+from enum import IntEnum
+
 from kiteui.core.variant import _unwrap_variant
 from kiteui.core import QAbstractItemModel, QModelIndex, QSize, Qt, Signal
 from kiteui.core._model_mime import ITEM_DATA
@@ -13,13 +15,19 @@ from .icon import QIcon
 
 _ITEM_FLAGS = (Qt.ItemIsSelectable | Qt.ItemIsEditable | Qt.ItemIsDragEnabled
                | Qt.ItemIsDropEnabled | Qt.ItemIsEnabled)
+_FLAGS_ROLE = Qt.UserRole - 1
 
 
 class QStandardItem:
     """Store cell data and a rectangular grid of child items."""
 
-    UserType = 1000
-    Type = 0
+    class ItemType(IntEnum):
+        """Distinguish standard items from application-defined item subclasses."""
+
+        Type = 0
+        UserType = 1000
+
+    Type, UserType = ItemType
 
     def __init__(self, *args):
         self._roles = {}
@@ -128,6 +136,55 @@ class QStandardItem:
         """Set the item's context help through its model role."""
         self.setData(str(value), Qt.WhatsThisRole)
 
+    def accessibleText(self):
+        """Return the accessible label stored on the item."""
+        return self.data(Qt.AccessibleTextRole) or ""
+
+    def setAccessibleText(self, text):
+        """Provide a label for assistive technology."""
+        self.setData(str(text), Qt.AccessibleTextRole)
+
+    def accessibleDescription(self):
+        """Return the accessible description stored on the item."""
+        return self.data(Qt.AccessibleDescriptionRole) or ""
+
+    def setAccessibleDescription(self, description):
+        """Provide an extended description for assistive technology."""
+        self.setData(str(description), Qt.AccessibleDescriptionRole)
+
+    def clearData(self):
+        """Remove all stored roles and notify the attached model."""
+        if self._roles:
+            self._roles.clear()
+            self._flags = _ITEM_FLAGS
+            self._changed([])
+
+    def emitDataChanged(self):
+        """Notify the model that subclass-provided role data has changed."""
+        self._changed([])
+
+    def read(self, stream):
+        """Replace the item's roles and flags from a data stream."""
+        roles = {}
+        for _ in range(stream.readUInt32()):
+            role = stream.readInt32()
+            roles[role] = stream.readQVariant()
+            if stream.status() != stream.Ok:
+                return
+        flags = stream.readUInt32()
+        if stream.status() == stream.Ok:
+            self._roles = roles
+            self._flags = Qt.ItemFlag(flags)
+            self._changed([])
+
+    def write(self, stream):
+        """Write the item's roles and flags, excluding its children."""
+        stream.writeUInt32(len(self._roles))
+        for role, value in self._roles.items():
+            stream.writeInt32(role)
+            stream.writeQVariant(value)
+        stream.writeUInt32(int(self._flags))
+
     def data(self, role=Qt.UserRole + 1):
         """Return the stored value of a role."""
         return self._roles.get(Qt.DisplayRole if role == Qt.EditRole else role)
@@ -136,6 +193,9 @@ class QStandardItem:
         """Store a value and notify the attached model."""
         value = _unwrap_variant(value)
         key = Qt.DisplayRole if role == Qt.EditRole else role
+        if key == _FLAGS_ROLE:
+            self.setFlags(_ITEM_FLAGS if value is None else value)
+            return
         if self._roles.get(key) == value:
             return
         if value is None:
@@ -160,12 +220,48 @@ class QStandardItem:
     def setFlags(self, flags):
         """Replace the item's interaction flags."""
         flags = Qt.ItemFlag(flags)
-        if flags != self._flags:
+        if self._roles.get(_FLAGS_ROLE) != flags:
             self._flags = flags
-            self._changed([])
+            self._roles[_FLAGS_ROLE] = int(flags)
+            self._changed([_FLAGS_ROLE])
 
     def _set_flag(self, flag, enabled):
         self.setFlags(self._flags | flag if enabled else self._flags & ~flag)
+
+    def isDragEnabled(self):
+        """Return whether the item can start a drag."""
+        return bool(self._flags & Qt.ItemIsDragEnabled)
+
+    def setDragEnabled(self, enabled):
+        """Enable or disable starting a drag from the item."""
+        self._set_flag(Qt.ItemIsDragEnabled, enabled)
+
+    def isDropEnabled(self):
+        """Return whether the item accepts drops."""
+        return bool(self._flags & Qt.ItemIsDropEnabled)
+
+    def setDropEnabled(self, enabled):
+        """Enable or disable drops on the item."""
+        self._set_flag(Qt.ItemIsDropEnabled, enabled)
+
+    def isAutoTristate(self):
+        """Return whether the item's flags request automatic tristate handling."""
+        return bool(self._flags & Qt.ItemIsAutoTristate)
+
+    def setAutoTristate(self, enabled):
+        """Set the flag requesting automatic tristate handling."""
+        self._set_flag(Qt.ItemIsAutoTristate, enabled)
+
+    isTristate = isAutoTristate
+    setTristate = setAutoTristate
+
+    def isUserTristate(self):
+        """Return whether users can select any of the three check states."""
+        return bool(self._flags & Qt.ItemIsUserTristate)
+
+    def setUserTristate(self, enabled):
+        """Allow or prevent users from selecting the intermediate check state."""
+        self._set_flag(Qt.ItemIsUserTristate, enabled)
 
     def isCheckable(self):
         """Return whether a check control can be operated."""
@@ -217,6 +313,47 @@ class QStandardItem:
         """Return the width of the child grid."""
         return self._columns
 
+    def hasChildren(self):
+        """Return whether the child grid has both rows and columns."""
+        return bool(self._rows and self._columns)
+
+    def appendColumn(self, items):
+        """Append a column, extending the child grid vertically as needed."""
+        self.insertColumn(self._columns, items)
+
+    def insertColumn(self, column, items):
+        """Insert a column of supplied child items."""
+        items = list(items)
+        if not 0 <= column <= self._columns:
+            return
+        if not self._accepts(item for item in items if item is not None):
+            return
+        if len(items) > len(self._rows):
+            self.setRowCount(len(items))
+        self._columns_changed(column, 1, items)
+
+    def insertColumns(self, column, count):
+        """Insert empty columns at the given child column."""
+        if count > 0 and 0 <= column <= self._columns:
+            self._columns_changed(column, count)
+
+    def takeColumn(self, column):
+        """Detach and return a column of children, removing it from the grid."""
+        if not 0 <= column < self._columns:
+            return []
+        items = [row[column] for row in self._rows]
+        self._columns_changed(column, -1)
+        return items
+
+    def removeColumn(self, column):
+        """Remove a single child column."""
+        self.removeColumns(column, 1)
+
+    def removeColumns(self, column, count):
+        """Remove the specified range of child columns."""
+        if count > 0 and 0 <= column <= self._columns - count:
+            self._columns_changed(column, -count)
+
     def setRowCount(self, count):
         """Resize the child grid vertically."""
         delta = max(0, count) - len(self._rows)
@@ -233,13 +370,13 @@ class QStandardItem:
         elif delta < 0:
             self._columns_changed(max(0, count), delta)
 
-    def _columns_changed(self, position, delta):
+    def _columns_changed(self, position, delta, items=()):
         model, parent = self.model(), self.index()
         if delta > 0:
             if model is not None:
                 model.beginInsertColumns(parent, position, position + delta - 1)
-            for cells in self._rows:
-                cells[position:position] = [None] * delta
+            for row, cells in enumerate(self._rows):
+                cells[position:position] = [items[row]] if row < len(items) else [None] * delta
         else:
             if model is not None:
                 model.beginRemoveColumns(parent, position, position - delta - 1)
@@ -706,6 +843,42 @@ class QStandardItemModel(QAbstractItemModel):
         """Append a populated top-level row."""
         self._root.appendRow(items)
 
+    def appendColumn(self, items):
+        """Append a populated top-level column."""
+        self._root.appendColumn(items)
+
+    def takeColumn(self, column):
+        """Remove and return a top-level column."""
+        return self._root.takeColumn(column)
+
+    def clearItemData(self, index):
+        """Clear all roles at an existing model index."""
+        item = self._item(index)
+        if item is None:
+            return False
+        item.clearData()
+        return True
+
+    def findItems(self, text, flags=Qt.MatchExactly, column=0):
+        """Return items matching the given text, using the model's match flags."""
+        matches = self.match(self.index(0, column), Qt.DisplayRole, text, -1, flags)
+        return [item for index in matches if (item := self._item(index)) is not None]
+
+    def setItemRoleNames(self, roleNames):
+        """Replace the names supplied for model roles."""
+        from kiteui.core import QByteArray
+
+        self._role_names = {int(role): QByteArray(name) for role, name in roleNames.items()}
+
+    def roleNames(self):
+        """Return role names, using the standard names until explicitly replaced."""
+        from kiteui.core import QByteArray
+
+        names = getattr(self, "_role_names", None)
+        return super().roleNames() if names is None else {
+            role: QByteArray(name) for role, name in names.items()
+        }
+
     def appendRows(self, items):
         """Append one top-level row per item."""
         self._root.appendRows(items)
@@ -844,6 +1017,21 @@ class QStandardItemModel(QAbstractItemModel):
     def setVerticalHeaderItem(self, row, item):
         """Install the header item for a row."""
         self._set_header_item(row, Qt.Vertical, item)
+
+    def _take_header_item(self, section, orientation):
+        item = self._headers[orientation].pop(section, None)
+        if item is not None:
+            item._attach(None)
+            self.headerDataChanged.emit(orientation, section, section)
+        return item
+
+    def takeHorizontalHeaderItem(self, column):
+        """Detach and return the header item associated with a column."""
+        return self._take_header_item(column, Qt.Horizontal)
+
+    def takeVerticalHeaderItem(self, row):
+        """Detach and return the header item associated with a row."""
+        return self._take_header_item(row, Qt.Vertical)
 
     def horizontalHeaderItem(self, column):
         """Return the header item for a column."""

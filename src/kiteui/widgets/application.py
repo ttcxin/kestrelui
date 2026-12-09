@@ -96,6 +96,12 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         return None
 
     @staticmethod
+    def topLevelAt(*args):
+        """Return the outer widget at a desktop point or x and y coordinates."""
+        widget = QApplication.widgetAt(*args)
+        return type(widget).window(widget) if widget is not None else None
+
+    @staticmethod
     def activeWindow():
         """Return the currently active widget window."""
         return QApplication.instance()._active_window
