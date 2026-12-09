@@ -33,6 +33,13 @@ def _clip(canvas, region):
         canvas.clipPath(region._boundary(), False)
 
 
+def _overlaps_bounds(rect, bounds):
+    """Cull a child using nonnegative widget geometry and exclusive paint bounds."""
+    x, y, width, height = rect.getRect()
+    left, top, right, bottom = bounds
+    return width > 0 and height > 0 and left < x + width and top < y + height and x < right and y < bottom
+
+
 def _physical_rect(rect, dpr):
     x, y = floor(rect.x() * dpr), floor(rect.y() * dpr)
     right = ceil((rect.x() + rect.width()) * dpr)
@@ -149,8 +156,10 @@ class _WidgetPaint:
             _clip(canvas, damage)
             self._paint_widget(canvas, damage, dpr, bool(root and flags & self.DrawWindowBackground))
             if flags & self.DrawChildren and not self._deleted:
+                x, y, width, height = damage.boundingRect().getRect()
+                bounds = x, y, x + width, y + height
                 for child in self._widget_children():
-                    if child._deleted or child.parentWidget() is not self:
+                    if child._deleted or not _overlaps_bounds(child._geometry, bounds) or child.parentWidget() is not self:
                         continue
                     child_save = canvas.save()
                     try:
