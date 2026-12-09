@@ -13,6 +13,17 @@ from ._menus import rounded
 STATUS_PANEL = QStyle.PE_CustomBase + 21
 DOCK_TITLE = QStyle.PE_CustomBase + 22
 CHROME_BUTTON = QStyle.PE_CustomBase + 23
+DOCK_DIVIDER = QStyle.PE_CustomBase + 25
+
+
+@register_primitive(DOCK_DIVIDER)
+def _dock_divider(style, option, painter, widget):
+    rect = option.rect
+    if option.orientation == Qt.Horizontal:
+        line = QRect(rect.center().x(), rect.y(), 1, rect.height())
+    else:
+        line = QRect(rect.x(), rect.center().y(), rect.width(), 1)
+    painter.fillRect(line, tokenColor("divider", _dark_palette(option.palette)))
 
 
 @register_control(QStyle.CE_ToolBar)

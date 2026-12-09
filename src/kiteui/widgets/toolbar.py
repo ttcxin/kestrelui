@@ -45,6 +45,7 @@ class QToolBar(QWidget):
         self._borrowed = {}
         self._overflow.aboutToHide.connect(self._restore_embeds)
         self._extension = ChromeButton("more", self)
+        self._extension.setFocusPolicy(Qt.NoFocus)
         self._extension.setObjectName("qt_toolbar_ext_button")
         self._extension.setToolTip("More")
         self._extension.clicked.connect(self._show_overflow)
@@ -220,6 +221,7 @@ class QToolBar(QWidget):
                 widget = action.requestWidget(self)
             else:
                 widget = QToolButton(self)
+                widget.setFocusPolicy(Qt.NoFocus)
                 widget._toolbar_managed = True
                 widget.setAutoRaise(True)
                 widget.setDefaultAction(action)
