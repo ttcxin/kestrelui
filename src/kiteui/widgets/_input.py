@@ -151,6 +151,15 @@ class _MouseRouter:
                 if policy == Qt.CustomContextMenu:
                     widget.customContextMenuRequested.emit(local)
                     return
+                if policy == Qt.ActionsContextMenu and widget.actions():
+                    from .menu import QMenu
+
+                    menu = QMenu(widget)
+                    menu._is_context_menu = True
+                    menu.addActions(widget.actions())
+                    menu.aboutToHide.connect(menu.deleteLater)
+                    menu.popup(global_pos)
+                    return
                 if policy == Qt.DefaultContextMenu:
                     event = QContextMenuEvent(reason, local, global_pos, self._modifiers)
                     event._spontaneous = True
@@ -208,6 +217,15 @@ class _MouseRouter:
             self._hover_move(new[:shared], global_pos)
         self._hover_pos = global_pos
         self._update_cursor()
+        old_tip = next((item for item in reversed(old) if item.statusTip()), None)
+        new_tip = next((item for item in reversed(new) if item.statusTip()), None)
+        if old_tip is not new_tip:
+            from ._app_support import status_tip
+
+            if old_tip is not None:
+                status_tip(old_tip, "")
+            if new_tip is not None:
+                status_tip(new_tip, new_tip.statusTip())
 
     def _hover_move(self, chain, pos):
         for widget in chain:

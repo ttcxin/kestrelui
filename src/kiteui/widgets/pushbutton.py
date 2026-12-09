@@ -25,7 +25,8 @@ class QPushButton(QAbstractButton):
         if args:
             parent = args[0]
         super().__init__(parent)
-        self._flat = self._default = self._auto_default = False
+        self._flat = self._default = False
+        self._auto_default = None
         self._menu = None
         self._preferred_size = None
         self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.PushButton)
@@ -36,25 +37,40 @@ class QPushButton(QAbstractButton):
 
     def isDefault(self):
         """Return whether the button has primary presentation."""
+        dialog = self._dialog()
+        if dialog is not None:
+            return dialog._default_button() is self
         return self._default
 
     def setDefault(self, enabled):
-        """Mark this button as primary. Dialogs may manage this flag in P5."""
+        """Set the button's primary presentation and Enter-key behavior."""
         self._default = bool(enabled)
+        dialog = self._dialog()
+        if dialog is not None:
+            dialog._set_main_default(self, enabled)
         self.update()
 
-    def _is_dialog_default(self):
-        """P5 dialog hook for an auto-default button in its parent dialog."""
-        return False
+    def _dialog(self):
+        window = self.window()
+        return window if getattr(window, "_is_dialog_window", False) else None
 
     def autoDefault(self):
-        """Return whether a dialog may make this button its default."""
-        return self._auto_default
+        """Return whether focus can make this button the dialog default."""
+        return self._dialog() is not None if self._auto_default is None else self._auto_default
 
     def setAutoDefault(self, enabled):
-        """Set the default-button eligibility used by dialogs."""
+        """Set whether focus can make this button the dialog default."""
         self._auto_default = bool(enabled)
+        dialog = self._dialog()
+        if dialog is not None:
+            dialog._focus_changed(self, self)
         self.update()
+
+    def showEvent(self, event):
+        """Register an explicitly default button when it enters a dialog."""
+        dialog = self._dialog()
+        if self._default and dialog is not None and dialog._main_default is not self:
+            dialog._set_main_default(self, True)
 
     def isFlat(self):
         """Return whether the button has quiet chrome at rest."""
@@ -71,7 +87,11 @@ class QPushButton(QAbstractButton):
 
     def setMenu(self, menu):
         """Attach a menu object or clear the association with None."""
+        if self._menu is not None and hasattr(self._menu, "menuAction"):
+            self.removeAction(self._menu.menuAction())
         self._menu = menu
+        if menu is not None and hasattr(menu, "menuAction"):
+            self.addAction(menu.menuAction())
         self._content_changed()
 
     def _show_assigned_menu(self):
@@ -82,7 +102,13 @@ class QPushButton(QAbstractButton):
         """Open the menu through its P5 popup(globalPosition) hook, if available."""
         popup = getattr(self._menu, "popup", None)
         if callable(popup):
-            popup(self.mapToGlobal(self.rect().bottomLeft()) + QPoint(0, 1))
+            rect = self.rect()
+            rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
+            pos = rect.bottomLeft() + QPoint(0, 1)
+            if hasattr(self._menu, "_popup_at"):
+                self._menu._popup_at(pos, anchor=rect)
+            else:
+                popup(pos)
 
     def initStyleOption(self, option):
         """Fill a style option with this push button's current state."""
@@ -91,8 +117,8 @@ class QPushButton(QAbstractButton):
         option.features = features.None_
         for active, feature in (
             (self._flat, features.Flat), (self._menu is not None, features.HasMenu),
-            (self._default or (self._auto_default and self._is_dialog_default()), features.DefaultButton),
-            (self._auto_default, features.AutoDefaultButton),
+            (self.isDefault(), features.DefaultButton),
+            (self.autoDefault(), features.AutoDefaultButton),
         ):
             if active:
                 option.features |= feature

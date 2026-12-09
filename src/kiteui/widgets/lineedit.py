@@ -374,9 +374,41 @@ class QLineEdit(QWidget):
         """Store the completion hook for later integration."""
         self._completer = completer
 
-    def createStandardContextMenu(self):
-        """Return the context menu when menu support is available."""
-        return None
+    def createStandardContextMenu(self, position=None):
+        """Create a menu for the editing operations currently available."""
+        from .menu import QMenu
+
+        menu = QMenu(self)
+        menu._is_context_menu = True
+        writable = not self.isReadOnly()
+        selection = self.hasSelectedText()
+        copyable = self.echoMode() == self.Normal and selection
+        clipboard = self._app.clipboard().text()
+        entries = (
+            ("&Undo", self.undo, writable and self.isUndoAvailable()),
+            ("&Redo", self.redo, writable and self.isRedoAvailable()),
+            None,
+            ("Cu&t", self.cut, writable and copyable),
+            ("&Copy", self.copy, copyable),
+            ("&Paste", self.paste, writable and bool(clipboard)),
+            ("&Delete", self.del_, writable and selection),
+            None,
+            ("Select &All", self.selectAll, bool(self.text()) and len(self.selectedText()) < len(self.text())),
+        )
+        for entry in entries:
+            if entry is None:
+                menu.addSeparator()
+            else:
+                text, callback, enabled = entry
+                menu.addAction(text, callback).setEnabled(enabled)
+        return menu
+
+    def contextMenuEvent(self, event):
+        """Open the standard editor menu at the requested screen position."""
+        menu = self.createStandardContextMenu(event.pos())
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(event.globalPos())
+        event.accept()
 
     def inputMethodHints(self):
         """Return the editor's input method hints."""

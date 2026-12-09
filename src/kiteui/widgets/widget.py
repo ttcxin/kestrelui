@@ -1184,6 +1184,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if action in self._actions:
             self.removeAction(action)
         self._actions.insert(self._actions.index(before) if before in self._actions else len(self._actions), action)
+        if hasattr(action, "_associate"):
+            action._associate(self)
         self._send(QActionEvent(QEvent.ActionAdded, action, before))
 
     def removeAction(self, action):
@@ -1192,6 +1194,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
         if action in self._actions:
             self._actions.remove(action)
+            if hasattr(action, "_dissociate"):
+                action._dissociate(self)
             self._send(QActionEvent(QEvent.ActionRemoved, action))
 
     def actions(self):
@@ -1235,11 +1239,20 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if event.queries() & query:
                     event.setValue(query, self.inputMethodQuery(query))
             return True
+        if kind in (QEvent.ActionAdded, QEvent.ActionRemoved, QEvent.ActionChanged):
+            self.actionEvent(event)
+            return True
         handler = _WIDGET_EVENTS.get(kind)
         if handler is not None:
             getattr(self, handler)(event)
             return True
         return super().event(event)
+
+    def actionEvent(self, event):
+        """Handle changes to the widget's associated actions."""
+
+    def _action_shortcut_hosts(self):
+        yield self
 
     def moveEvent(self, event):
         """Handle a change in widget position."""
@@ -1279,6 +1292,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             style = self.style()
             if self._polished and style is not None and not style._deleted:
                 style.unpolish(self)
+            for action in self.actions():
+                self.removeAction(action)
             self._remove_focus_members()
             self._destroy_native()
             self._app._widgets.pop(self, None)

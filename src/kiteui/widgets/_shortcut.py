@@ -23,23 +23,28 @@ class _ShortcutMap:
                 continue
             if raw.repeat and not shortcut.autoRepeat():
                 continue
-            parent = shortcut.parent()
-            if parent is None or not parent.isEnabled() or self._blocking_window(parent.window()):
+            widgets = getattr(shortcut, "_shortcut_widgets", None)
+            parents = widgets() if widgets is not None else (shortcut.parent(),)
+            if not any(self._shortcut_context(parent, shortcut.context(), widgets is not None)
+                       for parent in parents):
                 continue
-            context = shortcut.context()
-            if context != Qt.ApplicationShortcut:
-                if not parent.isVisible():
-                    continue
-                if context == Qt.WindowShortcut and parent.window() is not self._keyboard_window():
-                    continue
-                if context == Qt.WidgetShortcut and self._focus is not parent:
-                    continue
-                if context == Qt.WidgetWithChildrenShortcut and not (
-                        self._focus is parent or parent.isAncestorOf(self._focus)):
-                    continue
             sequence = tuple(shortcut._key)
             if sequence[:len(chord)] == chord:
                 yield shortcut, len(sequence) == len(chord)
+
+    def _shortcut_context(self, parent, context, action_owned):
+        if parent is None or not parent.isEnabled() or self._blocking_window(parent.window()):
+            return False
+        if context == Qt.ApplicationShortcut:
+            return not action_owned or parent.isVisible()
+        if not parent.isVisible():
+            return False
+        if context == Qt.WindowShortcut:
+            window = parent.window()
+            return window is self._keyboard_window() or (action_owned and window is self._active_window)
+        if context == Qt.WidgetShortcut:
+            return self._focus is parent
+        return self._focus is parent or parent.isAncestorOf(self._focus)
 
     def _shortcut_key(self, target, key, raw):
         if not self._shortcuts or key in (Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt,
@@ -70,7 +75,8 @@ class _ShortcutMap:
         self._ambiguous_index = (self._ambiguous_index + 1) % len(matches) if ids == self._ambiguous_ids else 0
         self._ambiguous_ids = ids if ambiguous else ()
         owner = matches[self._ambiguous_index]
-        owner.parent().window()._set_keyboard_focus_mode(True)
+        if not hasattr(owner, "_shortcut_widgets"):
+            owner.parent().window()._set_keyboard_focus_mode(True)
         window = self._keyboard_window()
         if window is not None:
             window._set_keyboard_focus_mode(True)

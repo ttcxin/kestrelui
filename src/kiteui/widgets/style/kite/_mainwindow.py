@@ -1,0 +1,85 @@
+"""Kite chrome for tool bars, status bars, and dock titles."""
+
+from kiteui.core import QRect, Qt
+from kiteui.gui import QFont, QFontMetrics, QPalette
+from kiteui.gui.tokens import tokenColor
+
+from ..base import QStyle
+from . import register_control, register_primitive
+from ._base import _dark_palette
+from ._buttons import _blend, _motion
+from ._menus import rounded
+
+STATUS_PANEL = QStyle.PE_CustomBase + 21
+DOCK_TITLE = QStyle.PE_CustomBase + 22
+CHROME_BUTTON = QStyle.PE_CustomBase + 23
+
+
+@register_control(QStyle.CE_ToolBar)
+def _toolbar(style, option, painter, widget):
+    painter.fillRect(option.rect, option.palette.brush(QPalette.Window))
+    color = tokenColor("divider", _dark_palette(option.palette))
+    for rect in widget._separators:
+        if widget.orientation() == Qt.Horizontal:
+            line = QRect(rect.center().x(), rect.center().y() - 9, 1, 20)
+        else:
+            line = QRect(rect.center().x() - 9, rect.center().y(), 20, 1)
+        painter.fillRect(line, color)
+
+
+@register_primitive(STATUS_PANEL)
+def _status(style, option, painter, widget):
+    palette, rect = option.palette, option.rect
+    painter.fillRect(rect, palette.brush(QPalette.Window))
+    painter.fillRect(0, 0, rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
+    if widget.currentMessage():
+        font = QFont(widget.font())
+        font.setPixelSize(12)
+        painter.setFont(font)
+        painter.setPen(palette.color(QPalette.PlaceholderText))
+        text_rect = widget._message_rect
+        alignment = QStyle.visualAlignment(option.direction, Qt.AlignLeft | Qt.AlignVCenter)
+        painter.drawText(text_rect, int(alignment) | int(Qt.TextSingleLine),
+                         QFontMetrics(font).elidedText(widget.currentMessage(), Qt.ElideRight, text_rect.width()))
+
+
+@register_primitive(DOCK_TITLE)
+def _dock_title(style, option, painter, widget):
+    palette = option.palette
+    painter.fillRect(option.rect, palette.brush(QPalette.Window))
+    painter.fillRect(0, 27, option.rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
+    font = widget.font()
+    font.setWeight(QFont.DemiBold)
+    painter.setFont(font)
+    painter.setPen(palette.color(QPalette.WindowText))
+    rect = QRect(8, 0, max(0, widget.width() - (40 if widget._close_button.isVisible() else 16)), 28)
+    rect = QStyle.visualRect(option.direction, option.rect, rect)
+    alignment = QStyle.visualAlignment(option.direction, Qt.AlignVCenter | Qt.AlignLeft)
+    painter.drawText(rect, int(alignment) | int(Qt.TextSingleLine),
+                     QFontMetrics(font).elidedText(widget.windowTitle(), Qt.ElideRight, rect.width()))
+
+
+@register_primitive(CHROME_BUTTON)
+def _chrome_button(style, option, painter, widget):
+    palette = option.palette
+    dark = _dark_palette(palette)
+    painter.setRenderHint(painter.Antialiasing)
+    if widget.isDown():
+        option.state |= QStyle.State_Sunken
+    hover, press = _motion(style, option, widget)
+    if hover or press:
+        fill = tokenColor("hover", dark)
+        fill.setAlphaF(hover)
+        rounded(painter, option.rect, 6, _blend(fill, tokenColor("pressed", dark), press))
+    rect = QRect((widget.width() - 16) // 2, (widget.height() - 16) // 2, 16, 16)
+    style.drawGlyph(widget._glyph, painter, rect, palette, palette.color(QPalette.PlaceholderText))
+
+
+@register_control(QStyle.CE_SizeGrip)
+def _grip(style, option, painter, widget):
+    rect = QRect(option.rect.right() - 17, option.rect.bottom() - 17, 16, 16)
+    rect = QStyle.visualRect(option.direction, option.rect, rect)
+    if option.direction == Qt.RightToLeft:
+        painter.translate(rect.x() * 2 + rect.width(), 0)
+        painter.scale(-1, 1)
+    style.drawGlyph("grip", painter, rect, option.palette, option.palette.color(QPalette.PlaceholderText))
