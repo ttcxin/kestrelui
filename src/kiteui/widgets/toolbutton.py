@@ -12,6 +12,8 @@ from .style import QStyle, QStyleOptionToolButton, QStylePainter
 class QToolButton(QAbstractButton):
     """A compact button that can present an icon, an arrow, or action text."""
 
+    _qss_background_mode = "control"
+
     _property_readers = QAbstractButton._property_readers | dict.fromkeys(
         ("autoRaise", "toolButtonStyle", "arrowType", "popupMode"))
 

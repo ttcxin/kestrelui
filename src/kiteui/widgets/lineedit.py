@@ -23,6 +23,8 @@ _SINGLE_LINE = str.maketrans({char: " " for char in "\r\n\v\f\x1c\x1d\x1e\x85\u2
 class QLineEdit(QWidget):
     """Edit a single line of Unicode text with logical cursor positions."""
 
+    _qss_background_mode = "auto"
+
     class EchoMode(IntEnum):
         """Control the visibility of the editor contents."""
 
@@ -53,6 +55,8 @@ class QLineEdit(QWidget):
         self._placeholder = ""
         self._echo = self.Normal
         self._revealed = self._read_only = self._drag_enabled = False
+        self._password_index = None
+        self._password_timer = None
         self._frame = True
         self._embedded = self._clear_enabled = self._clear_press = False
         self._tabular = False
@@ -107,6 +111,8 @@ class QLineEdit(QWidget):
         self._group = None
         self._preedit = ""
         self._revealed = self._invalid = False
+        if self._password_index is not None:
+            self._mask_password()
         self._edited_since_finish = False
         self._apply(buffer, cursor, cursor, old, old_text=old_text)
         if self.isVisible() and len(buffer) > 256:
@@ -117,8 +123,39 @@ class QLineEdit(QWidget):
         if self._echo == self.NoEcho:
             return ""
         if self._echo == self.Password or self._echo == self.PasswordEchoOnEdit and not self._revealed:
-            return "•" * len(self._buffer)
+            character = self._password_character()
+            index = self._password_index
+            if index is not None and 0 <= index < len(self._buffer):
+                return character * index + self._buffer[index] + character * (len(self._buffer) - index - 1)
+            return character * len(self._buffer)
         return self._buffer
+
+    def _password_character(self):
+        if self._qss_context is not None:
+            value = self.style().styleHint(QStyle.SH_LineEdit_PasswordCharacter, None, self)
+            if 0 < value <= 0x10ffff and not 0xd800 <= value <= 0xdfff:
+                return chr(value)
+        return "•"
+
+    def _mask_password(self):
+        self._password_index = None
+        if self._password_timer is not None:
+            self._password_timer.stop()
+        self.update()
+
+    def _reveal_password_character(self, index):
+        delay = self.style().styleHint(QStyle.SH_LineEdit_PasswordMaskDelay, None, self)
+        if delay <= 0:
+            return
+        if self._password_timer is None:
+            self._password_timer = QTimer(self)
+            self._password_timer.setSingleShot(True)
+            self._password_timer.timeout.connect(self._mask_password)
+        self._password_index = index
+        self._password_timer.start(min(delay, 2147483647))
+
+    def _effective_alignment(self):
+        return self._qss_rule().get("text-align", self._alignment) if self._qss_context is not None else self._alignment
 
     def placeholderText(self):
         """Return the empty-field hint."""
@@ -147,6 +184,8 @@ class QLineEdit(QWidget):
     def setEchoMode(self, mode):
         """Set whether the contents are shown, hidden, or replaced by bullets."""
         self._echo = self.EchoMode(mode)
+        if self._password_index is not None:
+            self._mask_password()
         self._revealed = False
         self._refresh()
 
@@ -436,6 +475,8 @@ class QLineEdit(QWidget):
         previous, cursor, old_anchor = old
         if old_text is None:
             old_text = self._mask.strip(previous) if self._mask else previous
+        if self._password_index is not None and previous != buffer:
+            self._mask_password()
         self._buffer, self._cursor_pos, self._anchor = buffer, pos, anchor
         new_text = self.text()
         if new_text != old_text:
@@ -508,6 +549,9 @@ class QLineEdit(QWidget):
             self._group = group
             self._revealed |= reveal
         self._apply(buffer, pos, pos, old, user=user)
+        if (self._qss_context is not None and user and text and buffer != old[0]
+                and pos > 0 and self._echo == self.Password and not self._deleted):
+            self._reveal_password_character(pos - 1)
 
     def _history(self, source, target):
         if self._read_only or not source:
@@ -603,7 +647,7 @@ class QLineEdit(QWidget):
         if composing:
             string = self._preedit.translate(_SINGLE_LINE)
             if self._echo == self.Password:
-                string = "•" * len(string)
+                string = self._password_character() * len(string)
             start, end = sorted((self._cursor_pos, self._anchor))
             text = text[:start] + text[end:]
             preedit = (start, string, self._preedit_pos)
@@ -627,13 +671,13 @@ class QLineEdit(QWidget):
         if width <= available:
             self._scroll = 0
             extra = available - width
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._alignment)
+            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
             margin = extra / 2 if alignment & Qt.AlignHCenter else extra if alignment & Qt.AlignRight else 0
         else:
             margin = 0
             self._scroll = min(max(0, width - available), self._scroll)
             self._scroll = max(caret - available, min(caret, self._scroll))
-        vertical = self._alignment & Qt.AlignVertical_Mask
+        vertical = self._effective_alignment() & Qt.AlignVertical_Mask
         extra = max(0, area.height() - height)
         offset = extra if vertical == Qt.AlignBottom else 0 if vertical == Qt.AlignTop else extra / 2
         return layout, area, area.x() + margin - self._scroll, area.y() + offset, caret, height
@@ -840,6 +884,8 @@ class QLineEdit(QWidget):
     def focusOutEvent(self, event):
         """Finish valid input and stop the blink timer."""
         self._blink.stop()
+        if self._password_index is not None:
+            self._mask_password()
         self._drag_timer.stop()
         self._drag_point = None
         self._caret_on = self._revealed = False
@@ -915,9 +961,9 @@ class QLineEdit(QWidget):
 
     def sizeHint(self):
         """Return the preferred width and Kite control height."""
-        return QSize(max(160, self.fontMetrics().horizontalAdvance("M" * 15) + 2 * INPUT_PADDING),
-                     self.minimumSizeHint().height())
+        return self._qss_size(QSize(max(160, self.fontMetrics().horizontalAdvance("M" * 15) + 2 * INPUT_PADDING),
+                                    max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)
 
     def minimumSizeHint(self):
         """Allow a short, horizontally scrolling editor."""
-        return QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10))
+        return self._qss_size(QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)

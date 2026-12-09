@@ -77,7 +77,9 @@ def clear_rect(editor):
 def editor_rect(editor):
     """Return the single-line text viewport, excluding the clear button."""
     # Include the caret pixel at the right edge of the text viewport.
-    rect = editor.contentsRect().adjusted(INPUT_PADDING, 4, 1 - INPUT_PADDING, -4)
+    rect = editor.contentsRect()
+    if editor._qss_context is None or not editor._qss_rule().box:
+        rect.adjust(INPUT_PADDING, 4, 1 - INPUT_PADDING, -4)
     if not clear_rect(editor).isEmpty():
         if editor.layoutDirection() == Qt.RightToLeft:
             rect.adjust(19, 0, 0, 0)
@@ -101,7 +103,7 @@ def _paint_editor(style, option, painter, editor):
             placeholder = TextLayout(
                 editor.placeholderText(), editor.font()._spec(),
                 LayoutOptions(width=max(0, area.width()), direction=TextDirection.Auto, elide="right", max_lines=1))
-            alignment = QStyle.visualAlignment(editor.layoutDirection(), editor.alignment())
+            alignment = QStyle.visualAlignment(editor.layoutDirection(), editor._effective_alignment())
             extra = max(0, area.width() - placeholder.width - 1)
             offset = extra / 2 if alignment & Qt.AlignHCenter else extra if alignment & Qt.AlignRight else 0
             placeholder.draw(painter._canvas, area.x() + offset, y, palette.color(QPalette.PlaceholderText)._skia())
@@ -109,8 +111,12 @@ def _paint_editor(style, option, painter, editor):
             selections = ()
             if layout.preeditCursor is None and editor.hasSelectedText() and editor.echoMode() != editor.NoEcho:
                 selection = palette.color(QPalette.Highlight)
-                selection.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
-                selections = (Selection(editor.selectionStart(), editor.selectionEnd(), selection._skia()),)
+                rule = editor._qss_rule() if editor._qss_context is not None else None
+                if rule is None or rule.get("selection-background-color") is None:
+                    selection.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
+                ink = (palette.color(QPalette.HighlightedText).rgba()
+                       if rule is not None and rule.get("selection-color") is not None else None)
+                selections = (Selection(editor.selectionStart(), editor.selectionEnd(), selection.rgba(), ink),)
             layout.draw(painter._canvas, x, y, color._skia(), selections=selections)
         if editor._caret_on and (not editor._preedit or editor._preedit_caret):
             painter.fillRect(QRect(round(x + caret), round(y), 1, round(height)), color)

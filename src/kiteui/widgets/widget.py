@@ -21,6 +21,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     windowIconChanged = Signal(object)
     customContextMenuRequested = Signal(QPoint)
 
+    _qss_background_mode = "attribute"
+
     _property_setter_aliases = {
         "pos": "move", "size": "resize",
         "childrenRect": None, "focus": None, "frameGeometry": None,
@@ -73,6 +75,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._background_role = QPalette.Window
         self._auto_fill = False
         self._style_override = None
+        self._style_sheet = ""
+        self._qss_sheet = self._qss_context = None
         self._tooltip = self._status_tip = self._whats_this = ""
         self._tooltip_duration = -1
         self._cursor = QCursor()
@@ -85,6 +89,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             QObject.setParent(self, parent)
         if not self._deleted:
             self._add_focus_members()
+            if app._qss_engine is not None:
+                app._qss_engine.attach(self)
 
     def parentWidget(self):
         """Return the widget's parent, if any."""
@@ -142,6 +148,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         QObject.setParent(self, parent)
         self._add_focus_members(members)
         self._send(QEvent.ParentChange)
+        if self._app._qss_engine is not None:
+            self._app._qss_engine.subtree(self, reattach=True)
         self._appearance_event("font")
         self._appearance_event("palette")
         self._notify_locale_changes(old_locales)
@@ -154,9 +162,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             node = node.parentWidget()
 
     def _send(self, event):
-        if not self._deleted:
-            return self._app.sendEvent(self, QEvent(event) if isinstance(event, int) else event)
-        return False
+        if self._deleted:
+            return False
+        event = QEvent(event) if isinstance(event, int) else event
+        result = self._app.sendEvent(self, event)
+        if self._app._qss_engine is not None and not self._deleted and event.type() in _QSS_STATE_EVENTS:
+            self._qss_state_changed()
+        return result
 
     def geometry(self):
         """Return a copy of the widget's geometry."""
@@ -346,10 +358,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _host_hint(self, getter):
         if self._layout is None:
-            return QSize()
+            return self._qss_size(QSize()) if getter != "totalMaximumSize" else QSize()
         size = getattr(self._layout, getter)()
         left, top, right, bottom = self.getContentsMargins()
-        return size + QSize(left + right, top + bottom)
+        size += QSize(left + right, top + bottom)
+        return self._qss_size(size) if getter != "totalMaximumSize" else size
 
     def hasHeightForWidth(self):
         """Return whether the widget has a width-dependent preferred height."""
@@ -374,7 +387,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def contentsMargins(self):
         """Return the margins around the content area."""
-        return QMargins(self._margins)
+        base = QMargins(self._margins)
+        if self._qss_context is not None and (rule := self._qss_rule()).box:
+            base += rule.metrics(self).margins()
+        return base
 
     def getContentsMargins(self):
         """Return the four content margins in left, top, right, bottom order."""
@@ -485,6 +501,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _apply_layout_bounds(self, width):
         layout = self._layout
         low, high = self._user_minimum, self._user_maximum
+        if self._qss_context is not None and (rule := self._qss_rule()).geometry:
+            low, high = rule.metrics(self).bounds(low, high)
         if self.isWindow() and layout is not None and layout.isEnabled():
             constraint = layout.sizeConstraint()
             if constraint == QLayout.SetFixedSize:
@@ -1063,7 +1081,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def font(self):
         """Return this widget's font with inherited attributes resolved."""
-        return self._resolved_appearance("font", self._app._font)
+        font = self._resolved_appearance("font", self._app._font)
+        context = self._qss_context
+        if context is not None and (rule := context.resolve(self)).font:
+            font = rule.apply_font(font)
+        return font
 
     def setFont(self, font):
         """Set the explicit font attributes for this widget."""
@@ -1079,6 +1101,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def palette(self):
         """Return this widget's palette with inherited roles resolved."""
+        palette = self._qss_base_palette()
+        context = self._qss_context
+        if context is not None and (rule := context.resolve(self)).palette:
+            palette = rule.apply_palette(palette)
+        return palette
+
+    def _qss_base_palette(self):
         palette = self._resolved_appearance("palette", self._app._palette)
         palette.setCurrentColorGroup(QPalette.Active if self.isEnabled() else QPalette.Disabled)
         return palette
@@ -1152,7 +1181,72 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def style(self):
         """Return the widget's explicit style or the current application style."""
-        return self._style_override or self._app.style()
+        base = self._style_override or self._app._style
+        context = self._qss_context
+        return context.engine.proxy(base) if context is not None else base
+
+    def styleSheet(self):
+        """Return the stylesheet explicitly set on this widget."""
+        return self._style_sheet
+
+    def setStyleSheet(self, sheet):
+        """Apply a local stylesheet to this widget and its descendants."""
+        self._check_alive()
+        sheet = str(sheet)
+        if sheet != self._style_sheet:
+            self._style_sheet = sheet
+            self._app._style_sheet_engine().set_widget_sheet(self, sheet)
+
+    def setObjectName(self, name):
+        """Change the object name and invalidate stylesheet ID selectors."""
+        previous = self._object_name
+        super().setObjectName(name)
+        engine = self._app._qss_engine
+        if engine is not None and previous != self._object_name and not self._deleted:
+            engine.subtree(self)
+
+    def setProperty(self, name, value):
+        """Set a property and refresh any stylesheet selectors that use it."""
+        engine = self._app._qss_engine
+        if engine is None or name in ("objectName", b"objectName"):
+            return super().setProperty(name, value)
+        name = name.decode() if isinstance(name, bytes) else name
+        watched = engine.uses_property(name)
+        before = self._properties.get(name) if watched else None
+        result = super().setProperty(name, value)
+        if watched and not self._deleted and (result or before is not self._properties.get(name)):
+            engine.subtree(self)
+        return result
+
+    def _qss_state_changed(self):
+        context = self._qss_context
+        engine = self._app._qss_engine
+        if context is not None and context.plan.states:
+            engine.refresh(self, force=False)
+        if engine.ancestor_states:
+            engine.state_subtree(self)
+        parent = self.parentWidget()
+        if parent is not None and parent._qss_context is not None and (
+                "handle" in parent._qss_context.plan.groups or "separator" in parent._qss_context.plan.groups):
+            self.update()
+
+    def _qss_rule(self, part="", states=None):
+        from ._qss.computed import EMPTY
+
+        context = self._qss_context
+        return context.resolve(self, part, states) if context is not None else EMPTY
+
+    def _qss_size(self, size, *, add=False):
+        context = self._qss_context
+        if context is not None and (rule := context.resolve(self)).geometry:
+            return rule.metrics(self).size(size, add=add and rule.box)
+        return size
+
+    def _qss_layout_spacing(self, default):
+        context = self._qss_context
+        if context is not None and (rule := context.resolve(self)).get("spacing") is not None:
+            return rule.metrics(self).length("spacing")
+        return default
 
     def setStyle(self, style):
         """Set a style for this widget, or use the application style."""
@@ -1395,6 +1489,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._app._widgets.pop(self, None)
             super()._destroy()
 
+
+_QSS_STATE_EVENTS = frozenset((QEvent.Enter, QEvent.Leave, QEvent.FocusIn, QEvent.FocusOut,
+                               QEvent.EnabledChange, QEvent.WindowActivate, QEvent.WindowDeactivate,
+                               QEvent.WindowStateChange, QEvent.MouseButtonPress, QEvent.MouseButtonRelease,
+                               QEvent.KeyPress, QEvent.KeyRelease, QEvent.Show, QEvent.Hide))
 
 _WIDGET_EVENTS = {
     QEvent.DragEnter: "dragEnterEvent", QEvent.DragMove: "dragMoveEvent",

@@ -12,6 +12,8 @@ from .widget import QWidget
 class QStatusBar(QWidget):
     """Display temporary messages alongside optional permanent widgets."""
 
+    _qss_background_mode = "auto"
+
     messageChanged = Signal(str)
 
     def __init__(self, parent=None):
@@ -95,16 +97,18 @@ class QStatusBar(QWidget):
     def sizeHint(self):
         """Return the preferred status strip dimensions."""
         heights = [widget.sizeHint().expandedTo(widget.minimumSize()).height() + 2 for widget, _, _ in self._items]
-        return QSize(160, max([26, *heights]))
+        return self._qss_size(QSize(160, max([26, *heights])), add=True)
 
     def minimumSizeHint(self):
         """Return the minimum strip height."""
-        return QSize(0, self.sizeHint().height())
+        return self._qss_size(QSize(0, self.sizeHint().height()))
 
     def _arrange(self):
         grip = 24 if self.isSizeGripEnabled() else 0
-        limit = max(0, self.width() - grip - 4)
-        self._put(self._grip, QRect(max(0, self.width() - grip), self.height() - 24, grip, 24))
+        area = self.contentsRect() if self._qss_context is not None else self.rect()
+        width, height = area.width(), area.height()
+        limit = max(0, width - grip - 4)
+        self._put(self._grip, QRect(max(0, width - grip), height - 24, grip, 24), area)
         active = []
         for widget, stretch, permanent in self._items:
             show = permanent or not self._message
@@ -116,25 +120,25 @@ class QStatusBar(QWidget):
         surplus = max(0, limit - 8 - sum(length + 4 for _, _, _, length, _ in active))
         weight = sum(stretch for _, stretch, _, _, _ in active)
         trailing = limit
-        for widget, stretch, permanent, length, height in reversed(active):
+        for widget, stretch, permanent, length, child_height in reversed(active):
             if permanent:
                 length += surplus * stretch // weight if weight else 0
                 length = min(length, max(0, trailing - 4))
                 trailing -= length
-                self._put(widget, QRect(trailing, max(1, (self.height() - height) // 2), length, height))
+                self._put(widget, QRect(trailing, max(1, (height - child_height) // 2), length, child_height), area)
                 trailing -= 4
         x = 8
-        for widget, stretch, permanent, length, height in active:
+        for widget, stretch, permanent, length, child_height in active:
             if not permanent:
                 length += surplus * stretch // weight if weight else 0
                 length = min(length, max(0, trailing - x))
-                self._put(widget, QRect(x, max(1, (self.height() - height) // 2), length, height))
+                self._put(widget, QRect(x, max(1, (height - child_height) // 2), length, child_height), area)
                 x += length + 4
-        self._message_rect = QStyle.visualRect(self.layoutDirection(), self.rect(),
-                                              QRect(8, 1, max(0, trailing - 8), max(0, self.height() - 1)))
+        message = QRect(8, 1, max(0, trailing - 8), max(0, height - 1)).translated(area.topLeft())
+        self._message_rect = QStyle.visualRect(self.layoutDirection(), area, message)
 
-    def _put(self, widget, rect):
-        widget.setGeometry(QStyle.visualRect(self.layoutDirection(), self.rect(), rect))
+    def _put(self, widget, rect, area):
+        widget.setGeometry(QStyle.visualRect(self.layoutDirection(), area, rect.translated(area.topLeft())))
 
     def resizeEvent(self, event):
         """Fit the grip, indicators, and message to the new width."""
@@ -146,7 +150,10 @@ class QStatusBar(QWidget):
             self.showMessage(event.tip())
             event.accept()
             return True
-        return super().event(event)
+        result = super().event(event)
+        if event.type() == QEvent.StyleChange and hasattr(self, "_grip"):
+            self._arrange()
+        return result
 
     def paintEvent(self, event):
         """Draw the strip, top divider, and optional message."""

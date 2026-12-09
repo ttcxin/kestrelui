@@ -13,6 +13,8 @@ from .widget import QWidget
 class QDialog(QWidget):
     """A window that can return a result through a nested event loop."""
 
+    _qss_background_mode = "auto"
+
     class DialogCode(IntEnum):
         """Conventional completion results."""
         Rejected = 0

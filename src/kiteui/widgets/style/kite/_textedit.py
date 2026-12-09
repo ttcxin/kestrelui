@@ -45,7 +45,9 @@ def _selection_rects(editor, record, geometry, x, y, palette):
     if (geometry.engine.preeditCursor is None and editor._cursor.hasSelection()
             and not editor._cursor.hasComplexSelection()):
         color = palette.color(QPalette.Highlight)
-        color.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
+        rule = editor._qss_rule() if editor._qss_context is not None else None
+        if rule is None or rule.get("selection-background-color") is None:
+            color.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
         selections.append((editor._cursor, QBrush(color), False))
     width = editor.viewport().width()
     for cursor, brush, full_width in selections:
@@ -83,7 +85,9 @@ def _contents(style, option, painter, editor):
     ink = palette.color(QPalette.Text)
     x = editor._horizontal_pad() - editor.horizontalScrollBar().value()
     editor._layout_blocks_last_paint = 0
-    if editor.frameWidth():
+    rule = editor._qss_rule() if editor._qss_context is not None else None
+    viewport_rule = editor.viewport()._qss_rule() if editor.viewport()._qss_context is not None else None
+    if editor.frameWidth() and (rule is None or not rule.box):
         frame = editor.frameWidth()
         inner = QRectF(editor.rect()).adjusted(frame, frame, -frame, -frame).translated(
             -editor.viewport().x(), -editor.viewport().y())
@@ -91,10 +95,11 @@ def _contents(style, option, painter, editor):
         path.addRoundedRect(inner, max(0, CONTROL_RADIUS - frame), max(0, CONTROL_RADIUS - frame))
         painter.setClipPath(path, Qt.IntersectClip)
     base = palette.brush(QPalette.Window if editor.isReadOnly() else QPalette.Base)
-    if editor.backgroundVisible():
-        painter.fillRect(area, palette.brush(QPalette.Window))
-    else:
-        painter.fillRect(area, base)
+    styled_background = (rule is not None and (rule.get("background-color") is not None
+                                                or rule.get("background-image") is not None)
+                         or viewport_rule is not None and viewport_rule.box)
+    if not styled_background:
+        painter.fillRect(area, palette.brush(QPalette.Window) if editor.backgroundVisible() else base)
     if document.isEmpty() and not editor._preedit and editor.placeholderText():
         options = document.defaultTextOption()._engine_options(editor._content_width, 1.12)
         placeholder = TextLayout(editor.placeholderText(), document.defaultFont()._spec(), options)
@@ -107,10 +112,17 @@ def _contents(style, option, painter, editor):
         if geom.engine.preeditCursor is not None:
             first = editor._cursor.positionInBlock()
             underline = ((first, first + len(editor._preedit)),)
-        if editor.backgroundVisible() and not document._container_count:
+        if editor.backgroundVisible() and not document._container_count and not styled_background:
             painter.fillRect(QRectF(0., y if record.number else 0., area.width(),
                                    geom.height + (y if not record.number else 0.)), base)
         foregrounds = []
+        if rule is not None and rule.get("selection-color") is not None and editor._cursor.hasSelection():
+            start = document._positions.start(record.number)
+            stop = start + len(record.data.text)
+            low = max(start, editor._cursor.selectionStart())
+            high = min(stop, editor._cursor.selectionEnd())
+            if high > low:
+                foregrounds.append(Selection(low - start, high - start, 0, palette.color(QPalette.HighlightedText).rgba()))
         if editor._extra:
             start = document._positions.start(record.number)
             stop = start + len(record.data.text)

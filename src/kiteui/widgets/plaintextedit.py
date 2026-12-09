@@ -945,8 +945,8 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
 
     def sizeHint(self):
         """Return a preferred size for a multiline editor."""
-        return QSize(256, 192)
+        return self._qss_size(QSize(256, 192), add=True)
 
     def minimumSizeHint(self):
         """Return a compact usable editor size."""
-        return QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10))
+        return self._qss_size(QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)

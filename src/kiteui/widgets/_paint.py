@@ -313,7 +313,7 @@ class _WidgetPaint:
             if offset is not None:
                 canvas.translate(*offset)
             _clip(canvas, damage)
-            self._paint_widget(canvas, damage, dpr, background)
+            self._paint_widget(canvas, damage, dpr, background, onscreen=onscreen)
             if flags & self.DrawChildren and not self._deleted:
                 if self._child_clip_path is not None:
                     path = self._child_clip_path()
@@ -344,7 +344,7 @@ class _WidgetPaint:
         finally:
             canvas.restoreToCount(save)
 
-    def _paint_widget(self, canvas, damage, dpr, background):
+    def _paint_widget(self, canvas, damage, dpr, background, *, onscreen):
         saved = canvas.save()
         previous = self._paint_canvas, self._paint_dpr, self._paint_painter
         try:
@@ -354,7 +354,26 @@ class _WidgetPaint:
             transparent = Qt.WA_TranslucentBackground in self._attrs
             if background and transparent:
                 canvas.clear(skia.ColorTRANSPARENT)
-            if ((background and not transparent and Qt.WA_NoSystemBackground not in self._attrs)
+            styled = False
+            if self._qss_context is not None:
+                from ._qss.render import draw_box
+
+                rule = self._qss_rule()
+                mode = self._qss_background_mode
+                if rule.box and (mode != "attribute" or Qt.WA_StyledBackground in self._attrs):
+                    styled = True
+                    if background and onscreen and not transparent:
+                        canvas.clear(skia.ColorTRANSPARENT)
+                    if mode != "control":
+                        with QPainter(self) as painter:
+                            draw_box(painter, self, rule, self.rect())
+                elif rule.box:
+                    styled = True
+                    role = self.backgroundRole() if self._auto_fill else QPalette.Window
+                    if self._auto_fill or (background and not transparent and Qt.WA_NoSystemBackground not in self._attrs):
+                        with QPainter(self) as painter:
+                            painter.fillRect(self.rect(), self._qss_base_palette().brush(role))
+            if not styled and ((background and not transparent and Qt.WA_NoSystemBackground not in self._attrs)
                     or self._auto_fill or Qt.WA_StyledBackground in self._attrs):
                 with QPainter(self) as painter:
                     if self._auto_fill:

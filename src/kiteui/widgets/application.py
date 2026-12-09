@@ -28,6 +28,7 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
         self._shown_windows = {}
         self._style = None
         self._style_sheet = ""
+        self._qss_engine = None
         self._effects = set(Qt.UIEffect)
         self._init_mouse()
         self._init_dragdrop()
@@ -132,7 +133,10 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
     @staticmethod
     def style():
         """Return the application style."""
-        return QApplication.instance()._style
+        app = QApplication.instance()
+        if app._qss_engine is not None and app._qss_engine.application is not None:
+            return app._qss_engine.proxy(app._style)
+        return app._style
 
     @staticmethod
     def setStyle(style):
@@ -170,17 +174,32 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
             if not widget._deleted:
                 if widget._polished:
                     style.polish(widget)
-                widget._send(QEvent.StyleChange)
-                widget.updateGeometry()
-                widget.update()
+                if widget._qss_context is not None:
+                    app._qss_engine.refresh(widget)
+                else:
+                    widget._send(QEvent.StyleChange)
+                    widget.updateGeometry()
+                    widget.update()
         if (old is not None and not old._deleted and old.parent() is app
                 and not any(widget._style_override is old for widget in app.allWidgets())):
+            if app._qss_engine is not None:
+                app._qss_engine._proxies.pop(old, None)
             delete(old)
         return style
 
     def setStyleSheet(self, sheet):
-        """Store the application style sheet."""
-        self._style_sheet = str(sheet)
+        """Apply a stylesheet to existing and subsequently created widgets."""
+        sheet = str(sheet)
+        if sheet != self._style_sheet:
+            self._style_sheet = sheet
+            self._style_sheet_engine().set_application_sheet(sheet)
+
+    def _style_sheet_engine(self):
+        if self._qss_engine is None:
+            from ._qss import Engine
+
+            self._qss_engine = Engine(self)
+        return self._qss_engine
 
     def styleSheet(self):
         """Return the stored style sheet."""

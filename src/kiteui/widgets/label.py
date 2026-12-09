@@ -298,7 +298,7 @@ class QLabel(_ButtonProperties, QFrame):
     def _layout_for(self, width):
         if width not in self._layouts:
             document = self._text_document()
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._alignment)
+            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
             horizontal = (HAlign.Center if alignment & Qt.AlignHCenter else
                           HAlign.Right if alignment & Qt.AlignRight else
                           HAlign.Justify if alignment & Qt.AlignJustify else HAlign.Left)
@@ -314,13 +314,16 @@ class QLabel(_ButtonProperties, QFrame):
             self._layouts[width] = layout
         return self._layouts[width]
 
+    def _effective_alignment(self):
+        return self._qss_rule().get("text-align", self._alignment) if self._qss_context is not None else self._alignment
+
     def _insets(self):
         left, top, right, bottom = (edge + self._margin for edge in self.getContentsMargins())
         if self._pixmap is None:
             indent = self._indent
             if indent < 0:
                 indent = self.fontMetrics().horizontalAdvance("x") // 2 if self.frameWidth() else 0
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._alignment)
+            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
             left += indent if alignment & Qt.AlignLeft else 0
             right += indent if alignment & Qt.AlignRight else 0
             top += indent if alignment & Qt.AlignTop else 0
@@ -333,7 +336,8 @@ class QLabel(_ButtonProperties, QFrame):
 
     def _text_position(self, rect, layout):
         spare = rect.height() - layout.height
-        offset = spare if self._alignment & Qt.AlignBottom else spare / 2 if self._alignment & Qt.AlignVCenter else 0
+        align = self._effective_alignment()
+        offset = spare if align & Qt.AlignBottom else spare / 2 if align & Qt.AlignVCenter else 0
         return QPointF(rect.x(), rect.y() + max(0., offset))
 
     def _pixmap_size(self):
@@ -356,20 +360,20 @@ class QLabel(_ButtonProperties, QFrame):
         """Return a natural size for the displayed content."""
         left, top, right, bottom = self._insets()
         if self._pixmap is not None:
-            return self._pixmap_size() + QSize(left + right, top + bottom)
+            return self._qss_size(self._pixmap_size() + QSize(left + right, top + bottom))
         layout = self._layout_for(None)
         width = ceil(layout.naturalWidth)
         if self._wrap:
             width = min(width, max(ceil(layout.minIntrinsicWidth), self.fontMetrics().averageCharWidth() * 40))
             layout = self._layout_for(max(1, width))
-        return QSize(width + left + right, ceil(layout.height) + top + bottom)
+        return self._qss_size(QSize(width + left + right, ceil(layout.height) + top + bottom))
 
     def minimumSizeHint(self):
         """Return a small width for wrapped text. Its height is width-dependent."""
         if self._wrap and self._pixmap is None:
             left, top, right, bottom = self._insets()
-            return QSize(left + right + max(1, self.fontMetrics().averageCharWidth() * 2),
-                         top + bottom + self.fontMetrics().height())
+            return self._qss_size(QSize(left + right + max(1, self.fontMetrics().averageCharWidth() * 2),
+                                        top + bottom + self.fontMetrics().height()))
         return self.sizeHint()
 
     def _point_in_text(self, pos):

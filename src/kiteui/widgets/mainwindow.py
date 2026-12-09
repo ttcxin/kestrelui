@@ -23,6 +23,8 @@ _STATE_HEADER = b"KMW\x01"
 class QMainWindow(QWidget):
     """Arrange the standard parts of a desktop application window."""
 
+    _qss_background_mode = "auto"
+
     iconSizeChanged = Signal(QSize)
     toolButtonStyleChanged = Signal(Qt.ToolButtonStyle)
     tabifiedDockWidgetActivated = Signal(QDockWidget)
@@ -423,12 +425,15 @@ class QMainWindow(QWidget):
             self._status_bar.showMessage(event.tip())
             event.accept()
             return True
-        return super().event(event)
+        result = super().event(event)
+        if event.type() == QEvent.StyleChange and hasattr(self, "_docks"):
+            self._arrange()
+        return result
 
     def sizeHint(self):
         """Return a usable initial size based on central content."""
         hint = self._central.sizeHint() if self._central is not None else QSize()
-        return QSize(max(480, hint.width()), max(320, hint.height()))
+        return self._qss_size(QSize(max(480, hint.width()), max(320, hint.height())), add=True)
 
     def showEvent(self, event):
         """Arrange parts before showing the main window."""
@@ -485,8 +490,11 @@ class QMainWindow(QWidget):
                     requested = self._dock_sizes.get(area, max(96, root.prompt_size(axis)))
                     extent = min(requested, available // 2)
                     used, rect = _take_edge(rect, area, extent)
-                    if extent and available - extent > 4:
-                        gap, rect = _take_edge(rect, area, 4)
+                    divider = 4
+                    if self._qss_context is not None and (separator := self._qss_rule("separator")).values:
+                        divider = separator.metrics(self).length("width" if axis == Qt.Horizontal else "height", 4)
+                    if extent and 0 < divider < available - extent:
+                        gap, rect = _take_edge(rect, area, divider)
                 if not gap.isEmpty():
                     if handle is None:
                         handle = self._dock_dividers[area] = DockDivider(self, area, axis)

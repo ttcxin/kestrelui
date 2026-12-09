@@ -52,7 +52,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
 | `QElapsedTimer` | implemented | Uses the existing monotonic clock. |
 | `QEvent` | partial | Common values and enumerations. |
-| `QEventLoop` | partial | Kite event dispatcher and platform integration. |
+| `QEventLoop` | partial | Kite event dispatcher, platform integration and application style sheets. |
 | `QEventLoopLocker` | partial | Quit locks for application, worker and local event loops. |
 | `QEventTransition` | implemented | Observe QObject events by type and source through an event filter. |
 | `QFile` | partial | Local byte files and read-only mounted resources. |
@@ -419,7 +419,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
 | `QComboBox` | partial | Kite text engine, with common editing, completions and popup behavior. |
 | `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
-| `QCommonStyle` | partial | Kite style primitives, metrics and options. |
+| `QCommonStyle` | partial | Kite style primitives, metrics, options and widget stylesheet polish. |
 | `QCompleter` | implemented |  |
 | `QDataWidgetMapper` | partial | Record navigation, user-property mappings, delegates and submit policies. |
 | `QDateEdit` | implemented | Section-based date editing, locale formats and a calendar popup. |
@@ -439,7 +439,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
 | `QFontDialog` | partial | Kite-drawn choosers with common options. |
 | `QFormLayout` | implemented |  |
-| `QFrame` | partial | Kite windowing, painting and focus. See the migration guide. |
+| `QFrame` | partial | Kite windowing, painting, focus and local style sheets. See the migration guide. |
 | `QGesture` | missing |  |
 | `QGestureEvent` | missing |  |
 | `QGestureRecognizer` | missing |  |
@@ -599,6 +599,18 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QWidgetItem` | implemented |  |
 | `QWizard` | partial | Pages, fields, lifecycle, validation and footer options. Qt-specific pixmap layouts are omitted. |
 | `QWizardPage` | partial | Page metadata, mandatory fields and navigation hooks. Qt-specific pixmaps are omitted. |
+
+## Style sheets
+
+`QApplication` and `QWidget` support `setStyleSheet()` and `styleSheet()`. The
+stylesheet style wraps the current `QStyle` and implements palette, font and
+polish integration. The box renderer covers QWidget, QFrame, QLabel,
+QPushButton, QToolButton, QLineEdit, QTextEdit, QPlainTextEdit,
+QAbstractScrollArea, QGroupBox, QDialog, QMainWindow, QStatusBar, QToolTip,
+QSplitter, QSizeGrip, QStackedWidget and QScrollArea.
+
+The [migration guide](MIGRATING_FROM_PYQT5.md#style-sheets) lists selectors,
+properties and deferred subcontrols.
 
 ## KiteUI extensions
 

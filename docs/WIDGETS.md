@@ -18,7 +18,7 @@ This is the binding spec for `QGuiApplication`/`QApplication`, `QWidget`, input 
   - **Timings and thresholds:** `doubleClickInterval` = 400 ms, `startDragDistance` = 10 logical px, `startDragTime` = 500 ms, `cursorFlashTime` = 1060 ms, `wheelScrollLines` = 3, `keyboardInputInterval` = 400 ms.
   - **Other:** `setApplicationDisplayName` and `setDesktopSettingsAware`.
 - `kiteui.widgets.QApplication(QGuiApplication)` adds:
-  - `style`/`setStyle`, `setStyleSheet` (stored for now)
+  - `style`/`setStyle`, application-wide `styleSheet`/`setStyleSheet`
   - `focusWidget`, `activeWindow`/`setActiveWindow`, `activePopupWidget`, `activeModalWidget`
   - `topLevelWidgets`, `allWidgets`, `widgetAt(pos)`
   - `focusChanged(old, new)`, `closeAllWindows`, `beep`, `setEffectEnabled`/`isEffectEnabled`
@@ -26,6 +26,7 @@ This is the binding spec for `QGuiApplication`/`QApplication`, `QWidget`, input 
 - Constructing a widget before a `QApplication` exists raises `RuntimeError("Must construct a QApplication before a QWidget")`.
 
 ## 2. QWidget basics
+- **Style sheets.** A local `setStyleSheet()` applies to the widget and its descendants. See the [supported syntax and properties](MIGRATING_FROM_PYQT5.md#style-sheets).
 - `QWidget(parent=None, flags=Qt.WindowType(0))`. `isWindow()` is True when there is no parent, or when the flags include the `Window` bit (`Dialog`, `Popup`, `Tool` and `ToolTip` all have it). Only windows get a `PlatformWindow`, and it is created lazily on the first show (`create()`, `winId()`).
 - **Window kinds.** `Qt.Popup` maps to `WindowKind.POPUP` and `Qt.ToolTip` to `TOOLTIP`. `Qt.Dialog`, or a parented window that is not a popup, maps to `DIALOG` and is made modal-for its parent's window when it is modal. Everything else is `NORMAL`.
   - `FramelessWindowHint` maps to `FRAMELESS`, `WindowStaysOnTopHint` to `STAYS_ON_TOP`, and `WA_TranslucentBackground` to `TRANSPARENT`.
