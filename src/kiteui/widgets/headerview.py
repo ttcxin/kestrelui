@@ -621,11 +621,13 @@ class QHeaderView(QAbstractItemView):
 
     def paintSection(self, painter, rect, logicalIndex):
         """Paint a visible section using its model data and view state."""
-        self._paint_section(painter, rect, logicalIndex, QStyleOptionHeader())
+        self._paint_section(painter, rect, logicalIndex)
 
-    def _paint_section(self, painter, rect, logicalIndex, option):
+    def _paint_section(self, painter, rect, logicalIndex, option=None):
         if not rect.isValid() or not 0 <= logicalIndex < self.count():
             return
+        if option is None:
+            option = QStyleOptionHeader()
         self.initStyleOption(option)
         option.rect = rect
         logical = logicalIndex
@@ -680,8 +682,10 @@ class QHeaderView(QAbstractItemView):
         geometry = self._section_geometry()
         # A custom style or paintSection override may retain the supplied values.
         style = self.style()
-        reuse_section = (type(self) is QHeaderView and "paintSection" not in vars(self)
-                         and type(style) is KiteStyle and "drawControl" not in vars(style))
+        attributes = vars(self)
+        reuse_section = (type(self) is QHeaderView and "paintSection" not in attributes
+                         and "initStyleOption" not in attributes and type(style) is KiteStyle
+                         and "drawControl" not in vars(style))
         section_option = QStyleOptionHeader() if reuse_section else None
         with QPainter(viewport) as painter:
             option.rect = event.rect()
