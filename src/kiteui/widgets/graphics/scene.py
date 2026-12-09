@@ -507,7 +507,9 @@ class QGraphicsScene(QObject):
         item._option_rect = None
         if isinstance(item, QGraphicsRectItem):
             item._scene_rect_path = None
-            item._scene_rect_offset = (x, y) if translated and not item._rect.isEmpty() else None
+            # Keep the indexed geometry for this paint pass even if another
+            # item's paint callback changes the rectangle before it is drawn.
+            item._indexed_rect = (item._rect, x, y) if translated and not item._rect.isEmpty() else None
         self._growing_bounds = _unite(self._growing_bounds, scene_box)
         if item._ignores_transform():
             self._unscaled.add(item)
@@ -1155,7 +1157,7 @@ class _RectanglePainter:
     @staticmethod
     def supports(item):
         if (item._parent_item is not None or item._flags or item._selected or item._effect is not None
-                or item._opacity != 1 or item._cache_mode != item.NoCache or item._scene_rect_offset is None):
+                or item._opacity != 1 or item._cache_mode != item.NoCache or item._indexed_rect is None):
             return False
         pen, brush = item._pen, item._brush
         return (brush._style in (Qt.NoBrush, Qt.SolidPattern)
@@ -1180,8 +1182,8 @@ class _RectanglePainter:
         pen, brush = item._pen, item._brush
         path = item._scene_rect_path
         if path is None:
-            x, y, w, h = item._rect.getRect()
-            dx, dy = item._scene_rect_offset
+            rect, dx, dy = item._indexed_rect
+            x, y, w, h = rect.getRect()
             path = item._scene_rect_path = skia.Path.Rect(skia.Rect.MakeXYWH(x + dx, y + dy, w, h))
         if brush._style == Qt.SolidPattern:
             canvas.drawPath(path, painter._solid_fill_paint(brush._color._skia()))

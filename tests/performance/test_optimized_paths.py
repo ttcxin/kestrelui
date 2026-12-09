@@ -198,3 +198,28 @@ def test_cached_short_paragraph_matches_full_itemization(text):
 
     args = FontSpec(), LayoutOptions(width=145), defaultLocale(), FontResolver()._revision
     assert _build_layout(text, *args) == _build_layout(UncachedText(text), *args)
+
+
+def test_scene_paint_uses_indexed_rectangle_until_next_pass():
+    class EditOtherItem(QGraphicsRectItem):
+        def paint(self, painter, option, widget=None):
+            target.setRect(65, 50, 10, 10)
+
+    with offscreen():
+        scene = QGraphicsScene(0, 0, 100, 100)
+        scene.addItem(EditOtherItem(1, 1, 10, 10))
+        target = scene.addRect(15, 50, 10, 10, brush=QBrush(QColor("yellow")))
+
+        def render():
+            image = QImage(100, 100, QImage.Format_ARGB32_Premultiplied)
+            image.fill(Qt.white)
+            with QPainter(image) as painter:
+                scene.render(painter)
+            return image
+
+        first = render()
+        assert first.pixelColor(20, 55) == QColor("yellow")
+        assert first.pixelColor(70, 55) == QColor("white")
+        next_frame = render()
+        assert next_frame.pixelColor(20, 55) == QColor("white")
+        assert next_frame.pixelColor(70, 55) == QColor("yellow")
