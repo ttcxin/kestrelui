@@ -11,6 +11,8 @@ from .style import KiteStyle, QStyle, QStyleOptionButton, QStylePainter
 class QPushButton(QAbstractButton):
     """A conventional action button, optionally displaying an icon and a menu."""
 
+    _qss_background_mode = "control"
+
     _property_readers = QAbstractButton._property_readers | {
         "default": "isDefault", "autoDefault": None, "flat": "isFlat",
     }

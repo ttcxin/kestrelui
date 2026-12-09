@@ -41,15 +41,21 @@ def _toolbar(style, option, painter, widget):
 @register_primitive(STATUS_PANEL)
 def _status(style, option, painter, widget):
     palette, rect = option.palette, option.rect
-    painter.fillRect(rect, palette.brush(QPalette.Window))
-    painter.fillRect(0, 0, rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
+    rule = widget._qss_rule() if widget._qss_context is not None else None
+    if rule is None or not rule.box:
+        painter.fillRect(rect, palette.brush(QPalette.Window))
+        painter.fillRect(0, 0, rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
     if widget.currentMessage():
         font = QFont(widget.font())
-        font.setPixelSize(12)
+        if rule is None or not rule.font:
+            font.setPixelSize(12)
         painter.setFont(font)
-        painter.setPen(palette.color(QPalette.PlaceholderText))
+        role = QPalette.WindowText if rule is not None and rule.get("color") is not None else QPalette.PlaceholderText
+        painter.setPen(palette.color(role))
         text_rect = widget._message_rect
         alignment = QStyle.visualAlignment(option.direction, Qt.AlignLeft | Qt.AlignVCenter)
+        if rule is not None:
+            alignment = rule.get("text-align", alignment)
         painter.drawText(text_rect, int(alignment) | int(Qt.TextSingleLine),
                          QFontMetrics(font).elidedText(widget.currentMessage(), Qt.ElideRight, text_rect.width()))
 

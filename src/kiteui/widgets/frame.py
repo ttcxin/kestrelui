@@ -108,6 +108,8 @@ class QFrame(QWidget):
             self._mid_line_width = width
             self._contents_changed()
 
+    _qss_background_mode = "auto"
+
     def frameWidth(self):
         """Return the space reserved for this frame's border."""
         shape = self.frameShape()
@@ -141,7 +143,7 @@ class QFrame(QWidget):
     def contentsMargins(self):
         """Return user margins plus the space occupied by the frame."""
         base = super().contentsMargins()
-        width = self.frameWidth()
+        width = (0 if self._qss_context is not None and self._qss_rule().box else self.frameWidth())
         frame = self._frame_insets
         return QMargins(base.left() + frame.left() + width, base.top() + frame.top() + width,
                         base.right() + frame.right() + width, base.bottom() + frame.bottom() + width)

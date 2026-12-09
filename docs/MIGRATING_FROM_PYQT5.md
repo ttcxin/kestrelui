@@ -181,6 +181,62 @@ as KiteUI version information. `QT_VERSION` packs the same version and
 - `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
   can also establish a fixed offset or IANA zone.
 
+## Style sheets
+
+Set sheets on `QApplication` or on a widget and its descendants. The nearest
+sheet wins conflicting declarations, then selector specificity and source
+order break ties within that sheet. The parser accepts comments and grouped
+selectors, skips at-rules and treats `!important` as ordinary precedence.
+
+- Selectors support `*`, type names (including Python subclasses),
+  `.ClassName` (exact class), `#objectName`, `[property]`, `[property=value]`,
+  `[property~=word]`, `[property|=prefix]`, descendant and direct-child
+  relationships, and `::subcontrol`. Attribute comparisons are case-sensitive
+  and booleans compare as `true` or `false`.
+- Chain pseudo-states for AND or use `:!state` for negation. Widget states
+  include hover, pressed, checked, unchecked, indeterminate, enabled,
+  disabled, focus, default, flat, on, off, open, closed, editable, read-only,
+  horizontal, vertical, active, window, no-frame, exclusive, non-exclusive,
+  minimized, maximized and edit-focus where the widget exposes that state.
+  Tab and item states include selected, first, last, middle, only-one,
+  previous-selected, next-selected, alternate, top, bottom, left and right.
+  The tree branch states are has-children, has-siblings and adjoins-item.
+  Per-item, tab and branch state inputs are available to the subcontrol matcher
+  and are consumed by the corresponding renderer.
+- Box properties include margins, padding, per-side border widths, colors and
+  styles, corner radii, and nine-slice `border-image` with stretch, repeat
+  and round. Background properties include color, image, repeat, position,
+  attachment, origin and clip. Use absolute paths, paths relative to the
+  working directory, or `:/` resource URLs.
+- Appearance properties include `color`, `selection-color`,
+  `selection-background-color`, `alternate-background-color`, `gridline-color`,
+  font shorthand and longhands, `text-align` and `text-decoration`. Geometry
+  supports minimum and maximum dimensions, spacing, icon size and
+  subcontrol dimensions and offsets. Other supported declarations include
+  tooltip opacity, line-edit password character and mask delay, and
+  `qproperty-<name>` on a writable property. Kite keeps its external focus
+  ring unless an applicable rule uses `outline: none` or a focus border.
+- A plain `QWidget` draws its stylesheet background with
+  `Qt.WA_StyledBackground`. For Qt 5-style placeholder text coloring, set
+  `QPalette.PlaceholderText`; the engine uses that role for the placeholder.
+- Core subcontrols cover group-box `::title`, main-window `::separator`,
+  status-bar `::item`, splitter `::handle`, and push-button
+  `::menu-indicator` positioning. `QSizeGrip` accepts an `image`. Separate
+  rendering work covers indicators, combo and spin-box buttons and arrows,
+  tool-button arrows and menu indicators, slider and scroll-bar parts,
+  progress chunks, tab and header parts, item and branch drawing, menu
+  parts, and dock and toolbar controls.
+- As a Kite extension, changing a dynamic property used by an attribute
+  selector automatically refreshes affected widgets. Existing
+  `widget.style().unpolish(widget)` / `polish(widget)` calls remain valid.
+  Removing a sheet restores palette and font values resolved from the widget
+  and its normal inheritance. Polish-time `qproperty-` assignments remain
+  ordinary widget property writes.
+
+See the [themed profile form](../examples/style_sheets.py) and the
+[Qt 5 syntax](https://doc.qt.io/archives/qt-5.15/stylesheet-syntax.html) and
+[property reference](https://doc.qt.io/archives/qt-5.15/stylesheet-reference.html).
+
 ## Text, painting, and model/view
 
 - Text offsets use Python Unicode code points. Caret movement and selection

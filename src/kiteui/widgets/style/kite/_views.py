@@ -67,6 +67,10 @@ def item_palette(option):
     dark = _dark_palette(palette)
     alternate = tokenColor("surface-sunken", dark)
     alternate.setAlphaF(.5)
+    widget = option.styleObject
+    if (widget is not None and getattr(widget, "_qss_context", None) is not None
+            and widget._qss_rule().get("alternate-background-color") is not None):
+        alternate = palette.color(QPalette.AlternateBase)
     return (palette.color(QPalette.Base), tokenColor("accent-soft", dark),
             tokenColor("hover", dark), alternate, palette.color(QPalette.Highlight),
             palette.color(QPalette.Active, QPalette.Text), tokenColor("text-disabled", dark),
@@ -215,6 +219,10 @@ def _table_grid(style, option, painter, widget):
     first = max(0, widget._y_slot(damage.top() + yoffset, width))
     last = min(widget._row_count() - 1, widget._y_slot(damage.bottom() + yoffset, width))
     divider = option._item_colors[7]
+    if widget._qss_context is not None and (ink := widget._qss_rule().get("gridline-color")) is not None:
+        from ..._qss.computed import resolve_brush
+
+        divider = resolve_brush(ink, widget._qss_base_palette()).color()
     solid = widget._grid_style == Qt.SolidLine
     if not solid:
         painter.setPen(QPen(divider, 1, widget._grid_style))

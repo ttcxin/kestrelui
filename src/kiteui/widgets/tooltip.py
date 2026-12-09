@@ -219,6 +219,8 @@ class _ToolTips(QObject):
 
 
 class _ToolTipWindow(QWidget):
+    _qss_class_name = "QToolTip"
+    _qss_background_mode = "control"
     def __init__(self, width):
         self._max_width = width
         super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint)
@@ -226,26 +228,42 @@ class _ToolTipWindow(QWidget):
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self._text_layout = None
+        self._qss_tip_text = ""
 
     def set_text(self, text):
         """Lay out the tooltip text within the maximum content width."""
+        self._qss_tip_text = text
         font = self.font()
         document = QTextDocumentLite(text, font, linkColor=self.palette().color(QPalette.ToolTipText))
-        width = self._max_width - TOOLTIP_PADDING_X * 2
-        spans = tuple(TextSpan(run.start, run.end, replace(run.font, pixel_size=TOOLTIP_FONT_SIZE), run.color)
+        rule = self._qss_rule() if self._qss_context is not None else None
+        padding = rule.metrics(self).insets if rule is not None and rule.box else (
+            TOOLTIP_PADDING_Y, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_PADDING_X)
+        width = max(1, self._max_width - padding[1] - padding[3])
+        spans = tuple(TextSpan(run.start, run.end, run.font if rule is not None and rule.font
+                               else replace(run.font, pixel_size=TOOLTIP_FONT_SIZE), run.color)
                       for run in document.runs())
         self._text_layout = TextLayout(document.toPlainText(), font._spec(),
                                        LayoutOptions(width, WrapMode.WrapAtWordBoundaryOrAnywhere),
                                        spans=spans)
         self.resize(self.sizeHint())
+        opacity = rule.get("opacity", 255) if rule is not None else 255
+        self.setWindowOpacity(min(255, opacity) / 255)
 
     def sizeHint(self):
         """Return the padded size of the wrapped tooltip text."""
         if self._text_layout is None:
             return super().sizeHint()
+        if self._qss_context is not None and (rule := self._qss_rule()).box:
+            return rule.metrics(self).size(QSize(ceil(self._text_layout.width), ceil(self._text_layout.height)), add=True)
         width = self._max_width - TOOLTIP_PADDING_X * 2
-        return QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
-                     ceil(self._text_layout.height) + TOOLTIP_PADDING_Y * 2)
+        return self._qss_size(QSize(min(width, ceil(self._text_layout.width)) + TOOLTIP_PADDING_X * 2,
+                                    ceil(self._text_layout.height) + TOOLTIP_PADDING_Y * 2))
+
+    def changeEvent(self, event):
+        """Update an open tooltip when its stylesheet changes."""
+        if event.type() == QEvent.StyleChange and self._qss_tip_text:
+            self.set_text(self._qss_tip_text)
+        super().changeEvent(event)
 
     def paintEvent(self, event):
         """Draw the transient surface in its current palette."""

@@ -11,6 +11,8 @@ from .widget import QWidget
 class QGroupBox(QWidget):
     """Group child widgets under a title and optionally enable them together."""
 
+    _qss_background_mode = "control"
+
     toggled = Signal(bool)
     clicked = Signal(bool)
     _kite_focus_control = QStyle.CC_GroupBox
@@ -129,7 +131,13 @@ class QGroupBox(QWidget):
 
     def _title_font(self):
         font = QFont(self.font())
-        font.setWeight(QFont.DemiBold)
+        rule = self._qss_rule() if self._qss_context is not None else None
+        if rule is None or rule.get("font-weight") is None:
+            font.setWeight(QFont.DemiBold)
+        if self._qss_context is not None:
+            title = self._qss_rule("title")
+            if title.font:
+                font = title.apply_font(font)
         return font
 
     def _title_size(self):
@@ -137,7 +145,12 @@ class QGroupBox(QWidget):
         text_width = metrics.size(Qt.TextShowMnemonic, self._group_title).width() if self._group_title else 0
         indicator = 16 + (8 if self._group_title else 0) if self._checkable else 0
         height = max(16 if self._checkable else 0, metrics.height() if self._group_title else 0)
-        return QSize(text_width + indicator, height)
+        size = QSize(text_width + indicator, height)
+        if self._qss_context is not None:
+            title = self._qss_rule("title")
+            if title.box:
+                size = title.metrics(self).size(size, add=True)
+        return size
 
     def _frame_top(self):
         height = self._title_size().height()
@@ -147,7 +160,15 @@ class QGroupBox(QWidget):
         size = self._title_size()
         room = QRect(12, 0, max(0, self.width() - 24), size.height())
         size.setWidth(min(size.width(), room.width()))
-        return self.style().alignedRect(self.layoutDirection(), self._alignment | Qt.AlignTop, size, room)
+        rect = self.style().alignedRect(self.layoutDirection(), self._alignment | Qt.AlignTop, size, room)
+        if self._qss_context is not None:
+            from ._qss.render import part_rect
+
+            title = self._qss_rule("title")
+            if title.values:
+                return part_rect(self, self._qss_rule(), title, rect, origin="margin",
+                                 position=self._alignment | Qt.AlignTop)
+        return rect
 
     def _update_title_geometry(self):
         self.updateGeometry()
@@ -156,12 +177,16 @@ class QGroupBox(QWidget):
 
     def contentsMargins(self):
         """Return user margins plus the frame padding and title space."""
-        return super().contentsMargins() + QMargins(12, 12 + self._frame_top(), 12, 12)
+        base = super().contentsMargins()
+        if self._qss_context is not None and self._qss_rule().box:
+            base.setTop(max(base.top(), self._frame_top()))
+            return base
+        return base + QMargins(12, 12 + self._frame_top(), 12, 12)
 
     def minimumSizeHint(self):
         """Reserve space for the title and the child layout."""
         title = self._title_size()
-        return super().minimumSizeHint().expandedTo(QSize(title.width() + 24, self._frame_top() + 24))
+        return self._qss_size(super().minimumSizeHint().expandedTo(QSize(title.width() + 24, self._frame_top() + 24)))
 
     def sizeHint(self):
         """Return the preferred size including the title and frame."""

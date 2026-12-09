@@ -24,7 +24,7 @@ def _label(style, option, painter, widget):
                 painter.setRenderHint(painter.SmoothPixmapTransform)
                 painter.drawPixmap(option.rect, pixmap)
             else:
-                rect = style.alignedRect(option.direction, widget.alignment(), widget._pixmap_size(), option.rect)
+                rect = style.alignedRect(option.direction, widget._effective_alignment(), widget._pixmap_size(), option.rect)
                 painter.drawPixmap(rect.topLeft(), pixmap)
         return
 
@@ -34,9 +34,13 @@ def _label(style, option, painter, widget):
     selections = []
     if widget.hasSelectedText() or widget._focused_link is not None:
         color = palette.color(QPalette.Highlight)
-        color.setAlphaF(color.alphaF() * tokenColor("selection", _dark_palette(palette)).alphaF())
+        rule = widget._qss_rule() if widget._qss_context is not None else None
+        if rule is None or rule.get("selection-background-color") is None:
+            color.setAlphaF(color.alphaF() * tokenColor("selection", _dark_palette(palette)).alphaF())
         if widget.hasSelectedText():
-            selections.append(Selection(*widget._selection, color.rgba()))
+            ink = (palette.color(QPalette.HighlightedText).rgba()
+                   if rule is not None and rule.get("selection-color") is not None else None)
+            selections.append(Selection(*widget._selection, color.rgba(), ink))
         if widget._focused_link is not None:
             run = widget._links()[widget._focused_link]
             selections.append(Selection(run.start, run.end, color.rgba()))

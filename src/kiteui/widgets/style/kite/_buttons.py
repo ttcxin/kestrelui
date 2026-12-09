@@ -260,8 +260,7 @@ def _push(style, option, painter, widget):
     _draw_content(style, option, painter, widget, content, text_color, option.text, _icon_size(option))
 
 
-@register_complex_control(QStyle.CC_ToolButton)
-def _tool(style, option, painter, widget):
+def _tool_chrome(style, option, painter, widget):
     dark = _dark_palette(option.palette)
     p = option.palette
     enabled = bool(option.state & QStyle.State_Enabled)
@@ -275,8 +274,14 @@ def _tool(style, option, painter, widget):
         fill = _blend(fill, tokenColor("hover", dark), hover)
         fill = _blend(fill, tokenColor("pressed", dark), press)
         _shape(painter, rect, CONTROL_RADIUS, fill)
+    return p, _blend(p.color(QPalette.ButtonText), p.color(QPalette.Highlight), checked), bool(checked)
+
+
+@register_complex_control(QStyle.CC_ToolButton)
+def _tool(style, option, painter, widget):
+    p, color, checked = _tool_chrome(style, option, painter, widget)
+    rect = option.rect
     text, icon, arrow, stacked = _tool_content(option)
-    color = _blend(p.color(QPalette.ButtonText), p.color(QPalette.Highlight), checked)
     content = option.rect.adjusted(6, 0, -6, 0)
     if option.features & option.ToolButtonFeature.HasMenu:
         slot = QRect(rect.right() - 11, rect.y(), 10, rect.height())

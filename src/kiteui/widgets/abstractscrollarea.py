@@ -24,6 +24,7 @@ class QAbstractScrollArea(QFrame):
         super().__init__(parent)
         self._viewport = QWidget(self)
         self._viewport._clips_focus_ring = True
+        self._viewport._qss_background_mode = "auto"
         self._viewport.installEventFilter(self)
         self._viewport.setFocusProxy(self)
         self._horizontal = QScrollBar(Qt.Horizontal, self)
@@ -60,6 +61,7 @@ class QAbstractScrollArea(QFrame):
         old.hide()
         self._viewport = widget
         widget._clips_focus_ring = True
+        widget._qss_background_mode = "auto"
         widget.installEventFilter(self)
         policy = self.focusPolicy()
         widget.setFocusProxy(self)
@@ -140,21 +142,21 @@ class QAbstractScrollArea(QFrame):
     def sizeHint(self):
         """Return the preferred size according to the adjustment policy."""
         if self._adjust_policy == self.AdjustIgnored:
-            return QSize(256, 192)
+            return self._qss_size(QSize(256, 192), add=True)
         if self._first_hint is not None:
-            return QSize(self._first_hint)
+            return self._qss_size(QSize(self._first_hint))
         margins = self.contentsMargins() + self._viewport_margins
         extent = self._bar_extent()
-        return self.viewportSizeHint() + QSize(
+        return self._qss_size(self.viewportSizeHint() + QSize(
             margins.left() + margins.right() + extent * (self.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn),
-            margins.top() + margins.bottom() + extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn))
+            margins.top() + margins.bottom() + extent * (self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOn)))
 
     def minimumSizeHint(self):
         """Allow space for a small viewport and either scroll bar."""
         extent = self._bar_extent()
         margins = self.contentsMargins() + self._viewport_margins
-        return QSize(2 * extent + margins.left() + margins.right(),
-                     2 * extent + margins.top() + margins.bottom())
+        return self._qss_size(QSize(2 * extent + margins.left() + margins.right(),
+                                    2 * extent + margins.top() + margins.bottom()))
 
     def cornerWidget(self):
         """Return the widget occupying the bar intersection, if installed."""
@@ -276,6 +278,9 @@ class QAbstractScrollArea(QFrame):
         old_x, old_y = self._last_scroll
         self._last_scroll = x, y
         self.scrollContentsBy(old_x - x, old_y - y)
+        if self._qss_context is not None and (rule := self._qss_rule()).get("background-image") and (
+                rule.get("background-attachment", "scroll") == "scroll"):
+            self.update()
 
     def _position_content(self):
         pass

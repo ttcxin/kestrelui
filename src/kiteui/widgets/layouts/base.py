@@ -303,6 +303,8 @@ class QLayout(QObject, QLayoutItem):
         parent = self.parent()
         if isinstance(parent, QLayout):
             return parent._gap(axis)
+        if getattr(parent, "_qss_context", None) is not None:
+            return parent._qss_layout_spacing(_default_spacing)
         return _default_spacing
 
     def setSpacing(self, spacing):
