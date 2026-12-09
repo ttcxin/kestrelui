@@ -1,7 +1,7 @@
 # Migrating from PyQt5
 
-Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, and
-`QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
+Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, `QtPrintSupport`,
+and `QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
 `from kiteui import QtCore, QtWidgets`. The
 [coverage table](API_COVERAGE.md) shows where each class belongs and which
 classes have material limitations. The [six standalone examples](../examples/pyqt5_style)
@@ -247,11 +247,45 @@ filesystem watcher.
 - `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
   local entry metadata and file extensions.
 
+## Printing
+
+- `kiteui.QtPrintSupport` uses Kite dialogs on every platform. Save as PDF
+  asks for a path, and the printer settings are committed on acceptance.
+  The option flags control which settings appear and start enabled.
+- Native output stages a PDF for `lp` or `lpr` on Linux and macOS. On Windows
+  it opens the PDF with the associated application's print verb and keeps
+  the temporary file available for that application. The Windows application
+  controls queue and job settings. A missing spool command switches the
+  printer to PDF output with a warning. Without an explicit output path,
+  read `outputFileName()` after the painter ends for the generated file.
+- `QPrinterInfo` uses `lpstat -p -d` on POSIX. Printer names double as
+  descriptions when no description appears in the command output. Platforms
+  without the command return no queues. Media capabilities are unavailable,
+  and `QPrinter.supportedResolutions()` reports the configured drawing DPI.
+- Copies, collation and duplex are native submission settings. File output
+  writes one copy. Output is vector where Skia supports the drawing operation.
+  Grayscale processing can rasterize filtered PDF content.
+- `QTextDocument.print_()` fits the document to the printer's printable area.
+  For paginated layouts it temporarily sets the page size so drawing uses
+  the document's resources, inline object handlers, and repeated table
+  headers. The continuous layout is copied and paginated at line boundaries.
+  Editors support selection. Current Page refers to the preview page when
+  printing from preview, or the cursor's paragraph in an editor. Custom paint handlers can use
+  `fromPage()`, `toPage()`, and `printRange()` to choose their own content.
+- Pass an active `QPainter(printer)` to scene, view, or widget render methods
+  when drawing more than one object or page in a job. Passing the printer
+  directly creates a one-page job. Graphics View fits its viewport content;
+  QWidget uses its normal rendering coordinates and visible children.
+- Preview's `paintRequested` supplies a recording printer for preview and the
+  associated output printer for `print_()`. Record synchronously using the
+  supplied device. The preview shows the whole document, with one, two or
+  three columns. Preview arrangements and zoom never change the PDF layout.
+
 ## Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
-QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QtPrintSupport,
-including QPrinter, QPicture recording, and OpenGL widgets are unavailable. Code written for a Qt binary ABI,
+QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QPicture recording and
+OpenGL widgets are unavailable. Code written for a Qt binary ABI,
 generated UI tooling, or platform-native Qt classes needs separate work.
 
 ## Porting scanner

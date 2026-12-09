@@ -341,7 +341,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextBlockUserData` | implemented |  |
 | `QTextCharFormat` | partial | Kite text model with Python code-point positions. |
 | `QTextCursor` | partial | Kite text model with Python code-point positions. |
-| `QTextDocument` | partial | Kite text model with Python code-point positions. |
+| `QTextDocument` | partial | Kite text model with Python code-point positions and paged printing. |
 | `QTextDocumentFragment` | partial | Kite text model with Python code-point positions. |
 | `QTextDocumentWriter` | missing |  |
 | `QTextFormat` | partial | Kite text model with Python code-point positions. |
@@ -374,6 +374,19 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QWheelEvent` | implemented |  |
 | `QWindow` | missing |  |
 | `QWindowStateChangeEvent` | implemented |  |
+
+## QtPrintSupport
+
+| Name | Implemented / partial / missing | Notes |
+| --- | --- | --- |
+| `QAbstractPrintDialog` | partial | Printer, range bounds and option flags for Kite print settings. |
+| `QPageSetupDialog` | implemented | Paper size, orientation, margins and live sheet preview. |
+| `QPrintDialog` | partial | Kite printer and PDF settings with transactional acceptance. |
+| `QPrintEngine` | missing |  |
+| `QPrintPreviewDialog` | implemented | Picture-backed preview with zoom, navigation, setup and print. |
+| `QPrintPreviewWidget` | implemented | Per-page Skia recording, zoom, and single, facing or overview layouts. |
+| `QPrinter` | partial | Paged PDF output and OS command-line spool submission. |
+| `QPrinterInfo` | partial | POSIX queue discovery through lpstat. Media capabilities are unavailable. |
 
 ## QtWidgets
 
@@ -489,7 +502,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QPanGesture` | missing |  |
 | `QPinchGesture` | missing |  |
 | `QPlainTextDocumentLayout` | missing |  |
-| `QPlainTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
+| `QPlainTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QProgressBar` | implemented |  |
 | `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |
 | `QProxyStyle` | partial | Kite style primitives, metrics and options. |
@@ -555,8 +568,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
 | `QTapAndHoldGesture` | missing |  |
 | `QTapGesture` | missing |  |
-| `QTextBrowser` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
-| `QTextEdit` | partial | Kite text engine and a subset of formatting, navigation and I/O. |
+| `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout and visibility. Floating and interactive relocation are unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |

@@ -4,7 +4,7 @@ from enum import IntEnum, IntFlag
 from math import ceil, floor
 
 from kiteui.core import QEvent, QPoint, QPointF, QRect, QRectF, Qt, Signal
-from kiteui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QRegion, QTransform
+from kiteui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QPrinter, QRegion, QTransform
 
 from ..abstractscrollarea import QAbstractScrollArea
 from ..style import QStyle, QStyleOptionRubberBand
@@ -592,7 +592,12 @@ class QGraphicsView(QAbstractScrollArea):
                 self.style().drawControl(QStyle.CE_RubberBand, option, painter, self)
 
     def render(self, painter, target=None, source=None, mode=Qt.KeepAspectRatio):
-        """Render view content to a painter without scroll bars or selection marquee."""
+        """Render view content to a painter or printer without scroll bars or marquee."""
+        if isinstance(painter, QPrinter) and not isinstance(target, QPoint):
+            with QPainter(painter) as output:
+                if output.isActive():
+                    self.render(output, target, source, mode)
+            return
         if not isinstance(painter, QPainter) or isinstance(target, QPoint):
             return super().render(painter, target, source, mode if isinstance(mode, self.RenderFlag)
                                   else self.DrawWindowBackground | self.DrawChildren)

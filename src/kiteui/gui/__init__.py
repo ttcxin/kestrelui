@@ -79,3 +79,8 @@ __all__ += ["QDrag", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QD
 from .pagedpaint import QPagedPaintDevice, QPageLayout, QPageSize, QPdfWriter
 
 __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
+
+# --- p8_print exports ---
+from .printer import QPrinter, QPrinterInfo
+
+__all__ += ["QPrinter", "QPrinterInfo"]

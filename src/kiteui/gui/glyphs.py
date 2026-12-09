@@ -21,6 +21,48 @@ LARGE_STROKE_FACTOR = 0.85
 GRID = 16
 
 GLYPHS = {
+    "fit-width": (
+        ("stroke", "M2 4 L2 12 M14 4 L14 12 M4 8 L12 8 M6 6 L4 8 L6 10 M10 6 L12 8 L10 10", "FG"),
+    ),
+    "fit-page": (
+        ("stroke", "M2 5 L2 2 L5 2 M11 2 L14 2 L14 5 M14 11 L14 14 L11 14 M5 14 L2 14 L2 11 M6 5 L10 5 L10 11 L6 11 Z", "FG"),
+    ),
+    "zoom-in": (
+        ("stroke", "circle 7 7 4.5", "FG"),
+        ("stroke", "M10.4 10.4 L14 14 M5 7 L9 7 M7 5 L7 9", "FG"),
+    ),
+    "zoom-out": (
+        ("stroke", "circle 7 7 4.5", "FG"),
+        ("stroke", "M10.4 10.4 L14 14 M5 7 L9 7", "FG"),
+    ),
+    "page-portrait": (
+        ("stroke", "M4.5 2 L11.5 2 L11.5 14 L4.5 14 Z M6.5 6 L9.5 6 M6.5 9 L9.5 9", "FG"),
+    ),
+    "page-landscape": (
+        ("stroke", "M2 4.5 L14 4.5 L14 11.5 L2 11.5 Z M5 7 L11 7 M5 9 L9 9", "FG"),
+    ),
+    "first-page": (
+        ("stroke", "M3 3.5 L3 12.5 M11.5 4.5 L8 8 L11.5 11.5", "FG"),
+    ),
+    "last-page": (
+        ("stroke", "M13 3.5 L13 12.5 M4.5 4.5 L8 8 L4.5 11.5", "FG"),
+    ),
+    "single-page": (
+        ("stroke", "M4 2 L10 2 L12 4 L12 14 L4 14 Z M10 2 L10 4 L12 4", "FG"),
+    ),
+    "facing-pages": (
+        ("stroke", "M1.75 3.5 L6.5 3.5 L6.5 12.5 L1.75 12.5 Z M9.5 3.5 L14.25 3.5 L14.25 12.5 L9.5 12.5 Z", "FG"),
+    ),
+    "all-pages": (
+        ("stroke", "M2 2 L6 2 L6 6 L2 6 Z M10 2 L14 2 L14 6 L10 6 Z M2 10 L6 10 L6 14 L2 14 Z M10 10 L14 10 L14 14 L10 14 Z", "FG"),
+    ),
+    "page-setup": (
+        ("stroke", "M3 2 L13 2 L13 14 L3 14 Z M5.5 5.5 L10.5 5.5 L10.5 10.5 L5.5 10.5 Z", "FG"),
+    ),
+    "print": (
+        ("stroke", "M4.5 5.5 L4.5 2 L11.5 2 L11.5 5.5 M4.5 11.5 L2 11.5 L2 5.5 L14 5.5 L14 11.5 L11.5 11.5 M4.5 9 L11.5 9 L11.5 14 L4.5 14 Z", "FG"),
+        ("fill", "circle 11.5 7.25 0.65", "FG"),
+    ),
     "check": (
         ("stroke", "M3.5 8.25 L6.5 11.25 L12.5 4.75", "FG"),
     ),

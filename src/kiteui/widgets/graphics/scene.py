@@ -10,7 +10,7 @@ from weakref import WeakSet
 import skia
 
 from kiteui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
-from kiteui.gui import QBrush, QPainter, QPainterPath, QPixmap, QPolygonF, QTransform
+from kiteui.gui import QBrush, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
 from kiteui.gui.events import QFocusEvent
 
 from ..application import QApplication
@@ -874,7 +874,12 @@ class QGraphicsScene(QObject):
         self._queue_box(_box(rect))
 
     def render(self, painter, target=None, source=None, mode=Qt.KeepAspectRatio):
-        """Render the scene to an existing painter using fitted source geometry."""
+        """Render the scene to a painter or open printer using fitted source geometry."""
+        if isinstance(painter, QPrinter):
+            with QPainter(painter) as output:
+                if output.isActive():
+                    self.render(output, target, source, mode)
+            return
         source = self.sceneRect() if source is None or source.isNull() else QRectF(source)
         target = _target_rect(painter) if target is None or target.isNull() else QRectF(target)
         if source.isEmpty() or target.isEmpty():

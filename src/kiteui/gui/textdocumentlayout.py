@@ -9,6 +9,7 @@ from urllib.parse import unquote_to_bytes
 from kiteui.core import QObject, QRectF, QSizeF, Qt, Signal
 
 from ._textdoc_blocks import LIST_KIND, LIST_NUMBER, Run, full_runs
+from .color import QColor
 from .image import QImage, QPixmap
 from .palette import QPalette
 from .text import TextLayout, TextSpan
@@ -89,8 +90,6 @@ class _Geometry:
 
     def draw(self, painter, x, y, color, *, underlines=(), clip=None, overlays=(), foregrounds=()):
         """Paint the paragraph at the supplied top-left point."""
-        from .color import QColor
-
         canvas = painter._canvas
         canvas.save()
         try:
@@ -292,7 +291,8 @@ class QTextDocumentLayout(QObject):
         app = QGuiApplication.instance()
         palette = app.palette() if isinstance(app, QGuiApplication) else QPalette()
         link = palette.color(QPalette.Link).rgba()
-        ink = palette.color(QPalette.Text).rgba()
+        ink = (QColor(Qt.black) if getattr(painter.device(), "_paper_text", False)
+               else palette.color(QPalette.Text)).rgba()
         margin = self._document.documentMargin()
         width, y = self._width(), margin
         painter.save()

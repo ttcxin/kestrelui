@@ -83,6 +83,12 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             (document.documentLayout().update, self._layout_changed),
         )
 
+    def print_(self, printer):
+        """Print the editor document, honoring selection and current-page requests."""
+        from kiteui.gui._documentprint import print_document
+
+        print_document(self.document(), printer, self.textCursor())
+
     def document(self):
         """Return the document displayed by the editor."""
         return self._doc
