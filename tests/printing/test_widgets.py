@@ -377,6 +377,43 @@ def test_text_editors_print_with_range_without_changing_live_state(monkeypatch, 
         assert (editor.textCursor().selectionStart(), editor.textCursor().selectionEnd()) == (850, 872)
 
 
+def test_editor_print_range_repeats_table_headers_with_paper_ink(monkeypatch, tmp_path):
+    monkeypatch.setenv("PATH", "")
+    with offscreen() as app:
+        app.setPalette(kiteDarkPalette())
+        printer = QPrinter()
+        printer.setPaperSize(QPrinter.A5)
+        printer.setFromTo(2, 3)
+        printer.setCopyCount(2)
+        printer.setCollateCopies(True)
+        path = tmp_path / "table.pdf"
+        printer.setOutputFileName(path)
+        editor = QTextEdit()
+        editor.setHtml("<table cellpadding='2'><thead><tr><th>Header</th></tr></thead><tbody>"
+                       + "".join(f"<tr><td>Body {i}</td></tr>" for i in range(160)) + "</tbody></table>")
+        document = editor.document()
+        layout = document.documentLayout()
+        original = document.pageSize(), document.textWidth()
+        drawn = {}
+        draw = layout._draw_placement
+
+        def record(painter, placement, ink, context):
+            page = int(context.clip.top() / printer.height()) + 1
+            drawn.setdefault(page, []).append((placement.geometry.engine.text, ink))
+            draw(painter, placement, ink, context)
+
+        monkeypatch.setattr(layout, "_draw_placement", record)
+        editor.print_(printer)
+        assert media_boxes(path) == [(420, 595)] * 2
+        assert set(drawn) == {2, 3}
+        assert (document.pageSize(), document.textWidth()) == original
+        black = QColor(Qt.black).rgba()
+        for rows in drawn.values():
+            assert rows.count(("Header", black)) == 1
+            assert any(text.startswith("Body ") for text, _ in rows)
+            assert all(ink == black for _, ink in rows)
+
+
 @pytest.mark.parametrize("name", QtPrintSupport.__all__)
 def test_print_public_module_exports_layer_classes(name):
     from kiteui import gui, widgets

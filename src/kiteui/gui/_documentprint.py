@@ -1,8 +1,7 @@
-"""Prepare an independent document layout for a paged paint device."""
+"""Lay out and paint text documents on paged devices."""
 
 from bisect import bisect_right
 from contextlib import contextmanager
-from math import ceil
 
 from kiteui.core import QRectF, QSizeF, delete
 
@@ -24,71 +23,48 @@ def _copy_for_print(document, selection):
     clone.setIndentWidth(document.indentWidth())
     clone.setBaseUrl(document.baseUrl())
     clone._resources = document._resources.copy()
-    if selection is None:
-        clone._load([record.data for record in document._records])
-        for record, original in zip(clone._records, document._records):
-            record.visible, record.highlight = original.visible, original.highlight
-    else:
-        clone._load(QTextDocumentFragment(selection)._blocks)
+    clone._root_format = document._root_format
+    clone.documentLayout()._handlers = document.documentLayout()._handlers.copy()
+    clone._load(QTextDocumentFragment(selection)._blocks)
     return clone
-
-
-def _continuous_pages(document, height):
-    """Find page breaks between lines in the continuous paragraph layout."""
-    layout = document.documentLayout()
-    margin = document.documentMargin()
-    span = height - 2 * margin
-    if span <= 0 or not hasattr(layout, "_geometry"):
-        return [i * height for i in range(max(1, ceil(document.size().height() / height)))]
-    width = layout._width()
-    starts = [0.]
-    y = margin
-    for record in document._records:
-        if not record.visible:
-            continue
-        geometry = layout._geometry(record, width)
-        for top, bottom in zip(geometry.tops, geometry.tops[1:]):
-            start = y + geometry.top + top
-            end = y + geometry.top + bottom
-            origin = starts[-1]
-            if end > origin + height - margin and start > origin + margin:
-                starts.append(start - margin)
-            # A replacement object can exceed a sheet. Advance by a sheet
-            # at a time so its remaining content is still printed.
-            while end > starts[-1] + height - margin and end - start > span:
-                starts.append(starts[-1] + span)
-        y += geometry.height
-    return starts
 
 
 @contextmanager
 def _print_layout(document, selection, size):
-    layout = document.documentLayout()
-    uses_pages = (hasattr(document, "pageSize") and hasattr(document, "setPageSize")
-                  and (hasattr(document, "pageCount") or hasattr(layout, "pageCount")))
-    if uses_pages and selection is None:
-        # Use the actual layout so structured pages retain their registered
-        # object handlers, resources, and repeated headers.
-        previous = document.pageSize()
-        blocked_doc, blocked_layout = document.blockSignals(True), layout.blockSignals(True)
+    if selection is not None:
+        clone = _copy_for_print(document, selection)
         try:
-            document.setPageSize(size)
-            count = document.pageCount() if hasattr(document, "pageCount") else layout.pageCount()
-            yield document, [index * size.height() for index in range(max(1, count))], True
+            clone.setPageSize(size)
+            yield clone
         finally:
-            try:
-                document.setPageSize(previous)
-            finally:
-                layout.blockSignals(blocked_layout)
-                document.blockSignals(blocked_doc)
+            delete(clone)
         return
 
-    clone = _copy_for_print(document, selection)
+    # Keep the original layout and its object handlers. An attached editor
+    # can set the text width independently of the document's page size.
+    layout = document.documentLayout()
+    old_size, old_width = document._page_size, document._width
+    reported = getattr(layout, "_reported_size", None), getattr(layout, "_reported_pages", None)
+
+    def apply_size(page_size, text_width):
+        document._page_size, document._width = page_size, text_width
+        if hasattr(layout, "_invalidate_measurement"):
+            layout._invalidate_measurement()
+        else:
+            layout.documentChanged(0, 0, document.characterCount())
+
+    blocked_doc, blocked_layout = document.blockSignals(True), layout.blockSignals(True)
     try:
-        clone.setTextWidth(size.width())
-        yield clone, _continuous_pages(clone, size.height()), False
+        apply_size(size, size.width())
+        yield document
     finally:
-        delete(clone)
+        try:
+            apply_size(old_size, old_width)
+            if hasattr(layout, "_reported_size"):
+                layout._reported_size, layout._reported_pages = reported
+        finally:
+            layout.blockSignals(blocked_layout)
+            document.blockSignals(blocked_doc)
 
 
 def print_document(document, printer, cursor=None):
@@ -101,10 +77,10 @@ def print_document(document, printer, cursor=None):
     if cursor is not None and printer_range == QPrinter.Selection and not cursor.hasSelection():
         return
     selection = cursor if cursor is not None and printer_range == QPrinter.Selection else None
-    scale = printer.resolution() / 96
+    scale = printer.resolution() / 96 if hasattr(printer, "resolution") else 1.
     width, height = printer.width() / scale, printer.height() / scale
-    with _print_layout(document, selection, QSizeF(width, height)) as (printable, starts, paginated):
-        first, last = 0, len(starts)
+    with _print_layout(document, selection, QSizeF(width, height)) as printable:
+        first, last = 0, max(1, printable.pageCount())
         if printer_range == QPrinter.PageRange:
             first = max(0, printer.fromPage() - 1)
             last = min(last, printer.toPage() or last)
@@ -114,7 +90,7 @@ def print_document(document, printer, cursor=None):
             elif cursor is not None:
                 block = printable.findBlock(cursor.position())
                 top = printable.documentLayout().blockBoundingRect(block).top()
-                first = max(0, bisect_right(starts, top) - 1)
+                first = max(0, bisect_right(range(last), top, key=lambda page: page * height) - 1)
             last = first + 1
         if first >= last:
             return
@@ -125,17 +101,13 @@ def print_document(document, printer, cursor=None):
             for page in range(first, last):
                 if page != first and not printer.newPage():
                     break
-                y = starts[page]
-                margin = 0 if paginated else printable.documentMargin()
-                top = y + margin
-                bottom = y + height
-                if not paginated and page + 1 < len(starts):
-                    bottom = min(bottom, starts[page + 1] + margin)
+                y = page * height
+                clip = QRectF(0, y, width, height)
                 painter.save()
                 try:
                     painter.scale(scale, scale)
                     painter.translate(0, -y)
-                    painter.setClipRect(QRectF(0, top, width, bottom - top))
-                    printable.drawContents(painter, QRectF(0, top, width, bottom - top))
+                    painter.setClipRect(clip)
+                    printable.drawContents(painter, clip)
                 finally:
                     painter.restore()

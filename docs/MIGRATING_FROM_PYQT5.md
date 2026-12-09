@@ -383,12 +383,12 @@ filesystem watcher.
 - Copies, collation and duplex are native submission settings. File output
   writes one copy. Output is vector where Skia supports the drawing operation.
   Grayscale processing can rasterize filtered PDF content.
-- `QTextDocument.print_()` fits the document to the printer's printable area.
-  For paginated layouts it temporarily sets the page size so drawing uses
-  the document's resources, inline object handlers, and repeated table
-  headers. The continuous layout is copied and paginated at line boundaries.
-  Editors support selection. Current Page refers to the preview page when
-  printing from preview, or the cursor's paragraph in an editor. Custom paint handlers can use
+- `QTextDocument.print_()` and the text editors use the same document layout
+  for the printer's printable area, including tables with repeated headers,
+  lists, frames, and registered inline objects. Printing restores the
+  document's page size and text width. Editors print a formatted copy for
+  Selection. Current Page refers to the preview page when printing from
+  preview, or the cursor's paragraph in an editor. Custom paint handlers can use
   `fromPage()`, `toPage()`, and `printRange()` to choose their own content.
 - Pass an active `QPainter(printer)` to scene, view, or widget render methods
   when drawing more than one object or page in a job. Passing the printer

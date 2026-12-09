@@ -878,58 +878,13 @@ class QTextDocument(QObject):
         context = self._layout.PaintContext(palette=palette, clip=QRectF(rect) if rect is not None else QRectF())
         self._layout.draw(painter, context)
 
-    def print_(self, device):
-        """Draw the document page by page on a paged paint device."""
-        from kiteui.core import QRectF
-        from .painter import QPainter
-
-        old_size, old_width = self._page_size, self._width
-        layout = self._layout
-        old_report = getattr(layout, "_reported_size", None), getattr(layout, "_reported_pages", None)
-
-        def apply_size(size, width):
-            # Printing temporarily changes the layout constraints while
-            # attached editors keep their screen width and scroll position.
-            self._page_size, self._width = size, width
-            if hasattr(layout, "_invalidate_measurement"):
-                layout._invalidate_measurement()
-            else:
-                layout.documentChanged(0, 0, self.characterCount())
-
-        with QPainter(device) as painter:
-            if not painter.isActive():
-                return
-            blocked = layout.blockSignals(True)
-            try:
-                scale = device.resolution() / 96 if hasattr(device, "resolution") else 1.
-                painter.scale(scale, scale)
-                page_width = device.width() / scale
-                apply_size(QSizeF(page_width, device.height() / scale), page_width)
-                for page in range(self.pageCount()):
-                    if page and not device.newPage():
-                        break
-                    y = page * self._page_size.height()
-                    painter.save()
-                    try:
-                        painter.translate(0, -y)
-                        self.drawContents(painter, QRectF(0, y, self._page_size.width(), self._page_size.height()))
-                    finally:
-                        painter.restore()
-            finally:
-                try:
-                    apply_size(old_size, old_width)
-                    if hasattr(layout, "_reported_size"):
-                        layout._reported_size, layout._reported_pages = old_report
-                finally:
-                    layout.blockSignals(blocked)
-
-    print = print_
-
     def print_(self, printer):
         """Lay out and print this document using the device's printable rectangle."""
         from ._documentprint import print_document
 
         print_document(self, printer)
+
+    print = print_
 
     def addResource(self, type, name, resource):
         """Register a resource under a type and URL or string key."""

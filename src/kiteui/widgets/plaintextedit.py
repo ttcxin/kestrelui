@@ -84,11 +84,13 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             (document.documentLayout().update, self._layout_changed),
         )
 
-    def print_(self, printer):
+    def print_(self, device):
         """Print the editor document, honoring selection and current-page requests."""
         from kiteui.gui._documentprint import print_document
 
-        print_document(self.document(), printer, self.textCursor())
+        print_document(self.document(), device, self.textCursor())
+
+    print = print_
 
     def document(self):
         """Return the document displayed by the editor."""
@@ -186,12 +188,6 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self.verticalScrollBar().setValue(0)
         self._layout_viewport()
         self._refresh()
-
-    def print_(self, device):
-        """Print this editor's document to a paged paint device."""
-        self._doc.print_(device)
-
-    print = print_
 
     def setPlainText(self, text):
         """Replace the document text, undo history and cursor."""

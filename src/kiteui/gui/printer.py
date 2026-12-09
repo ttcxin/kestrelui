@@ -141,8 +141,6 @@ def _native_command():
 class QPrinter(_SkiaPagedDevice):
     """Paint paged output to a PDF file or submit it through the platform print command."""
 
-    _paper_text = True
-
     class PrinterMode(IntEnum):
         """Initial device resolution presets."""
         ScreenResolution, PrinterResolution, HighResolution = range(3)
