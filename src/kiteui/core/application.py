@@ -28,6 +28,8 @@ class QCoreApplication(QObject):
                 raise RuntimeError("a QCoreApplication already exists")
             super().__init__()
             self._arguments = list(argv)
+            self._translators = []
+            self._quit_lock_enabled = True
             self._loop = QEventLoop()
             self._shutting_down = False
             self._default_dispatcher = self._thread_data.dispatcher
@@ -84,6 +86,69 @@ class QCoreApplication(QObject):
     def applicationVersion():
         """Return the application version."""
         return QCoreApplication._version
+
+    @staticmethod
+    def installTranslator(translator):
+        """Install a catalog and notify the application that its language changed."""
+        app = QCoreApplication.instance()
+        if app is None or translator is None:
+            return False
+        with QCoreApplication._instance_lock:
+            app._translators.insert(0, weakref.ref(translator))
+        if not translator.isEmpty():
+            app._notify_language_change()
+        return True
+
+    @staticmethod
+    def removeTranslator(translator):
+        """Remove an installed catalog and notify the application."""
+        app = QCoreApplication.instance()
+        if app is None or translator is None:
+            return False
+        with QCoreApplication._instance_lock:
+            found = any(entry() is translator for entry in app._translators)
+            app._translators[:] = [entry for entry in app._translators
+                                  if entry() is not None and entry() is not translator]
+        if found:
+            app._notify_language_change()
+        return found
+
+    @staticmethod
+    def translate(context, sourceText, disambiguation=None, n=-1):
+        """Look up a message in newest-first order and expand the plural count."""
+        app = QCoreApplication.instance()
+        text = sourceText
+        if app is not None:
+            with QCoreApplication._instance_lock:
+                catalogs = tuple(app._translators)
+            for entry in catalogs:
+                translator = entry()
+                if translator is not None and not translator._deleted:
+                    translated = translator.translate(context, sourceText, disambiguation, n)
+                    if translated:
+                        text = translated
+                        break
+        return text.replace("%Ln", str(n)).replace("%n", str(n)) if n >= 0 else text
+
+    def _notify_language_change(self):
+        event = QEvent(QEvent.LanguageChange)
+        if self._thread_data is _current_data():
+            self.sendEvent(self, event)
+        else:
+            self.postEvent(self, event)
+
+    @staticmethod
+    def isQuitLockEnabled():
+        """Return whether the last application locker requests an automatic quit."""
+        app = QCoreApplication.instance()
+        return app is None or app._quit_lock_enabled
+
+    @staticmethod
+    def setQuitLockEnabled(enabled):
+        """Control automatic quitting when the last application locker leaves."""
+        app = QCoreApplication.instance()
+        if app is not None:
+            app._quit_lock_enabled = bool(enabled)
 
     def _install_dispatcher(self, dispatcher):
         """Install the main-thread dispatcher from a subclass before entering exec.

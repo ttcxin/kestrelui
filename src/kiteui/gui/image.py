@@ -570,6 +570,10 @@ class QImage(QPaintDevice):
         if self.paintingActive():
             return False
         try:
+            if os.fsdecode(filename).startswith(":/"):
+                from kiteui.core.resource import QResource
+
+                return self.loadFromData(QResource._read(filename), format)
             with open(filename, "rb") as file:
                 return self.loadFromData(file.read(), format)
         except OSError:

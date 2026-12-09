@@ -77,10 +77,11 @@ class QIcon:
         if not match:
             for ratio in (2, 3):
                 candidate = f"{stem}@{ratio}x{suffix}"
-                if os.path.isfile(candidate):
-                    pixmap = QPixmap(candidate)
-                    pixmap.setDevicePixelRatio(ratio)
-                    self._add(pixmap, size or QSize(), mode, state)
+                if not candidate.startswith(":/") and not os.path.isfile(candidate):
+                    continue
+                pixmap = QPixmap(candidate)
+                pixmap.setDevicePixelRatio(ratio)
+                self._add(pixmap, size or QSize(), mode, state)
 
     def availableSizes(self, mode=Normal, state=Off):
         """Return the distinct logical sizes stored for a mode and state."""

@@ -1313,7 +1313,7 @@ _WIDGET_EVENTS = {
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,
                     QEvent.ActivationChange, QEvent.StyleChange, QEvent.WindowStateChange,
-                    QEvent.LayoutDirectionChange), "changeEvent"),
+                    QEvent.LayoutDirectionChange, QEvent.LanguageChange), "changeEvent"),
 }
 
 def _layout_contains(layout, widget):

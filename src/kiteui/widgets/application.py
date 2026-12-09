@@ -35,6 +35,15 @@ class QApplication(_WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter,
         self._init_shortcuts()
         self.setStyle("Kite")
 
+    def event(self, event):
+        """Distribute language changes to the current widget tree."""
+        if event.type() == QEvent.LanguageChange:
+            for widget in self.allWidgets():
+                if not widget._deleted:
+                    self.sendEvent(widget, QEvent(QEvent.LanguageChange))
+            return True
+        return super().event(event)
+
     @staticmethod
     def allWidgets():
         """Return all live widgets."""

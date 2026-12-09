@@ -38,6 +38,20 @@ class QObject:
         if parent is not None:
             self.setParent(parent)
 
+    def metaObject(self):
+        """Return the metadata for the object's Python class."""
+        from .metaobject import _meta_for_class
+
+        self._check_alive()
+        return _meta_for_class(type(self))
+
+    @classmethod
+    def tr(cls, sourceText, disambiguation=None, n=-1):
+        """Translate a message with this object's class name as its context."""
+        from .application import QCoreApplication
+
+        return QCoreApplication.translate(cls.__name__, sourceText, disambiguation, n)
+
     def _check_alive(self):
         if self._deleted:
             raise RuntimeError("wrapped object has been deleted")
