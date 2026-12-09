@@ -38,6 +38,21 @@ as KiteUI version information.
   share the stretched allocation in proportion to weight with each size
   hint as its lower bound.
 
+- `QMetaObject` reflects Python signal, slot and property declarations, along
+  with enums registered in the class body using `Q_ENUM`. Plain callable
+  methods can also be invoked. Queued arguments retain Python references,
+  and blocking queued invocation can return a value through `Q_RETURN_ARG`.
+- `QThreadPool` uses Python workers. A runnable is reclaimed according to
+  Python reference lifetime once the pool releases it. Pool and process waits
+  block the calling thread. A process wait on its owning thread can deliver its
+  pending process notifications without pumping other GUI events.
+- `QTranslator` loads Qt Linguist TS XML and Kite JSON. JSON maps context
+  names to source strings and translations, with lists for plural forms and
+  an optional top-level `_language` tag. Load the `.ts` directly. Running
+  `lrelease` is unnecessary because binary `.qm` catalogs are unsupported.
+  Integer plural selection covers a subset of locale rules. Installing or
+  removing a catalog delivers `LanguageChange` to existing widgets.
+
 ## Windows, focus, and widgets
 
 - SDL2 provides ordinary window opacity where the video driver supports
@@ -137,9 +152,25 @@ organization fallback chain are unavailable. Updates merge in one process
 and use atomic replacement. Independent writers can race.
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
-operations. File timestamps are Python datetimes. `QFileSystemModel`
-loads descendants on demand, caches synchronous listings, and has no
-filesystem watcher.
+operations. File timestamps are Python datetimes.
+
+- `QFileSystemWatcher` polls file metadata and directory listings on a worker
+  thread. The default interval is 500 ms and can be set with
+  `KITEUI_FSWATCH_INTERVAL_MS`. Transient changes between polls may be missed.
+  `QFileSystemModel` loads descendants synchronously on demand and refreshes
+  watched listings when the polling worker reports a change.
+- `QResource.registerResource` mounts a directory or ZIP at the root of the
+  `:/` namespace or at a supplied prefix. `QFile`, `QImage`, `QPixmap`, and
+  `QIcon` read mounted files. Qt's compiled RCC format is unsupported.
+- `QTextStream` supports Python codecs and formatted output into a byte array
+  or device. Input uses line reads and whole-stream reads. Python determines
+  number formatting and the supported codec names.
+- `QSaveFile` creates a temporary file in the destination directory and
+  publishes it through an atomic replace on commit. A destination whose
+  directory disallows temporary files cannot use a direct-write fallback.
+- `QLockFile` uses hostname, PID and file age for stale detection. `QStorageInfo`
+  obtains mount points and capacity from the operating system and uses the
+  mount path as its display label.
 
 ## Unsupported modules
 
@@ -165,3 +196,7 @@ wildcard source, the scanner checks unbound Qt-style identifiers against
 that module. Dynamic
 imports, aliases assigned at runtime, and dependencies supplied by
 other modules are outside the static scan.
+
+When the scanner encounters translation catalog usage, it reports the
+runtime formats supported by `QTranslator`. Load the Linguist `.ts`
+directly and omit the `lrelease` step.

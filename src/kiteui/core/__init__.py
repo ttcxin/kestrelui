@@ -61,3 +61,36 @@ __all__ += ["QDir", "QFileInfo", "QSettings", "QStandardPaths"]
 from .mimedata import QMimeData
 
 __all__ += ["QMimeData"]
+
+# --- p7_core_b exports ---
+from .buffer import QBuffer
+from .concurrency import (
+    QDeadlineTimer, QEventLoopLocker, QReadLocker, QReadWriteLock, QRecursiveMutex,
+    QRunnable, QSemaphore, QSemaphoreReleaser, QThreadPool, QWriteLocker,
+)
+from .file import QFile, QFileDevice, QSaveFile, QTemporaryDir, QTemporaryFile
+from .filesystem import QDirIterator, QLockFile, QStorageInfo
+from .filesystemwatcher import QFileSystemWatcher
+from .iodevice import QIODevice
+from .metaobject import (
+    Q_ARG, Q_ENUM, Q_RETURN_ARG, QGenericArgument, QGenericReturnArgument,
+    QMetaClassInfo, QMetaEnum, QMetaMethod, QMetaObject, QMetaProperty, pyqtClassInfo,
+)
+from .process import QProcess, QProcessEnvironment
+from .resource import QResource
+from .signaltools import QObjectCleanupHandler, QSignalBlocker, QSignalMapper
+from .textstream import QTextStream, dec, endl, fixed, flush, hex, scientific
+from .timeline import QTimeLine
+from .translator import QTranslator
+
+__all__ += [
+    "QBuffer", "QDeadlineTimer", "QDirIterator", "QEventLoopLocker", "QFile",
+    "QFileDevice", "QFileSystemWatcher", "QGenericArgument", "QGenericReturnArgument",
+    "QIODevice", "QLockFile", "QMetaClassInfo", "QMetaEnum", "QMetaMethod", "QMetaObject",
+    "QMetaProperty", "QObjectCleanupHandler", "QProcess", "QProcessEnvironment", "QReadLocker",
+    "QReadWriteLock", "QRecursiveMutex", "QResource", "QRunnable", "QSaveFile", "QSemaphore",
+    "QSemaphoreReleaser", "QSignalBlocker", "QSignalMapper", "QStorageInfo", "QTemporaryDir",
+    "QTemporaryFile", "QTextStream", "QThreadPool", "QTimeLine", "QTranslator", "QWriteLocker",
+    "Q_ARG", "Q_ENUM", "Q_RETURN_ARG", "dec", "endl", "fixed", "flush", "hex",
+    "pyqtClassInfo", "scientific",
+]

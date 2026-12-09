@@ -32,6 +32,13 @@ class QThread(QObject):
         self._init_thread(ThreadData())
         self._worker_data.thread = self
 
+    @staticmethod
+    def create(function, *args, **kwargs):
+        """Return a thread that calls function with the supplied arguments."""
+        thread = QThread()
+        thread.run = lambda: function(*args, **kwargs)
+        return thread
+
     def _init_thread(self, data, adopted=None):
         self._worker_data = data
         self._python_thread = adopted

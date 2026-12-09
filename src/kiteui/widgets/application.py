@@ -56,6 +56,15 @@ class QApplication(_DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _Ke
         if desktop is not None and not desktop._deleted:
             desktop._screens_changed()
 
+    def event(self, event):
+        """Distribute language changes to the current widget tree."""
+        if event.type() == QEvent.LanguageChange:
+            for widget in self.allWidgets():
+                if not widget._deleted:
+                    self.sendEvent(widget, QEvent(QEvent.LanguageChange))
+            return True
+        return super().event(event)
+
     @staticmethod
     def allWidgets():
         """Return all live widgets."""
