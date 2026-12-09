@@ -122,8 +122,10 @@ class QRegion:
 
     def translated(self, dx, dy=None):
         """Return a translated copy of this region."""
-        result = QRegion(self)
-        result.translate(dx, dy)
+        if dy is None:
+            dx, dy = dx.x(), dx.y()
+        result = QRegion()
+        result._region = self._region.translate(dx, dy)
         return result
 
     def __eq__(self, other):

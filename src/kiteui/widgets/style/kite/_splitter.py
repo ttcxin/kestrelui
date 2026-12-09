@@ -5,7 +5,7 @@ from kiteui.core import QRect
 from ..base import QStyle
 from . import register_control, register_pixel_metric
 from ._base import _constant
-from ._ranges import _accent, _focus, _opacity
+from ._ranges import _accent, _opacity
 
 
 register_pixel_metric(QStyle.PM_SplitterWidth)(_constant(6))
@@ -15,7 +15,6 @@ register_pixel_metric(QStyle.PM_SplitterWidth)(_constant(6))
 def _divider(style, option, painter, widget):
     progress = 1.0 if getattr(option, "preview", False) else style.hoverProgress(widget)
     rect = option.rect
-    _focus(style, option, painter, widget, rect)
     if not progress:
         return
     if option.state & QStyle.State_Horizontal:

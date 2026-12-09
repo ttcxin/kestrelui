@@ -160,9 +160,6 @@ def _make_button(kind, parent, state):
         button = QPushButton("&Save", parent)
     elif kind == "QToolButton":
         button = QToolButton(parent)
-        palette = parent.palette()
-        palette.setColor(QPalette.Window, palette.color(QPalette.Button))
-        parent.setPalette(palette)
         button.setText("&Save")
         button.setIcon(_icon(button))
     elif kind == "QCheckBox":
@@ -324,6 +321,8 @@ def _capture(app, kind, state, clock):
             image = parent.grab()
         elif state == "focused":
             image = parent.grab(widget.geometry().adjusted(-3, -3, 3, 3))
+        elif isinstance(widget, QToolButton):
+            image = parent.grab(widget.geometry())
         else:
             image = widget.grab()
     if state == "pressed":

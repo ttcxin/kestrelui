@@ -89,6 +89,7 @@ class QTabBar(QWidget):
     tabBarClicked = Signal(int)
     tabBarDoubleClicked = Signal(int)
     tabMoved = Signal(int, int)
+    _kite_focus_control = QStyle.CE_TabBarTab
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -96,6 +97,7 @@ class QTabBar(QWidget):
         self._current = None
         self._history = []
         self._hovered = None
+        self._hover_pos = None
         self._fading_tab = None
         self._hover_start = 0.0
         self._fade_start = 0.0
@@ -549,7 +551,7 @@ class QTabBar(QWidget):
         """Update hover affordances and reorder tabs past their midpoints."""
         pos = event.pos()
         index = self.tabAt(pos)
-        self._set_hovered(self._tab(index))
+        self._update_pointer(pos)
         pressed = self._index(self._pressed)
         if self._movable and pressed >= 0 and index >= 0 and pressed != index:
             drag = pos.x() - self._press_pos.x()
@@ -591,14 +593,25 @@ class QTabBar(QWidget):
         self.setToolTip(tab.tooltip if tab is not None else "")
         self.update()
 
+    def _update_pointer(self, pos):
+        index = self.tabAt(pos) if pos is not None else -1
+        tab = self._tab(index)
+        close = self._close_rect(index) if self._closable else QRect()
+        before = self._hover_pos is not None and close.contains(self._hover_pos)
+        after = pos is not None and close.contains(pos)
+        self._hover_pos = pos
+        if tab is self._hovered and before != after:
+            self.update()
+        self._set_hovered(tab)
+
     def enterEvent(self, event):
         """Resolve the hovered tab when the pointer enters the strip."""
-        self._set_hovered(self._tab(self.tabAt(event.localPos().toPoint())))
+        self._update_pointer(event.localPos().toPoint())
         super().enterEvent(event)
 
     def leaveEvent(self, event):
         """Hide close affordances on tabs outside the pointer."""
-        self._set_hovered(None)
+        self._update_pointer(None)
         super().leaveEvent(event)
 
     def keyPressEvent(self, event):
@@ -638,6 +651,8 @@ class QTabBar(QWidget):
         option.documentMode = self._document
         option.elideMode = self._elide
         option.closeRect = self._close_rect(index) if self._closable else QRect()
+        option.closeHovered = (tab is self._hovered and self._hover_pos is not None
+                               and option.closeRect.contains(self._hover_pos))
         option.hoverAmount = self._hover_amount(tab)
         option.state &= ~(QStyle.State_MouseOver | QStyle.State_HasFocus)
         if not tab.enabled:

@@ -7,7 +7,7 @@ import pytest
 from kiteui.core import QPoint, QRectF, Qt
 from kiteui.gui import QImage, QPainter, kiteDarkPalette, kiteLightPalette
 from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest
+from kiteui.test import QTest, grabWindow
 from kiteui.widgets import QComboBox, QLineEdit, QSpinBox, QStyle, QWidget
 
 
@@ -41,7 +41,7 @@ def test_read_only_fill_border_and_caret(offscreen, dark, kind):
 
     before = control.grab().toImage()
     assert before.pixelColor(70, 16) == tokenColor("window", dark)
-    assert before.pixelColor(3, 16) == tokenColor("border", dark)
+    assert before.pixelColor(0, 16) == tokenColor("border", dark)
     caret_x = editor.inputMethodQuery(Qt.ImCursorRectangle).x() + (editor.x() if editor is not control else 0)
     assert before.pixelColor(caret_x, 16) == tokenColor("window", dark)
 
@@ -124,7 +124,7 @@ def test_spin_button_geometry_and_state_pixels(offscreen, direction, up):
     other = spin.style().subControlRect(QStyle.CC_SpinBox, option, other_part, spin)
     glyph = "spin-up" if up else "spin-down"
     assert (half.x(), half.y(), half.width(), half.height()) == (
-        117 if direction == Qt.LeftToRight else 3, 3 if up else 16, 20, 13
+        120 if direction == Qt.LeftToRight else 0, 0 if up else 16, 20, 16
     )
     QTest.mouseMove(spin, pos=QPoint(70, 16))
     image = spin.grab().toImage()
@@ -176,30 +176,22 @@ def test_combo_keyboard_focus_ring_and_pointer_fills(offscreen, dark, editable):
     pressed = combo.grab().toImage()
     assert pressed.pixelColor(70, 16) == tokenColor("pressed", dark)
     assert combo.hasFocus()
-    assert (pressed.pixelColor(0, 16) != tokenColor("window", dark)) == editable
+    assert pressed.pixelColor(0, 16) == tokenColor("accent" if editable else "border-strong", dark)
+    assert (grabWindow(stage).pixelColor(8, 56) != tokenColor("window", dark)) == editable
     QTest.mouseRelease(combo, pos=pointer)
 
     QTest.mouseMove(stage, pos=QPoint(5, 90))
     QTest.keyClick(combo, Qt.Key_Tab)
     assert sink.hasFocus()
 
-    # The kernel branch supplies this flag in QStyleOption.initFrom.
-    init_style_option = combo.initStyleOption
-
-    def keyboard_style_option(option):
-        init_style_option(option)
-        option.state |= QStyle.State_KeyboardFocusChange
-
-    combo.initStyleOption = keyboard_style_option
-    assert combo.grab().toImage().pixelColor(0, 16) == tokenColor("window", dark)
+    assert combo.grab().toImage().pixelColor(0, 16) == tokenColor("border", dark)
     QTest.keyClick(sink, Qt.Key_Tab)
     assert combo.hasFocus() and not combo.underMouse()
     focused = combo.grab().toImage()
     assert focused.pixelColor(70, 16) == tokenColor("surface", dark)
     for x, y in ((0, 16), (159, 16), (80, 0), (80, 31)):
-        assert focused.pixelColor(x, y) != tokenColor("window", dark)
-    for x, y in ((3, 16), (156, 16), (80, 3), (80, 28)):
         assert focused.pixelColor(x, y) == tokenColor("accent", dark)
+    assert grabWindow(stage).pixelColor(8, 56) != tokenColor("window", dark)
 
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
@@ -207,20 +199,26 @@ def test_combo_keyboard_focus_ring_and_pointer_fills(offscreen, dark, editable):
 def test_focus_ring_border_placeholder_and_caret_pixels(offscreen, dark):
     dpr = int(offscreen.primaryScreen().devicePixelRatio())
     offscreen.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
-    edit = QLineEdit()
-    edit.resize(160, 32)
-    edit.show()
-    edit.setFocus()
+    stage = QWidget()
+    edit = QLineEdit(stage)
+    edit.setGeometry(12, 12, 160, 32)
+    stage.show()
+    QTest.keyClick(stage, Qt.Key_Tab)
+    assert edit.hasFocus()
     offscreen.processEvents()
     y = 16 * dpr
     img = edit.grab().toImage()
-    assert img.pixelColor(3 * dpr, y) == tokenColor("accent", dark)
-    assert img.pixelColor(0, y) != tokenColor("window", dark)
+    assert img.pixelColor(0, y) == tokenColor("accent", dark)
+    accent_ring = grabWindow(stage).pixelColor(10 * dpr, 28 * dpr)
+    assert accent_ring.blue() > accent_ring.red()
     caret_x = edit.inputMethodQuery(Qt.ImCursorRectangle).x() * dpr
     caret_color = tokenColor("text", dark)
     assert [x for x in range(8 * dpr, 15 * dpr) if img.pixelColor(x, y) == caret_color] == list(range(caret_x, caret_x + dpr))
     edit.setProperty("invalid", True)
-    assert edit.grab().toImage().pixelColor(3 * dpr, y) == tokenColor("danger", dark)
+    offscreen.processEvents()
+    assert edit.grab().toImage().pixelColor(0, y) == tokenColor("danger", dark)
+    danger_ring = grabWindow(stage).pixelColor(10 * dpr, 28 * dpr)
+    assert danger_ring.red() > danger_ring.blue()
     edit.clearFocus()
     edit.setPlaceholderText("Example placeholder")
     img = edit.grab().toImage()

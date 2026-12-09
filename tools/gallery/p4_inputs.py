@@ -31,21 +31,6 @@ STATES = {
 COLUMNS = tuple(dict.fromkeys(state for cls in CONTROLS for state in STATES[cls]))
 
 
-class _GalleryCombo(QComboBox):
-    """Supply the keyboard focus state while this branch awaits the kernel flag."""
-
-    _tab_focus = False
-
-    def focusInEvent(self, event):
-        self._tab_focus = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason)
-        super().focusInEvent(event)
-
-    def initStyleOption(self, option):
-        super().initStyleOption(option)
-        if self._tab_focus and self.hasFocus():
-            option.state |= QStyle.State_KeyboardFocusChange
-
-
 def _icon(widget):
     return widget.style().standardIcon(QStyle.SP_MessageBoxInformation, widget=widget)
 
@@ -130,13 +115,13 @@ def _populate(widget, state):
         widget.setProperty("invalid", True)
 
 
-def _snapshot(app, cls, state, destination):
+def _capture(app, cls, state):
     stage = QWidget()
     stage.resize(248, 175)
     stage.move(100, 100)
     sink = QLineEdit(stage)
     sink.setGeometry(12, 120, 180, sink.sizeHint().height())
-    widget = (_GalleryCombo if cls is QComboBox else cls)(stage)
+    widget = cls(stage)
     _populate(widget, state)
     widget.setGeometry(12, 50, 180, widget.sizeHint().height())
     stage.show()
@@ -175,9 +160,12 @@ def _snapshot(app, cls, state, destination):
             raise RuntimeError(f"The popup for {state} did not open")
         if state == "popup-scroll":
             QTest.keyClick(popup, Qt.Key_PageDown)
-    pixmap = (popup or widget).grab()
-    if not pixmap.save(str(destination), "PNG"):
-        raise RuntimeError(f"Failed to save {destination}")
+    if popup is not None:
+        pixmap = popup.grab()
+    elif widget.hasFocus():
+        pixmap = stage.grab(widget.geometry().adjusted(-3, -3, 3, 3))
+    else:
+        pixmap = widget.grab()
     if state in ("pressed", "editable-pressed"):
         QTest.mouseRelease(widget, pos=point)
     stage.close()
@@ -187,7 +175,7 @@ def _snapshot(app, cls, state, destination):
 
 
 def _render(theme, dpr, colors):
-    label_width, cell_width = 144, 192
+    label_width, cell_width = 144, 198
     row_heights = (48, 48, 48, 48, 300)
     width = label_width + cell_width * len(COLUMNS)
     height = 32 + sum(row_heights)
@@ -208,7 +196,9 @@ def _render(theme, dpr, colors):
                 painter.drawText(QRect(12, top, label_width - 12, 32), Qt.AlignVCenter, cls.__name__)
                 for state in STATES[cls]:
                     filename = f"{key}_{cls.__name__}_{state}.png"
-                    pixmap = _snapshot(app, cls, state, DESTINATION / filename)
+                    pixmap = _capture(app, cls, state)
+                    if not pixmap.save(str(DESTINATION / filename), "PNG"):
+                        raise RuntimeError(f"Failed to save {filename}")
                     x = label_width + cell_width * COLUMNS.index(state)
                     painter.drawPixmap(QPoint(x, top), pixmap)
                     paths.append(filename)

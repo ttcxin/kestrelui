@@ -23,6 +23,7 @@ class QAbstractScrollArea(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._viewport = QWidget(self)
+        self._viewport._clips_focus_ring = True
         self._viewport.installEventFilter(self)
         self._viewport.setFocusProxy(self)
         self._horizontal = QScrollBar(Qt.Horizontal, self)
@@ -58,6 +59,7 @@ class QAbstractScrollArea(QFrame):
         old.removeEventFilter(self)
         old.hide()
         self._viewport = widget
+        widget._clips_focus_ring = True
         widget.installEventFilter(self)
         policy = self.focusPolicy()
         widget.setFocusProxy(self)

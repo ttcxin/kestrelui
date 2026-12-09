@@ -4,9 +4,10 @@ from kiteui.core import QRect, QRectF, Qt
 from kiteui.gui import QPainter, QPalette, QPen
 
 from ..base import QStyle
-from ..option import QStyleOptionButton, QStyleOptionFrame
-from . import register_complex_control, register_sub_control
-from ._ranges import _focus, _token
+from ..option import QStyleOptionButton, QStyleOptionFrame, QStyleOptionGroupBox
+from . import register_complex_control, register_focus_path, register_sub_control
+from ._base import focus_ring_path, mnemonic_flags
+from ._ranges import _token
 
 
 @register_sub_control(QStyle.CC_GroupBox)
@@ -26,6 +27,14 @@ def _group_box_part(style, option, sub, widget):
     return QRect()
 
 
+@register_focus_path(QStyle.CC_GroupBox)
+def _group_focus(style, option, widget):
+    group = QStyleOptionGroupBox()
+    widget.initStyleOption(group)
+    indicator = style.proxy().subControlRect(QStyle.CC_GroupBox, group, QStyle.SC_GroupBoxCheckBox, widget)
+    return focus_ring_path(indicator, 4)
+
+
 @register_complex_control(QStyle.CC_GroupBox)
 def _group_box(style, option, painter, widget):
     painter.save()
@@ -43,10 +52,10 @@ def _group_box(style, option, painter, widget):
         label = _group_box_part(style, option, QStyle.SC_GroupBoxLabel, widget)
         painter.setPen(option.palette.color(QPalette.WindowText))
         alignment = Qt.AlignRight if option.direction == Qt.RightToLeft else Qt.AlignLeft
-        painter.drawText(label, alignment | Qt.AlignVCenter | Qt.TextShowMnemonic, option.text)
+        flags = mnemonic_flags(style, option, widget, option.text)
+        painter.drawText(label, alignment | Qt.AlignVCenter | flags, option.text)
     if option.subControls & QStyle.SC_GroupBoxCheckBox:
         indicator = QStyleOptionButton(option)
         indicator.rect = _group_box_part(style, option, QStyle.SC_GroupBoxCheckBox, widget)
         style.proxy().drawPrimitive(QStyle.PE_IndicatorCheckBox, indicator, painter, widget)
-        _focus(style, option, painter, widget, indicator.rect.adjusted(-4, -3, 4, 3))
     painter.restore()

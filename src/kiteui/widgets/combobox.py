@@ -697,6 +697,12 @@ class QComboBox(QWidget):
         self.initStyleOption(option)
         return option
 
+    @property
+    def _focus_ring_for_text_input(self):
+        return self.isEditable()
+
+    _focus_ring_option = _style_option
+
     def paintEvent(self, event):
         """Draw the current item and popup arrow using the combo style."""
         with QPainter(self) as painter:

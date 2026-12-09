@@ -9,9 +9,10 @@ from kiteui.gui.tokens import tokenColor
 
 from ..._ranges_track import axis_rect, track_handle
 from ..base import QStyle
-from ..option import QStyleOptionFocusRect
-from . import register_complex_control, register_control, register_pixel_metric, register_sub_control
-from ._base import _constant, _dark_palette
+from ..option import QStyleOptionSlider
+from . import (register_complex_control, register_control, register_focus_path, register_pixel_metric,
+               register_sub_control)
+from ._base import _constant, _dark_palette, focus_ring_path
 
 
 def _opacity(color, alpha):
@@ -29,24 +30,6 @@ def _rounded(painter, rect, radius, color):
         painter.setPen(Qt.NoPen)
         painter.setBrush(color)
         painter.drawRoundedRect(QRectF(rect), radius, radius)
-
-
-def _focus(style, option, painter, widget, rect, *, circular=False):
-    flags = QStyle.State_HasFocus | QStyle.State_KeyboardFocusChange
-    if option.state & flags != flags:
-        return
-    if circular:
-        color = _opacity(option.palette.color(QPalette.Highlight), _token(option, "focus-ring").alphaF())
-        painter.save()
-        painter.setClipRect(option.rect, Qt.IntersectClip)
-        painter.setPen(QPen(color, 2))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawEllipse(QRectF(rect).adjusted(1, 1, -1, -1))
-        painter.restore()
-    else:
-        focus = QStyleOptionFocusRect(option)
-        focus.rect = QRect(rect).intersected(option.rect)
-        style.proxy().drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, widget)
 
 
 def _accent(option):
@@ -94,6 +77,14 @@ def _slider_part(style, option, part, widget):
     if part == QStyle.SC_SliderTickmarks:
         return QRect(option.rect)
     return QRect()
+
+
+@register_focus_path(QStyle.CC_Slider)
+def _slider_focus(style, option, widget):
+    slider = QStyleOptionSlider()
+    widget.initStyleOption(slider)
+    handle = style.proxy().subControlRect(QStyle.CC_Slider, slider, QStyle.SC_SliderHandle, widget)
+    return focus_ring_path(handle, min(handle.width(), handle.height()) / 2)
 
 
 @register_sub_control(QStyle.CC_ScrollBar)
@@ -156,8 +147,6 @@ def _slider(style, option, painter, widget):
     if option.subControls & QStyle.SC_SliderTickmarks:
         _ticks(style, option, painter, groove, handle)
     if option.subControls & QStyle.SC_SliderHandle and not handle.isEmpty():
-        focus = handle.adjusted(-3, -3, 3, 3)
-        _focus(style, option, painter, widget, focus, circular=True)
         rect = QRectF(handle)
         press = style.pressProgress(widget)
         if option.state & QStyle.State_Sunken:
@@ -193,7 +182,6 @@ def _scrollbar(style, option, painter, widget):
         opacity = 0.28 + 0.12 * hover
         opacity += (0.52 - opacity) * drag
         _rounded(painter, thumb, width / 2, _opacity(option.palette.color(QPalette.Text), opacity))
-    _focus(style, option, painter, widget, option.rect)
     painter.restore()
 
 
@@ -245,20 +233,40 @@ def _progress(style, option, painter, widget):
     painter.restore()
 
 
-@register_complex_control(QStyle.CC_Dial)
-def _dial(style, option, painter, widget):
+def _dial_geometry(option):
     rect = QRectF(option.rect)
     radius = max(0, min(rect.width(), rect.height()) / 2 - 14)
-    if not radius:
-        return
     x, y = rect.x() + rect.width() / 2, rect.y() + rect.height() / 2
-    ring = QRectF(x - radius, y - radius, 2 * radius, 2 * radius)
     start, sweep = (270, 360) if option.dialWrapping else (240, 300)
     span = option.maximum - option.minimum + int(option.dialWrapping)
     progress = (option.sliderPosition - option.minimum) / max(1, span)
     if option.upsideDown:
         start -= sweep
         sweep = -sweep
+    return x, y, radius, start, sweep, span, progress
+
+
+def _dial_knob(x, y, radius, start, sweep, progress):
+    angle = radians(start - sweep * progress)
+    return QRectF(x + radius * cos(angle) - 4, y - radius * sin(angle) - 4, 8, 8)
+
+
+@register_focus_path(QStyle.CC_Dial)
+def _dial_focus(style, option, widget):
+    dial = QStyleOptionSlider()
+    widget.initStyleOption(dial)
+    x, y, radius, start, sweep, _, progress = _dial_geometry(dial)
+    if radius:
+        return focus_ring_path(_dial_knob(x, y, radius, start, sweep, progress), 4)
+    return QPainterPath()
+
+
+@register_complex_control(QStyle.CC_Dial)
+def _dial(style, option, painter, widget):
+    x, y, radius, start, sweep, span, progress = _dial_geometry(option)
+    if not radius:
+        return
+    ring = QRectF(x - radius, y - radius, 2 * radius, 2 * radius)
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(QPen(_token(option, "surface-sunken"), 4, Qt.SolidLine, Qt.RoundCap))
@@ -274,11 +282,9 @@ def _dial(style, option, painter, widget):
             angle = radians(start - sweep * offset / max(1, span))
             painter.fillRect(QRectF(x + (radius + 8) * cos(angle), y - (radius + 8) * sin(angle), 1, 2),
                              option.palette.color(QPalette.Dark))
-    angle = radians(start - sweep * progress)
-    dot_x, dot_y = x + radius * cos(angle), y - radius * sin(angle)
+    knob = _dial_knob(x, y, radius, start, sweep, progress)
     if option.state & QStyle.State_Sunken:
-        _rounded(painter, QRectF(dot_x - 8, dot_y - 8, 16, 16), 8,
+        _rounded(painter, knob.adjusted(-4, -4, 4, 4), 8,
                  _opacity(accent, 0.2 * style.pressProgress(widget)))
-    _rounded(painter, QRectF(dot_x - 4, dot_y - 4, 8, 8), 4, accent)
-    _focus(style, option, painter, widget, option.rect)
+    _rounded(painter, knob, 4, accent)
     painter.restore()

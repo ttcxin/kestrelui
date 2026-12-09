@@ -7,18 +7,11 @@ from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_complex_control, register_primitive, register_sub_control
-from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, _dark_palette
+from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, INPUT_PADDING, _dark_palette
 
-RING_SPACE = 3
-INPUT_PADDING = 8
 SPIN_BUTTON_WIDTH = 20
 SPIN_GLYPH_SIZE = 14
 EDITOR_CONTENTS = QStyle.PE_CustomBase + 2
-
-
-def panel_rect(rect):
-    """Leave space inside the widget clip for the exterior focus ring."""
-    return rect.adjusted(RING_SPACE, RING_SPACE, -RING_SPACE, -RING_SPACE)
 
 
 def blend(first, second, progress):
@@ -28,8 +21,8 @@ def blend(first, second, progress):
 
 
 def panel(style, option, painter, widget, *, combo=False):
-    """Paint a rounded input or button with its outline and focus ring."""
-    rect = panel_rect(option.rect)
+    """Paint the input fill and outline to the full widget bounds."""
+    rect = option.rect
     if rect.isEmpty():
         return
     palette = option.palette
@@ -60,12 +53,6 @@ def panel(style, option, painter, widget, *, combo=False):
     painter.save()
     try:
         painter.setRenderHint(QPainter.Antialiasing)
-        if focused:
-            ring = QColor(border)
-            ring.setAlphaF(.35 if invalid else tokenColor("focus-ring", dark).alphaF())
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(QPen(ring, 2))
-            painter.drawRoundedRect(QRectF(rect).adjusted(-2, -2, 2, 2), CONTROL_RADIUS + 1, CONTROL_RADIUS + 1)
         painter.setBrush(fill)
         painter.setPen(QPen(border, 1))
         painter.drawRoundedRect(QRectF(rect).adjusted(.5, .5, -.5, -.5), CONTROL_RADIUS, CONTROL_RADIUS)
@@ -142,13 +129,12 @@ def _spin_rect(style, option, part, widget):
         return rect
     show = option.buttonSymbols != 2
     if part == QStyle.SC_SpinBoxEditField:
-        logical = rect.adjusted(0, 0, -(SPIN_BUTTON_WIDTH + RING_SPACE if show else 0), 0)
+        logical = rect.adjusted(0, 0, -SPIN_BUTTON_WIDTH if show else 0, 0)
     elif show and part in (QStyle.SC_SpinBoxUp, QStyle.SC_SpinBoxDown):
-        body = panel_rect(rect)
-        half = body.height() // 2
-        logical = QRect(body.right() - SPIN_BUTTON_WIDTH + 1, body.y(), SPIN_BUTTON_WIDTH, half)
+        half = rect.height() // 2
+        logical = QRect(rect.right() - SPIN_BUTTON_WIDTH + 1, rect.y(), SPIN_BUTTON_WIDTH, half)
         if part == QStyle.SC_SpinBoxDown:
-            logical.adjust(0, half, 0, body.height() - half)
+            logical.adjust(0, half, 0, rect.height() - half)
     else:
         return QRect()
     return QStyle.visualRect(option.direction, rect, logical)

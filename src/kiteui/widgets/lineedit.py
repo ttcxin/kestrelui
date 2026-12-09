@@ -772,13 +772,24 @@ class QLineEdit(QWidget):
             Qt.ImMaximumTextLength: self.maxLength(), Qt.ImFont: self.font(),
         }.get(query)
 
-    def paintEvent(self, event):
-        """Draw the input panel and its text through the Kite style."""
-        option = QStyleOption()
-        option.initFrom(self)
+    _focus_ring_for_text_input = True
+
+    def _focus_ring_target(self):
+        parent = self.parentWidget()
+        if self._embedded and parent is not None and parent.focusProxy() is self:
+            return parent
+        return self
+
+    def _focus_ring_option(self):
+        option = super()._focus_ring_option()
         if self.isReadOnly():
             option.state |= QStyle.State_ReadOnly
         option.invalid = self._invalid or bool(self.property("invalid"))
+        return option
+
+    def paintEvent(self, event):
+        """Draw the input panel and its text through the Kite style."""
+        option = self._focus_ring_option()
         style = self.style()
         with QPainter(self) as painter:
             if self._frame and not self._embedded:

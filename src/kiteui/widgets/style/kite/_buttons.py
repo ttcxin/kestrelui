@@ -6,15 +6,15 @@ from math import hypot
 from kiteui.core import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation
 from kiteui.core import animation as _animation
 from kiteui.gui import QColor, QIcon, QPainterPath, QPalette, QPen
-from kiteui.gui.fontmetrics import _plain_display
 from kiteui.gui.glyphs import GLYPHS
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from ..option import QStyleOptionButton
 from . import (register_complex_control, register_contents, register_control,
-               register_style_hint, register_sub_element)
-from ._base import CONTROL_HEIGHT, CONTROL_RADIUS, MINIMUM_HIT_SIZE, SMALL_ICON_SIZE, _dark_palette
+               register_primitive, register_style_hint, register_sub_element)
+from ._base import (CONTROL_HEIGHT, CONTROL_RADIUS, MINIMUM_HIT_SIZE, SMALL_ICON_SIZE,
+                    _dark_palette, elided_mnemonic, mnemonic_flags)
 
 _ICON_GAP = 6
 _CHOICE_GAP = 8
@@ -146,17 +146,11 @@ def _label(style, option, painter, widget, rect, color, text, *, align=Qt.AlignC
     if not text or rect.isEmpty():
         return
     has_mnemonic = "&" in text
-    flags = (Qt.TextShowMnemonic if has_mnemonic and
-             style.styleHint(QStyle.SH_UnderlineShortcut, option, widget)
-             else Qt.TextHideMnemonic)
+    flags = mnemonic_flags(style, option, widget, text) if has_mnemonic else Qt.TextHideMnemonic
     width = (_measure(option, text).width() if has_mnemonic
              else option.fontMetrics.horizontalAdvance(text))
     if width > rect.width():
-        elided = option.fontMetrics.elidedText(text, Qt.ElideRight, rect.width(), flags)
-        display, marks = _plain_display(text, painter.font().capitalization(), flags)
-        marked = {start for start, end in marks if elided[:end] == display[:end]}
-        text = "".join(("&" if index in marked else "") + char.replace("&", "&&")
-                       for index, char in enumerate(elided))
+        text = elided_mnemonic(text, painter.font(), option.fontMetrics, Qt.ElideRight, rect.width(), flags)
     painter.setPen(color)
     painter.drawText(rect, int(align) | int(flags), text)
 
@@ -330,21 +324,25 @@ def _check_path(name, progress):
     return mark
 
 
-def _draw_choice(style, option, painter, widget, *, radio):
+def _draw_choice_indicator(style, option, painter, widget, *, radio):
     p = option.palette
     dark = _dark_palette(p)
     enabled = bool(option.state & QStyle.State_Enabled)
     checked = bool(option.state & (QStyle.State_On | QStyle.State_NoChange))
     amount = _transition(widget, "checked", checked, 120)
     hover, press = _motion(style, option, widget) if enabled else (0, 0)
+    if enabled and not radio:
+        hover = _transition(widget, "indicator hover", bool(option.state & QStyle.State_MouseOver), 120)
     accent = p.color(QPalette.Highlight)
     if not enabled:
         accent = _blend(p.color(QPalette.Window), accent, .5)
     accent = _blend(accent, tokenColor("accent-pressed", dark), press * .35)
     border = _blend(p.color(QPalette.Dark), accent, hover)
     bg = p.color(QPalette.Base if enabled else QPalette.Window)
+    if press and not radio:
+        bg = _blend(bg, tokenColor("pressed", dark), press)
     on_accent = p.color(QPalette.HighlightedText)
-    indicator = _indicator(style, option, widget)
+    indicator = option.rect
     painter.setRenderHint(painter.Antialiasing)
     radius = SMALL_ICON_SIZE / 2 if radio else 4
     _shape(painter, indicator, radius, _blend(bg, accent, amount), _blend(border, accent, amount))
@@ -364,10 +362,24 @@ def _draw_choice(style, option, painter, widget, *, radio):
             name = "indeterminate" if option.state & QStyle.State_NoChange else "check"
             painter.drawPath(_check_path(name, round(progress * 30) / 30))
             painter.restore()
+
+
+@register_primitive(QStyle.PE_IndicatorCheckBox)
+def _check_indicator(style, option, painter, widget):
+    _draw_choice_indicator(style, option, painter, widget, radio=False)
+
+
+def _draw_choice(style, option, painter, widget, *, radio):
+    indicator = QStyleOptionButton(option)
+    indicator.rect = _indicator(style, option, widget)
+    if radio:
+        _draw_choice_indicator(style, indicator, painter, widget, radio=True)
+    else:
+        style.proxy().drawPrimitive(QStyle.PE_IndicatorCheckBox, indicator, painter, widget)
     gap = SMALL_ICON_SIZE + _CHOICE_GAP
     margins = (0, 0, -gap, 0) if option.direction == Qt.RightToLeft else (gap, 0, 0, 0)
     _draw_content(style, option, painter, widget, option.rect.adjusted(*margins),
-                  p.color(QPalette.WindowText), option.text, _icon_size(option), leading=True)
+                  option.palette.color(QPalette.WindowText), option.text, _icon_size(option), leading=True)
 
 
 @register_control(QStyle.CE_CheckBox)
