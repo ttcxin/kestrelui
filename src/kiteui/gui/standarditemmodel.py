@@ -1,6 +1,7 @@
 """An in-memory tree of role-based cells."""
 
 from kiteui.core import QAbstractItemModel, QModelIndex, Qt, Signal
+from kiteui.core._model_mime import ITEM_DATA
 from kiteui.core._model_values import sort_key
 from kiteui.core.abstractitemmodel import _ROOT, _path
 
@@ -409,6 +410,7 @@ class QStandardItemModel(QAbstractItemModel):
         if not isinstance(rows, int):
             parent, rows = rows, 0
         super().__init__(parent)
+        self.setSupportedDropActions(Qt.CopyAction | Qt.MoveAction)
         self._root = QStandardItem(rows, columns)
         self._root._attach(self)
         self._headers = {Qt.Horizontal: {}, Qt.Vertical: {}}
@@ -491,6 +493,82 @@ class QStandardItemModel(QAbstractItemModel):
             return False
         item.setData(value, role)
         return True
+
+    def mimeData(self, indexes):
+        """Encode role data and retain standard item subtrees in-process."""
+        indexes = tuple(indexes)
+        mime = super().mimeData(indexes)
+        if mime is not None:
+            valid = sorted({i for i in indexes if i.isValid() and i.model() is self}, key=_path)
+            rows = {}
+            for index in valid:
+                rows.setdefault((_path(index.parent()), index.row()), {})[index.column()] = self._item(index)
+            mime._kite_standard_cells = (bytes(mime.data(ITEM_DATA)), list(rows.values()))
+        return mime
+
+    def canDropMimeData(self, data, action, row, column, parent):
+        """Check item MIME data, including insertion into a columnless model."""
+        if action == Qt.IgnoreAction:
+            return True
+        plan = self._mime_drop_plan(data, action, row, column, parent)
+        if plan is None:
+            return False
+        records, _, column, owner, _, width, overwrite = plan
+        columns = self.columnCount(owner)
+        if columns or overwrite:
+            return width <= columns
+        # A columnless grid can take the incoming columns. The encoded
+        # cells bound the allocation even when MIME byte data is supplied.
+        return column == 0 and width <= sum(len(cells) for cells in records)
+
+    def dropMimeData(self, data, action, row, column, parent):
+        """Insert new item rows or apply role data to existing cells."""
+        if action == Qt.IgnoreAction:
+            return True
+        plan = self._mime_drop_plan(data, action, row, column, parent)
+        if plan is None or not self.canDropMimeData(data, action, row, column, parent):
+            return False
+        records, position, offset, parent_index, first, width, overwrite = plan
+        if overwrite:
+            return super().dropMimeData(data, action, row, column, parent)
+        owner = self._owner(parent_index)
+        if owner is None:
+            owner = self._ensure_item(parent_index)
+        if owner is None:
+            return False
+        local = getattr(data, "_kite_standard_cells", None)
+        originals = local[1] if local is not None and local[0] == bytes(data.data(ITEM_DATA)) else [{}] * len(records)
+        rows = [self._dropped_item_row(roles, originals_row, offset, first, max(width, owner.columnCount()))
+                for roles, originals_row in zip(records, originals)]
+        return owner._insert(position, rows)
+
+    def _dropped_item_row(self, roles, originals, offset, first, width):
+        prototype = self._prototype
+        prototype_entry = getattr(prototype, "entry", None)
+        shared_row = getattr(prototype_entry, "_column_cell", None) is not None
+        row_entry = None
+        if shared_row:
+            leading = originals.get(0) if offset == first == 0 else None
+            if leading is not None and type(getattr(leading, "entry", None)) is type(prototype_entry):
+                row_entry = _clone_drag_item(leading).entry
+            else:
+                row_entry = prototype.clone().entry
+        new = [None] * width
+        for source, values in roles.items():
+            column = offset + source - first
+            item = originals.get(source)
+            if row_entry is not None:
+                clone = row_entry._column_cell(column, True)
+                if item is not None:
+                    clone._flags = item.flags()
+            elif item is not None and type(getattr(item, "entry", None)) is type(prototype_entry):
+                new[column] = _clone_drag_item(item)
+                continue
+            else:
+                clone = prototype.clone() if prototype is not None else QStandardItem()
+            clone._roles = {Qt.DisplayRole if role == Qt.EditRole else role: value for role, value in values.items()}
+            new[column] = clone
+        return new
 
     def itemData(self, index):
         """Return all populated roles, including custom roles."""
@@ -736,3 +814,13 @@ class QStandardItemModel(QAbstractItemModel):
         else:
             item.setData(value, role)
         return True
+
+
+def _clone_drag_item(item):
+    clone = item.clone()
+    if item.rowCount() and not clone.rowCount():
+        clone._columns = item.columnCount()
+        clone._rows = [[_clone_drag_item(child) if child is not None else None for child in row]
+                       for row in item._rows]
+        clone._number_rows(0)
+    return clone

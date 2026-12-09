@@ -1,63 +1,97 @@
-"""Text access to the platform clipboard with in-process MIME retention."""
+"""Shared MIME clipboard with native text publication."""
 
-from kiteui.core import QObject, Signal
+from enum import IntEnum
 
-
-class _TextMimeData:
-    def __init__(self, text):
-        self._text = text
-
-    def text(self):
-        """Return the plain text payload."""
-        return self._text
-
-    def hasText(self):
-        """Return whether the payload contains text."""
-        return bool(self._text)
-
-    def formats(self):
-        """Return the available MIME types."""
-        return ["text/plain"] if self.hasText() else []
-
-    def hasFormat(self, mimeType):
-        """Return whether the given MIME type is available."""
-        return mimeType in self.formats()
-
-    def data(self, mimeType):
-        """Return the requested payload encoded as UTF-8."""
-        return self._text.encode() if self.hasFormat(mimeType) else b""
+from kiteui.core import QMimeData, QObject, Signal
+from kiteui.core.mimedata import TEXT
 
 
 class QClipboard(QObject):
-    """Read and write text on the system clipboard."""
+    """Read and write clipboard and primary-selection MIME data."""
 
+    class Mode(IntEnum):
+        """Clipboard buffers addressable by callers."""
+        Clipboard = 0
+        Selection = 1
+        FindBuffer = 2
+
+    Clipboard, Selection, FindBuffer = Mode
+    changed = Signal(Mode)
     dataChanged = Signal()
+    selectionChanged = Signal()
+    findBufferChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._mime = None
+        self._mime = {}
+        self._native_text = {}
 
-    def text(self):
-        """Return the current clipboard text."""
-        return self.parent()._platform.clipboardText()
+    def _reader(self, mode):
+        platform = self.parent()._platform
+        if mode == self.Clipboard:
+            return platform.clipboardText
+        if mode == self.Selection and getattr(platform, "supportsPrimarySelection", lambda: False)():
+            return platform.primarySelectionText
+        return None
 
-    def setText(self, text):
-        """Replace the current clipboard text."""
-        self.parent()._platform.setClipboardText(str(text))
-        self._mime = None
+    def _notify(self, mode):
+        self.changed.emit(mode)
+        {self.Clipboard: self.dataChanged, self.Selection: self.selectionChanged,
+         self.FindBuffer: self.findBufferChanged}[mode].emit()
 
-    def setMimeData(self, data):
-        """Publish plain text to the platform and retain rich data in this application."""
-        text = data.text() if data.hasText() else ""
-        self.parent()._platform.setClipboardText(text)
-        self._mime = (text, data)
+    def _native_changed(self):
+        for mode in (self.Clipboard, self.Selection):
+            read = self._reader(mode)
+            if read is not None:
+                value = read()
+                if self._native_text.get(mode, "") != value:
+                    self._native_text[mode] = value
+                    self._mime.pop(mode, None)
+                    self._notify(mode)
 
-    def mimeData(self):
-        """Return the rich payload when this application owns the current text."""
-        text = self.text()
-        if self._mime is not None:
-            expected, data = self._mime
-            if text == expected:
-                return data
-            self._mime = None
-        return _TextMimeData(text)
+    def text(self, mode=Clipboard):
+        """Return the plain text representation in the requested buffer."""
+        return self.mimeData(mode).text()
+
+    def setText(self, text, mode=Clipboard):
+        """Replace a buffer with plain text."""
+        mime = QMimeData()
+        mime.setText(text)
+        self.setMimeData(mime, mode)
+
+    def setMimeData(self, data, mode=Clipboard):
+        """Retain the complete MIME payload and publish its plain text."""
+        mode = self.Mode(mode)
+        read = self._reader(mode)
+        if read is not None:
+            platform = self.parent()._platform
+            write = platform.setClipboardText if mode == self.Clipboard else platform.setPrimarySelectionText
+            write(data.text() if data.hasFormat(TEXT) else "")
+            self._native_text[mode] = read()
+        self._mime[mode] = data
+        self._notify(mode)
+
+    def mimeData(self, mode=Clipboard):
+        """Return the current MIME payload for a buffer."""
+        mode = self.Mode(mode)
+        read = self._reader(mode)
+        data = self._mime.get(mode)
+        text = read() if read is not None else ""
+        if data is not None and (read is None or self._native_text.get(mode, "") == text):
+            return data
+        mime = QMimeData()
+        if text:
+            mime.setText(text)
+        return mime
+
+    def clear(self, mode=Clipboard):
+        """Empty the requested clipboard buffer."""
+        self.setMimeData(QMimeData(), mode)
+
+    def supportsSelection(self):
+        """Return whether a primary-selection buffer is available."""
+        return True
+
+    def supportsFindBuffer(self):
+        """Return whether the platform has a native search buffer."""
+        return False

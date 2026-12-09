@@ -1,0 +1,167 @@
+"""Typed and byte-oriented MIME payloads shared by clipboard and drag and drop."""
+
+from io import BytesIO
+
+from .object import QObject
+
+try:
+    from . import QUrl as _QUrl
+except ImportError:
+    _QUrl = None
+
+
+TEXT = "text/plain"
+HTML = "text/html"
+URLS = "text/uri-list"
+IMAGE = "image/png"
+COLOR = "application/x-color"
+
+
+def _url(value):
+    return _QUrl(value) if _QUrl is not None else str(value)
+
+
+def _url_text(value):
+    return value.toString() if hasattr(value, "toString") else str(value)
+
+
+class QMimeData(QObject):
+    """Hold multiple representations of data, indexed by MIME type."""
+
+    def __init__(self):
+        super().__init__()
+        self._formats = {}
+
+    def formats(self):
+        """Return the MIME types in insertion order."""
+        return list(self._formats)
+
+    def hasFormat(self, mimeType):
+        """Return whether this payload advertises the given format."""
+        return mimeType in self.formats()
+
+    def retrieveData(self, mimeType, preferredType):
+        """Return the stored value, or let subclasses supply it lazily."""
+        return self._formats.get(mimeType)
+
+    def data(self, mimeType):
+        """Return the requested MIME representation as bytes."""
+        value = self.retrieveData(mimeType, bytes)
+        if value is None:
+            result = b""
+        elif isinstance(value, str):
+            result = value.encode()
+        elif mimeType == URLS and isinstance(value, (list, tuple)):
+            result = "".join(_url_text(url) + "\r\n" for url in value).encode()
+        elif mimeType == IMAGE and hasattr(value, "save"):
+            buffer = BytesIO()
+            value.save(buffer, "PNG")
+            result = buffer.getvalue()
+        elif mimeType == COLOR and hasattr(value, "getRgb"):
+            result = b"".join((channel * 257).to_bytes(2, "big") for channel in value.getRgb())
+        else:
+            result = bytes(value)
+        from kiteui import core
+        return getattr(core, "QByteArray", bytes)(result)
+
+    def setData(self, mimeType, data):
+        """Store a byte-oriented representation of the given type."""
+        self._formats[str(mimeType)] = bytes(data)
+
+    def _string(self, mimeType):
+        value = self.retrieveData(mimeType, str)
+        return value if isinstance(value, str) else bytes(value or b"").decode(errors="replace")
+
+    def text(self):
+        """Return plain text, falling back to displayable URI-list text."""
+        if self.hasFormat(TEXT):
+            return self._string(TEXT)
+        return "\n".join(_url_text(url) for url in self.urls())
+
+    def setText(self, text):
+        """Store plain text."""
+        self._formats[TEXT] = str(text)
+
+    def hasText(self):
+        """Return whether plain text or a URI-list text fallback is available."""
+        return self.hasFormat(TEXT) or self.hasUrls()
+
+    def html(self):
+        """Return the HTML representation."""
+        return self._string(HTML)
+
+    def setHtml(self, html):
+        """Store HTML markup."""
+        self._formats[HTML] = str(html)
+
+    def hasHtml(self):
+        """Return whether HTML is available."""
+        return self.hasFormat(HTML)
+
+    def urls(self):
+        """Return URLs as QUrl values when available, otherwise as strings."""
+        value = self.retrieveData(URLS, list)
+        if isinstance(value, (list, tuple)):
+            return [_url(url) for url in value]
+        if value is None:
+            return []
+        text = value if isinstance(value, str) else bytes(value).decode(errors="replace")
+        return [_url(line) for line in text.splitlines() if line and not line.startswith("#")]
+
+    def setUrls(self, urls):
+        """Store an ordered list of URLs."""
+        self._formats[URLS] = tuple(_url_text(url) for url in urls)
+
+    def hasUrls(self):
+        """Return whether a URI list is available."""
+        return self.hasFormat(URLS)
+
+    def imageData(self):
+        """Return a copy of the image, or None when unavailable."""
+        from kiteui.gui import QImage
+
+        value = self.retrieveData(IMAGE, QImage)
+        if isinstance(value, QImage):
+            return QImage(value)
+        if value is not None:
+            result = QImage()
+            if result.loadFromData(bytes(value)):
+                return result
+        return None
+
+    def setImageData(self, image):
+        """Store an image using the image/png representation."""
+        from kiteui.gui import QImage
+        self._formats[IMAGE] = QImage(image)
+
+    def hasImage(self):
+        """Return whether an image is available."""
+        return self.hasFormat(IMAGE)
+
+    def colorData(self):
+        """Return a copy of the color, or None when unavailable."""
+        from kiteui.gui import QColor
+
+        value = self.retrieveData(COLOR, QColor)
+        if isinstance(value, QColor):
+            return QColor(value)
+        if value is not None and len(value) == 8:
+            return QColor(*(round(int.from_bytes(value[i:i+2], "big") / 257) for i in range(0, 8, 2)))
+        return None
+
+    def setColorData(self, color):
+        """Store a color including its alpha channel."""
+        from kiteui.gui import QColor
+        self._formats[COLOR] = QColor(color)
+
+    def hasColor(self):
+        """Return whether a color is available."""
+        return self.hasFormat(COLOR)
+
+    def removeFormat(self, mimeType):
+        """Remove a MIME representation if present."""
+        self._formats.pop(mimeType, None)
+
+    def clear(self):
+        """Remove all stored representations."""
+        self._formats.clear()

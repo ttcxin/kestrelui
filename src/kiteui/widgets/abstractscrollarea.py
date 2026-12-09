@@ -286,6 +286,9 @@ class QAbstractScrollArea(QFrame):
 
     def viewportEvent(self, event):
         """Handle a viewport event before its default widget processing."""
+        if event.type() in _VIEWPORT_DROP_HANDLERS:
+            getattr(self, _VIEWPORT_DROP_HANDLERS[event.type()])(event)
+            return True
         if event.type() == QEvent.Wheel:
             self.wheelEvent(event)
             return event.isAccepted()
@@ -346,3 +349,9 @@ class QAbstractScrollArea(QFrame):
                 self._corner = None
             self._bar_widgets = [(widget, side) for widget, side in self._bar_widgets if widget is not child]
         super().childEvent(event)
+
+
+_VIEWPORT_DROP_HANDLERS = {
+    QEvent.DragEnter: "dragEnterEvent", QEvent.DragMove: "dragMoveEvent",
+    QEvent.DragLeave: "dragLeaveEvent", QEvent.Drop: "dropEvent",
+}

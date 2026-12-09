@@ -239,6 +239,7 @@ class QTreeWidget(QTreeView):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._item_model = QStandardItemModel(0, 1, self)
+        self._item_model.setItemPrototype(QTreeWidgetItem()._cell)
         self._root_item = QTreeWidgetItem()
         self._root_item._is_root = True
         self._root_item._cell = self._item_model.invisibleRootItem()

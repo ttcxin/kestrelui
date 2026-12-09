@@ -328,7 +328,8 @@ def test_optional_roles_and_layout_signal_arguments():
     assert changed == [[index, index, []]]
     assert layout == [[[], model.NoLayoutChangeHint]]
     assert Qt.ItemFlags is Qt.ItemFlag and Qt.MatchFlags is Qt.MatchFlag
-    assert Qt.DropActions is Qt.DropAction and model.supportedDropActions() == Qt.CopyAction
+    assert Qt.DropActions is Qt.DropAction
+    assert model.supportedDropActions() == Qt.CopyAction | Qt.MoveAction
 
 
 @pytest.mark.parametrize("axis", ["rows", "columns"])

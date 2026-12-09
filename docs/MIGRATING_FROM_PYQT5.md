@@ -84,17 +84,27 @@ as KiteUI version information.
   and Markdown. Nested Markdown lists and reference links are unavailable.
   Syntax highlighting affects display only. Distant layout geometry can
   be estimated until a block is measured.
-- Clipboard interchange with other applications is plain text. Rich
-  clipboard data stays within the current KiteUI application. The text
-  browser handles string URLs, local files and registered resources.
+- SDL2 clipboard interchange publishes plain text. URI lists, images, HTML
+  and custom formats are retained in-process. Primary selection publishes
+  text through SDL when available and otherwise uses a local buffer.
+- MIME URLs are QUrl values when QUrl is available at import time and strings
+  otherwise. Byte formats return bytes or QByteArray when supplied by the core.
+  The text browser handles string URLs, local files and registered resources.
 - Font strings preserve the usual Qt 5 fields. Integer font metrics are
   rounded from the text engine and minimum bearings are estimates.
   Raster sampling, hatch patterns, indexed image palette reconstruction,
   and Skia's single-precision path coordinates can produce different pixels.
-- Model/view drag-and-drop preferences can be stored. Transfer is
-  unavailable. Tree expansion is immediate. Standard list and tree rows
-  use Kite's fixed metrics. Complex proxy moves can issue layout changes
-  with remapped persistent indexes.
+- QDrag transfers data between KiteUI windows in one process. Its pixmap
+  is composited at 80% opacity in the window under the pointer. SDL2 provides
+  no outgoing drag to other applications. Native file and text drops use
+  the last known pointer position in the receiving window, or its centre.
+- Model/view transfers use versioned Kite JSON under
+  `application/x-qabstractitemmodeldatalist`. Qt's binary encoding is
+  incompatible. In-process standard item copies retain additional Python
+  values and subtrees. Internal moves use model row moves. QFileSystemModel
+  remains read-only for drops. Tree expansion is immediate. Standard list
+  and tree rows use Kite's fixed metrics. Proxy models can implement their
+  own MIME forwarding.
 - Regular expression APIs use Python `re`. Partial matches for constructs
   such as lookaround or backreferences have limitations. Spin boxes use
   a period as the decimal separator.

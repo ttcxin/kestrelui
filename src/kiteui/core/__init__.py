@@ -56,3 +56,8 @@ from .paths import QDir, QFileInfo, QStandardPaths
 from .settings import QSettings
 
 __all__ += ["QDir", "QFileInfo", "QSettings", "QStandardPaths"]
+
+# --- p7_dnd exports ---
+from .mimedata import QMimeData
+
+__all__ += ["QMimeData"]
