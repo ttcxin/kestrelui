@@ -28,6 +28,22 @@ _WEIGHT = ((100, QFont.Thin), (200, QFont.ExtraLight), (300, QFont.Light), (400,
            (500, QFont.Medium), (600, QFont.DemiBold), (700, QFont.Bold),
            (800, QFont.ExtraBold), (900, QFont.Black))
 _HEADING_SIZES = (24, 18, 14, 12, 10, 8)
+_SIMPLE_SELECTOR = re.compile(r"([a-zA-Z][\w-]*)?(\.[\w-]+)?")
+
+
+def document_css_rules(sheet):
+    """Compile the tag and class selectors supported by HTML documents."""
+    rules = []
+    sheet = re.sub(r"/\*.*?\*/", "", sheet, flags=re.S)
+    for selectors, css in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet):
+        for selector in selectors.split(","):
+            match = _SIMPLE_SELECTOR.fullmatch(selector.strip())
+            if match and any(match.groups()):
+                tag, class_name = match.groups()
+                specificity = (class_name is not None, tag is not None)
+                rules.append((specificity, tag.lower() if tag else None, class_name[1:] if class_name else None, css))
+    rules.sort(key=lambda rule: rule[0])
+    return tuple((tag, class_name, css) for _, tag, class_name, css in rules)
 
 
 def css_declarations(css):
@@ -215,7 +231,7 @@ class _HtmlTable:
 
 
 class _HtmlParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, rules):
         super().__init__(convert_charrefs=True)
         self.stack = [("", QTextCharFormat(), False)]
         self.blocks = []
@@ -232,6 +248,7 @@ class _HtmlParser(HTMLParser):
         self.path = ()
         self.tables = []
         self.divs = []
+        self.rules = rules
 
     def finish_block(self):
         if self.anchor:
@@ -272,6 +289,11 @@ class _HtmlParser(HTMLParser):
             return
         attrs = dict(attrs)
         css = attrs.get("style") or ""
+        if self.rules:
+            classes = (attrs.get("class") or "").split()
+            matched = [style for element, class_name, style in self.rules
+                       if (element is None or element == tag) and (class_name is None or class_name in classes)]
+            css = ";".join((*matched, css))
         declarations = dict(css_declarations(css))
         if tag == "table":
             self.finish_block()
@@ -476,8 +498,8 @@ class _HtmlParser(HTMLParser):
             self.append(data[start:], fmt)
 
 
-def parse_html(value):
-    parser = _HtmlParser()
+def parse_html(value, rules=()):
+    parser = _HtmlParser(rules)
     parser.feed(value)
     parser.close()
     while parser.tables:

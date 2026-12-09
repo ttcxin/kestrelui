@@ -65,6 +65,11 @@ class _FocusManager:
             widget = window._next_focus(None, True) if window else None
         if window is not None:
             window._window_focus = widget
+            proxy = window.focusProxy()
+            if widget is None and proxy is not None and proxy.window() is not window:
+                widget = window._focus_target()
+                if not _focus_available(widget):
+                    widget = None
         self._set_focus(widget, reason)
 
     def _set_focus(self, widget, reason):
@@ -140,26 +145,35 @@ class _WidgetFocus:
     def setFocusPolicy(self, policy):
         """Set how this widget accepts focus."""
         self._focus_policy = Qt.FocusPolicy(policy)
-        if self.focusProxy() is not None:
-            self.focusProxy().setFocusPolicy(policy)
+        proxy = self.focusProxy()
+        if proxy is not None and proxy.window() is self.window():
+            proxy.setFocusPolicy(policy)
+
+    def _allows_focus_proxy(self, proxy):
+        window = self.window()
+        if proxy.window() is window:
+            return True
+        owner = window.parentWidget()
+        return self is window and window.windowType() == Qt.Popup and (
+            owner is not None and proxy.window() is owner.window())
 
     def focusProxy(self):
         """Return the widget that handles this widget's focus, if set."""
         proxy = self._focus_proxy
-        return proxy if proxy is not None and not proxy._deleted and proxy.window() is self.window() else None
+        return proxy if proxy is not None and not proxy._deleted and self._allows_focus_proxy(proxy) else None
 
     def setFocusProxy(self, widget):
-        """Route this widget's focus to a widget in the same window."""
+        """Route focus to a widget in the same window or the popup's owner window."""
         proxy = widget
-        if proxy is not None and proxy.window() is not self.window():
-            raise ValueError("focus proxy must belong to the same window")
+        if proxy is not None and not self._allows_focus_proxy(proxy):
+            raise ValueError("focus proxy must belong to the same window or the popup's owner window")
         while proxy is not None:
             if proxy is self:
                 raise ValueError("focus proxy would create a cycle")
             proxy = proxy.focusProxy()
         had_focus = self.hasFocus()
         self._focus_proxy = widget
-        if widget is not None:
+        if widget is not None and widget.window() is self.window():
             widget.setFocusPolicy(self.focusPolicy())
         if had_focus:
             self.setFocus()
@@ -225,13 +239,16 @@ class _WidgetFocus:
     @staticmethod
     def setTabOrder(first, second):
         """Place the second widget and its focus proxy after the first."""
-        if first is second or first.window() is not second.window():
+        window = first.window()
+        if first is second or window is not second.window():
             return
-        chain = first.window()._focus_chain
+        chain = window._focus_chain
         after = first._focus_target()
+        if after.window() is not window:
+            after = first
         group = [second]
-        while group[-1].focusProxy() is not None:
-            group.append(group[-1].focusProxy())
+        while (proxy := group[-1].focusProxy()) is not None and proxy.window() is window:
+            group.append(proxy)
         if after in group:
             return
         order = [widget for widget in chain if widget not in group]

@@ -337,6 +337,23 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             return self._delegate
         return self._row_delegates.get(index.row(), self._column_delegates.get(index.column(), self._delegate))
 
+    def sizeHintForColumn(self, column):
+        """Return the widest item hint in a column under the root index."""
+        model, root = self.model(), self.rootIndex()
+        if model is None or not 0 <= column < model.columnCount(root):
+            return -1
+        option = self._style_option()
+        width = 0
+        for row in range(model.rowCount(root)):
+            index = model.index(row, column, root)
+            widget = self.indexWidget(index)
+            if widget is not None:
+                width = max(width, widget.sizeHint().width())
+            delegate = self.itemDelegate(index)
+            if index.isValid() and delegate is not None:
+                width = max(width, delegate.sizeHint(option, index).width())
+        return width
+
     def setItemDelegate(self, delegate):
         """Install the default cell delegate."""
         self._delegate = delegate

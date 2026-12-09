@@ -20,8 +20,8 @@ from .style.kite._textedit import TEXT_EDIT_CONTENTS, TEXT_EDIT_PANEL
 from .widget import QWidget
 
 
-class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
-    """Edit text in a clipped, lazily laid out scroll-area viewport."""
+class _TextEditor(_TextEditView, QAbstractScrollArea):
+    """Shared implementation of the plain and rich text editors."""
 
     class LineWrapMode(IntEnum):
         """Choose between horizontal scrolling and viewport-width wrapping."""
@@ -61,6 +61,8 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self._preedit_pos = 0
         self._preedit_caret = True
         self._caret_on = False
+        self._cursor_width = 1
+        self._layout_connections = ()
         self._drag_point = self._double_click = None
         self._text_drag_press = self._drop_cursor = None
         self.setAcceptDrops(True)
@@ -86,8 +88,18 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
             (document.modificationChanged, self.modificationChanged),
             (document.undoAvailable, self.undoAvailable),
             (document.redoAvailable, self.redoAvailable),
-            (document.documentLayout().update, self._layout_changed),
+            (document.documentLayoutChanged, self._connect_document_layout),
         )
+
+    def _connect_document_layout(self):
+        for connection in self._layout_connections:
+            connection._disconnect()
+        layout = self._doc.documentLayout()
+        self._layout_connections = (
+            layout.update.connect(self._layout_changed),
+            layout._connect_viewport_size(self._layout_viewport),
+        )
+        self._layout_changed()
 
     def print_(self, device):
         """Print the editor document, honoring selection and current-page requests."""
@@ -122,6 +134,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self._cursor._view = self._view_ref
         for signal, slot in self._document_connections(self._doc):
             signal.connect(slot)
+        self._connect_document_layout()
         if owned:
             self._doc.setDefaultFont(self.font())
         option = self._doc.defaultTextOption()
@@ -247,6 +260,12 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
         self.ensureCursorVisible()
         self._refresh()
 
+    def moveCursor(self, operation, mode=QTextCursor.MoveAnchor):
+        """Move the editor cursor and optionally keep the selection anchor."""
+        cursor = self.textCursor()
+        cursor.movePosition(operation, mode)
+        self.setTextCursor(cursor)
+
     def _sync_cursor(self):
         cursor = self._cursor
         state = cursor.position(), cursor.selectionStart(), cursor.selectionEnd()
@@ -370,6 +389,15 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     def blockCount(self):
         """Return the document's paragraph count."""
         return self._doc.blockCount()
+
+    def cursorWidth(self):
+        """Return the width of the insertion caret in logical pixels."""
+        return self._cursor_width
+
+    def setCursorWidth(self, width):
+        """Set the width of the insertion caret. Zero hides it."""
+        self._cursor_width = max(0, int(width))
+        self.viewport().update()
 
     def maximumBlockCount(self):
         """Return the maximum retained paragraph count."""
@@ -965,3 +993,7 @@ class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
     def minimumSizeHint(self):
         """Return a compact usable editor size."""
         return self._qss_size(QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)
+
+
+class QPlainTextEdit(_TextEditor):
+    """Edit plain text in a clipped, lazily laid out scroll-area viewport."""

@@ -365,6 +365,10 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 ## Text, painting, and model/view
 
+- `QTextDocument.setDefaultStyleSheet()` supports simple tag and class
+  selectors for subsequently imported HTML. Document positions, including
+  `characterAt()`, use Python code points.
+
 - `QImage.bits()` exposes a writable sized byte buffer. `memoryview(image.bits())` gives the Python memoryview interface.
 - `QPainterPath.addText()` adds shaped vector glyph outlines. Bitmap-only glyphs and font decorations have no outline in this path.
 
@@ -738,6 +742,9 @@ from PyQt5.QtWidgets import QApplication, QWidget
   and `QLibraryInfo.version()` correspond to that target. Treat `PYQT_VERSION_STR` and
   `PYQT_VERSION` as KiteUI version information.
 - The PyQt5 alias also supplies the legacy top-level `sip` import.
+- While `PyQt5.QtWidgets` is aliased, `QToolBar.__module__` reports that
+  name for backends that inspect the toolbar class hierarchy. Uninstalling
+  the alias restores the KiteUI module name.
 - Install at process startup. An already imported PyQt5 package,
   submodule or top-level SIP module raises `RuntimeError`. An already
   imported PySide2 or qtpy module also raises when you request that name. `kiteui.compat.uninstall()`

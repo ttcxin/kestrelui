@@ -5,11 +5,11 @@ from enum import IntEnum, IntFlag
 from kiteui.core import QEvent, Qt, Signal
 from kiteui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
 
-from .plaintextedit import QPlainTextEdit
+from .plaintextedit import _TextEditor
 from .widget import QWidget
 
 
-class QTextEdit(QPlainTextEdit):
+class QTextEdit(_TextEditor):
     """Edit HTML, Markdown and plain paragraphs using shared cursor semantics."""
 
     class LineWrapMode(IntEnum):

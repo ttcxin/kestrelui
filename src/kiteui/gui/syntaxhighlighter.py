@@ -21,7 +21,7 @@ class QSyntaxHighlighter(QObject):
         super().__init__(parent)
         self._document = None
         self._record = None
-        self._formats = []
+        self.__block_formats = []
         self._previous = -1
         self._attachment = ref(self)
         if document is not None:
@@ -97,19 +97,19 @@ class QSyntaxHighlighter(QObject):
             self._previous = records[index - 1].state if index else -1
             self._record = record
             record.state = -1
-            self._formats = [None] * len(record.data.text)
+            self.__block_formats = [None] * len(record.data.text)
             try:
                 self.highlightBlock(record.data.text)
                 ranges = []
                 start = 0
                 active = None
-                for offset, fmt in enumerate(self._formats):
+                for offset, fmt in enumerate(self.__block_formats):
                     if fmt != active:
                         if active is not None:
                             ranges.append(Run(start, offset, active))
                         start, active = offset, fmt
                 if active is not None:
-                    ranges.append(Run(start, len(self._formats), active))
+                    ranges.append(Run(start, len(self.__block_formats), active))
                 record.highlight = coalesce(ranges)
             except BaseException:
                 record.state = previous_state
@@ -117,7 +117,7 @@ class QSyntaxHighlighter(QObject):
                 raise
             finally:
                 self._record = None
-                self._formats = []
+                self.__block_formats = []
             if index + 1 == last and old_boundary_state is not None:
                 previous_state = old_boundary_state
             if index + 1 >= last and record.state == previous_state:
@@ -133,13 +133,13 @@ class QSyntaxHighlighter(QObject):
             fmt.setFont(format)
         elif not isinstance(format, QTextCharFormat):
             fmt.setForeground(QColor(format))
-        lo, hi = max(0, start), min(len(self._formats), start + count)
+        lo, hi = max(0, start), min(len(self.__block_formats), start + count)
         if hi > lo:
-            self._formats[lo:hi] = [fmt] * (hi - lo)
+            self.__block_formats[lo:hi] = [fmt] * (hi - lo)
 
     def format(self, pos):
         """Return the display format assigned at pos by this highlight pass."""
-        return QTextCharFormat(self._formats[pos] if 0 <= pos < len(self._formats) else None)
+        return QTextCharFormat(self.__block_formats[pos] if 0 <= pos < len(self.__block_formats) else None)
 
     def previousBlockState(self):
         """Return the preceding paragraph's last recorded state."""

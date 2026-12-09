@@ -400,7 +400,7 @@ class _WidgetPaint:
         return self._paint_canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), type(self).font(self)
+        return self._paint_dpr, self.size(), self._effective_font()
 
     def _painter_started(self, painter):
         from weakref import ref

@@ -133,7 +133,7 @@ class Box:
         else:
             if self._font_metrics is None:
                 self._font_metrics = self.widget.fontMetrics()
-            em = self.widget.font()._spec().pixel_size
+            em = self.widget._effective_font()._spec().pixel_size
             result = value.pixels(em, self._font_metrics.xHeight())
         return round(max(-16777215, min(16777215, result)))
 

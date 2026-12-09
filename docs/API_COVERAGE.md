@@ -371,7 +371,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTextBlockUserData` | implemented |  |
 | `QTextCharFormat` | partial | Kite text model with Python code-point positions. |
 | `QTextCursor` | partial | Code-point text navigation, formatting, frames, tables, lists and inline images. |
-| `QTextDocument` | partial | Rich paragraph storage, structure history, resources, pages and paged drawing. |
+| `QTextDocument` | partial | Rich paragraphs, resources, paged drawing and default HTML tag and class styles. |
 | `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
 | `QTextDocumentWriter` | partial | UTF-8 plaintext, HTML and Markdown to paths or binary devices. |
 | `QTextFormat` | partial | Sparse value formats with conversions and object, image and box properties. |
@@ -441,7 +441,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QAbstractButton` | implemented |  |
 | `QAbstractGraphicsShapeItem` | implemented | Pen, brush, path geometry, and default selection painting. |
 | `QAbstractItemDelegate` | implemented |  |
-| `QAbstractItemView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QAbstractItemView` | partial | Virtualized items, editing, selection, column size hints and model MIME drag/drop. |
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
@@ -549,7 +549,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPanGesture` | implemented | Touch translation and acceleration |
 | `QPinchGesture` | implemented | Pinch scale, rotation and center |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
-| `QPlainTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QPlainTextEdit` | partial | Kite text engine with cursor motion and width, a subset of formatting, printing and I/O. |
 | `QProgressBar` | implemented |  |
 | `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |
 | `QProxyStyle` | partial | Kite style primitives, metrics and options. |
@@ -616,7 +616,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTapAndHoldGesture` | implemented | Clock-driven single-contact hold |
 | `QTapGesture` | implemented | Single-contact tap recognition |
 | `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
-| `QTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QTextEdit` | partial | Kite text engine with cursor motion and width, a subset of rich formatting, printing and I/O. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |

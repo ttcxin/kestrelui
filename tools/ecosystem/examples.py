@@ -18,7 +18,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 MATPLOTLIB_VERSION = "3.11.2"
-MATPLOTLIB_QT = ("embedding_in_qt_sgskip.py",)
+MATPLOTLIB_QT = ("embedding_in_qt_sgskip.py", "mplcvd.py")
 PYQTGRAPH_VERSION = "0.14.0"
 PYQTGRAPH_UI = {"DateAxisItem_QtDesigner.py", "designerExample.py"}
 # Runnable scripts outside the example launcher's catalog.
@@ -95,6 +95,9 @@ def matplotlib_examples():
     for name in MATPLOTLIB_QT:
         path = base / name
         _download(f"{release}/galleries/examples/user_interfaces/{name}", path)
+        if name == "mplcvd.py":
+            image = Path("images/eye.png")
+            _download(f"{release}/galleries/examples/user_interfaces/{image.as_posix()}", base / image)
         yield path
 
 
@@ -102,6 +105,11 @@ def _run(path, frames, capture):
     install_alias()
     from PyQt5.QtCore import QTimer
     from PyQt5.QtWidgets import QApplication
+
+    # pyplot's headless framework check needs an existing Qt application
+    # when the example uses pyplot instead of constructing its own app.
+    if path.name == "mplcvd.py":
+        qt_app = QApplication([])
 
     errors = []
 

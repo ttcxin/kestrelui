@@ -103,7 +103,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def parentWidget(self):
         """Return the widget's parent, if any."""
-        return self.parent()
+        return QObject.parent(self)
 
     def isWindow(self):
         """Return whether the widget draws to a separate native window."""
@@ -1097,11 +1097,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._request_update()
 
     def _set_appearance(self, kind, value, attr):
-        widgets = [(widget, getattr(type(widget), kind)(widget)) for widget in self._subtree()]
+        resolve = getattr(QWidget, kind)
+        widgets = [(widget, resolve(widget)) for widget in self._subtree()]
         setattr(self, f"_{kind}_value", value)
         self._set_attr(attr, bool(value.resolve()))
         for widget, old in widgets:
-            if not widget._deleted and getattr(type(widget), kind)(widget) != old:
+            if not widget._deleted and resolve(widget) != old:
                 widget._appearance_event(kind)
 
     def locale(self):
@@ -1140,6 +1141,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def font(self):
         """Return this widget's font with inherited attributes resolved."""
+        return self._effective_font()
+
+    def _effective_font(self):
         font = self._resolved_appearance("font", self._app._font)
         context = self._qss_context
         if context is not None and (rule := context.resolve(self)).font:
@@ -1152,11 +1156,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def fontMetrics(self):
         """Return metrics for the resolved widget font."""
-        return QFontMetrics(type(self).font(self), self)
+        return QFontMetrics(self._effective_font(), self)
 
     def fontInfo(self):
         """Return information about the resolved widget font."""
-        return QFontInfo(type(self).font(self))
+        return QFontInfo(self._effective_font())
 
     def palette(self):
         """Return this widget's palette with inherited roles resolved."""

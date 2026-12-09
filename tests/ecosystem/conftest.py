@@ -13,7 +13,7 @@ def library():
 
     available = {
         name for name in ("magicgui", "matplotlib", "pyqtgraph", "qdarkstyle", "qdarktheme",
-                     "qtawesome", "qtpy", "superqt")
+                     "qtawesome", "qtconsole", "qtpy", "superqt")
         if importlib.util.find_spec(name) is not None
     }
     with pytest.MonkeyPatch.context() as env:

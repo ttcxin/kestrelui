@@ -13,7 +13,7 @@ from tools.ecosystem.examples import ROOT, pyqtgraph_examples, run_example
 
 
 OUTPUT = ROOT / "tmp" / "gallery" / "p14_eco2"
-SCENARIOS = ("superqt", "magicgui", "qdarktheme")
+SCENARIOS = ("superqt", "magicgui", "qdarktheme", "qtconsole")
 PLOTS = ("Plotting.py", "ColorBarItem.py", "InfiniteLine.py",
          "BarGraphItem.py", "Symbols.py", "GraphicsLayout.py")
 
@@ -28,8 +28,10 @@ def _environment(dpr):
 
 def _capture_widget(theme, dpr, scenario):
     path = OUTPUT / f"{scenario}_{theme}_{dpr}x.png"
+    example = (["examples.ecosystem_console"] if scenario == "qtconsole"
+               else ["examples.ecosystem_widgets", scenario])
     subprocess.run(
-        [sys.executable, "-m", "examples.ecosystem_widgets", scenario,
+        [sys.executable, "-m", *example,
          "--theme", theme, "--frames", "4", "--capture", str(path)],
         check=True, env=_environment(dpr), cwd=ROOT, timeout=20,
     )
