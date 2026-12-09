@@ -119,3 +119,24 @@ jobs:
               exit 1
             fi
           fi
+
+  benchmarks:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Install KiteUI
+        run: |
+          uv venv --python 3.12
+          uv pip install -e .
+      - name: Measure offscreen performance
+        run: |
+          uv run --no-project python -m tools.bench --revision "$GITHUB_SHA" --json tmp/bench/results.json
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-benchmark-results
+          path: tmp/bench/results.json
+          if-no-files-found: error
