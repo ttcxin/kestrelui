@@ -9,7 +9,7 @@ session.
 
 ```sh
 python -m tools.bench --json tmp/bench/current.json \
-  --compare tools/bench/baselines/main-e502393.json
+  --compare tools/bench/baselines/p16-b255957.json
 ```
 
 The comparison reports the percentage change in elapsed time for each scenario
@@ -27,9 +27,10 @@ through the following paint where applicable. The plain text and rich text
 load, scroll, and edit operations have distinct timings. The queued signal
 case includes worker startup, delivery verification, and shutdown.
 
-The committed baseline uses main at `e502393`. For comparisons on another
-machine, use the same benchmark revision, installed dependencies, fonts,
-Python interpreter, and otherwise idle host for both sets of measurements.
+The current committed baseline records `b255957`. The earlier main
+baseline at `e502393` supports the historical comparison below. Use the same
+benchmark revision, installed dependencies, fonts, Python interpreter, and
+otherwise idle host for both sets of measurements when comparing locally.
 
 ```sh
 mkdir -p tmp/bench-main
@@ -67,7 +68,7 @@ time also includes work on the receiver thread.
   drives wildcard imports and names are visible through `dir()`. CBOR, SVG
   and the regular-expression compiler load on demand. The first concrete
   widget import still initializes the widget package and its style registry.
-- The text engine shares short, unstyled ASCII paragraphs between width
+- The text engine shares short, printable, unstyled paragraphs between width
   probes and paint layout. It uses the single-run path only if the primary
   face covers printable ASCII and the bidi level is uniform. Other text
   follows the full itemization path. Width-only metrics reuse the shaping
@@ -224,3 +225,130 @@ affected buttons dominate the remaining time.
 
 Queued emission continues through the cross-thread event queue and affinity
 checks. The direct-call optimization leaves that dispatch path intact.
+
+## Compared with PyQt5
+
+From the repository root, use an existing KiteUI environment and create a
+separate reference environment from binary wheels. Use the same Python version
+in both environments.
+
+```sh
+uv venv -p "$(command -v python3)" tmp/pyqt5-venv
+UV_CACHE_DIR="$PWD/tmp/uv-cache" uv pip install -p tmp/pyqt5-venv/bin/python --only-binary :all: \
+  PyQt5==5.15.11 PyQt5-Qt5==5.15.18 PyQt5-sip==12.20.1
+PYTHONPATH=src python3 -m tools.bench.vs_pyqt5 --runs 5 \
+  --json tmp/bench/vs-pyqt5.json
+```
+
+The shared workloads run in fresh toolkit-specific subprocesses. KiteUI
+installs its runtime alias and uses its in-process offscreen backend. The
+reference runs only in `tmp/pyqt5-venv` with `QT_QPA_PLATFORM=offscreen`. PyQt5
+serves as an external black-box timing reference. The KiteUI runtime and test environments use the project’s normal
+dependencies. Timings cover calls through the public API and offscreen painting.
+
+Both toolkits run at DPR 1 with their default style, fonts and widget metrics.
+The runner discards one warm-up and takes three samples by default, the same
+policy as `tools.bench`. The table uses five measured samples. The p95 uses
+the nearest rank and equals the slowest sample with this count. Startup
+samples use a fresh interpreter each time. They start at process launch and
+end after the first paint of a 20-widget form. Other workloads prepare fresh
+objects in the toolkit's worker and time the operation and its event pumps.
+Verification and cleanup happen after timing. `--scenario` can be repeated
+to isolate workloads. `--profile DIR` adds a separate cProfile sample on KiteUI.
+
+The list and table attach a virtual 100,000-row model, scroll 50 evenly spaced
+positions and select the last row. Tree timing covers expand-all on a prepared
+10,000-node model. Each editor loads its document and scrolls 20 positions.
+Plain text also types 200 characters via QTest. Graphics timing includes
+building, panning and zooming a scene of 10,000 rectangles. Painter timing
+includes 10,000 each of lines, rectangles and short text runs. The nested form
+is resized 50 times with updates disabled to isolate geometry from painting.
+
+The measurements used Ubuntu 26.04.1 LTS, Linux 7.0.0-44-generic x86-64,
+an AMD Ryzen 7 9700X (8 cores, 16 threads), CPython 3.12.16, Skia 144.1,
+uharfbuzz 0.57.0 and the host fontconfig fonts. The reference wheel ran
+PyQt5 5.15.11 with Qt 5.15.18. All times are in milliseconds.
+
+| Scenario | KiteUI median | KiteUI p95 | PyQt5 median | PyQt5 p95 | KiteUI / PyQt5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `startup.form` | 249.793 | 255.722 | 36.797 | 38.357 | 6.79× |
+| `widgets.create` | 38.545 | 38.688 | 3.414 | 3.443 | 11.29× |
+| `view.list` | 117.504 | 118.211 | 528.394 | 539.544 | 0.22× |
+| `view.table` | 653.006 | 671.194 | 69.018 | 69.405 | 9.46× |
+| `view.tree_expand` | 8.683 | 8.780 | 1.753 | 2.045 | 4.95× |
+| `text.plain` | 359.979 | 360.434 | 130.143 | 133.165 | 2.77× |
+| `text.rich` | 177.827 | 179.183 | 28.005 | 28.719 | 6.35× |
+| `graphics.scene` | 144.792 | 186.264 | 13.654 | 13.994 | 10.60× |
+| `painter.image` | 118.347 | 119.031 | 34.172 | 34.510 | 3.46× |
+| `style.tree` | 83.623 | 86.986 | 11.557 | 11.872 | 7.24× |
+| `signals.direct` | 210.231 | 210.600 | 220.060 | 220.773 | 0.96× |
+| `signals.queued` | 410.919 | 450.275 | 340.330 | 363.184 | 1.21× |
+| `layout.resize` | 2,607.724 | 2,653.931 | 2.860 | 2.865 | 911.85× |
+
+- **Within 2×** — `view.list`, `signals.direct`, `signals.queued`.
+- **2–5×** — `view.tree_expand`, `text.plain`, `painter.image`.
+- **Over 5×** — `startup.form`, `widgets.create`, `view.table`, `text.rich`, `graphics.scene`, `style.tree`, `layout.resize`.
+
+The ratios compare elapsed time for identical API calls. Qt implements
+core widget, layout and paint routines in C++. KiteUI performs that work in
+Python and delegates text shaping and rasterization to native libraries.
+Default sizing, clipping and painting differ between toolkits. The list
+result includes each toolkit's default sizing work for the virtual model.
+Queued signal times include the Python receiver and thread shutdown.
+Frame times and p95 can vary with host scheduling and font caches.
+
+### Changes in the three largest initial gaps
+
+Before is main at `b289a81`. After includes the P15 Depth merge and the
+performance changes at `b255957`. The earlier 13-scenario pass ranked nested resize,
+scene build and navigation, and table scrolling highest. Reproduce the
+KiteUI-only before measurements with the same harness and an archived source tree.
+
+```sh
+mkdir -p tmp/bench/merged-main
+git archive b289a81 src | tar -x -C tmp/bench/merged-main
+PYTHONPATH=tmp/bench/merged-main/src python3 -m tools.bench.vs_pyqt5 \
+  --backend kiteui --runs 5 --scenario view.table --scenario graphics.scene \
+  --scenario layout.resize --json tmp/bench/kiteui-before.json
+```
+
+| Scenario | Before median / p95 (ms) | After median / p95 (ms) | Median reduction |
+| --- | ---: | ---: | ---: |
+| `view.table` | 1,008.196 / 1,066.649 | 653.006 / 671.194 | 35.2% |
+| `graphics.scene` | 325.432 / 338.823 | 144.792 / 186.264 | 55.5% |
+| `layout.resize` | 11,738.961 / 13,253.605 | 2,607.724 / 2,653.931 | 77.8% |
+
+- **Nested layouts.** cProfile showed repeated form size hints, size policy
+  copies and enum operations. Layout bounds checks and placement now share
+  axis measurements within each synchronous pass. Invalidation clears the
+  pass cache. Width-dependent items retain width in their cache keys.
+- **Graphics View.** Index insertion spent time constructing rectangles,
+  classifying identity transforms and aligning the style rectangle for each
+  item. Scene bounds are indexed immediately. The path and style-option
+  geometry are prepared when requested for paint. Shape setters and getters
+  keep pen and brush value semantics while sharing read-only defaults.
+- **Table and list text.** Profiles showed HarfBuzz cluster grouping, line
+  breaking and caret placement for visible cells. Painter text boxes skip
+  edit geometry when drawing requires only ink and bounds. Repeated cells reuse
+  immutable layout options with the same flags, width and line height. Short printable
+  paragraphs share full shaped runs between width probes and paint. Simple
+  one-to-one ASCII runs reuse HarfBuzz's cluster order, and glyph blobs reuse
+  configured raster fonts. Bearing queries initialize their raster font on
+  demand.
+
+The [workshop map example](../examples/workshop_map.py) pairs a virtual
+table with a large scene and nested form. Selecting a row highlights and
+centers its workstation.
+
+### Existing benchmarks and repeatability
+
+A second head-to-head run kept all medians, p95 values and median ratios
+within 18% of the first run. The largest difference was the KiteUI scene
+p95. The table reports the second run on `b255957`.
+
+The standard benchmark suite at DPR 1 and 2 showed a maximum median
+increase of 2.9% and a maximum p95 increase of 8.7% against `b289a81`.
+The startup comparison used adjacent seven-sample runs with bytecode
+prepared in both source trees. The largest startup median increase was
+1.5%. The committed JSON records the separate full standard run with the
+default sample count.
