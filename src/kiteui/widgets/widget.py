@@ -5,13 +5,14 @@ from kiteui.gui import QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPal
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.platform.base import WindowFlags, WindowKind
 
+from ._paint import _WidgetPaint
 from .application import QApplication
 from .layout import QLayout, QSizePolicy
 
 _MAX_SIZE = 16777215
 
 
-class QWidget(QObject, QPaintDevice):
+class QWidget(_WidgetPaint, QObject, QPaintDevice):
     """A lightweight rectangular GUI object or a native top-level window."""
 
     windowTitleChanged = Signal(str)
@@ -26,6 +27,7 @@ class QWidget(QObject, QPaintDevice):
             raise TypeError("parent must be a QWidget or None")
         QObject.__init__(self)
         QPaintDevice.__init__(self)
+        self._init_paint()
         self._app = app
         self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
         self._geometry = QRect(0, 0, 640, 480) if parent is None else QRect(0, 0, 100, 30)
@@ -210,9 +212,6 @@ class QWidget(QObject, QPaintDevice):
             else:
                 self._attrs.add(Qt.WA_PendingResizeEvent)
         self._geometry_changed(old)
-
-    def _geometry_changed(self, old):
-        pass
 
     def minimumSize(self):
         """Return the effective minimum size."""
@@ -585,7 +584,9 @@ class QWidget(QObject, QPaintDevice):
             self._visibility_lost()
 
     def _visibility_lost(self):
-        pass
+        parent = self.parentWidget()
+        if parent is not None and not self.isWindow():
+            parent.update(self.geometry())
 
     def show(self):
         """Make the widget visible when its parent is visible."""
@@ -1162,12 +1163,13 @@ class QWidget(QObject, QPaintDevice):
         """Return the widget's context-menu policy."""
         return self._context_policy
 
-    def update(self, *args):
-        """Schedule a widget repaint."""
-
     def event(self, event):
         """Dispatch generic widget events to their virtual handlers."""
         kind = event.type()
+        if kind == QEvent.UpdateRequest:
+            self._paint_posted = False
+            self._deliver_paint()
+            return True
         if kind == QEvent.LayoutRequest:
             self._layout_posted = False
             self._activate_layout()
@@ -1219,7 +1221,7 @@ class QWidget(QObject, QPaintDevice):
 
 
 _WIDGET_EVENTS = {
-    QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
+    QEvent.Paint: "paintEvent", QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,
                     QEvent.ActivationChange, QEvent.StyleChange, QEvent.WindowStateChange,

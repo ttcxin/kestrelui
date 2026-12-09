@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 
 from kiteui.core import delete
-from kiteui.platform.offscreen import OffscreenPlatform
+from kiteui.platform.offscreen import OffscreenPlatform, OffscreenWindow
 from kiteui.widgets import QApplication
 
 
@@ -37,3 +37,13 @@ except ImportError:
     pass
 else:
     offscreen_fixture = fixture(name="offscreen")(_fixture)
+
+
+def grabWindow(widget):
+    """Return the last presented offscreen frame as a QImage."""
+    from kiteui.gui import QImage
+    from kiteui.widgets._paint import _snapshot_image
+
+    window = widget.windowHandle()
+    frame = window.grab() if isinstance(window, OffscreenWindow) else None
+    return _snapshot_image(frame, window.devicePixelRatio()) if frame is not None else QImage()

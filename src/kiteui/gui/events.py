@@ -325,33 +325,9 @@ class QEnterEvent(QEvent):
         return QPointF(self._screen)
 
 
-class _RectRegion:
-    """Rectangular damage value for builds where the painting package is absent."""
-
-    __slots__ = ("_rect",)
-
-    def __init__(self, rect):
-        self._rect = QRect(rect)
-
-    def boundingRect(self):
-        """Return the bounds of the damaged area."""
-        return QRect() if self.isEmpty() else QRect(self._rect)
-
-    def isEmpty(self):
-        """Return whether there is any damaged area."""
-        return self._rect.isEmpty()
-
-    def rectCount(self):
-        """Return the number of nonempty rectangles in the region."""
-        return int(not self.isEmpty())
-
-
 def _copy_region(region):
-    region_class = getattr(gui, "QRegion", None)
-    if region_class is not None and isinstance(region, region_class):
-        return region_class(region)
-    if isinstance(region, _RectRegion):
-        return _RectRegion(region._rect)
+    if isinstance(region, gui.QRegion):
+        return gui.QRegion(region)
     return deepcopy(region)
 
 
@@ -362,10 +338,9 @@ class QPaintEvent(QEvent):
 
     def __init__(self, paintRegion):
         super().__init__(QEvent.Paint)
-        region_class = getattr(gui, "QRegion", _RectRegion)
         if isinstance(paintRegion, QRect):
             self._rect = QRect(paintRegion)
-            self._region = region_class(paintRegion)
+            self._region = gui.QRegion(paintRegion)
         else:
             self._region = _copy_region(paintRegion)
             self._rect = QRect(self._region.boundingRect())
