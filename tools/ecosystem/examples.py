@@ -71,6 +71,13 @@ def pyqtgraph_examples():
     return prepared
 
 
+def pyqtgraph_gl_examples():
+    """Discover standalone 3D examples and the raw texture benchmark."""
+    package = find_spec("pyqtgraph")
+    base = Path(package.origin).parent / "examples"
+    return [*sorted(base.glob("GL*.py")), base / "VideoSpeedTest.py"]
+
+
 def _download(url, path):
     if not path.exists():
         with urlopen(url, timeout=20) as response:
@@ -107,7 +114,7 @@ def matplotlib_examples():
 def _run(path, frames, capture):
     install_alias()
     from PyQt5.QtCore import QTimer
-    from PyQt5.QtWidgets import QApplication
+    from PyQt5.QtWidgets import QApplication, QOpenGLWidget
 
     # pyplot's headless framework check needs an existing Qt application
     # when the example uses pyplot instead of constructing its own app.
@@ -129,6 +136,7 @@ def _run(path, frames, capture):
     completed = 0
     visible = False
     transient = path.name in TRANSIENT_WINDOWS
+    gl_example = path.name.startswith("GL") or path.name == "VideoSpeedTest.py"
 
     def start_capture(app):
         timer = QTimer(app)
@@ -146,6 +154,11 @@ def _run(path, frames, capture):
             timer.stop()
             if windows:
                 window = max(windows, key=lambda w: w.width() * w.height())
+                if gl_example:
+                    previews = ([window] if isinstance(window, QOpenGLWidget) else []) + window.findChildren(QOpenGLWidget)
+                    if not any(widget.isVisible() and widget.isValid()
+                               and not widget.grabFramebuffer().isNull() for widget in previews):
+                        errors.append("No visible OpenGL widget produced a framebuffer")
                 image = window.grab()
                 visible = not image.isNull()
                 if capture and not image.save(str(capture)):
@@ -164,6 +177,9 @@ def _run(path, frames, capture):
     def bounded_exec():
         app = QApplication.instance()
         app.setQuitOnLastWindowClosed(False)
+        if path.name == "VideoSpeedTest.py":
+            ui = sys.modules["__main__"].ui
+            ui.rawGLRadio.setChecked(True)
         timer = start_capture(app)
         try:
             return original_exec()
@@ -207,6 +223,8 @@ def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
     env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
                KITEUI_ANIMATIONS="0", OPENBLAS_NUM_THREADS="1", QT_SCALE_FACTOR=str(dpr),
                MPLBACKEND="QtAgg", MPLCONFIGDIR=str(ROOT / "tmp" / "eco-matplotlib"))
+    if sys.platform.startswith("linux") and (path.name.startswith("GL") or path.name == "VideoSpeedTest.py"):
+        env.update(PYOPENGL_PLATFORM="egl", KITEUI_OPENGL="egl", LP_NUM_THREADS="2")
     bootstrap = str(ROOT / "tools" / "ecosystem" / "bootstrap")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (bootstrap, env.get("PYTHONPATH"))))
     command = [sys.executable, "-u", "-m", "tools.ecosystem.examples", "--child",
@@ -228,12 +246,14 @@ def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
 def main():
     """Run a gallery or a single child process and save the measured results."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", nargs="?", choices=("pyqtgraph", "matplotlib"))
+    parser.add_argument("suite", nargs="?", choices=("pyqtgraph", "pyqtgraph-gl", "matplotlib"))
     parser.add_argument("--frames", type=int, default=4)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--child", type=Path)
     parser.add_argument("--capture", type=Path)
     parser.add_argument("--results", type=Path)
+    parser.add_argument("--gallery-dir", type=Path)
+    parser.add_argument("--dpr", type=float, default=1.)
     args = parser.parse_args()
     if args.frames < 1 or args.jobs < 1:
         parser.error("frame and job counts must be positive")
@@ -244,18 +264,29 @@ def main():
         finally:
             faulthandler.cancel_dump_traceback_later()
         return
-    if args.suite is None or find_spec(args.suite) is None:
+    if args.suite is None or find_spec(args.suite.removesuffix("-gl")) is None:
         parser.error("select an installed ecosystem library")
-    paths = pyqtgraph_examples() if args.suite == "pyqtgraph" else list(matplotlib_examples())
+    paths = {
+        "pyqtgraph": pyqtgraph_examples, "pyqtgraph-gl": pyqtgraph_gl_examples, "matplotlib": matplotlib_examples,
+    }[args.suite]()
+    paths = list(paths)
+    if args.gallery_dir:
+        args.gallery_dir.mkdir(parents=True, exist_ok=True)
+
+    def run(path):
+        capture = args.gallery_dir / (path.stem + ".png") if args.gallery_dir else None
+        return run_example(path, args.frames, capture=capture, dpr=args.dpr)
+
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        results = dict(zip((path.name for path in paths),
-                           pool.map(lambda path: run_example(path, args.frames), paths)))
+        results = dict(zip((path.name for path in paths), pool.map(run, paths)))
     for name, (passed, _) in results.items():
         print(f"{'PASS' if passed else 'FAIL'} {name}")
     if args.results:
         args.results.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     passed = sum(success for success, _ in results.values())
     print(f"{passed}/{len(results)} passed")
+    if args.suite == "pyqtgraph-gl":
+        return int(passed * 5 < len(results) * 4)
     return int(passed < (88 if args.suite == "pyqtgraph" else len(results)))
 
 

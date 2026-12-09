@@ -187,3 +187,19 @@ __all__ += _accessible_exports
 from .color import qRgb, qRgba
 
 __all__ += ["qRgb", "qRgba"]
+
+# --- p16_gl exports ---
+from .opengl import QOpenGLContext, QOpenGLContextGroup, QOpenGLFunctions, QOpenGLVersionProfile
+from ._glresources import QOpenGLBuffer, QOpenGLVertexArrayObject
+from ._glframebuffer import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
+from ._glshader import QOpenGLShader, QOpenGLShaderProgram
+from ._gltexture import QOpenGLTexture, QOpenGLTextureBlitter
+from ._gldebug import QOpenGLDebugLogger, QOpenGLDebugMessage
+from ._glpaint import QOpenGLWindow
+
+__all__ += [
+    "QOpenGLBuffer", "QOpenGLContext", "QOpenGLContextGroup", "QOpenGLDebugLogger",
+    "QOpenGLDebugMessage", "QOpenGLFramebufferObject", "QOpenGLFramebufferObjectFormat",
+    "QOpenGLFunctions", "QOpenGLShader", "QOpenGLShaderProgram", "QOpenGLTexture",
+    "QOpenGLTextureBlitter", "QOpenGLVersionProfile", "QOpenGLVertexArrayObject", "QOpenGLWindow",
+]

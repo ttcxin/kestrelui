@@ -312,7 +312,8 @@ def test_tablet_event_fields(kind, pointer):
     assert event.button() == (Qt.NoButton if kind == QEvent.TabletMove else Qt.LeftButton)
 
 
-def test_optional_platform_placeholders():
+def test_optional_platform_placeholders(monkeypatch):
+    monkeypatch.setenv("KITEUI_OPENGL", "0")
     event = QIconDragEvent()
     assert event.isAccepted() and event.type() == QEvent.IconDrag
     with offscreen() as app:

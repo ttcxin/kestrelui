@@ -58,6 +58,11 @@ class _AliasFinder(importlib.abc.MetaPathFinder):
         if not dot:
             return importlib.util.spec_from_loader(
                 fullname, _AliasLoader(self, None), is_package=True)
+        if root == "PyQt5" and submodule.startswith("_QOpenGLFunctions_"):
+            from ._glversions import MODULES
+
+            if submodule in MODULES:
+                return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kiteui._glversions"))
         if submodule in _MODULES:
             canonical = f"kiteui.{submodule}"
             if importlib.util.find_spec(canonical) is not None:

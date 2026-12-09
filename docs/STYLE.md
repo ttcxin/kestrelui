@@ -341,6 +341,13 @@ other Kite tool buttons. White paper has a
 1 px `divider` outline and no shadow. The backdrop is `window` darkened
 by 8%, with 24 px gaps around and between sheets.
 
+### OpenGL surfaces
+
+A GL widget or window presents the application's framebuffer colors and adds
+no control chrome. Widget backgrounds and overlapping controls use their
+normal Kite or stylesheet styling. Use standard control styles for any
+controls that operate on the GL content.
+
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 

@@ -147,9 +147,9 @@ def test_cli_tree_check_write_check(name, tmp_path, capsys):
 
 
 @pytest.mark.parametrize("data,missing", [
-    (b"from qtpy.QtGui import QOpenGLContext", "PyQt5.QtGui.QOpenGLContext"),
+    (b"from qtpy.QtGui import QOpenGLPaintDevice", "PyQt5.QtGui.QOpenGLPaintDevice"),
     (b"import PyQt5.QtNetwork; PyQt5.QtNetwork.QTcpSocket()", "PyQt5.QtNetwork.QTcpSocket"),
-    (b"from PyQt5.Qt import *\nQOpenGLWindow()", "PyQt5.Qt.QOpenGLWindow"),
+    (b"from PyQt5.Qt import *\nQOpenGLTimerQuery()", "PyQt5.Qt.QOpenGLTimerQuery"),
     (b"import sip\nsip.wrapinstance(0, type)", "PyQt5.sip.wrapinstance"),
     (b"C = importlib.import_module('PyQt5.QtCore')\nC.QProcessFake()", "PyQt5.QtCore.QProcessFake"),
     (b"W = importlib.import_module('PyQt5.QtWebEngineWidgets')", "PyQt5.QtWebEngineWidgets"),

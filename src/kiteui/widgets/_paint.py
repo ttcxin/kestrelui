@@ -275,8 +275,18 @@ class _WidgetPaint:
         finally:
             canvas.restoreToCount(save)
             self._painting_window = False
+            gl_composition = self.__dict__.pop("_gl_composition", ())
         if self._platform_window is handle and self._visible:
+            if gl_composition:
+                for widget in gl_composition:
+                    if not widget._deleted:
+                        widget.aboutToCompose.emit()
+                if self._platform_window is not handle or not self._visible:
+                    return
             handle.flush([_physical_rect(rect, dpr) for rect in dirty.rects()])
+            for widget in gl_composition:
+                if not widget._deleted:
+                    widget.frameSwapped.emit()
 
     def _draw_subtree(self, canvas, damage, dpr, flags, *, onscreen, offset=None,
                       apply_effect=True, background=None):

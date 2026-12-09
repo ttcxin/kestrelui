@@ -299,25 +299,26 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QMoveEvent` | implemented |  |
 | `QMovie` | implemented | Timer playback, seeking, scaling and frame caches. |
 | `QNativeGestureEvent` | partial | Constructible native gesture values. Platform delivery is unavailable. |
-| `QOffscreenSurface` | partial | Stores surface settings. OpenGL drawables are unavailable. |
-| `QOpenGLBuffer` | missing | Not planned for 0.1. |
-| `QOpenGLContext` | missing | Not planned for 0.1. |
-| `QOpenGLContextGroup` | missing | Not planned for 0.1. |
-| `QOpenGLDebugLogger` | missing | Not planned for 0.1. |
-| `QOpenGLDebugMessage` | missing | Not planned for 0.1. |
-| `QOpenGLFramebufferObject` | missing | Not planned for 0.1. |
-| `QOpenGLFramebufferObjectFormat` | missing | Not planned for 0.1. |
-| `QOpenGLPaintDevice` | missing | Not planned for 0.1. |
-| `QOpenGLPixelTransferOptions` | missing | Not planned for 0.1. |
-| `QOpenGLShader` | missing | Not planned for 0.1. |
-| `QOpenGLShaderProgram` | missing | Not planned for 0.1. |
-| `QOpenGLTexture` | missing | Not planned for 0.1. |
-| `QOpenGLTextureBlitter` | missing | Not planned for 0.1. |
+| `QOffscreenSurface` | partial | Valid offscreen drawable token using the current context's provider. |
+| `QOpenGLBuffer` | partial | Vertex, index and pixel buffers, allocation, writes and mapping. |
+| `QOpenGLContext` | partial | SDL/EGL creation, context sharing, formats, extensions, current context and function tables. |
+| `QOpenGLContextGroup` | implemented | Live context-group membership and current group. |
+| `QOpenGLDebugLogger` | partial | KHR_debug callbacks, filters and application messages. |
+| `QOpenGLDebugMessage` | implemented | Driver and application debug message values. |
+| `QOpenGLFramebufferObject` | partial | Single color attachment, depth/stencil, MSAA, image readback and blits. |
+| `QOpenGLFramebufferObjectFormat` | implemented | Value semantics for framebuffer sampling, attachments and texture format. |
+| `QOpenGLFunctions` | partial | ctypes entry points for common desktop GL and ES operations. |
+| `QOpenGLPaintDevice` | missing | QPainter uses the raster pipeline. A GL paint engine is unavailable. |
+| `QOpenGLPixelTransferOptions` | missing | Texture uploads support tightly packed input. |
+| `QOpenGLShader` | implemented | GLSL stage compilation, status and diagnostics. |
+| `QOpenGLShaderProgram` | partial | Shader linking, attribute arrays and scalar, vector and matrix uniforms. |
+| `QOpenGLTexture` | partial | 2D image and buffer upload, mipmaps, filters and wrap modes. |
+| `QOpenGLTextureBlitter` | partial | Shader-based 2D texture blits, origins, transforms and opacity. |
 | `QOpenGLTimeMonitor` | missing | Not planned for 0.1. |
 | `QOpenGLTimerQuery` | missing | Not planned for 0.1. |
-| `QOpenGLVersionProfile` | missing | Not planned for 0.1. |
-| `QOpenGLVertexArrayObject` | missing | Not planned for 0.1. |
-| `QOpenGLWindow` | missing | Not planned for 0.1. |
+| `QOpenGLVersionProfile` | implemented | Version and desktop profile preferences. |
+| `QOpenGLVertexArrayObject` | implemented | Context-local vertex arrays and Binder. |
+| `QOpenGLWindow` | partial | Offscreen GL lifecycle and readback into a top-level raster window. |
 | `QPageLayout` | implemented | Page orientation, units, margins, and printable geometry. |
 | `QPageSize` | partial | Common ISO, JIS, North American, and custom physical page sizes. |
 | `QPagedPaintDevice` | partial | Page size, orientation, margins, and layout for paged painting. |
@@ -362,7 +363,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | partial | Shared interaction settings and fixed platform defaults. |
 | `QSurface` | partial | Raster surfaces, other surface types stored |
-| `QSurfaceFormat` | partial | Value semantics and stored format preferences |
+| `QSurfaceFormat` | implemented | Copyable context, framebuffer and swap preferences with application defaults. |
 | `QSyntaxHighlighter` | implemented |  |
 | `QTabletEvent` | partial | Constructible tablet event. SDL2 pen delivery is unavailable. |
 | `QTextBlock` | partial | Code-point positions, fragment iteration, public layout and list membership. |
@@ -545,7 +546,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QMenuBar` | partial | Kite-drawn menus. Native menu bars and tear-off are unavailable. |
 | `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
 | `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
-| `QOpenGLWidget` | partial | Unavailable context and raster fallback when used as a graphics viewport. |
+| `QOpenGLWidget` | partial | OpenGL lifecycle and FBO readback with widget clipping, stacking and high DPI. |
 | `QPanGesture` | implemented | Touch translation and acceleration |
 | `QPinchGesture` | implemented | Pinch scale, rotation and center |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |

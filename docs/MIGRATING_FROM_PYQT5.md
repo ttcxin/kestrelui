@@ -163,7 +163,10 @@ Without the [runtime alias](#runtime-alias),
   portable interaction or an application native event filter for SDL events.
 - The in-process offscreen backend accepts a positive `QT_SCALE_FACTOR`
   at startup. SDL2 obtains the device pixel ratio from its display backend.
-- `QSurfaceFormat` stores requested preferences. KiteUI renders with Skia raster surfaces, so OpenGL version, profile, buffer sizes, samples, and swap settings do not configure an OpenGL context.
+- `QSurfaceFormat` requests provider context and framebuffer settings.
+  Read the context's `format()` for the negotiated drawable format.
+  Visible windows use raster presentation, so the swap interval does
+  not control their frame timing.
 - `QWidget.createWindowContainer()` composes a `QRasterWindow` into the parent paint pass and forwards ordinary input. The embedded window has no native ID. Native foreign windows, OpenGL containers, and native reparenting are outside this API.
 - On macOS an SDL startup `SDL_DROPFILE` without a window becomes a `QFileOpenEvent`. SDL supplies the payload and the application bundle controls file associations. Before SDL 2.0.5 there are no drop phase or window-target fields for distinguishing window drops, so there is no independent Apple open-document event path. Without a startup `SDL_DROPFILE`, older SDL releases never deliver this event.
 - Touch devices are discovered when SDL first reports a finger. Their contact limit is the highest observed simultaneous count. SDL touch-mouse emulation is suppressed, and an unhandled touch can produce mouse events with the Qt synthesis source. SDL trackpad pinch falls back to the driver's incremental distance and angle where individual fingers are unavailable.
@@ -696,14 +699,26 @@ window, a compiled dialog, and packed resources in the same application.
 
 ## Unsupported modules
 
-- `QOpenGLWidget` can be imported and constructed for compatibility.
-  Its context is unavailable. `QGraphicsView` uses a plain raster
-  viewport if an application requests an OpenGL viewport.
-
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
-QtWebEngineWidgets), QtQml, QtQuick, or QtOpenGL. QPicture recording and
-OpenGL widgets are unavailable. Code written for a Qt binary ABI or
-platform-native Qt classes needs separate work.
+QtWebEngineWidgets), QtQml, QtQuick, or the legacy QtOpenGL module.
+QPicture recording and native Qt ABI integrations need separate work.
+
+## OpenGL
+
+- Import `QOpenGLWidget` from `QtWidgets` and context and helper
+  classes from `QtGui`. GL renders into a physical-pixel offscreen
+  framebuffer. `resizeGL()` receives logical dimensions and the
+  viewport uses physical pixels.
+- The GL frame is read back into the raster pipeline before painting
+  the widget tree. `frameSwapped` tracks raster presentation. Request
+  a reduced render size or update rate if synchronous readback limits
+  frame time.
+- `QGraphicsView` keeps a valid GL viewport and paints the scene with
+  its raster painter. It installs a plain widget when GL is unavailable.
+- Function tables use ctypes pointer arguments. Offscreen surfaces
+  use the drawable owned by their current context. QOpenGLPaintDevice
+  and QPainter's native GL painting are unavailable. See the
+  [OpenGL guide](OPENGL.md) for provider selection and helper limits.
 
 ## Porting scanner
 

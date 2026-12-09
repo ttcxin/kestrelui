@@ -4,7 +4,7 @@ from enum import IntEnum, IntFlag
 
 
 class QSurfaceFormat:
-    """Store rendering format preferences. OpenGL settings are metadata only."""
+    """Store requested and negotiated rendering format values."""
 
     class FormatOption(IntFlag):
         """Requested rendering context options."""
