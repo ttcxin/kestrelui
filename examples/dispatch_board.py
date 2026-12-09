@@ -46,6 +46,8 @@ def build_window():
     stop_model = QStandardItemModel(stops)
     stop_model.setHorizontalHeaderLabels(["Stop", "Window", "Status"])
     stops.setModel(stop_model)
+    stops.setColumnWidth(0, 132)
+    stops.horizontalHeader().setStretchLastSection(True)
 
     def load_route(index):
         if not index.parent().isValid():
