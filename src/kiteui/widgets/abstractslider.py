@@ -38,9 +38,9 @@ class QAbstractSlider(_WidgetProperties, QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._range_minimum, self._range_maximum = 0, 99
-        self._value = self._position = 0
+        self._slider_value = self._slider_position = 0
         self._single_step, self._page_step = 1, 10
-        self._tracking = True
+        self._slider_tracking = True
         self._down = self._inverted_appearance = self._inverted_controls = False
         self._orientation = Qt.Horizontal
         self._action_depth = 0
@@ -78,23 +78,23 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         self._wheel_remainder = 0.0
         self.sliderChange(self.SliderRangeChange)
         self.rangeChanged.emit(*bounds)
-        self.setValue(self._value)
+        self.setValue(self._slider_value)
 
     def _bounded(self, value):
         return min(self._range_maximum, max(self._range_minimum, int(value)))
 
     def value(self):
         """Return the committed value."""
-        return self._value
+        return self._slider_value
 
     def setValue(self, value):
         """Commit a bounded value and synchronize the drag position."""
         value = self._bounded(value)
-        changed = value != self._value
-        moved = value != self._position
+        changed = value != self._slider_value
+        moved = value != self._slider_position
         if not (changed or moved):
             return
-        self._value = self._position = value
+        self._slider_value = self._slider_position = value
         if moved and self._down:
             self.sliderMoved.emit(value)
         self.sliderChange(self.SliderValueChange)
@@ -129,27 +129,27 @@ class QAbstractSlider(_WidgetProperties, QWidget):
 
     def sliderPosition(self):
         """Return the current drag position."""
-        return self._position
+        return self._slider_position
 
     def setSliderPosition(self, position):
         """Move the handle and commit the position if tracking is enabled."""
         position = self._bounded(position)
-        if position == self._position:
+        if position == self._slider_position:
             return
-        self._position = position
+        self._slider_position = position
         if self._down:
             self.sliderMoved.emit(position)
-        if self._tracking and not self._action_depth:
+        if self._slider_tracking and not self._action_depth:
             self.triggerAction(self.SliderMove)
         self._request_update()
 
     def setTracking(self, enable):
         """Choose whether to commit positions while dragging."""
-        self._tracking = bool(enable)
+        self._slider_tracking = bool(enable)
 
     def hasTracking(self):
         """Return whether position changes commit immediately."""
-        return self._tracking
+        return self._slider_tracking
 
     def invertedAppearance(self):
         """Return whether the visual value direction is reversed."""
@@ -196,7 +196,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             self.sliderPressed.emit()
         else:
             self.sliderReleased.emit()
-            if self._position != self._value:
+            if self._slider_position != self._slider_value:
                 self.triggerAction(self.SliderMove)
         self._request_update()
 
@@ -224,10 +224,10 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             self.actionTriggered.emit(int(action))
         finally:
             self._action_depth -= 1
-        self.setValue(self._position)
+        self.setValue(self._slider_position)
 
     def _stepped_position(self, delta):
-        return self._value + delta
+        return self._slider_value + delta
 
     def repeatAction(self):
         """Return the action scheduled for auto-repeat."""
@@ -295,7 +295,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             page = bool(event.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier))
         step = self._page_step if page else self._single_step * self._app.wheelScrollLines()
         signed = -units if self._inverted_controls else units
-        if not signed or not step or self._bounded(self._stepped_position(1 if signed > 0 else -1)) == self._value:
+        if not signed or not step or self._bounded(self._stepped_position(1 if signed > 0 else -1)) == self._slider_value:
             self._wheel_remainder = 0.0
             event.ignore()
             return
@@ -324,8 +324,8 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         option.maximum = self._range_maximum
         option.singleStep = self._single_step
         option.pageStep = self._page_step
-        option.sliderPosition = self._position
-        option.sliderValue = self._value
+        option.sliderPosition = self._slider_position
+        option.sliderValue = self._slider_value
         option.upsideDown = self._upside_down()
         if self._orientation == Qt.Horizontal:
             option.state |= QStyle.State_Horizontal

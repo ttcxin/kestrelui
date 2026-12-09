@@ -539,7 +539,10 @@ class QTextCursor:
 
     def insertHtml(self, html):
         """Replace the selection with the parsed HTML subset."""
-        self.insertFragment(QTextDocumentFragment.fromHtml(html))
+        if not self.isNull():
+            fragment = QTextDocumentFragment()
+            fragment._blocks = parse_html(html, self._document._default_style_rules)
+            self.insertFragment(fragment)
 
     def insertFragment(self, fragment):
         """Replace the selection with a formatted fragment."""

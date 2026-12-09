@@ -155,8 +155,9 @@ class QWindow(QObject, QSurface):
         native.setMaximumSize(self._maximum.width(), self._maximum.height())
         if self._opacity != 1.:
             native.setOpacity(self._opacity)
-        if not self._icon.isNull():
-            _set_native_icon(native, self._icon)
+        icon = QWindow.icon(self)
+        if not icon.isNull():
+            _set_native_icon(native, icon)
         self._sync_modality()
         self._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceCreated))
 
@@ -389,7 +390,9 @@ class QWindow(QObject, QSurface):
 
     def icon(self):
         """Return the stored window icon."""
-        return self._widget.windowIcon() if self._widget is not None else QIcon(self._icon)
+        if self._widget is not None:
+            return type(self._widget).windowIcon(self._widget)
+        return self._app.windowIcon() if self._icon.isNull() else QIcon(self._icon)
 
     def setIcon(self, icon):
         """Set the icon displayed by the native window system."""
@@ -397,7 +400,7 @@ class QWindow(QObject, QSurface):
             self._widget.setWindowIcon(icon)
         else:
             self._icon = QIcon(icon)
-            _set_native_icon(self._native, self._icon)
+            _set_native_icon(self._native, QWindow.icon(self))
 
     def flags(self):
         """Return the Qt window type and hints."""

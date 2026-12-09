@@ -265,16 +265,20 @@ class QImage(QPaintDevice):
 
     def bits(self):
         """Return a writable view of the full pixel buffer."""
+        from kiteui._pointer import voidptr
+
         self._sync_staged()
-        return memoryview(self._data)
+        return voidptr(self._data, len(self._data))
 
     def constBits(self):
         """Return a read-only view of the full pixel buffer."""
-        return self.bits().toreadonly()
+        self._sync_staged()
+        return memoryview(self._data).toreadonly()
 
     def scanLine(self, y):
         """Return a writable view of one row, including its padding."""
-        return self.bits()[y*self._stride:(y+1)*self._stride]
+        self._sync_staged()
+        return memoryview(self._data)[y*self._stride:(y+1)*self._stride]
 
     def constScanLine(self, y):
         """Return a read-only view of one row."""
@@ -786,9 +790,10 @@ class QPixmap(QPaintDevice):
 
     @classmethod
     def fromImage(cls, image, flags=0):
-        """Create a pixmap from an image."""
+        """Create a pixmap, preserving the image format when requested."""
         result = cls()
-        result._image = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+        result._image = (QImage(image) if flags & Qt.NoFormatConversion
+                         else image.convertToFormat(QImage.Format_ARGB32_Premultiplied))
         return result
 
     def toImage(self):

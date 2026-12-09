@@ -49,6 +49,13 @@ class _Polygon(MutableSequence):
     def __iter__(self):
         return (self._point(value) for value in self._points)
 
+    def __add__(self, other):
+        if not isinstance(other, (_Polygon, list, tuple)):
+            return NotImplemented
+        result = type(self)(self)
+        result.extend(other)
+        return result
+
     def __eq__(self, other):
         if isinstance(other, (_Polygon, list)):
             return list(self) == list(other)

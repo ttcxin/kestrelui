@@ -106,7 +106,7 @@ def _arc_direction(angle):
 class QPainterPath:
     """A collection of open and closed contours with a configurable fill rule."""
 
-    __slots__ = ("_path", "_after_close", "_measure")
+    __slots__ = ("_path", "_after_close", "_measure", "__dict__")
 
     class ElementType(IntEnum):
         """Identify the role of a point in a path."""
@@ -334,6 +334,39 @@ class QPainterPath:
             self._path.addPoly(points, False)
             self._after_close = False
 
+    def addText(self, *args):
+        """Append the shaped glyph outlines with their baseline at the given point."""
+        from .text import FontResolver, TextLayout
+
+        if len(args) == 3:
+            point, font, text = args
+            x, y = point.x(), point.y()
+        elif len(args) == 4:
+            x, y, font, text = args
+        else:
+            raise TypeError("addText expects a point or x and y followed by a font and text")
+        spec = font._spec()
+        layout = TextLayout(str(text), spec)
+        layout.layout()
+        lines = layout._data.lines
+        if not lines:
+            return
+        baseline = lines[0].info.baseline
+        resolver = FontResolver()
+        for line in lines:
+            line_y = y + line.info.baseline - baseline
+            for run in line.runs:
+                shape = run.shape
+                if shape is None:
+                    continue
+                face = resolver.skiaFont(spec, shape.typeface)
+                for glyph, (dx, dy) in zip(shape.glyphs, shape.positions):
+                    outline = face.getPath(glyph)
+                    if outline is not None:
+                        self._path.addPath(outline, x + run.x + dx, line_y + dy)
+        self._measure = None
+        self._after_close = self._path.isLastContourClosed()
+
     def addPath(self, path):
         """Append an independent copy of the other path's contours."""
         if not path.isEmpty():
@@ -426,6 +459,13 @@ class QPainterPath:
     def simplified(self):
         """Return an equivalent fill with overlapping contours resolved."""
         return self._from_path(skia.Simplify(self._path))
+
+    def toReversed(self):
+        """Return a copy with each contour traced in reverse."""
+        path = skia.Path()
+        path.setFillType(self._path.getFillType())
+        path.reverseAddPath(self._path)
+        return QPainterPath._from_path(path)
 
     def _transformed(self, transform):
         result = QPainterPath(self)

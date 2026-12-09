@@ -406,7 +406,7 @@ class _TextEditView:
             x = QTextCursor._line_x(geom, local, line)
             return QRectF(self._horizontal_pad() - self.horizontalScrollBar().value() + geom.left + x,
                           p.y - self.verticalScrollBar().value() + geom.top + geom.tops[line],
-                          1., geom.tops[line + 1] - geom.tops[line])
+                          self._cursor_width, geom.tops[line + 1] - geom.tops[line])
         top, _ = self._top_location()
         height = 0.
         number = cursor.blockNumber()
@@ -427,7 +427,7 @@ class _TextEditView:
             if rects:
                 x = rects[0][0]
         else:
-            width = 1.
+            width = self._cursor_width
         return QRectF(offset.x() + geom.left + x, offset.y() + height + geom.top + geom.tops[line],
                       width, geom.tops[line + 1] - geom.tops[line])
 

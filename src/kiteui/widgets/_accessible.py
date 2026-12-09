@@ -592,6 +592,7 @@ _WIDGETS = {
     "QLabel": (_Composite, A.StaticText),
     "QLineEdit": (_TextWidget, A.EditableText),
     "QPlainTextEdit": (_TextWidget, A.EditableText),
+    "QTextEdit": (_TextWidget, A.EditableText),
     "QLCDNumber": (QAccessibleWidget, A.StaticText),
     "QSpinBox": (_ValueWidget, A.SpinBox), "QDoubleSpinBox": (_ValueWidget, A.SpinBox),
     "QAbstractSpinBox": (QAccessibleWidget, A.SpinBox),

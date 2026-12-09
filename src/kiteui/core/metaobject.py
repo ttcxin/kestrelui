@@ -10,7 +10,7 @@ from ._posted_call import _PostedCall
 from .application import QCoreApplication
 from .eventloop import _current_data, _routing_lock
 from .qt import Qt
-from .signals import Property, Signal
+from .signals import Connection, Property, Signal
 
 
 def _text(value):
@@ -356,6 +356,8 @@ def _invoke(obj, method, mode, result, arguments):
 
 class QMetaObject:
     """A class's inherited and declared signals, slots, properties and metadata."""
+
+    Connection = Connection
 
     def __init__(self, cls=None):
         from .object import QObject

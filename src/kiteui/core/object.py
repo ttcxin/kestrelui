@@ -60,7 +60,11 @@ def _write_named_property(obj, name, value):
             obj.setProperty(name, value)
 
 
-class QObject:
+class _QObjectType(type):
+    """Allow QObject subclasses to combine their metaclass with other bases."""
+
+
+class QObject(metaclass=_QObjectType):
     """Base class for objects with signals, event handling, and parent ownership.
 
     Explicit deletion emits destroyed and deletes the children. Python garbage
@@ -125,7 +129,7 @@ class QObject:
             while ancestor is not None:
                 if ancestor is self:
                     raise ValueError("parenting would create a cycle")
-                ancestor = ancestor.parent()
+                ancestor = QObject.parent(ancestor)
         old_parent = QObject.parent(self)
         if old_parent is parent:
             return

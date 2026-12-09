@@ -141,7 +141,7 @@ def _contents(style, option, painter, editor):
                 if high > low:
                     foregrounds.append(Selection(low - start, high - start, 0, fmt.foreground().color().rgba()))
         geom.draw(painter, x, y, ink.rgba(), underlines=underline, overlays=overlays, foregrounds=foregrounds)
-    if editor._caret_on and (not editor._preedit or editor._preedit_caret):
+    if editor._cursor_width and editor._caret_on and (not editor._preedit or editor._preedit_caret):
         caret = editor._caret_geometry(editor._cursor)
         dpr = editor.devicePixelRatioF()
         left = min(area.right() + 1 - 1., max(0., round(caret.x() * dpr) / dpr))

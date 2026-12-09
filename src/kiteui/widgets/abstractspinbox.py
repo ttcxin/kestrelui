@@ -81,7 +81,7 @@ class QAbstractSpinBox(QWidget):
         self.setFocusPolicy(Qt.WheelFocus)
         self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
-        self.setLineEdit(QLineEdit(self))
+        self._install_editor(QLineEdit(self))
 
     def isGroupSeparatorShown(self):
         """Return whether formatted values show digit grouping."""
@@ -101,6 +101,11 @@ class QAbstractSpinBox(QWidget):
 
     def setLineEdit(self, edit):
         """Install a replacement editor and let it receive focus."""
+        if self._install_editor(edit):
+            self._position_editor()
+            self._sync_editor()
+
+    def _install_editor(self, edit):
         if not isinstance(edit, QLineEdit):
             raise TypeError("setLineEdit expects a QLineEdit")
         old = self._editor
@@ -121,9 +126,8 @@ class QAbstractSpinBox(QWidget):
         edit.installEventFilter(self)
         edit.textEdited.connect(self._editor_edited)
         self.setFocusProxy(edit)
-        self._position_editor()
         edit.show()
-        self._sync_editor()
+        return True
 
     def text(self):
         """Return the currently displayed field text."""
@@ -227,7 +231,7 @@ class QAbstractSpinBox(QWidget):
 
     def interpretText(self):
         """Apply the current entry using this control's correction mode."""
-        self._interpret()
+        self._interpret_spinbox_text()
 
     def stepEnabled(self):
         """Return the directions this control can step."""
@@ -247,14 +251,14 @@ class QAbstractSpinBox(QWidget):
     def _sync_editor(self):
         pass
 
-    def _interpret(self):
+    def _interpret_spinbox_text(self):
         pass
 
     def _editor_edited(self, text):
         self._request_update()
 
     def _finish_editor(self):
-        self._interpret()
+        self._interpret_spinbox_text()
         self.editingFinished.emit()
 
     def _handle_key(self, event, override=False):

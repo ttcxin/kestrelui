@@ -512,7 +512,7 @@ class QDateTimeEdit(QAbstractSpinBox):
                 self._set_value(value)
         self._request_update()
 
-    def _interpret(self):
+    def _interpret_spinbox_text(self):
         if not self._pattern:
             return
         self._finish_digits()
@@ -694,7 +694,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Step the currently selected date or time section."""
         if self.isReadOnly() or not self._sections or not steps:
             return
-        self._interpret()
+        self._interpret_spinbox_text()
         if self.currentSection() in (self.MonthSection, self.YearSection) and self._preferred_day is None:
             self._preferred_day = self.date().day()
         value = self._stepped(int(steps))
@@ -753,7 +753,7 @@ class QDateTimeEdit(QAbstractSpinBox):
     def _show_calendar(self):
         if not self._popup_available() or self.isReadOnly() or not self.isEnabled():
             return
-        self._interpret()
+        self._interpret_spinbox_text()
         calendar = self.calendarWidget()
         self._sync_calendar()
         popup = self._calendar_popup_window

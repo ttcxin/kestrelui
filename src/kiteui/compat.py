@@ -27,6 +27,12 @@ class _AliasLoader(importlib.abc.Loader):
             # importlib to overwrite its __spec__ with the alias spec.
             module = importlib.import_module(self.target)
             sys.modules[name] = module
+            if name == "PyQt5.QtWidgets" and self.finder.toolbar_origin is None:
+                # Backend dispatchers inspect the first binding class in a
+                # toolbar subclass's MRO. Preserve class and module identity.
+                toolbar = module.QToolBar
+                self.finder.toolbar_origin = toolbar, toolbar.__module__
+                toolbar.__module__ = name
         else:
             module.__version__ = __version__
             if name == "qtpy":
@@ -41,6 +47,7 @@ class _AliasFinder(importlib.abc.MetaPathFinder):
     def __init__(self):
         self.roots = set()
         self.loaded = {}
+        self.toolbar_origin = None
 
     def find_spec(self, fullname, path=None, target=None):
         if fullname == "sip" and "PyQt5" in self.roots:
@@ -93,6 +100,10 @@ def install(names=("PyQt5",), qtpy=True):
             QtCore.QLibraryInfo._compat_version = QT_COMPAT_VERSION
             QtCore.QT_VERSION_STR = QT_COMPAT_VERSION
             QtCore.QT_VERSION = (5 << 16) | (15 << 8) | 2
+            # Feature checks for SIP's buffer-backed primitive arrays use the
+            # numeric binding version independently of the Qt runtime version.
+            if sys.version_info >= (3, 12):
+                QtCore.PYQT_VERSION = (5 << 16) | (15 << 8) | 7
             sys.meta_path.insert(0, _finder)
         _finder.roots.update(roots)
 
@@ -107,6 +118,10 @@ def uninstall():
 
         if _finder in sys.meta_path:
             sys.meta_path.remove(_finder)
+        if _finder.toolbar_origin is not None:
+            toolbar, module_name = _finder.toolbar_origin
+            toolbar.__module__ = module_name
+            _finder.toolbar_origin = None
         for name, module in _finder.loaded.items():
             if sys.modules.get(name) is module:
                 del sys.modules[name]
@@ -118,4 +133,4 @@ def uninstall():
         _finder.roots.clear()
         QtCore.QLibraryInfo._compat_version = None
         QtCore.QT_VERSION_STR = __version__
-        QtCore.QT_VERSION = QT_VERSION
+        QtCore.QT_VERSION = QtCore.PYQT_VERSION = QT_VERSION

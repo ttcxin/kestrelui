@@ -17,7 +17,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
-| `PYQT_VERSION` | partial | Packed KiteUI release number. |
+| `PYQT_VERSION` | partial | Packed KiteUI release number or runtime-alias binding feature level. |
 | `PYQT_VERSION_STR` | partial | Equals `kiteui.__version__`, including the pre-release suffix. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | partial | Thread-local dispatcher, blocking notifications, wakeup, interrupt, and native filters. |
@@ -99,7 +99,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QMetaClassInfo` | implemented | Name and value entries on Python classes. |
 | `QMetaEnum` | partial | Registered Python enum and flag descriptors. |
 | `QMetaMethod` | partial | Signal and slot metadata and typed invocation. |
-| `QMetaObject` | partial | Python introspection, affinity-aware invocation and slot autoconnection. |
+| `QMetaObject` | partial | Python introspection, invocation, slot autoconnection, and signal connection handles. |
 | `QMetaProperty` | partial | Declared Python property access and notify metadata. |
 | `QMetaType` | partial | Built-in Qt 5 IDs, type names and nominal sizes. |
 | `QMimeData` | implemented | Typed MIME values, formats, and lazy retrieval. |
@@ -166,7 +166,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTime` | partial | Millisecond wall times, pattern formatting and wrapping arithmetic. |
 | `QTimeLine` | partial | Timer-driven eased values, frames and traversal loops. |
 | `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
-| `QTimer` | partial | Timer types share the monotonic timer scheduler. |
+| `QTimer` | partial | Constructor property keywords and timer types sharing the monotonic scheduler. |
 | `QTimerEvent` | implemented |  |
 | `QTranslator` | partial | Qt Linguist TS, source-retaining QM, and Kite JSON catalogs with locale plural lookup. |
 | `QTransposeProxyModel` | implemented | Transposed indices, headers, layout hints, and row and column operations. |
@@ -190,7 +190,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `Q_ARG` | implemented | Create an invocation argument. |
 | `Q_ENUM` | partial | Register a Python enum in a QObject class body. |
 | `Q_RETURN_ARG` | implemented | Request an invocation return value. |
-| `Qt` | partial | Common values and enumerations. |
+| `Qt` | partial | Common values and enumerations, including high-DPI rounding and image conversion flags. |
 | `dec` | implemented | Select decimal QTextStream formatting. |
 | `endl` | implemented | Write a newline and flush a QTextStream. |
 | `fixed` | implemented | Select fixed-point QTextStream formatting. |
@@ -261,20 +261,20 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QFileOpenEvent` | partial | File and URL payloads, windowless SDL file-open delivery |
 | `QFocusEvent` | implemented |  |
 | `QFont` | partial | Kite text engine and system font resolution. |
-| `QFontDatabase` | partial | Kite text engine and system font resolution. |
+| `QFontDatabase` | partial | System and registered font resolution, including vector scalability queries. |
 | `QFontInfo` | partial | Kite text engine and system font resolution. |
 | `QFontMetrics` | partial | Kite text engine and system font resolution. |
 | `QFontMetricsF` | partial | Kite text engine and system font resolution. |
 | `QGlyphRun` | partial | Positioned glyphs from QTextLayout or custom data. |
 | `QGradient` | implemented |  |
-| `QGuiApplication` | partial | Kite event dispatcher and platform integration. |
+| `QGuiApplication` | partial | Kite platform integration, default window icon, and stored high-DPI rounding policy. |
 | `QHelpEvent` | implemented | Tooltip and context-help coordinates |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
 | `QIcon` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
 | `QIconDragEvent` | partial | Constructible accepted event for application-supplied delivery. |
 | `QIconEngine` | partial | Subclassable icon painting and scaled pixmaps. |
-| `QImage` | partial | Raster formats, in-memory operations and DPR-aware SVG loading. |
+| `QImage` | partial | Raster formats, bounded writable pixel buffers and DPR-aware SVG loading. |
 | `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
 | `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
 | `QImageWriter` | partial | PNG, JPEG and WebP via Skia, with PNG tEXt. |
@@ -327,7 +327,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPaintEngineState` | partial | Read-only painter snapshots passed to custom callbacks. |
 | `QPaintEvent` | implemented |  |
 | `QPainter` | partial | Skia raster drawing and a subset of paint operations. |
-| `QPainterPath` | partial | Skia geometry and Qt 5 stream extraction. |
+| `QPainterPath` | partial | Skia geometry, contour reversal, shaped glyph outlines and Qt 5 stream extraction. |
 | `QPainterPathStroker` | partial | Vector and raster geometry built on Skia. |
 | `QPalette` | implemented |  |
 | `QPdfWriter` | implemented | Skia vector PDF pages, font resources, page layout, DPI, and title/creator. |
@@ -335,7 +335,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPicture` | partial | Skia command recording, replay and versioned Kite serialization. |
 | `QPictureIO` | partial | Compatibility placeholder for obsolete handlers. |
 | `QPixelFormat` | partial | Channel layout information for supported QImage formats. |
-| `QPixmap` | partial | Raster formats, bitmap masks and DPR-aware SVG loading. |
+| `QPixmap` | partial | Raster formats, no-format-conversion flag, bitmap masks and DPR-aware SVG loading. |
 | `QPixmapCache` | implemented | Byte-limited LRU for named and generated keys. |
 | `QPlatformSurfaceEvent` | implemented | Native window surface lifecycle |
 | `QPointingDeviceUniqueId` | partial | Numeric ID value type |
@@ -371,7 +371,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTextBlockUserData` | implemented |  |
 | `QTextCharFormat` | partial | Kite text model with Python code-point positions. |
 | `QTextCursor` | partial | Code-point text navigation, formatting, frames, tables, lists and inline images. |
-| `QTextDocument` | partial | Rich paragraph storage, structure history, resources, pages and paged drawing. |
+| `QTextDocument` | partial | Rich paragraphs, resources, paged drawing and default HTML tag and class styles. |
 | `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
 | `QTextDocumentWriter` | partial | UTF-8 plaintext, HTML and Markdown to paths or binary devices. |
 | `QTextFormat` | partial | Sparse value formats with conversions and object, image and box properties. |
@@ -441,7 +441,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QAbstractButton` | implemented |  |
 | `QAbstractGraphicsShapeItem` | implemented | Pen, brush, path geometry, and default selection painting. |
 | `QAbstractItemDelegate` | implemented |  |
-| `QAbstractItemView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QAbstractItemView` | partial | Virtualized items, editing, selection, column size hints and model MIME drag/drop. |
 | `QAbstractScrollArea` | implemented |  |
 | `QAbstractSlider` | implemented |  |
 | `QAbstractSpinBox` | implemented |  |
@@ -455,7 +455,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QCheckBox` | implemented |  |
 | `QColorDialog` | partial | Kite-drawn choosers with common options. |
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
-| `QComboBox` | partial | Kite text engine, with common editing, completions and popup behavior. |
+| `QComboBox` | partial | Editing, completions, popups and an owned single-column item model. |
 | `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
 | `QCommonStyle` | partial | Kite style primitives, metrics, options and widget stylesheet polish. |
 | `QCompleter` | implemented |  |
@@ -470,7 +470,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QDockWidget` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
-| `QFileDialog` | partial | Kite-drawn choosers with common options. |
+| `QFileDialog` | partial | Kite-drawn choosers with common options and standard dialog label identifiers. |
 | `QFileIconProvider` | partial | Kite vector icons and local file type descriptions. |
 | `QFileSystemModel` | partial | Lazy synchronous listing, directory polling and pluggable icon provider. |
 | `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
@@ -489,7 +489,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QGraphicsEffect` | partial | Item and widget source drawing, effect bounds, lifecycle, and enable state. |
 | `QGraphicsEllipseItem` | implemented | Ellipse and pie-sector geometry, hit shape, and drawing. |
 | `QGraphicsGridLayout` | implemented | Rows, columns, spanning items, spacing, sizing, stretch, and alignment. |
-| `QGraphicsItem` | partial | Hierarchy, transforms, geometry, state, selection, caching, and scene input hooks. |
+| `QGraphicsItem` | partial | Hierarchy, relative transforms and movement, selection, caching, and descendant scene event filters. |
 | `QGraphicsItemGroup` | implemented | Groups items and preserves their scene transforms during reparenting. |
 | `QGraphicsLayout` | implemented | Graphics layout base for size hints, ownership, and geometry activation. |
 | `QGraphicsLayoutItem` | implemented | Floating layout geometry, constraints, policies, and size hints. |
@@ -535,7 +535,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QLayoutItem` | implemented |  |
 | `QLineEdit` | partial | Kite text engine, with common editing, completions and popup behavior. |
 | `QListView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
-| `QListWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QListWidget` | partial | Virtualized item rendering, item search, editing, selection and model MIME drag/drop. |
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | partial | Compatibility placeholder for unsupported native Cocoa views. |
 | `QMainWindow` | partial | Versioned Kite state format. |
@@ -549,7 +549,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QPanGesture` | implemented | Touch translation and acceleration |
 | `QPinchGesture` | implemented | Pinch scale, rotation and center |
 | `QPlainTextDocumentLayout` | partial | Plain-editor document geometry, redraw requests and caret width. |
-| `QPlainTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QPlainTextEdit` | partial | Kite text engine with cursor motion and width, a subset of formatting, printing and I/O. |
 | `QProgressBar` | implemented |  |
 | `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |
 | `QProxyStyle` | partial | Kite style primitives, metrics and options. |
@@ -616,15 +616,15 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QTapAndHoldGesture` | implemented | Clock-driven single-contact hold |
 | `QTapGesture` | implemented | Single-contact tap recognition |
 | `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
-| `QTextEdit` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QTextEdit` | partial | Kite text engine with cursor motion and width, a subset of rich formatting, printing and I/O. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QToolBox` | implemented | Accordion paging, page metadata, keyboard headers and current-page signaling. |
 | `QToolButton` | implemented |  |
 | `QToolTip` | implemented |  |
-| `QTreeView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
+| `QTreeView` | partial | Virtualized item rendering, content-based column sizing, editing, selection and model MIME drag/drop. |
 | `QTreeWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
-| `QTreeWidgetItem` | implemented | Per-column font and sizing, and row spanning on attached items. |
+| `QTreeWidgetItem` | implemented | Per-column font, brushes and sizing, and row spanning on attached items. |
 | `QTreeWidgetItemIterator` | partial | Filtered pre-order traversal, signed stepping and Python iteration. |
 | `QUndoCommand` | implemented | Reversible commands, macros, merging and obsolescence. |
 | `QUndoGroup` | implemented | Active stack selection, signal forwarding and shared actions. |
@@ -632,7 +632,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QUndoView` | implemented | Selectable stack history with an initial entry and clean marker. |
 | `QVBoxLayout` | implemented |  |
 | `QWhatsThis` | partial | Context inspection and rich help bubbles. Help links are rendered as text. |
-| `QWidget` | partial | Kite windowing, painting and focus. See the migration guide. |
+| `QWidget` | partial | Kite windowing, native resource release, painting and focus. See the migration guide. |
 | `QWidgetAction` | implemented |  |
 | `QWidgetItem` | implemented |  |
 | `QWizard` | partial | Pages, fields, lifecycle, validation and footer options. Qt-specific pixmap layouts are omitted. |

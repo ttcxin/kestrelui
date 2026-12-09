@@ -49,6 +49,11 @@ class voidptr(np.ndarray):
         """Return the number of bytes exposed by the pointer."""
         return self.nbytes
 
+    def setsize(self, size):
+        """Validate the size of this bounded view."""
+        if operator.index(size) != self.nbytes:
+            raise ValueError("a bounded pointer view cannot change size")
+
     def getwriteable(self):
         """Return whether the underlying buffer allows writes."""
         return self.flags.writeable

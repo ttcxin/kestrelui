@@ -1,0 +1,238 @@
+"""Run installed ecosystem examples in bounded, isolated offscreen processes."""
+
+import argparse
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from importlib.util import find_spec
+import faulthandler
+import json
+import os
+from pathlib import Path
+import runpy
+import signal
+import subprocess
+import sys
+import traceback
+from urllib.request import urlopen
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MATPLOTLIB_VERSION = "3.11.2"
+MATPLOTLIB_QT = ("embedding_in_qt_sgskip.py", "mplcvd.py")
+PYQTGRAPH_VERSION = "0.14.0"
+PYQTGRAPH_UI = {"DateAxisItem_QtDesigner.py", "designerExample.py"}
+# Runnable scripts outside the example launcher's catalog.
+PYQTGRAPH_ADDITIONAL = {
+    "ExampleApp.py", "infiniteline_performance.py", "multiplePlotSpeedTest.py",
+    "multiprocess.py", "parallelize.py",
+}
+# These examples complete work without presenting a Qt widget.
+HEADLESS = {"multiprocess.py", "parallelize.py"}
+
+
+def install_alias():
+    """Select the original QtPy with KiteUI registered as its PyQt5 binding."""
+    from kiteui.compat import install
+
+    os.environ.update(QT_API="pyqt5", PYQTGRAPH_QT_LIB="PyQt5")
+    install(qtpy=False)
+
+
+def _catalog_paths(mapping):
+    for key, value in mapping.items():
+        if key == "3D Graphics":
+            continue
+        if isinstance(value, Mapping):
+            yield from _catalog_paths(value)
+        else:
+            yield value if isinstance(value, str) else value.filename
+
+
+def pyqtgraph_examples():
+    """Discover the catalog, including upstream test categories and extra demos."""
+    install_alias()
+    package = find_spec("pyqtgraph")
+    base = Path(package.origin).parent / "examples"
+    # Importing pyqtgraph.examples starts its launcher application. Read the
+    # catalog module on its own so the parent test process can own its GUI.
+    catalog = runpy.run_path(str(base / "utils.py"))
+    paths = set(PYQTGRAPH_ADDITIONAL)
+    for name in ("examples_", "others", "trivial", "skiptest"):
+        paths.update(path for path in _catalog_paths(catalog[name]) if not path.startswith("GL"))
+    prepared = []
+    for name in sorted(paths):
+        path = base / name
+        if name in PYQTGRAPH_UI and not path.with_suffix(".ui").is_file():
+            path = _pyqtgraph_designer(path)
+        prepared.append(path)
+    return prepared
+
+
+def _download(url, path):
+    if not path.exists():
+        with urlopen(url, timeout=20) as response:
+            content = response.read()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+
+def _pyqtgraph_designer(path):
+    # The wheel contains these Python entry points without their UI assets.
+    base = ROOT / "tmp" / "pyqtgraph-gallery" / PYQTGRAPH_VERSION
+    target = base / path.name
+    release = f"https://raw.githubusercontent.com/pyqtgraph/pyqtgraph/pyqtgraph-{PYQTGRAPH_VERSION}"
+    ui = target.with_suffix(".ui")
+    _download(f"{release}/pyqtgraph/examples/{ui.name}", ui)
+    target.write_bytes(path.read_bytes())
+    return target
+
+
+def matplotlib_examples():
+    """Fetch the release's Qt gallery scripts into untracked scratch storage."""
+    base = ROOT / "tmp" / "matplotlib-gallery" / MATPLOTLIB_VERSION
+    base.mkdir(parents=True, exist_ok=True)
+    release = f"https://raw.githubusercontent.com/matplotlib/matplotlib/v{MATPLOTLIB_VERSION}"
+    for name in MATPLOTLIB_QT:
+        path = base / name
+        _download(f"{release}/galleries/examples/user_interfaces/{name}", path)
+        if name == "mplcvd.py":
+            image = Path("images/eye.png")
+            _download(f"{release}/galleries/examples/user_interfaces/{image.as_posix()}", base / image)
+        yield path
+
+
+def _run(path, frames, capture):
+    install_alias()
+    from PyQt5.QtCore import QTimer
+    from PyQt5.QtWidgets import QApplication
+
+    # pyplot's headless framework check needs an existing Qt application
+    # when the example uses pyplot instead of constructing its own app.
+    if path.name == "mplcvd.py":
+        qt_app = QApplication([])
+
+    errors = []
+
+    def report(*exception):
+        errors.append("".join(traceback.format_exception(*exception)))
+
+    previous_hook = sys.excepthook
+    sys.excepthook = report
+    original_exec = QApplication.exec
+    completed = 0
+    visible = False
+
+    def bounded_exec():
+        app = QApplication.instance()
+        app.setQuitOnLastWindowClosed(False)
+        timer = QTimer()
+        timer.setInterval(16)
+
+        def advance():
+            nonlocal completed, visible
+            completed += 1
+            if completed < frames:
+                return
+            timer.stop()
+            windows = [widget for widget in app.topLevelWidgets()
+                       if widget.isVisible() and not widget.size().isEmpty()]
+            if windows:
+                window = max(windows, key=lambda w: w.width() * w.height())
+                image = window.grab()
+                visible = not image.isNull()
+                if capture and not image.save(str(capture)):
+                    errors.append(f"Could not save {capture}")
+            app.quit()
+
+        timer.timeout.connect(advance)
+        timer.start()
+        return original_exec()
+
+    QApplication.exec = QApplication.exec_ = staticmethod(bounded_exec)
+    sys.argv[:] = [str(path)]
+    sys.path.insert(0, str(path.parent))
+    os.chdir(path.parent)
+    namespace = {}
+    try:
+        namespace = runpy.run_path(str(path), run_name="__main__")
+    except SystemExit as exc:
+        if exc.code not in (None, 0):
+            raise
+    finally:
+        sys.excepthook = previous_hook
+    app = QApplication.instance()
+    if completed == 0 and app is not None:
+        try:
+            sys.excepthook = report
+            bounded_exec()
+        finally:
+            sys.excepthook = previous_hook
+    if errors:
+        raise RuntimeError("\n".join(errors))
+    if path.name not in HEADLESS and (not visible or completed < frames):
+        raise RuntimeError(f"No renderable window after {completed} of {frames} timer ticks")
+    # Keep modules that store all their widgets in globals alive through final capture.
+    return namespace
+
+
+def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
+    """Return the exit status and diagnostics for one unmodified example."""
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
+               KITEUI_ANIMATIONS="0", OPENBLAS_NUM_THREADS="1", QT_SCALE_FACTOR=str(dpr),
+               MPLBACKEND="QtAgg", MPLCONFIGDIR=str(ROOT / "tmp" / "eco-matplotlib"))
+    bootstrap = str(ROOT / "tools" / "ecosystem" / "bootstrap")
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (bootstrap, env.get("PYTHONPATH"))))
+    command = [sys.executable, "-u", "-m", "tools.ecosystem.examples", "--child",
+               str(path.resolve()), "--frames", str(frames)]
+    if capture:
+        command.extend(["--capture", str(capture.resolve())])
+    with subprocess.Popen(command, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, cwd=ROOT, env=env,
+                          start_new_session=True) as process:
+        try:
+            output, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            output, _ = process.communicate()
+            return False, f"Timed out after {timeout} s\n{output}"
+    return process.returncode == 0, output
+
+
+def main():
+    """Run a gallery or a single child process and save the measured results."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suite", nargs="?", choices=("pyqtgraph", "matplotlib"))
+    parser.add_argument("--frames", type=int, default=4)
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--child", type=Path)
+    parser.add_argument("--capture", type=Path)
+    parser.add_argument("--results", type=Path)
+    args = parser.parse_args()
+    if args.frames < 1 or args.jobs < 1:
+        parser.error("frame and job counts must be positive")
+    if args.child:
+        faulthandler.dump_traceback_later(12)
+        try:
+            _run(args.child, args.frames, args.capture)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+        return
+    if args.suite is None or find_spec(args.suite) is None:
+        parser.error("select an installed ecosystem library")
+    paths = pyqtgraph_examples() if args.suite == "pyqtgraph" else list(matplotlib_examples())
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        results = dict(zip((path.name for path in paths),
+                           pool.map(lambda path: run_example(path, args.frames), paths)))
+    for name, (passed, _) in results.items():
+        print(f"{'PASS' if passed else 'FAIL'} {name}")
+    if args.results:
+        args.results.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    passed = sum(success for success, _ in results.values())
+    print(f"{passed}/{len(results)} passed")
+    return int(passed / len(results) < (0.85 if args.suite == "pyqtgraph" else 1))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -378,7 +378,7 @@ def _examples(site, examples):
 def example_sources():
     """Discover examples that can run with the standard KiteUI installation."""
     for file in sorted((ROOT / "examples").rglob("*.py")):
-        if file == ROOT / "examples/ecosystem.py" or file.name == "__init__.py":
+        if file.name == "__init__.py" or (file.parent == ROOT / "examples" and file.stem.startswith("ecosystem")):
             continue
         with tokenize.open(file) as stream:
             first_line = stream.readline()

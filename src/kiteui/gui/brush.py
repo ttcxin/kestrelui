@@ -303,7 +303,7 @@ _BLACK = QColor(Qt.black)
 class QBrush:
     """A fill consisting of a colour, pattern, gradient or texture."""
 
-    __slots__ = ("_color", "_style", "_gradient", "_texture", "_transform")
+    __slots__ = ("_color", "_style", "_gradient", "_texture", "_transform", "__dict__")
 
     def __init__(self, value=None, style=None):
         if isinstance(value, QBrush):

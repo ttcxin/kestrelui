@@ -119,6 +119,11 @@ class QFontDatabase:
                                         for tag in (b"glyf", b"CFF ", b"CFF2"))
 
     @staticmethod
+    def isSmoothlyScalable(family, style=""):
+        """Return whether the requested face has scalable vector outlines."""
+        return QFontDatabase.isScalable(family, style)
+
+    @staticmethod
     def styles(family):
         """Return style names available for the family."""
         resolver = FontResolver()

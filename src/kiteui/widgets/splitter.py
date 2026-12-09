@@ -273,7 +273,7 @@ class QSplitter(QFrame):
         """Return the configured divider width or the style default."""
         if self._handle_width >= 0:
             return self._handle_width
-        return self.style().pixelMetric(QStyle.PM_SplitterWidth, None, self) or 6
+        return type(self).style(self).pixelMetric(QStyle.PM_SplitterWidth, None, self) or 6
 
     def setHandleWidth(self, width):
         """Set the divider width, or use the style default with a negative value."""
@@ -355,7 +355,7 @@ class QSplitter(QFrame):
     def _preferred(self, pane):
         return max(1, QWidgetItem(pane.widget)._spec(int(self._orientation == Qt.Vertical)).hint)
 
-    def _stretch(self, pane):
+    def _pane_stretch(self, pane):
         policy = pane.widget.sizePolicy()
         return policy.horizontalStretch() if self._orientation == Qt.Horizontal else policy.verticalStretch()
 
@@ -389,7 +389,7 @@ class QSplitter(QFrame):
             pane = self._panes[i]
             lower[i], upper[i] = self._bounds(pane)
             weights[i] = max(1, pane.size)
-            stretch[i] = self._stretch(pane)
+            stretch[i] = self._pane_stretch(pane)
         total = max(sum(lower.values()), min(available, sum(upper.values())))
         requests = {i: min(upper[i], max(lower[i], self._panes[i].size)) for i in indices}
         if force:

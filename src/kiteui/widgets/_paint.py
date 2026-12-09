@@ -381,7 +381,7 @@ class _WidgetPaint:
                 with QPainter(self) as painter:
                     if self._auto_fill:
                         painter.fillRect(self.rect(), type(self).palette(self).brush(self.backgroundRole()))
-                    elif self.style() is None:
+                    elif type(self).style(self) is None:
                         painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
                     else:
                         self._draw_style_background(painter)
@@ -400,7 +400,7 @@ class _WidgetPaint:
         return self._paint_canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), type(self).font(self)
+        return self._paint_dpr, self.size(), self._effective_font()
 
     def _painter_started(self, painter):
         from weakref import ref

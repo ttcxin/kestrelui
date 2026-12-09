@@ -1,7 +1,7 @@
 """An item-based tree supporting per-column data and branch ownership."""
 
 from kiteui.core import QModelIndex, QPoint, QSize, Qt, Signal
-from kiteui.gui import QFont, QIcon, QStandardItemModel
+from kiteui.gui import QBrush, QFont, QIcon, QStandardItemModel
 
 from ._views_items import _Cell, _WidgetItem
 from .treeview import QTreeView
@@ -71,6 +71,22 @@ class QTreeWidgetItem(_WidgetItem):
         cell = self._column_cell(column, True)
         if cell is not None:
             cell.setIcon(icon)
+
+    def background(self, column):
+        """Return the brush assigned to a column's background."""
+        return QBrush(self.data(column, Qt.BackgroundRole))
+
+    def setBackground(self, column, brush):
+        """Set the background brush of the column's cell."""
+        self.setData(column, Qt.BackgroundRole, QBrush(brush))
+
+    def foreground(self, column):
+        """Return the brush assigned to a column's foreground."""
+        return QBrush(self.data(column, Qt.ForegroundRole))
+
+    def setForeground(self, column, brush):
+        """Set the foreground brush of the column's cell."""
+        self.setData(column, Qt.ForegroundRole, QBrush(brush))
 
     def toolTip(self, column):
         """Return the tooltip of a cell in the row."""

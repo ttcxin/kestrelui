@@ -134,6 +134,12 @@ class QListWidget(QListView):
         """Set the current item and optional selection command."""
         self.setCurrentRow(self.row(item), command)
 
+    def findItems(self, text, flags):
+        """Return list items whose display text matches the requested flags."""
+        model = self._item_model
+        matches = model.match(model.index(0, 0), Qt.DisplayRole, str(text), -1, flags)
+        return [self.itemFromIndex(index) for index in matches]
+
     def indexFromItem(self, item):
         """Return the model index of an owned item."""
         return self._item_model.index(self.row(item), 0)

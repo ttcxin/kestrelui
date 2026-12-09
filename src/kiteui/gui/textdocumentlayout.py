@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 import base64
 from urllib.parse import unquote_to_bytes
+from weakref import WeakSet
 
 from kiteui.core import QObject, QPointF, QRectF, QSizeF, Qt, Signal
 
@@ -248,6 +249,19 @@ class QAbstractTextDocumentLayout(QObject):
         self._document = document
         self._handlers = {}
         self._paint_device = None
+        self._lazy_size_connections = WeakSet()
+
+    def _connect_viewport_size(self, slot):
+        # Editors already lay out visible rows lazily. Their own connection
+        # must not force measurement of the rest of the document on edits.
+        connection = self.documentSizeChanged.connect(slot)
+        self._lazy_size_connections.add(connection)
+        return connection
+
+    def _has_size_observers(self):
+        size = self._signal_connections.get(self.documentSizeChanged._key, ())
+        pages = self._signal_connections.get(self.pageCountChanged._key, ())
+        return any(pages) or any(c and c not in self._lazy_size_connections for c in size)
 
     def document(self):
         """Return the associated document."""
@@ -383,7 +397,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
         if block.isValid():
             self.updateBlock.emit(block)
         self.update.emit(QRectF())
-        if self._signal_connections.get(self.documentSizeChanged._key) or self._signal_connections.get(self.pageCountChanged._key):
+        if self._has_size_observers():
             self.documentSize()
 
     def _invalidate(self):
@@ -392,7 +406,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
         self._generation += 1
         self._invalidate_measurement()
         self.update.emit(QRectF())
-        if self._signal_connections.get(self.documentSizeChanged._key) or self._signal_connections.get(self.pageCountChanged._key):
+        if self._has_size_observers():
             self.documentSize()
 
     def _options(self, width, fmt, preedit, direction=None):

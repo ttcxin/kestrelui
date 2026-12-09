@@ -135,3 +135,20 @@ def test_run_script_main_argv_sibling_and_exit(tmp_path, status, path_style):
     )
     assert result.returncode == status, result.stderr
     assert result.stdout == repr([path, "--mode", "two words"]) + "\n"
+
+
+@pytest.mark.usefixtures("alias_cleanup")
+def test_pyqt5_toolbar_module_for_backend_detection():
+    from kiteui.widgets import QToolBar
+
+    native_module = QToolBar.__module__
+    compat.install(qtpy=False)
+    from PyQt5.QtWidgets import QToolBar as AliasedToolBar
+
+    class BackendToolbar(AliasedToolBar):
+        pass
+
+    assert AliasedToolBar is QToolBar
+    assert BackendToolbar.__mro__[1].__module__ == "PyQt5.QtWidgets"
+    compat.uninstall()
+    assert QToolBar.__module__ == native_module

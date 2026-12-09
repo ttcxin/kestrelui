@@ -4,6 +4,7 @@ from enum import IntEnum
 from weakref import WeakKeyDictionary
 
 from kiteui.core import QEvent, QObject, Qt, Signal
+from kiteui.core.object import _method_property
 from kiteui.gui import QFont, QIcon, QKeySequence
 from kiteui.gui.events import QActionEvent
 
@@ -113,7 +114,7 @@ class QAction(QObject):
                              iconVisibleInMenu="isIconVisibleInMenu",
                              shortcutVisibleInContextMenu="isShortcutVisibleInContextMenu")
 
-    def __init__(self, *args, parent=None):
+    def __init__(self, *args, parent=None, **properties):
         from .actiongroup import QActionGroup
 
         icon = args[0] if args and isinstance(args[0], QIcon) else QIcon()
@@ -141,6 +142,14 @@ class QAction(QObject):
         self._font = QFont()
         if isinstance(self.parent(), QActionGroup):
             self.parent().addAction(self)
+        for name, value in properties.items():
+            if isinstance(getattr(type(self), name, None), Signal):
+                getattr(self, name).connect(value)
+                continue
+            _, setter = _method_property(self, name)
+            if setter is None:
+                raise TypeError(f"Unknown QAction property or signal: {name}")
+            setter(value)
 
     text, setText = _field("text", str, "the action label")
     icon, setIcon = _field("icon", QIcon, "the action icon", copy=True)

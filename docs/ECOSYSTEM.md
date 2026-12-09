@@ -16,11 +16,17 @@ install(qtpy=False)
 
 | Library | Verified version | License | Verified workflows |
 | --- | --- | --- | --- |
-| [Matplotlib](https://pypi.org/project/matplotlib/3.11.2/) | 3.11.2 | PSF-style, BSD-compatible | QtAgg and Qt5Agg with an embedded canvas, line and image, toolbar pan and zoom, figure options, PNG export, pointer and wheel events, DPR 1 and 2, and 30 timed blitted frames |
+| [Matplotlib](https://pypi.org/project/matplotlib/3.11.2/) | 3.11.2 | PSF-style, BSD-compatible | QtAgg and Qt5Agg with an embedded canvas, toolbar interaction, and 30 timed blitted frames. The Qt embedding and color-vision deficiency toolbar examples both pass. |
+| [Colorspacious](https://pypi.org/project/colorspacious/1.1.2/) | 1.1.2 | MIT | Color conversions for Matplotlib's `mplcvd.py` example |
 | [pyqtgraph](https://pypi.org/project/pyqtgraph/0.14.0/) | 0.14.0 | MIT | A 100,000-point curve, segmented paths, ImageView, GraphicsLayoutWidget, ViewBox pan and zoom, InfiniteLine drag, ParameterTree, PNG export, and raster fallback for a requested OpenGL viewport |
 | [QDarkStyle](https://pypi.org/project/QDarkStyle/3.2.3/) | 3.2.3 | MIT | Compiled light and dark stylesheets, resource images, and the widgets showcase |
 | [QtAwesome](https://pypi.org/project/QtAwesome/1.4.2/) | 1.4.2 | MIT | Font Awesome 5 flag through QIconEngine, file and memory font loading, IconWidget, and Spin |
+| [superqt](https://pypi.org/project/superqt/0.9.2/) | 0.9.2 | BSD-3-Clause | Range and labeled range sliders, collapsible sections, searchable and enum combos, elided labels, large integer spin boxes, and offline font icons |
+| [magicgui](https://pypi.org/project/magicgui/0.7.3/) | 0.7.3 | MIT | A Qt form with int, float, str, bool, enum, Path and date values, a container layout, change-driven callbacks and nonblocking show |
+| [PyQtDarkTheme](https://pypi.org/project/pyqtdarktheme/2.1.0/) | 2.1.0 | MIT | Dark application palette and style sheet on the showcase, and raster output from its SVG standard icons |
 | [QtPy](https://pypi.org/project/QtPy/2.4.3/) | 2.4.3 | MIT | QtCore, QtGui and QtWidgets, signal and slot aliases, and the non-native file dialog via `qtpy.compat.getopenfilename` |
+| [qtconsole](https://pypi.org/project/qtconsole/5.7.2/) | 5.7.2 | BSD-3-Clause | `RichJupyterWidget` with displayed expression output, printed text and traceback, keyboard selection from a completion popup, and Up/Down history |
+| [ipykernel](https://pypi.org/project/ipykernel/7.4.0/) | 7.4.0 | BSD-3-Clause | An in-process IPython 9.19.1 kernel (BSD-3-Clause) executes the qtconsole session |
 | [NumPy](https://pypi.org/project/numpy/2.5.5/) | 2.5.5 | BSD-3-Clause and other permissive notices | Bundled libgfortran: **same as main runtime: open decision**. The wheel notice identifies GPL-3.0-or-later with GCC Runtime Library Exception 3.1. See the [existing runtime audit](../THIRD_PARTY_NOTICES.md). |
 
 The Linux CPython 3.12 environment uses binary wheels in an isolated
@@ -39,10 +45,10 @@ metadata is unchanged.
 - QtPy identifies the backend as PyQt5 and may warn that the binding is
   old because `PYQT_VERSION_STR` identifies the installed KiteUI release.
 - pyqtgraph's raster paths are supported for the exercised cases. Keep its
-  experimental native path-memory option off. Native SIP object pointers,
-  OpenGL contexts, and pyqtgraph paths that wrap arrays of native Qt objects
-  are outside this subset. The pinned runner uses Python 3.12, which
-  provides the buffer protocol needed by `QByteArray` for segmented curves.
+  experimental native path-memory option off. The alias supplies writable packed SIP arrays for floating-point points,
+  lines, rectangles and pixmap fragments. Native Qt object pointers and
+  OpenGL contexts remain outside this subset. Python 3.12 provides the
+  buffer protocol used by segmented curves and primitive arrays.
 - Each QDarkStyle 3.2.3 palette produces 480 parsed rules and 10 reported
   drops. Both palettes use the same declaration shapes. Offscreen probes
   against the system Qt 5.15.18 runtime verified the results below.
@@ -64,6 +70,179 @@ metadata is unchanged.
   [style sheet syntax](https://doc.qt.io/qt-5/stylesheet-syntax.html) and
   [PyQtDarkTheme stylesheet guide](https://pyqtdarktheme.readthedocs.io/en/stable/how_to_use.html#use-stylesheet).
 
+## P14 wheel audit and exclusions
+
+Wheel metadata and required dependency markers were reviewed for Linux
+x86-64, CPython 3.12. The additional installed dependencies are
+[darkdetect 0.7.1](https://pypi.org/project/darkdetect/0.7.1/) (BSD),
+[docstring-parser 0.18.0](https://pypi.org/project/docstring-parser/0.18.0/)
+(MIT), [psygnal 0.17.0](https://pypi.org/project/psygnal/0.17.0/) (BSD-3-Clause),
+[Pygments 2.21.0](https://pypi.org/project/Pygments/2.21.0/) (BSD-2-Clause),
+and [typing-extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/)
+(PSF-2.0). These wheels have no additional active required dependencies.
+The runner uses the existing QtPy wheel and KiteUI alias for all Qt imports.
+
+For the added console check, the integrator approved a **no GPL or LGPL**
+rule for wheels added to the isolated test venv. The test environment is
+never distributed or vendored. This permits the MPL-2.0 ZeroMQ bundled in
+pyzmq 27.3.0 (BSD-3-Clause package) and the ISC-licensed pexpect 4.9.0
+and ptyprocess 0.7.0. KiteUI's shipped dependency policy continues to follow
+[DESIGN.md §1](DESIGN.md#1-goals-and-non-goals). The pre-existing NumPy
+wheel decision remains open as noted above.
+  [qtconsole metadata](https://pypi.org/pypi/qtconsole/5.7.2/json),
+  [ipykernel metadata](https://pypi.org/pypi/ipykernel/7.4.0/json),
+  [pyzmq wheel files](https://pypi.org/project/pyzmq/27.3.0/#files).
+
+The inherited P14 runner choices for the other libraries are as follows.
+
+- **superqt Iconify is skipped.** Its `iconify` extra requires
+  pyconify, which needs requests and its required certifi wheel
+  (MPL-2.0). Iconify needs that import chain even when icon data is
+  cached. The font-icon test loads the already audited QtAwesome font
+  from the installed wheel. [superqt metadata](https://pypi.org/pypi/superqt/0.9.2/json),
+  [pyconify metadata](https://pypi.org/pypi/pyconify/0.3.0/json),
+  [requests metadata](https://pypi.org/pypi/requests/2.34.2/json),
+  [certifi metadata](https://pypi.org/pypi/certifi/2026.11.20/json).
+- **magicgui uses 0.7.3.** Its Qt backend requires superqt without
+  the Iconify extra. The 0.10.2 metadata requires `superqt[iconify]`.
+  [0.7.3 metadata](https://pypi.org/pypi/magicgui/0.7.3/json),
+  [0.10.2 metadata](https://pypi.org/pypi/magicgui/0.10.2/json).
+
+## Matplotlib Qt gallery
+
+The harness fetches both scripts and the eye icon for `mplcvd.py` from
+Matplotlib 3.11.2 into `tmp/matplotlib-gallery/`.
+
+| Upstream example | Result |
+| --- | --- |
+| [`embedding_in_qt_sgskip.py`](https://matplotlib.org/3.11.2/gallery/user_interfaces/embedding_in_qt_sgskip.html) | Pass. Static and scrolling canvases rendered through four offscreen timer ticks. |
+| [`mplcvd.py`](https://matplotlib.org/3.11.2/gallery/user_interfaces/mplcvd.html) | Pass. The figure hook recognized the PyQt5 toolbar class and created its Filter menu under QtAgg. The figure rendered through four offscreen timer ticks. Selecting Greyscale changed the canvas pixels at DPR 2. |
+
+Separate QTest cases verify a pick event, the grid key binding, figure
+options and live subplot adjustment at DPR 1 and 2.
+
+## qtconsole
+
+The binary-wheel test starts an in-process kernel behind `RichJupyterWidget`.
+It types `1+1`, prints a line, and raises a `ValueError`. The test checks
+the rendered document for the result, printed line and traceback.
+Tab opens the completion list for `str.is`, and the test selects and
+accepts a candidate with Down and Return. Up and Down recall earlier
+commands and restore the empty prompt. The gallery saves light and dark
+transcripts at DPR 1 and 2, with DPR 2 captures measuring 1400 × 870.
+
+## pyqtgraph examples
+
+The 0.14.0 wheel's launcher catalog, extra test categories and standalone
+demos define the run list. The harness excludes the OpenGL-only collection and
+package scaffolding such as generated UI classes, launcher tests and blank
+templates. The hybrid video benchmark and the optional-dependency examples
+count in the denominator. The matching upstream MIT release supplies the
+two Designer examples' missing `.ui` files in `tmp/pyqtgraph-gallery/`.
+
+Each script runs in a fresh offscreen process with the alias installed before
+imports, including in spawned interpreters. The harness checks at least four
+timer ticks and a renderable window, or completion for the multiprocessing
+examples without a persistent window. It propagates callback exceptions and
+limits each process group to 30 seconds. **85 of 93 examples passed (91.4%)**
+in 44.79 seconds with four concurrent children.
+
+| Example | Result |
+| --- | --- |
+| `Arrow.py` | Pass |
+| `AxisItem_label_overlap.py` | Pass |
+| `BarGraphItem.py` | Pass |
+| `BoxplotItem.py` | Pass |
+| `CLIexample.py` | Pass |
+| `ColorBarItem.py` | Pass |
+| `ColorButton.py` | Pass |
+| `ColorGradientPlots.py` | Pass |
+| `ConsoleWidget.py` | Fail. The console starts a background QThread blocked on its command queue. The thread keeps the Python child alive after the GUI event loop returns. |
+| `CustomGraphItem.py` | Pass |
+| `DataSlicing.py` | Pass |
+| `DataTreeWidget.py` | Pass |
+| `DateAxisItem.py` | Pass |
+| `DateAxisItem_QtDesigner.py` | Pass |
+| `DiffTreeWidget.py` | Pass |
+| `Draw.py` | Pass |
+| `ErrorBarItem.py` | Pass |
+| `ExampleApp.py` | Pass |
+| `FillBetweenItem.py` | Pass |
+| `Flowchart.py` | Pass |
+| `FlowchartCustomNode.py` | Pass |
+| `GradientEditor.py` | Pass |
+| `GradientWidget.py` | Pass |
+| `GraphItem.py` | Pass |
+| `GraphicsLayout.py` | Pass |
+| `GraphicsScene.py` | Pass |
+| `HistogramLUT.py` | Pass |
+| `ImageItem.py` | Pass |
+| `ImageView.py` | Pass |
+| `InfiniteLine.py` | Pass |
+| `InteractiveParameter.py` | Pass |
+| `JoystickButton.py` | Pass |
+| `Legend.py` | Pass |
+| `LogPlotTest.py` | Pass |
+| `MatrixDisplayExample.py` | Pass |
+| `MouseSelection.py` | Pass |
+| `MultiDataPlot.py` | Fail. The script calls NumPy's removed `row_stack` alias. |
+| `MultiPlotSpeedTest.py` | Pass |
+| `MultiplePlotAxes.py` | Pass |
+| `NonUniformImage.py` | Pass |
+| `PColorMeshItem.py` | Fail. The raster mesh animation and associated layout and paint work exceed the 30-second process budget. |
+| `PanningPlot.py` | Pass |
+| `PlotAutoRange.py` | Pass |
+| `PlotSpeedTest.py` | Pass |
+| `PlotWidget.py` | Pass |
+| `Plotting.py` | Pass |
+| `ProgressDialog.py` | Fail. The example installs its nested layout on a QProgressDialog that already owns the Kite dialog layout. |
+| `ROIExamples.py` | Pass |
+| `ROItypes.py` | Pass |
+| `RemoteGraphicsView.py` | Pass |
+| `RemoteSpeedTest.py` | Pass |
+| `ScaleBar.py` | Pass |
+| `ScatterPlot.py` | Pass |
+| `ScatterPlotSpeedTest.py` | Pass |
+| `ScatterPlotWidget.py` | Pass |
+| `SimplePlot.py` | Pass |
+| `SpinBox.py` | Pass |
+| `Symbols.py` | Pass |
+| `TableWidget.py` | Pass |
+| `TreeWidget.py` | Pass |
+| `VideoSpeedTest.py` | Fail. The benchmark unconditionally creates its optional OpenGL texture widget when the class can be imported. The raster binding has no QOpenGLTexture. |
+| `ViewBox.py` | Pass |
+| `ViewBoxFeatures.py` | Pass |
+| `ViewLimits.py` | Pass |
+| `beeswarm.py` | Pass |
+| `colorMaps.py` | Pass |
+| `colorMapsLinearized.py` | Pass |
+| `console_exception_inspection.py` | Pass |
+| `contextMenu.py` | Pass |
+| `crosshair.py` | Pass |
+| `customGraphicsItem.py` | Pass |
+| `customPlot.py` | Pass |
+| `designerExample.py` | Pass |
+| `dockarea.py` | Fail. QStackedWidget adds its internal layout during construction, before the subclass assigns `container` for its child-event override. |
+| `fractal.py` | Pass |
+| `glow.py` | Pass |
+| `hdf5.py` | Fail. The optional h5py distribution and example data file are absent from the pinned environment. The script normally offers to create a large data file. |
+| `histogram.py` | Pass |
+| `imageAnalysis.py` | Pass |
+| `infiniteline_performance.py` | Pass |
+| `isocurve.py` | Pass |
+| `jupyter_console_example.py` | Fail. Its HTML completion mode assigns a focus proxy in a separate, unowned window. The standalone qtconsole test uses the dropdown completion mode. |
+| `linkedViews.py` | Pass |
+| `logAxis.py` | Pass |
+| `multiplePlotSpeedTest.py` | Pass |
+| `multiprocess.py` | Pass |
+| `optics_demos.py` | Pass |
+| `parallelize.py` | Pass |
+| `parametertree.py` | Pass |
+| `relativity_demo.py` | Pass |
+| `scrollingPlots.py` | Pass |
+| `text.py` | Pass |
+| `verlet_chain_demo.py` | Pass |
+
 ## Run and capture
 
 Run from the repository root with `uv`.
@@ -71,13 +250,18 @@ Run from the repository root with `uv`.
 ```sh
 tools/ecosystem/run.sh
 env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
-  tmp/eco-venv/bin/python -m tools.gallery.p13_eco
+  tmp/eco-venv/bin/python -m tools.gallery.p14_eco2
+tmp/eco-venv/bin/python -m tools.ecosystem.examples pyqtgraph \
+  --frames 4 --results tmp/pyqtgraph-results.json
 ```
 
 The runner selects Python 3.12 by default and supports `ECO_PYTHON` to
 select the interpreter when creating the venv. It installs KiteUI editable
 and puts the ecosystem wheels only in `tmp/eco-venv`. The normal suite
-skips absent ecosystem packages. The gallery produces 16 PNGs and four
-contact sheets under `tmp/gallery/p13_eco/`. To run one of the
-[showcases](../examples/ecosystem.py), use
-`tmp/eco-venv/bin/python -m examples.ecosystem matplotlib`.
+skips absent ecosystem packages. The gallery writes individual captures, plot montages and four
+contact sheets under `tmp/gallery/p14_eco2/`. The
+[P14 showcase](../examples/ecosystem_widgets.py) can run as
+`tmp/eco-venv/bin/python -m examples.ecosystem_widgets superqt --frames 4`
+with the offscreen environment shown above. Use
+`tmp/eco-venv/bin/python -m examples.ecosystem_console --frames 4` to run
+the console example.

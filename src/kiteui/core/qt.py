@@ -234,6 +234,13 @@ _install("ApplicationAttribute", dict(
     AA_DisableShaderDiskCache=27, AA_DontShowShortcutsInContextMenus=28,
     AA_CompressTabletEvents=29, AA_DisableWindowContextHelpButton=30,
 ))
+_enum("HighDpiScaleFactorRoundingPolicy", "Round Ceil Floor RoundPreferFloor PassThrough", start=1)
+_flags("ImageConversionFlag", AutoColor=0, ColorOnly=3, MonoOnly=2,
+       DiffuseDither=0, OrderedDither=0x10, ThresholdDither=0x20,
+       ThresholdAlphaDither=0, OrderedAlphaDither=4, DiffuseAlphaDither=8,
+       PreferDither=0x40, AvoidDither=0x80, AutoDither=0,
+       NoOpaqueDetection=0x100, NoFormatConversion=0x200)
+Qt.ImageConversionFlags = Qt.ImageConversionFlag
 _flags("Edge", TopEdge=1, LeftEdge=2, RightEdge=4, BottomEdge=8)
 _enum("ClipOperation", "NoClip ReplaceClip IntersectClip")
 _enum("MaskMode", "MaskInColor MaskOutColor")

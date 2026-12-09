@@ -11,7 +11,7 @@ from .accessible import QAccessible as _Accessible
 from ._textdoc_blocks import (
     BlockRecord, Paragraph, Positions, Run, at_format, coalesce, full_runs, plain_paragraphs, slice_runs,
 )
-from ._textdoc_markup import _MD_GITHUB, _MD_NO_HTML, parse_html, parse_markdown, to_html, to_markdown
+from ._textdoc_markup import _MD_GITHUB, _MD_NO_HTML, document_css_rules, parse_html, parse_markdown, to_html, to_markdown
 from .font import QFont
 from .textblock import QTextBlock
 from .textdocumentlayout import QTextDocumentLayout
@@ -110,6 +110,8 @@ class QTextDocument(QObject):
         self._maximum = 0
         self._resources = {}
         self._base_url = ""
+        self._default_style_sheet = ""
+        self._default_style_rules = ()
         self._enabled_undo = True
         self._undo = []
         self._redo = []
@@ -591,7 +593,7 @@ class QTextDocument(QObject):
 
     def setHtml(self, html):
         """Replace the document with the supported HTML subset."""
-        self._load(parse_html(str(html)))
+        self._load(parse_html(str(html), self._default_style_rules))
 
     def toHtml(self, encoding=None):
         """Serialize the supported rich formatting as HTML."""
@@ -616,6 +618,14 @@ class QTextDocument(QObject):
     def characterCount(self):
         """Count code points, paragraph separators and the final terminator."""
         return self._positions.total
+
+    def characterAt(self, pos):
+        """Return the character at a document position, or NUL outside it."""
+        if not 0 <= pos < self.characterCount():
+            return "\0"
+        index, offset = self._positions.locate(pos)
+        text = self._records[index].data.text
+        return text[offset] if offset < len(text) else "\u2029"
 
     def blockCount(self):
         """Return the number of paragraphs, including an empty trailing one."""
@@ -718,6 +728,15 @@ class QTextDocument(QObject):
     def defaultFont(self):
         """Return a copy of the document's default font."""
         return QFont(self._font)
+
+    def defaultStyleSheet(self):
+        """Return the style sheet used when importing HTML."""
+        return self._default_style_sheet
+
+    def setDefaultStyleSheet(self, sheet):
+        """Set default tag and class rules for subsequently imported HTML."""
+        self._default_style_sheet = str(sheet)
+        self._default_style_rules = document_css_rules(self._default_style_sheet)
 
     def setDefaultFont(self, font):
         """Set the default font and invalidate paragraph geometry."""
