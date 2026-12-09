@@ -18,3 +18,17 @@ __all__ = [
     "QSize", "QSizeF", "QRect", "QRectF", "QMargins", "QMarginsF", "QLine", "QLineF",
     "Qt", "delete", "isDeleted", "AbstractEventDispatcher", "SimpleEventDispatcher",
 ]
+
+# --- animation exports ---
+from .animation import (
+    QAbstractAnimation, QAnimationGroup, QParallelAnimationGroup, QPauseAnimation,
+    QPropertyAnimation, QSequentialAnimationGroup, QVariantAnimation,
+    registerInterpolator, setAnimationsEnabled,
+)
+from .easing import QEasingCurve
+
+__all__ += [
+    "QEasingCurve", "QAbstractAnimation", "QVariantAnimation", "QPropertyAnimation",
+    "QAnimationGroup", "QSequentialAnimationGroup", "QParallelAnimationGroup",
+    "QPauseAnimation", "registerInterpolator", "setAnimationsEnabled",
+]
