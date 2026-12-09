@@ -87,37 +87,43 @@ def combo_active(widget):
     return rule(widget).box or has_parts(widget, _COMBO)
 
 
-def combo_rect(base, option, sub, widget):
-    """Return combo geometry shared by paint, editor layout and hit tests."""
-    default = base.subControlRect(S.CC_ComboBox, option, sub, widget)
-    if sub not in (S.SC_ComboBoxArrow, S.SC_ComboBoxEditField):
-        return default
+def combo_parts(base, option, widget):
+    """Resolve the drop-down and its independently positioned arrow."""
     parent = rule(widget)
-    arrow = base.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, widget)
-    drop = rule(widget, "drop-down", {"on": option.popupOpen, "open": option.popupOpen})
-    slot = place(widget, parent, drop, option.rect, arrow, Qt.AlignRight | Qt.AlignTop, origin="padding")
+    native = base.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, widget)
+    current = {"on": option.popupOpen, "off": not option.popupOpen,
+               "open": option.popupOpen, "closed": not option.popupOpen}
+    drop, arrow = (rule(widget, part, current) for part in _COMBO)
+    slot = place(widget, parent, drop, option.rect, native, Qt.AlignRight | Qt.AlignTop, origin="padding")
+    pocket = drop.metrics(widget).rects(slot)["content"] if drop.box else slot
+    default = S.alignedRect(option.direction, Qt.AlignCenter, QSize(10, 10), pocket)
+    target = place(widget, drop, arrow, slot, default, Qt.AlignCenter, intrinsic=True)
+    return parent, drop, slot, arrow, target
+
+
+def combo_rect(base, option, sub, widget):
+    """Expose a styled arrow while reserving the full drop-down for the editor."""
+    if sub not in (S.SC_ComboBoxArrow, S.SC_ComboBoxEditField):
+        return base.subControlRect(S.CC_ComboBox, option, sub, widget)
+    parent, _, slot, arrow, target = combo_parts(base, option, widget)
     if sub == S.SC_ComboBoxArrow:
-        return slot
+        if not arrow.values:
+            return slot
+        return arrow.metrics(widget).rects(target)["border"] if arrow.box else target
     content = parent.metrics(widget).rects(option.rect)["content"] if parent.box else option.rect
     return trim_trailing(content, slot, option.direction)
 
 
-def combo_draw(style, base, option, painter, widget):
+def combo_draw(base, option, painter, widget):
     """Paint the independent drop-down button and arrow, plus the value."""
-    parent = rule(widget)
+    parent, drop, slot, arrow, target = combo_parts(base, option, widget)
     if option.frame and not parent.box:
         _inputs.panel(base, option, painter, widget, combo=True)
-    current = {"on": option.popupOpen, "off": not option.popupOpen,
-               "open": option.popupOpen, "closed": not option.popupOpen}
-    drop, arrow = (rule(widget, part, current) for part in _COMBO)
-    slot = style.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, widget)
     paint(painter, widget, drop, slot)
     ink_role = QPalette.Text if option.editable else QPalette.ButtonText
-    pocket = drop.metrics(widget).rects(slot)["content"] if drop.box else slot
-    default = S.alignedRect(option.direction, Qt.AlignCenter, QSize(10, 10), pocket)
-    target = place(widget, drop, arrow, slot, default, Qt.AlignCenter, intrinsic=True)
     glyph(base, painter, widget, arrow, target, "chevron-down", option.palette, option.palette.color(ink_role))
-    field = style.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxEditField, widget)
+    content = parent.metrics(widget).rects(option.rect)["content"] if parent.box else option.rect
+    field = trim_trailing(content, slot, option.direction)
     padding = 0 if parent.box else _inputs.INPUT_PADDING
     if not option.editable:
         text = S.visualRect(option.direction, field, field.adjusted(padding, 0, -2, 0))

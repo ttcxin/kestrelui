@@ -26,26 +26,30 @@ def measure(widget, option, natural):
     face = part.apply_font(widget._tab_font()) if part.font else widget._tab_font()
     width = QFontMetrics(face).size(Qt.TextShowMnemonic, option.text).width()
     width += option.iconSize.width() + 6 if not option.icon.isNull() else 0
-    if widget.tabsClosable():
+    if option.leftButtonSize.width() > 0:
+        width += option.leftButtonSize.width() + 6
+    if option.hasCloseButton:
         close = tab_rule(widget, option, "close-button")
         width += dimensions(widget, close, QSize(16, 16), intrinsic=True).width() + 6
+    elif option.rightButtonSize.width() > 0:
+        width += option.rightButtonSize.width() + 6
     return dimensions(widget, part, QSize(width if part.box else natural.width(), natural.height()))
 
 
-def close_rect(option, widget):
-    """Return the close affordance relative to the tab, including offsets."""
-    rect = option.rect
-    default = S.alignedRect(option.direction, Qt.AlignRight | Qt.AlignVCenter, QSize(16, 16),
-                            rect.adjusted(6, 0, -6, 0))
-    if widget._vertical_strip():
-        logical = QRect(rect.y(), widget.width() - rect.right() - 1, rect.height(), rect.width())
-        dflt = S.alignedRect(option.direction, Qt.AlignRight | Qt.AlignVCenter, QSize(16, 16),
-                              logical.adjusted(6, 0, -6, 0))
-        close = place(widget, tab_rule(widget, option), tab_rule(widget, option, "close-button"),
-                      logical, dflt, Qt.AlignRight | Qt.AlignVCenter, intrinsic=True)
-        return widget._visual_tab_rect(close)
-    return place(widget, tab_rule(widget, option), tab_rule(widget, option, "close-button"),
-                 rect, default, Qt.AlignRight | Qt.AlignVCenter, intrinsic=True)
+def button_rect(option, widget, left):
+    """Place a tab button in the styled tab, including close-button offsets."""
+    size = option.leftButtonSize if left else option.rightButtonSize
+    if option.rect.isEmpty() or size.isEmpty():
+        return QRect()
+    rect = widget._logical_button_rect(option.rect)
+    tab = tab_rule(widget, option)
+    align = (Qt.AlignLeft if left else Qt.AlignRight) | Qt.AlignVCenter
+    content = tab.metrics(widget).rects(rect)["content"] if tab.box else rect
+    default = S.alignedRect(option.direction, align, size, content.adjusted(6, 0, -6, 0))
+    if not left and option.hasCloseButton:
+        default = place(widget, tab, tab_rule(widget, option, "close-button"),
+                        rect, default, align, intrinsic=True)
+    return widget._visual_tab_rect(default)
 
 
 def draw(base, option, painter, widget):

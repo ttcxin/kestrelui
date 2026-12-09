@@ -19,12 +19,13 @@ QPushButton::menu-indicator, QToolButton::menu-indicator, QToolButton::menu-arro
 QToolButton::menu-button { width: 18px; background: #2b3d64; border-left: 1px solid #394867; }
 QToolButton[arrowType]::arrow { width: 14px; height: 14px; color: #3766bb; }
 QToolButton#themeArrow { qproperty-arrowType: RightArrow; }
-QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox, QRadioButton { spacing: 8px; padding-left: 4px; }
 QCheckBox::indicator, QRadioButton::indicator, QAbstractItemView::indicator {
     width: 14px; height: 14px; border: 1px solid #394867;
     border-radius: 3px; background: #181f35;
 }
 QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:unchecked, QRadioButton::indicator:unchecked { border-color: #8293bb; }
 QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
     background: #3766bb; image: url("examples/themes/art/check.png");
 }
@@ -113,19 +114,15 @@ QTabBar QToolButton { background: #2b3d64; color: #edf1ff; }
 QHeaderView { background: #202840; color: #edf1ff; }
 QHeaderView::section {
     background: #181f35; color: #edf1ff; border-right: 1px solid #394867;
-    border-bottom: 1px solid #394867; padding: 5px 8px;
+    border-bottom: 1px solid #394867; padding: 5px 8px; font-weight: 600;
 }
 QHeaderView::section:hover, QHeaderView::section:checked { background: #2b3d64; }
 QHeaderView::section:pressed { background: #394f82; }
-QHeaderView::up-arrow {
-    width: 12px; height: 12px; image: url("examples/themes/art/up.png");
-    background: #3766bb; border-radius: 3px;
-}
-QHeaderView::down-arrow {
-    width: 12px; height: 12px; image: url("examples/themes/art/down.png");
-    background: #3766bb; border-radius: 3px;
+QHeaderView::up-arrow, QHeaderView::down-arrow {
+    width: 10px; height: 10px; color: #c3d0ef;
 }
 
+QAbstractItemView { font-size: 13px; }
 QAbstractItemView, QScrollArea {
     background: #202840; color: #edf1ff; border: 1px solid #394867;
     selection-background-color: #2b3d64; selection-color: #edf1ff; alternate-background-color: #181f35;
@@ -168,7 +165,7 @@ QMenuBar::item:pressed { background: #394f82; }
 QToolBar { background: #151a2b; border-bottom: 1px solid #394867; }
 QToolBar::handle { width: 7px; background: #394867; border-radius: 2px; }
 QToolBar::separator { width: 3px; height: 20px; background: #394867; margin: 4px 1px; }
-QDockWidget { border: 1px solid #394867; }
+QDockWidget { background: #151a2b; border: 1px solid #394867; }
 QDockWidget::title { background: #181f35; color: #edf1ff; padding: 2px 8px; text-align: left; }
 QDockWidget::close-button {
     subcontrol-position: right center; width: 18px; height: 18px; right: 4px;

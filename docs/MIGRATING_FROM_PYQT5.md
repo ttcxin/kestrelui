@@ -225,6 +225,19 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   `left` and `right` alignment is physical in RTL. Unspecified parts use
   Kite geometry and rendering. Nonzero negative margins can extend the
   painted slider handle or let adjacent tabs overlap.
+- `QTabBar.tabRect()` returns the layout rectangle. `tabAt()`, hover,
+  tooltips and close clicks follow the painted tab order when margins
+  overlap, with the selected tab on top. Query
+  `SE_TabBarTabLeftButton` or `SE_TabBarTabRightButton` for each tab's
+  button geometry.
+- For a styled `QComboBox::down-arrow`, `SC_ComboBoxArrow` returns the
+  arrow's geometry. The full `::drop-down` still activates the popup.
+- Styled sliders expose the Kite-specific `SC_SliderAddPage` and
+  `SC_SliderSubPage` through `subControlRect()` and
+  `hitTestComplexControl()`. The page names follow the direction of value
+  changes, including vertical, mirrored and inverted sliders. Styled
+  scrollbars expose their page areas through the existing
+  `SC_ScrollBarAddPage` and `SC_ScrollBarSubPage`.
 - `combobox-popup: 0` anchors the list below the combo when it fits.
   `combobox-popup: 1` aligns the current row with the combo when it fits.
   Kite's virtual combo popup matches `QComboBox QAbstractItemView` and

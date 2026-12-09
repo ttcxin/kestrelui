@@ -173,7 +173,7 @@ class StyleSheetStyle(QProxyStyle):
         """Draw titled group frames and tool buttons with stylesheet geometry."""
         rule = _rule(widget)
         if control == self.CC_ComboBox and inputs.combo_active(widget):
-            return inputs.combo_draw(self, self._base_style, option, painter, widget)
+            return inputs.combo_draw(self._base_style, option, painter, widget)
         if control == self.CC_SpinBox and inputs.spin_active(widget):
             return inputs.spin_draw(self._base_style, option, painter, widget)
         if control == self.CC_Slider and ranges.slider_active(widget):
@@ -227,16 +227,22 @@ class StyleSheetStyle(QProxyStyle):
             if control == self.CC_ToolButton:
                 parts = (self.SC_ToolButtonMenu, self.SC_ToolButton)
             elif control == self.CC_ComboBox and inputs.combo_active(widget):
-                parts = (self.SC_ComboBoxArrow, self.SC_ComboBoxEditField, self.SC_ComboBoxFrame)
+                _, _, drop, _, arrow = inputs.combo_parts(self._base_style, option, widget)
+                if drop.contains(pos) or arrow.contains(pos):
+                    return self.SC_ComboBoxArrow
+                parts = (self.SC_ComboBoxEditField, self.SC_ComboBoxFrame)
             elif control == self.CC_SpinBox and (inputs.spin_active(widget) or getattr(option, "calendarPopup", False)):
                 parts = (self.SC_SpinBoxUp, self.SC_SpinBoxDown, self.SC_SpinBoxEditField, self.SC_SpinBoxFrame)
             elif control == self.CC_Slider and ranges.slider_active(widget):
-                parts = (self.SC_SliderHandle, self.SC_SliderGroove)
+                rects = ranges.slider_rects(self._base_style, option, widget)
+                return next((sub for sub in (self.SC_SliderHandle, self.SC_SliderSubPage,
+                                             self.SC_SliderAddPage, self.SC_SliderGroove)
+                             if rects[sub].contains(pos)), self.SC_None)
             elif control == self.CC_ScrollBar and ranges.scroll_active(widget):
                 slots = ranges.scroll_parts(self._base_style, option, widget)
                 for sub in (self.SC_ScrollBarSubLine, self.SC_ScrollBarAddLine, self.SC_ScrollBarSlider,
                             self.SC_ScrollBarSubPage, self.SC_ScrollBarAddPage):
-                    if sub in slots and slots[sub][1].contains(pos):
+                    if sub in slots and ranges.part_boundary(widget, *slots[sub]).contains(pos):
                         return sub
                 return self.SC_None
         if parts:
@@ -263,8 +269,8 @@ class StyleSheetStyle(QProxyStyle):
             if element == self.SE_TabWidgetTabContents and hasattr(option, "contentRect"):
                 return option.contentRect
             if (element in (self.SE_TabBarTabLeftButton, self.SE_TabBarTabRightButton)
-                    and hasattr(widget, "tabsClosable") and widget.tabsClosable()):
-                return tabs.close_rect(option, widget)
+                    and hasattr(widget, "tabButton") and has_parts(widget, ("tab", "close-button"))):
+                return tabs.button_rect(option, widget, element == self.SE_TabBarTabLeftButton)
             if element in (self.SE_TabBarTearIndicatorLeft, self.SE_TabBarTearIndicatorRight) and hasattr(widget, "_clip"):
                 return tabs.tear_rect(option, widget, element == self.SE_TabBarTearIndicatorRight)
             if element == self.SE_ToolBoxTabContents and hasattr(widget, "_tab_rule"):

@@ -110,6 +110,25 @@ def test_combo_button_geometry(offscreen, direction, origin, inset, width, edita
 
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
+def test_combo_arrow_geometry_changes_independently_of_dropdown(offscreen):
+    combo = QComboBox()
+    combo.addItems(["One", "Two"])
+    combo.setEditable(True)
+    sheet = ("QComboBox::drop-down { width:24px; height:22px; } "
+             "QComboBox::down-arrow { width:%dpx; height:%dpx; }")
+    for size in (5, 17):
+        configure(combo, sheet % (size, size))
+        combo.show()
+        option = option_for(combo, QStyleOptionComboBox)
+        style = combo.style()
+        arrow = style.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, combo)
+        assert arrow.size() == QSize(size, size)
+        drop_corner = QPoint(combo.width() - 1, 0)
+        assert not arrow.contains(drop_corner)
+        assert style.hitTestComplexControl(S.CC_ComboBox, option, drop_corner, combo) == S.SC_ComboBoxArrow
+
+
+@pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
 @pytest.mark.parametrize("direction", [LTR, RTL])
 @pytest.mark.parametrize("cls", [QSpinBox, QDoubleSpinBox, QDateTimeEdit])
 @pytest.mark.parametrize("width,height", [(14, 13), (18, 17), (21, 19), (25, 20), (30, 23), (35, 24)])
@@ -183,6 +202,34 @@ def test_slider_handle_extends_across_groove(offscreen, orientation, negative, p
     assert not groove.contains(side)
     assert style.hitTestComplexControl(S.CC_Slider, option, side, widget) == S.SC_SliderHandle
     assert pixel(widget, center) == QColor("#129087")
+
+
+@pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
+@pytest.mark.parametrize("orientation,direction", [(H, LTR), (H, RTL), (V, LTR)])
+@pytest.mark.parametrize("inverted", [False, True])
+def test_styled_slider_pages_have_separate_hits_and_step_directions(offscreen, orientation, direction, inverted):
+    slider = QSlider(orientation)
+    slider.setRange(0, 100)
+    slider.setPageStep(13)
+    slider.setInvertedAppearance(inverted)
+    horizontal = orientation == H
+    thickness = "height" if horizontal else "width"
+    configure(slider, f"QSlider::groove {{ {thickness}:8px; background:gray }}"
+              "QSlider::add-page { background:red } QSlider::sub-page { background:blue }",
+              (170, 32) if horizontal else (32, 170), direction)
+    slider.show()
+    style = slider.style()
+    for part, delta, color in [(S.SC_SliderSubPage, -13, "blue"), (S.SC_SliderAddPage, 13, "red")]:
+        slider.setValue(50)
+        option = option_for(slider, QStyleOptionSlider)
+        page = style.subControlRect(S.CC_Slider, option, part, slider)
+        groove = style.subControlRect(S.CC_Slider, option, S.SC_SliderGroove, slider)
+        handle = style.subControlRect(S.CC_Slider, option, S.SC_SliderHandle, slider)
+        assert groove.contains(page) and not page.intersects(handle)
+        assert style.hitTestComplexControl(S.CC_Slider, option, page.center(), slider) == part
+        assert pixel(slider, page.center()) == QColor(color)
+        QTest.mouseClick(slider, pos=page.center())
+        assert slider.value() == 50 + delta
 
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
@@ -298,8 +345,11 @@ def test_scroll_steps_pages_and_corner(offscreen):
     vert.setPageStep(12)
     option = option_for(vert, QStyleOptionSlider)
     style = vert.style()
-    for part, delta in [(S.SC_ScrollBarAddLine, 1), (S.SC_ScrollBarSubLine, -1), (S.SC_ScrollBarAddPage, 12)]:
+    for part, delta in [(S.SC_ScrollBarAddLine, 1), (S.SC_ScrollBarSubLine, -1),
+                        (S.SC_ScrollBarAddPage, 12), (S.SC_ScrollBarSubPage, -12)]:
+        vert.initStyleOption(option)
         rect = style.subControlRect(S.CC_ScrollBar, option, part, vert)
+        assert style.hitTestComplexControl(S.CC_ScrollBar, option, rect.center(), vert) == part
         initial = vert.value()
         QTest.mouseClick(vert, pos=rect.center())
         assert vert.value() == initial + delta
@@ -335,6 +385,50 @@ def test_selected_tab_overlaps_and_closes(offscreen, tmp_path):
     assert pixel(bar, close.center()) == QColor("#00aa44")
     QTest.mouseClick(bar, pos=close.center())
     assert tabs.count() == 1
+
+
+@pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
+@pytest.mark.parametrize("shape", [QTabBar.RoundedNorth, QTabBar.RoundedWest])
+def test_tab_overlap_hits_painted_tab_and_its_close_button(offscreen, shape):
+    bar = QTabBar()
+    bar.setShape(shape)
+    for title in ("First", "Second", "Third"):
+        index = bar.addTab(title)
+        bar.setTabToolTip(index, title)
+    bar.setExpanding(False)
+    bar.setTabsClosable(True)
+    left = QPushButton("L")
+    left.setFixedSize(14, 18)
+    bar.setTabButton(0, bar.LeftSide, left)
+    horizontal = shape == bar.RoundedNorth
+    configure(bar, "QTabBar::tab { width:70px; height:34px; background:blue; margin-right:-9px }"
+              "QTabBar::tab:selected { background:red }"
+              "QTabBar::close-button { width:13px; height:15px; background:green }",
+              (300, 42) if horizontal else (42, 300))
+    bar.show()
+    option = QStyleOptionTab()
+    bar.initStyleOption(option, 0)
+    style = bar.style()
+    close = style.subElementRect(S.SE_TabBarTabRightButton, option, bar)
+    assert close.size() == (QSize(13, 15) if horizontal else QSize(15, 13))
+    assert style.subElementRect(S.SE_TabBarTabLeftButton, option, bar) == left.geometry()
+    assert bar.tabButton(0, bar.LeftSide) is left
+    button = bar.tabButton(0, bar.RightSide)
+    assert button.geometry() == close
+    assert bar.childAt(close.center()) is button
+    assert not bar.tabRect(0).contains(close.center())
+    assert bar.tabRect(1).contains(close.center())
+    overlap = QPoint(close.center().x(), 4) if horizontal else QPoint(bar.width() - 5, close.center().y())
+    assert pixel(bar, overlap) == QColor("red")
+    assert bar.tabAt(overlap) == bar.tabAt(close.center()) == 0
+    QTest.mouseMove(bar, overlap)
+    assert bar.toolTip() == "First"
+    bar.tabCloseRequested.connect(bar.removeTab)
+    QTest.mousePress(bar, pos=close.center())
+    QTest.mouseRelease(bar, pos=bar.tabRect(1).center())
+    assert bar.count() == 3
+    QTest.mouseClick(bar, pos=close.center())
+    assert bar.count() == 2 and bar.tabText(0) == "Second"
 
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
@@ -629,10 +723,10 @@ def test_nested_arrow_images_respect_button_geometry(offscreen, tmp_path):
     configure(combo, "QComboBox::drop-down { width:32px; height:28px; background:#112233 }"
               f"QComboBox::down-arrow {{ width:11px; height:9px; top:3px; image:{arrow} }}")
     option = option_for(combo, QStyleOptionComboBox)
-    slot = combo.style().subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, combo)
-    assert slot.size() == QSize(32, 28)
-    assert pixel(combo, slot.center() + QPoint(0, 4)) == QColor("#65b224")
-    assert pixel(combo, slot.center() - QPoint(0, 4)) == QColor("#112233")
+    target = combo.style().subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, combo)
+    assert target.size() == QSize(11, 9)
+    assert pixel(combo, target.center()) == QColor("#65b224")
+    assert pixel(combo, target.center() - QPoint(0, 8)) == QColor("#112233")
 
     spin = configure(QSpinBox(), "QSpinBox::up-button { width:25px; background:#222244 }"
                      "QSpinBox::down-button { width:25px; background:#222244 }"

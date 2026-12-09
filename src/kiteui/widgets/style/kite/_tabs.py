@@ -5,7 +5,8 @@ from kiteui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
 from kiteui.gui.keysequence import _platform
 
 from ..base import QStyle
-from . import register_control, register_focus_path, register_pixel_metric, register_primitive, register_style_hint
+from . import (register_control, register_focus_path, register_pixel_metric, register_primitive,
+               register_style_hint, register_sub_element)
 from ._base import CONTROL_RADIUS, _constant, elided_mnemonic, focus_ring_path, mnemonic_flags
 from ._ranges import _blend, _opacity, _rounded, _token
 
@@ -16,6 +17,25 @@ register_pixel_metric(QStyle.PM_TabBarScrollButtonWidth)(_constant(24))
 @register_style_hint(QStyle.SH_TabBar_Alignment)
 def _tab_bar_alignment(style, option, widget, return_data):
     return Qt.AlignHCenter if _platform() == "mac" else Qt.AlignLeading
+
+
+def _tab_button_rect(option, widget, size, alignment):
+    if option.rect.isEmpty() or size.isEmpty():
+        return QRect()
+    tab_bar = hasattr(widget, "_logical_button_rect")
+    rect = widget._logical_button_rect(option.rect) if tab_bar else option.rect
+    button = QStyle.alignedRect(option.direction, alignment | Qt.AlignVCenter, size, rect.adjusted(6, 0, -6, 0))
+    return widget._visual_tab_rect(button) if tab_bar else button
+
+
+@register_sub_element(QStyle.SE_TabBarTabLeftButton)
+def _tab_left_button(style, option, widget):
+    return _tab_button_rect(option, widget, option.leftButtonSize, Qt.AlignLeft)
+
+
+@register_sub_element(QStyle.SE_TabBarTabRightButton)
+def _tab_right_button(style, option, widget):
+    return _tab_button_rect(option, widget, option.rightButtonSize, Qt.AlignRight)
 
 
 @register_focus_path(QStyle.CE_TabBarTab)
@@ -113,6 +133,12 @@ def tab_label(style, option, painter, widget, *, part=None, close_part=None):
     rtl = option.direction == Qt.RightToLeft
     close = getattr(option, "closeRect", QRect())
     content = part.metrics(widget).rects(rect)["content"] if part is not None and part.box else rect.adjusted(12, 0, -12, 0)
+    for button in (getattr(option, "leftButtonRect", QRect()), getattr(option, "rightButtonRect", QRect())):
+        if not button.isEmpty() and button != close:
+            if button.center().x() < rect.center().x():
+                content.setLeft(max(content.left(), button.right() + 4))
+            else:
+                content.setRight(min(content.right(), button.left() - 4))
     if not close.isEmpty():
         if close_part is not None and close_part.values:
             if close.center().x() < rect.center().x():

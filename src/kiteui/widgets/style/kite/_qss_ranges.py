@@ -9,6 +9,7 @@ from ..option import QStyleOptionSlider
 from . import _ranges
 from ._qss_parts import dimensions, glyph, paint, place, rule, states
 
+_SLIDER_PAGES = ((S.SC_SliderSubPage, "sub-page"), (S.SC_SliderAddPage, "add-page"))
 _SLIDER_PARTS = ("groove", "handle", "add-page", "sub-page")
 _SCROLL_LINES = ((S.SC_ScrollBarSubLine, "sub-line"), (S.SC_ScrollBarAddLine, "add-line"))
 _SCROLL_PAGES = ((S.SC_ScrollBarSubPage, "sub-page"), (S.SC_ScrollBarAddPage, "add-page"))
@@ -90,16 +91,33 @@ def _split(track, handle, horizontal, after):
                      start + length - edge if after else edge - start, breadth)
 
 
+def _slider_pages(option, widget, groove, track, handle):
+    content = groove.metrics(widget).rects(track)["content"] if groove.box else track
+    horizontal = option.orientation == Qt.Horizontal
+    for sub, name in _SLIDER_PAGES:
+        after = (sub == S.SC_SliderAddPage) ^ option.upsideDown
+        yield sub, rule(widget, name), _split(content, handle, horizontal, after)
+
+
+def part_boundary(widget, part, slot):
+    """Return a part's border box, excluding its margins."""
+    return part.metrics(widget).rects(slot)["border"] if part is not None and part.box else slot
+
+
+def slider_rects(base, option, widget):
+    """Return the styled groove, handle and page boundaries."""
+    groove, track, _, _, handle = slider_parts(base, option, widget)
+    rects = {S.SC_SliderHandle: handle, S.SC_SliderGroove: part_boundary(widget, groove, track)}
+    for sub, part, slot in _slider_pages(option, widget, groove, track, handle):
+        rects[sub] = part_boundary(widget, part, slot)
+    return rects
+
+
 def slider_rect(base, option, sub, widget):
     """Return styled slider public subcontrol geometry."""
     if sub == S.SC_SliderTickmarks:
         return base.subControlRect(S.CC_Slider, option, sub, widget)
-    part, groove, _, _, handle = slider_parts(base, option, widget)
-    if sub == S.SC_SliderHandle:
-        return handle
-    if sub == S.SC_SliderGroove:
-        return part.metrics(widget).rects(groove)["border"] if part.box else groove
-    return QRect()
+    return slider_rects(base, option, widget).get(sub, QRect())
 
 
 def slider_draw(base, option, painter, widget):
@@ -107,17 +125,11 @@ def slider_draw(base, option, painter, widget):
     groove, track, handle, outer, actual = slider_parts(base, option, widget)
     painter.save()
     painter.setRenderHint(painter.Antialiasing)
-    horizontal = option.orientation == Qt.Horizontal
     if option.subControls & S.SC_SliderGroove:
         if not paint(painter, widget, groove, track):
             _ranges._rounded(painter, track, 2, _ranges._token(option, "surface-sunken"))
-        page_track = groove.metrics(widget).rects(track)["content"] if groove.box else track
-        pos = actual.center().x() if horizontal else actual.center().y()
-        tip = axis_rect(horizontal, pos, 0, 0, 0)
-        for name, adds in (("sub-page", False), ("add-page", True)):
-            page = _split(page_track, tip, horizontal, adds ^ option.upsideDown)
-            part = rule(widget, name)
-            if not paint(painter, widget, part, page) and not adds and not groove.box:
+        for sub, part, page in _slider_pages(option, widget, groove, track, actual):
+            if not paint(painter, widget, part, page) and sub == S.SC_SliderSubPage and not groove.box:
                 _ranges._rounded(painter, page, 2, _ranges._accent(option))
     if option.subControls & S.SC_SliderTickmarks:
         native_track = base.subControlRect(S.CC_Slider, option, S.SC_SliderGroove, widget)
@@ -171,16 +183,17 @@ def scroll_parts(base, option, widget):
                                        max(0, hi - lo - span), option.upsideDown)
     slot = axis_rect(horizontal, lo + offset, cross + (breadth - across) // 2, span, across)
     slots[S.SC_ScrollBarSlider] = handle, slot
+    boundary = part_boundary(widget, handle, slot)
     for sub, name in _SCROLL_PAGES:
         after = (sub == S.SC_ScrollBarAddPage) ^ option.upsideDown
-        slots[sub] = rule(widget, name, _local_state(option, sub)), _split(track, slot, horizontal, after)
+        slots[sub] = rule(widget, name, _local_state(option, sub)), _split(track, boundary, horizontal, after)
     return slots
 
 
 def scroll_rect(base, option, sub, widget):
     """Return a scrollbar part's painted and interactive boundary."""
     part, slot = scroll_parts(base, option, widget).get(sub, (None, QRect()))
-    return part.metrics(widget).rects(slot)["border"] if part is not None and part.box else slot
+    return part_boundary(widget, part, slot)
 
 
 def scroll_draw(base, option, painter, widget):

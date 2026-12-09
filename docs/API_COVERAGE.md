@@ -535,7 +535,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStackedWidget` | implemented |  |
 | `QStandardItemEditorCreator` | partial | Python editor class constructor with explicit or inferred user property. |
 | `QStatusBar` | implemented |  |
-| `QStyle` | partial | Kite style primitives, metrics and options. |
+| `QStyle` | partial | Kite style primitives, metrics, options and styled subcontrol geometry. |
 | `QStyleFactory` | partial | Kite style primitives, metrics and options. |
 | `QStyleHintReturn` | missing |  |
 | `QStyleHintReturnMask` | missing |  |
@@ -569,7 +569,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStyledItemDelegate` | implemented |  |
 | `QSwipeGesture` | missing |  |
 | `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
-| `QTabBar` | partial | North-facing tab strip. |
+| `QTabBar` | partial | Tab selection, closable tabs, per-tab button widgets and styled overlaps. |
 | `QTabWidget` | partial | North-facing tab strip. |
 | `QTableView` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |
 | `QTableWidget` | partial | Virtualized item rendering, editing, selection and model MIME drag/drop. |

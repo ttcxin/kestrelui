@@ -109,10 +109,7 @@ class _LinearSlider(QAbstractSlider):
         end = self._axis(self._handle_rect(option).topLeft())
         return start, max(0, end - start)
 
-    def _line_action(self, point):
-        if not self._scrollbar or not self._styled_track():
-            return self.SliderNoAction
-        part = self.style().hitTestComplexControl(self._control, self._option(), point, self)
+    def _line_action(self, part):
         return {QStyle.SC_ScrollBarAddLine: self.SliderSingleStepAdd,
                 QStyle.SC_ScrollBarSubLine: self.SliderSingleStepSub}.get(part, self.SliderNoAction)
 
@@ -122,7 +119,13 @@ class _LinearSlider(QAbstractSlider):
         self._drag_value = self.sliderPosition()
         self.setSliderDown(True)
 
-    def _page_direction(self, pointer, handle):
+    def _page_action(self, point, handle):
+        if self._styled_track():
+            part = self.style().hitTestComplexControl(self._control, self._option(), point, self)
+            add, sub = ((QStyle.SC_ScrollBarAddPage, QStyle.SC_ScrollBarSubPage) if self._scrollbar
+                        else (QStyle.SC_SliderAddPage, QStyle.SC_SliderSubPage))
+            return {add: self.SliderPageStepAdd, sub: self.SliderPageStepSub}.get(part, self.SliderNoAction)
+        pointer = self._axis(point)
         start = self._axis(handle.topLeft())
         end = start + self._axis_size(handle.size())
         if start <= pointer < end:
@@ -136,7 +139,7 @@ class _LinearSlider(QAbstractSlider):
                 self.setRepeatAction(self.SliderNoAction)
             else:
                 super()._repeat_step(action)
-        elif self._pointer is not None and self._page_direction(self._pointer, self._handle_rect()) != action:
+        elif self._pointer is not None and self._page_action(self._pointer, self._handle_rect()) != action:
             self.setRepeatAction(self.SliderNoAction)
         else:
             super()._repeat_step(action)
@@ -147,12 +150,13 @@ class _LinearSlider(QAbstractSlider):
             return super().mousePressEvent(event)
         handle = self._handle_rect()
         pointer = self._axis(event.pos())
-        if self._scrollbar and self._styled_track():
+        styled = self._styled_track()
+        if self._scrollbar and styled:
             self._pressed_subcontrol = self.style().hitTestComplexControl(self._control, self._option(), event.pos(), self)
             self.update()
-        line = self._line_action(event.pos())
+        line = self._line_action(self._pressed_subcontrol)
         if line != self.SliderNoAction:
-            self._pointer = pointer
+            self._pointer = event.pos()
             self._repeat_line = line
             self.triggerAction(line)
             self.setRepeatAction(line, 300, 100)
@@ -164,9 +168,9 @@ class _LinearSlider(QAbstractSlider):
             self.setSliderPosition(self._absolute_position(pointer, offset, handle))
             self._drag_value = self.sliderPosition()
         else:
-            action = self._page_direction(pointer, handle)
+            action = self._page_action(event.pos(), handle)
             if action != self.SliderNoAction:
-                self._pointer = pointer
+                self._pointer = event.pos()
                 self.triggerAction(action)
                 self.setRepeatAction(action, 300, 100)
         event.accept()
@@ -179,6 +183,7 @@ class _LinearSlider(QAbstractSlider):
         """Map drag movement to a bounded position."""
         handle = self._handle_rect()
         pointer = self._axis(event.pos())
+        hot = QStyle.SC_None
         if self._scrollbar and self._styled_track():
             hot = self.style().hitTestComplexControl(self._control, self._option(), event.pos(), self)
             if hot != self._hot_subcontrol:
@@ -197,8 +202,8 @@ class _LinearSlider(QAbstractSlider):
                 position = self._absolute_position(pointer, self._drag_offset, handle)
             self.setSliderPosition(position)
         elif self._pointer is not None:
-            self._pointer = pointer
-            self._repeat_line = self._line_action(event.pos())
+            self._pointer = event.pos()
+            self._repeat_line = self._line_action(hot)
         else:
             return super().mouseMoveEvent(event)
         event.accept()
