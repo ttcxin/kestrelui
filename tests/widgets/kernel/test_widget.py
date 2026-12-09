@@ -32,6 +32,7 @@ def test_services(offscreen):
     assert clipboard.mimeData().data("text/plain") == "你好".encode()
     QCursor.setPos(4, 8)
     assert QCursor.pos() == QPoint(4, 8)
+    assert offscreen._platform.mouseButtonsAndPosition()[1:] == (4, 8)
 
 
 @pytest.mark.parametrize(("name", "member"), [

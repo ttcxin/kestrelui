@@ -50,5 +50,6 @@ def grabWindow(widget):
 
 
 from .qtest import QTest
+from .signalspy import QSignalSpy
 
-__all__ = ["QTest", "grabWindow", "offscreen"]
+__all__ = ["QSignalSpy", "QTest", "grabWindow", "offscreen"]

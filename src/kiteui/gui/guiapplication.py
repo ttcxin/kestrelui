@@ -191,10 +191,12 @@ class QGuiApplication(QCoreApplication):
 
     def setPos(self, point):
         """Set the global cursor position through the platform when supported."""
-        self._cursor_pos = QPoint(point)
+        self._cursor_pos = None
         warp = getattr(self._platform, "setCursorPosition", None)
         if warp is not None:
             warp(point.x(), point.y())
+        else:
+            self._cursor_pos = QPoint(point)
 
     @staticmethod
     def inputMethod():

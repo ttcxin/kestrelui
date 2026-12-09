@@ -82,9 +82,6 @@ class _MouseRouter:
             if raw.button == Qt.RightButton and _available(target):
                 self._send_context_menu(target, QContextMenuEvent.Mouse, global_pos)
 
-    def _focus_from_pointer(self, target, policy):
-        pass
-
     def _mouse_press(self, receiver, raw, global_pos, grabber):
         now = self._clock()
         previous = self._last_press
@@ -312,3 +309,180 @@ class _WidgetMouse:
     def contextMenuEvent(self, event):
         """Handle a request to open a context menu."""
         event.ignore()
+
+
+_SHIFT_PRINTABLE = str.maketrans("`1234567890-=[]\\;',./", "~!@#$%^&*()_+{}|:\"<>?")
+_CONTROL_KEYS = {Qt.Key_Return: "\r", Qt.Key_Enter: "\r", Qt.Key_Tab: "\t",
+                 Qt.Key_Backspace: "\x08", Qt.Key_Escape: "\x1b"}
+
+
+def _key_text(key, modifiers, caps_lock, *, ime=False):
+    if modifiers & Qt.ControlModifier and Qt.Key_A <= key <= Qt.Key_Z:
+        return chr(key - Qt.Key_A + 1)
+    if key in _CONTROL_KEYS:
+        return _CONTROL_KEYS[key]
+    if ime or modifiers & (Qt.AltModifier | Qt.MetaModifier | Qt.ControlModifier):
+        return ""
+    shift = bool(modifiers & Qt.ShiftModifier)
+    if Qt.Key_A <= key <= Qt.Key_Z:
+        return chr(key) if shift != caps_lock else chr(key).lower()
+    if 32 <= key <= 126:
+        character = chr(key)
+        return character.translate(_SHIFT_PRINTABLE) if shift else character
+    return ""
+
+
+class _KeyboardRouter:
+    def _init_keyboard(self):
+        self._caps_lock = False
+        self._keyboard_grabber = None
+
+    def _keyboard_receiver(self, source):
+        from ._focus import _focus_available
+
+        window = self._keyboard_window() or source
+        target = self._keyboard_grabber
+        if not _focus_available(target):
+            target = window._window_focus
+        return target if _focus_available(target) else window
+
+    def _handle_raw_batch(self, events):
+        from kiteui.platform.base import KeyEvent, TextInputEvent
+
+        index = 0
+        while index < len(events) and not self._deleted:
+            raw = events[index]
+            index += 1
+            if isinstance(raw, KeyEvent) and raw.pressed and index < len(events):
+                paired = events[index]
+                if isinstance(paired, TextInputEvent) and paired.window_id == raw.window_id:
+                    window = self._windows.get(raw.window_id)
+                    if window is not None and window._visible:
+                        target = self._keyboard_receiver(window)
+                        if target.testAttribute(Qt.WA_InputMethodEnabled):
+                            self._key_event(window, raw, paired.text)
+                            index += 1
+                            continue
+            self._handleRawEvent(raw)
+
+    def _key_event(self, source, raw, paired_text=None):
+        from kiteui.gui.events import QKeyEvent
+
+        target = self._keyboard_receiver(source)
+        self._modifiers = Qt.KeyboardModifier(raw.modifiers)
+        if raw.key == Qt.Key_CapsLock and raw.pressed and not raw.repeat:
+            self._caps_lock = not self._caps_lock
+        if not _available(target):
+            return
+        key = raw.key
+        if key == Qt.Key_Tab and raw.modifiers & Qt.ShiftModifier:
+            key = Qt.Key_Backtab
+        text = paired_text if paired_text is not None else _key_text(
+            key, self._modifiers, self._caps_lock,
+            ime=target.testAttribute(Qt.WA_InputMethodEnabled))
+        timestamp = round(self._clock() * 1000)
+
+        def make_event(kind):
+            event = QKeyEvent(kind, key, raw.modifiers, text=text,
+                              autorep=raw.repeat, count=max(1, len(text)),
+                              nativeScanCode=raw.scancode)
+            event.setTimestamp(timestamp)
+            event._spontaneous = True
+            return event
+
+        if raw.pressed:
+            override = make_event(QEvent.ShortcutOverride)
+            widget = target
+            while _available(widget):
+                self.sendEvent(widget, override)
+                if override.isAccepted():
+                    self._cancel_shortcut_sequence()
+                    break
+                widget = widget.parentWidget() if not widget._deleted and not widget.isWindow() else None
+            if not override.isAccepted() and self._shortcut_key(target, key, raw):
+                return
+        kind = QEvent.KeyPress if raw.pressed else QEvent.KeyRelease
+        widget = target
+        while _available(widget):
+            event = make_event(kind)
+            self.sendEvent(widget, event)
+            if event.isAccepted():
+                break
+            widget = widget.parentWidget() if not widget._deleted and not widget.isWindow() else None
+        if raw.pressed and key == Qt.Key_Menu and _available(target):
+            self._send_context_menu(target, QContextMenuEvent.Keyboard,
+                                    target.mapToGlobal(target.rect().center()))
+
+    def _text_event(self, source, raw):
+        from kiteui.gui import QFont
+        from kiteui.gui.events import QInputMethodEvent
+        from kiteui.platform.base import TextInputEvent
+
+        target = self._keyboard_receiver(source)
+        if not _available(target) or not target.testAttribute(Qt.WA_InputMethodEnabled):
+            return
+        if isinstance(raw, TextInputEvent):
+            event = QInputMethodEvent()
+            event.setCommitString(raw.text)
+        else:
+            attribute = QInputMethodEvent.Attribute
+            underline = QFont()
+            underline.setUnderline(True)
+            event = QInputMethodEvent(raw.preedit, [
+                attribute(QInputMethodEvent.Cursor, raw.cursor, 1),
+                attribute(QInputMethodEvent.TextFormat, 0, len(raw.preedit), underline),
+            ])
+        event._spontaneous = True
+        self.sendEvent(target, event)
+
+    def _shortcut_key(self, target, key, raw):
+        return False
+
+    def _cancel_shortcut_sequence(self):
+        pass
+
+
+class _WidgetKeyboard:
+    def keyPressEvent(self, event):
+        """Handle a key press, ignoring it by default so it can propagate."""
+        event.ignore()
+
+    def keyReleaseEvent(self, event):
+        """Handle a key release, ignoring it by default so it can propagate."""
+        event.ignore()
+
+    def inputMethodEvent(self, event):
+        """Handle IME composition or commit input."""
+        event.ignore()
+
+    def inputMethodQuery(self, query):
+        """Return the widget's basic text-service properties."""
+        if query == Qt.ImEnabled:
+            return self.testAttribute(Qt.WA_InputMethodEnabled)
+        if query == Qt.ImFont:
+            return self.font()
+        if query == Qt.ImCursorRectangle:
+            return self.rect()
+        return None
+
+    def grabKeyboard(self):
+        """Route key input to this widget while it is available."""
+        if _available(self):
+            if self._app._keyboard_grabber is not None:
+                self._app._keyboard_grabber.releaseKeyboard()
+            self._app._keyboard_grabber = self
+            self._send(QEvent.GrabKeyboard)
+
+    def releaseKeyboard(self):
+        """Release this widget's explicit keyboard grab."""
+        if self._app._keyboard_grabber is self:
+            self._app._keyboard_grabber = None
+            self._send(QEvent.UngrabKeyboard)
+
+    @staticmethod
+    def keyboardGrabber():
+        """Return the current explicit keyboard grabber."""
+        from .application import QApplication
+
+        app = QApplication.instance()
+        return app._keyboard_grabber if app else None

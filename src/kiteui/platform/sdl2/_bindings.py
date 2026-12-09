@@ -298,6 +298,7 @@ _SIGNATURES = {
     "SDL_RenderPresent": (None, _Renderer),
     "SDL_GetModState": (_Int,),
     "SDL_GetMouseState": (_Uint32, _IntPtr, _IntPtr),
+    "SDL_WarpMouseGlobal": (_Int, _Int, _Int),
     "SDL_GetGlobalMouseState": (_Uint32, _IntPtr, _IntPtr),
     "SDL_CaptureMouse": (_Int, _Int),
     "SDL_StartTextInput": (None,),

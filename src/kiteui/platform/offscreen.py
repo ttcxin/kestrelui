@@ -14,6 +14,7 @@ from . import qtvalues as qt
 from ._raster import _clipped_rects, _make_surface
 from .base import (
     ClipboardChangedEvent,
+    KeyEvent,
     MouseButtonEvent,
     MouseMoveEvent,
     PlatformIntegration,
@@ -57,6 +58,7 @@ class OffscreenPlatform(PlatformIntegration):
         self._active_window: OffscreenWindow | None = None
         self._clipboard = ""
         self._mouse = (qt.NO_BUTTON, 0.0, 0.0)
+        self._modifiers = qt.NO_MODIFIER
         self.cursorShape = qt.ARROW_CURSOR
         self.textInputActive = False
         self.textInputRect: tuple[int, int, int, int, int] | None = None
@@ -79,6 +81,8 @@ class OffscreenPlatform(PlatformIntegration):
                 x, y = window._geometry[:2] if window is not None else (0, 0)
                 buttons = self._mouse[0] if isinstance(raw_event, WheelEvent) else raw_event.buttons
                 self._mouse = (buttons, x + raw_event.x, y + raw_event.y)
+            if isinstance(raw_event, (KeyEvent, MouseButtonEvent, MouseMoveEvent, WheelEvent)):
+                self._modifiers = raw_event.modifiers
             self._events.append(raw_event)
             self._condition.notify()
 
@@ -137,6 +141,15 @@ class OffscreenPlatform(PlatformIntegration):
     def mouseButtonsAndPosition(self) -> tuple[int, float, float]:
         """Return the global mouse state from the most recent injected mouse event."""
         return self._mouse
+
+    def keyboardModifiers(self) -> int:
+        """Return modifiers from the latest injected input event."""
+        return self._modifiers
+
+    def setCursorPosition(self, x: int, y: int) -> None:
+        """Set the simulated global pointer position."""
+        with self._condition:
+            self._mouse = (self._mouse[0], float(x), float(y))
 
     def shutdown(self) -> None:
         """Destroy simulated windows and release any event waiters."""

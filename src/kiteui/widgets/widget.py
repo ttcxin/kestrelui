@@ -5,7 +5,8 @@ from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDev
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.platform.base import WindowFlags, WindowKind
 
-from ._input import _WidgetMouse
+from ._focus import _WidgetFocus
+from ._input import _WidgetKeyboard, _WidgetMouse
 from ._paint import _WidgetPaint
 from .application import QApplication
 from .layout import QLayout, QSizePolicy
@@ -13,7 +14,7 @@ from .layout import QLayout, QSizePolicy
 _MAX_SIZE = 16777215
 
 
-class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
+class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
     """A lightweight rectangular GUI object or a native top-level window."""
 
     windowTitleChanged = Signal(str)
@@ -29,6 +30,7 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         QObject.__init__(self)
         QPaintDevice.__init__(self)
         self._init_paint()
+        self._init_focus_state()
         self._app = app
         self._flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
         self._geometry = QRect(0, 0, 640, 480) if parent is None else QRect(0, 0, 100, 30)
@@ -73,6 +75,8 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         app._widgets[self] = None
         if parent is not None:
             QObject.setParent(self, parent)
+        if not self._deleted:
+            self._add_focus_members()
 
     def parentWidget(self):
         """Return the widget's parent, if any."""
@@ -117,7 +121,8 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         if old is parent and self._flags == flags:
             return
         self._send(QEvent.ParentAboutToChange)
-        self._set_tree_visible(False)
+        self._set_visible(False, explicit=False)
+        self._remove_focus_members()
         self._destroy_native()
         if old is not parent and old is not None and old.layout() is not None:
             old.layout()._remove_widget(self)
@@ -125,6 +130,7 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         self._hidden = self.isWindow() if parent is None else bool(flags & Qt.Window) or parent.isVisible()
         self._attrs.discard(Qt.WA_WState_ExplicitShowHide)
         QObject.setParent(self, parent)
+        self._add_focus_members()
         self._send(QEvent.ParentChange)
         self._appearance_event("font")
         self._appearance_event("palette")
@@ -575,6 +581,9 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
                 self._send(QResizeEvent(self.size(), self._pending_size))
             self._send(QShowEvent())
             if self._visible and not self._deleted:
+                window = self.window()
+                if window._window_focus is self and self._app._keyboard_window() is window:
+                    self._app._restore_window_focus(window, Qt.OtherFocusReason)
                 for child in self._widget_children():
                     if not child.isHidden():
                         child._set_tree_visible(True)
@@ -588,6 +597,8 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
 
     def _visibility_lost(self):
         self.releaseMouse()
+        self.releaseKeyboard()
+        self._focus_widget_lost()
         self._app._mouse_widget_lost(self)
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
@@ -696,7 +707,13 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         visible = self.isVisible()
         self._set_visible(False, explicit=False)
         self._destroy_native()
-        self._flags = flags
+        was_window = self.isWindow()
+        if was_window != (self.parentWidget() is None or bool(flags & Qt.Window)):
+            self._remove_focus_members()
+            self._flags = flags
+            self._add_focus_members()
+        else:
+            self._flags = flags
         if visible:
             self._set_visible(True, explicit=False)
 
@@ -1048,7 +1065,8 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
             self._attribute_changed(attribute)
 
     def _attribute_changed(self, attribute):
-        pass
+        if attribute == Qt.WA_InputMethodEnabled and self.hasFocus():
+            self._app._sync_input_method()
 
     def testAttribute(self, attribute):
         """Return whether the widget attribute is set."""
@@ -1179,6 +1197,17 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
             self._layout_posted = False
             self._activate_layout()
             return True
+        if kind == QEvent.KeyPress and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
+            if not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier):
+                forward = event.key() == Qt.Key_Tab and not event.modifiers() & Qt.ShiftModifier
+                if self.focusNextPrevChild(forward):
+                    event.accept()
+                    return True
+        if kind == QEvent.InputMethodQuery:
+            for query in Qt.InputMethodQuery:
+                if event.queries() & query:
+                    event.setValue(query, self.inputMethodQuery(query))
+            return True
         handler = _WIDGET_EVENTS.get(kind)
         if handler is not None:
             getattr(self, handler)(event)
@@ -1220,6 +1249,7 @@ class QWidget(_WidgetMouse, _WidgetPaint, QObject, QPaintDevice):
         if not self._deleted and not self._destroying:
             if self._visible:
                 self._set_visible(False, explicit=False)
+            self._remove_focus_members()
             self._destroy_native()
             self._app._widgets.pop(self, None)
             super()._destroy()
@@ -1229,7 +1259,9 @@ _WIDGET_EVENTS = {
     QEvent.MouseButtonPress: "mousePressEvent", QEvent.MouseButtonRelease: "mouseReleaseEvent",
     QEvent.MouseButtonDblClick: "mouseDoubleClickEvent", QEvent.MouseMove: "mouseMoveEvent",
     QEvent.Wheel: "wheelEvent", QEvent.Enter: "enterEvent", QEvent.Leave: "leaveEvent",
-    QEvent.ContextMenu: "contextMenuEvent",
+    QEvent.ContextMenu: "contextMenuEvent", QEvent.KeyPress: "keyPressEvent",
+    QEvent.KeyRelease: "keyReleaseEvent", QEvent.FocusIn: "focusInEvent",
+    QEvent.FocusOut: "focusOutEvent", QEvent.InputMethod: "inputMethodEvent",
     QEvent.Paint: "paintEvent", QEvent.Move: "moveEvent", QEvent.Resize: "resizeEvent", QEvent.Show: "showEvent",
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,

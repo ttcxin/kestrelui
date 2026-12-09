@@ -401,6 +401,16 @@ class SdlPlatform(PlatformIntegration):
         buttons = self._sdl.SDL_GetGlobalMouseState(C.byref(x), C.byref(y))
         return _qt_buttons(buttons), float(x.value), float(y.value)
 
+    def keyboardModifiers(self) -> int:
+        """Read the current modifiers from SDL."""
+        self._require_open()
+        return map_modifiers(self._sdl.SDL_GetModState())
+
+    def setCursorPosition(self, x: int, y: int) -> None:
+        """Move the pointer globally on video drivers that support it."""
+        self._require_open()
+        self._sdl.SDL_WarpMouseGlobal(x, y)
+
     def shutdown(self) -> None:
         """Destroy windows and cursors and shut down SDL."""
         with self._lifecycle:
