@@ -50,3 +50,8 @@ __all__ += ["QClipboard", "QCursor", "QDesktopServices", "QGuiApplication", "QIn
 from .validator import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator
 
 __all__ += ["QDoubleValidator", "QIntValidator", "QRegularExpression", "QRegularExpressionValidator", "QValidator"]
+
+# --- p5_views exports ---
+from .standarditemmodel import QStandardItem, QStandardItemModel
+
+__all__ += ["QStandardItem", "QStandardItemModel"]

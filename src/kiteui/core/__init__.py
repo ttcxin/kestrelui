@@ -32,3 +32,21 @@ __all__ += [
     "QAnimationGroup", "QSequentialAnimationGroup", "QParallelAnimationGroup",
     "QPauseAnimation", "registerInterpolator", "setAnimationsEnabled",
 ]
+
+# --- p5_views exports ---
+from .abstractitemmodel import (
+    QAbstractItemModel, QAbstractListModel, QAbstractTableModel, QModelIndex, QPersistentModelIndex,
+)
+from .stringlistmodel import QStringListModel
+
+__all__ += [
+    "QAbstractItemModel", "QAbstractListModel", "QAbstractTableModel", "QModelIndex",
+    "QPersistentModelIndex", "QStringListModel",
+]
+from .identityproxymodel import QIdentityProxyModel
+from .sortfilterproxymodel import QSortFilterProxyModel
+
+__all__ += ["QIdentityProxyModel", "QSortFilterProxyModel"]
+from .itemselectionmodel import QItemSelection, QItemSelectionModel, QItemSelectionRange
+
+__all__ += ["QItemSelection", "QItemSelectionModel", "QItemSelectionRange"]
