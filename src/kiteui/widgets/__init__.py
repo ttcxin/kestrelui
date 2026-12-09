@@ -59,3 +59,9 @@ from .style.kite import _buttons as _kite_buttons
 
 QFormLayout._labelFactory = staticmethod(_form_label)
 # --- end p4-buttons exports ---
+
+# --- p5_text exports ---
+from .plaintextedit import QPlainTextEdit
+from .textedit import QTextEdit
+from .textbrowser import QTextBrowser
+# --- end p5_text exports ---

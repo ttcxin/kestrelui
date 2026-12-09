@@ -6,12 +6,13 @@ import re
 
 from kiteui.core import QPointF, Qt
 
+from ._textdoc_markup import css_declarations
 from .color import QColor
 from .font import QFont, _capitalize, _css_weight
 from .text import FontSpec, LayoutOptions, TextLayout, TextSpan
 from .tokens import tokenColor
 
-_INLINE_TAGS = {"b", "i", "u", "s", "span", "font", "a"}
+_INLINE_TAGS = {"b", "strong", "i", "em", "u", "s", "span", "font", "a", "code"}
 _SPACE = re.compile(r"[ \t\r\n\f]+")
 _CSS_SIZE = re.compile(r"(\d+(?:\.\d+)?|\.\d+)px", re.I)
 
@@ -44,11 +45,13 @@ def _apply_color(style, name):
 
 def _apply_css(style, css):
     changes = {}
-    for declaration in css.split(";"):
-        name, separator, value = declaration.partition(":")
-        if not separator:
+    for name, value in css_declarations(css):
+        if name == "font-family":
+            families = tuple(family.strip(" '\"") for family in value.split(",") if family.strip(" '\""))
+            if families:
+                changes["families"] = families
             continue
-        name, value = name.strip().lower(), value.strip().lower()
+        value = value.lower()
         if name == "color":
             style = _apply_color(style, value)
         elif name == "font-weight":
@@ -58,6 +61,11 @@ def _apply_css(style, css):
                 changes["weight"] = 700
             elif value.isascii() and value.isdecimal() and len(value) <= 4:
                 changes["weight"] = min(900, max(100, int(value)))
+        elif name == "font-style":
+            changes["italic"] = value in ("italic", "oblique")
+        elif name == "text-decoration":
+            changes["underline"] = "underline" in value.split()
+            changes["strikeout"] = "line-through" in value.split()
         elif name == "font-size" and _CSS_SIZE.fullmatch(value):
             size = float(value[:-2])
             if 0 < size <= 4096:
@@ -90,6 +98,7 @@ class _RichParser(HTMLParser):
             self._break()
         if tag not in _INLINE_TAGS:
             return
+        tag = {"strong": "b", "em": "i"}.get(tag, tag)
         attrs = dict(attrs)
         style = self.stack[-1][1]
         changes = {
@@ -97,6 +106,7 @@ class _RichParser(HTMLParser):
             "i": {"italic": True},
             "u": {"underline": True},
             "s": {"strikeout": True},
+            "code": {"families": ("monospace",)},
         }.get(tag)
         if changes is not None:
             style = replace(style, font=replace(style.font, **changes))
@@ -115,6 +125,7 @@ class _RichParser(HTMLParser):
         if tag == "p":
             self.paragraph_end = not self.at_line_start
             self.space = None
+        tag = {"strong": "b", "em": "i"}.get(tag, tag)
         for index in range(len(self.stack) - 1, 0, -1):
             if self.stack[index][0] == tag:
                 del self.stack[index:]

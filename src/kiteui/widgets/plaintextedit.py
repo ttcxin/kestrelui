@@ -1,0 +1,820 @@
+"""A viewport-based editor for plain text and source code."""
+
+from enum import IntEnum
+from weakref import ref
+
+from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, QTimer, Signal
+from kiteui.gui import QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
+
+from ._lineedit_keys import command, printable
+from ._textedit_view import _TextEditView
+from .abstractscrollarea import QAbstractScrollArea
+from .style import QStyleOption
+from .style.kite._base import CONTROL_HEIGHT
+from .style.kite._textedit import TEXT_EDIT_CONTENTS, TEXT_EDIT_PANEL
+from .widget import QWidget
+
+
+class QPlainTextEdit(_TextEditView, QAbstractScrollArea):
+    """Edit text in a clipped, lazily laid out scroll-area viewport."""
+
+    class LineWrapMode(IntEnum):
+        """Choose between horizontal scrolling and viewport-width wrapping."""
+
+        NoWrap = 0
+        WidgetWidth = 1
+
+    NoWrap, WidgetWidth = LineWrapMode
+    textChanged = Signal()
+    cursorPositionChanged = Signal()
+    selectionChanged = Signal()
+    blockCountChanged = Signal(int)
+    updateRequest = Signal(QRect, int)
+    modificationChanged = Signal(bool)
+    undoAvailable = Signal(bool)
+    redoAvailable = Signal(bool)
+    copyAvailable = Signal(bool)
+    _focus_ring_for_text_input = True
+
+    def __init__(self, text="", parent=None):
+        if text is None or isinstance(text, QWidget):
+            parent, text = text, ""
+        super().__init__(parent)
+        self._view_ref = ref(self)
+        self._read_only = self._overwrite = self._tab_focus = self._center_on_scroll = False
+        self._background_visible = False
+        self._placeholder = ""
+        self._wrap_mode = self.WidgetWidth
+        self._word_wrap = QTextOption.WrapAtWordBoundaryOrAnywhere
+        self._fixed_width = 0
+        self._extra = []
+        self._editing_group = None
+        self._cursor_state = (0, 0, 0)
+        self._preedit = ""
+        self._preedit_pos = 0
+        self._preedit_caret = True
+        self._caret_on = False
+        self._drag_point = self._double_click = None
+        self._dragged = False
+        self._ime_pending = False
+        self._input_hints = Qt.InputMethodHint(0)
+        self._blink = QTimer(self)
+        self._blink.timeout.connect(self._blink_caret)
+        self._drag_timer = QTimer(self)
+        self._drag_timer.timeout.connect(self._drag_scroll)
+        self._init_view()
+        self._palette_link = self.palette().color(QPalette.Link).rgba()
+        self.setAttribute(Qt.WA_InputMethodEnabled)
+        self.setDocument(None)
+        if text:
+            self.setPlainText(text)
+
+    def _document_connections(self, document):
+        return (
+            (document.contentsChange, self._contents_change),
+            (document.contentsChanged, self._doc_changed),
+            (document.blockCountChanged, self.blockCountChanged),
+            (document.modificationChanged, self.modificationChanged),
+            (document.undoAvailable, self.undoAvailable),
+            (document.redoAvailable, self.redoAvailable),
+            (document.documentLayout().update, self._layout_changed),
+        )
+
+    def document(self):
+        """Return the document displayed by the editor."""
+        return self._doc
+
+    def setDocument(self, document):
+        """Display a document, creating a fresh one when passed None."""
+        old = getattr(self, "_doc", None)
+        if old is not None and document is old:
+            return
+        old_count = old.blockCount() if old is not None else None
+        old_flags = ((old.isUndoAvailable(), old.isRedoAvailable(), old.isModified())
+                     if old is not None else (False, False, False))
+        if old is not None:
+            for signal, slot in self._document_connections(old):
+                signal.disconnect(slot)
+        owned = document is None
+        self._doc = QTextDocument(self) if owned else document
+        self._cursor = QTextCursor(self._doc)
+        self._cursor._view = self._view_ref
+        for signal, slot in self._document_connections(self._doc):
+            signal.connect(slot)
+        if owned:
+            self._doc.setDefaultFont(self.font())
+        option = self._doc.defaultTextOption()
+        if option.tabStopDistance() <= 0.:
+            option.setTabStopDistance(80.)
+            self._doc.setDefaultTextOption(option)
+        self._word_wrap = option.wrapMode()
+        self._set_document_wrap()
+        self._extra.clear()
+        self._clear_view_metrics()
+        self._reset_view()
+        if old is not None:
+            if old_count != self._doc.blockCount():
+                self.blockCountChanged.emit(self._doc.blockCount())
+            for signal, before, after in zip((self.undoAvailable, self.redoAvailable, self.modificationChanged), old_flags,
+                                            (self._doc.isUndoAvailable(), self._doc.isRedoAvailable(), self._doc.isModified())):
+                if before != after:
+                    signal.emit(after)
+            self._sync_cursor()
+            self.textChanged.emit()
+            if old.parent() is self:
+                old.deleteLater()
+
+    def _contents_change(self, pos, removed, added):
+        self._last_top = None
+        if self._doc.blockCount() != self._known_count or (pos == 0 and added == self._doc.characterCount()):
+            self._clear_view_metrics()
+        else:
+            block = self._doc.findBlock(min(pos, self._doc.characterCount() - 1))
+            if block.isValid():
+                self._visual_lines.set(block.blockNumber(), 1)
+                for lines, _ in self._width_metrics.values():
+                    lines.set(block.blockNumber(), 1)
+            if self._wrap_mode != self.WidgetWidth:
+                self._widest = 0.
+                self._width_metrics = {key: (lines, 0.) for key, (lines, _) in self._width_metrics.items()}
+
+    def _doc_changed(self):
+        self._known_count = self._doc.blockCount()
+        if self._width_key is None:
+            self._layout_viewport()
+        else:
+            (horizontal, vertical), page = self._ranges_for_view(self.viewport().size(), *self._top_location())
+            if (horizontal[1] != self.horizontalScrollBar().maximum()
+                    or vertical[1] != self.verticalScrollBar().maximum()):
+                self._layout_viewport()
+            else:
+                self._scroll_page = page
+                self.verticalScrollBar().setPageStep(page)
+                self.updateRequest.emit(self.viewport().rect(), 0)
+        self._sync_cursor()
+        self.textChanged.emit()
+        self._refresh()
+
+    def _layout_changed(self):
+        self._clear_view_metrics()
+        self._layout_viewport()
+        self.viewport().update()
+
+    def _reset_view(self):
+        self._known_count = self._doc.blockCount()
+        self._editing_group = None
+        self._preedit = ""
+        self._last_top = None
+        self.horizontalScrollBar().setValue(0)
+        self.verticalScrollBar().setValue(0)
+        self._layout_viewport()
+        self._refresh()
+
+    def setPlainText(self, text):
+        """Replace the document text, undo history and cursor."""
+        self._preedit = ""
+        self._doc.setPlainText(text)
+        self._reset_view()
+
+    def toPlainText(self):
+        """Return the entire document as plain text."""
+        return self._doc.toPlainText()
+
+    def _append(self, fragment):
+        cursor = QTextCursor(self._doc)
+        cursor.movePosition(cursor.End)
+        at_end = self._cursor.atEnd()
+        cursor.beginEditBlock()
+        try:
+            if not self._doc.isEmpty():
+                cursor.insertBlock()
+            cursor.insertFragment(fragment)
+        finally:
+            cursor.endEditBlock()
+        self._editing_group = None
+        if at_end and self.hasFocus():
+            self.ensureCursorVisible()
+
+    def appendPlainText(self, text):
+        """Append a plain-text paragraph."""
+        self._append(QTextDocumentFragment.fromPlainText(text))
+
+    def insertPlainText(self, text):
+        """Insert text at the editor's caret or replace its selection."""
+        self._execute(self._cursor.insertText, text)
+
+    def textCursor(self):
+        """Return a copy of the editor's current live cursor."""
+        return QTextCursor(self._cursor)
+
+    def setTextCursor(self, cursor):
+        """Install a cursor from this editor's document."""
+        if cursor.document() is not self._doc:
+            return
+        self._cursor = QTextCursor(cursor)
+        self._cursor._view = self._view_ref
+        self._editing_group = None
+        self._preedit = ""
+        self._sync_cursor()
+        self.ensureCursorVisible()
+        self._refresh()
+
+    def _sync_cursor(self):
+        cursor = self._cursor
+        state = cursor.position(), cursor.selectionStart(), cursor.selectionEnd()
+        previous, self._cursor_state = self._cursor_state, state
+        if state[0] != previous[0]:
+            self.cursorPositionChanged.emit()
+        selected, old_selected = state[1] != state[2], previous[1] != previous[2]
+        if selected != old_selected or selected and state[1:] != previous[1:]:
+            self.selectionChanged.emit()
+        if selected != old_selected:
+            self.copyAvailable.emit(selected)
+        self._sync_format()
+
+    def _sync_format(self):
+        pass
+
+    def _execute(self, function, *args, group=None):
+        cursor = self._cursor
+        self._preedit = ""
+        before = self._doc._revision
+        joined = group is not None and self._editing_group == group and not cursor.hasSelection()
+        if joined:
+            cursor.joinPreviousEditBlock()
+        try:
+            function(*args)
+        finally:
+            if joined:
+                cursor.endEditBlock()
+        self._editing_group = group if self._doc._revision is not before else None
+        self._sync_cursor()
+        self.ensureCursorVisible()
+        self._refresh()
+
+    def lineWrapMode(self):
+        """Return the editor's line wrapping mode."""
+        return self._wrap_mode
+
+    def setLineWrapMode(self, mode):
+        """Change the editor's line wrapping mode."""
+        mode = self.LineWrapMode(mode)
+        if self._wrap_mode != mode:
+            self._wrap_mode = mode
+            self._set_document_wrap()
+            self._layout_changed()
+
+    def _set_document_wrap(self):
+        option = self._doc.defaultTextOption()
+        mode = QTextOption.NoWrap if self._wrap_mode == self.NoWrap else self._word_wrap
+        if option.wrapMode() != mode:
+            option.setWrapMode(mode)
+            self._doc.setDefaultTextOption(option)
+
+    def wordWrapMode(self):
+        """Return the paragraph word wrapping policy."""
+        return self._word_wrap
+
+    def setWordWrapMode(self, mode):
+        """Set the paragraph word wrapping policy."""
+        self._word_wrap = QTextOption.WrapMode(mode)
+        self._set_document_wrap()
+
+    def isReadOnly(self):
+        """Return whether user edits are disabled."""
+        return self._read_only
+
+    def setReadOnly(self, readOnly):
+        """Enable or disable user edits while retaining navigation and copying."""
+        if self._read_only != bool(readOnly):
+            self._read_only = bool(readOnly)
+            self._preedit = ""
+            self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
+            self._refresh()
+            self.update()
+
+    def overwriteMode(self):
+        """Return whether typing replaces the next grapheme."""
+        return self._overwrite
+
+    def setOverwriteMode(self, overwrite):
+        """Switch between insertion and overwrite."""
+        self._overwrite = bool(overwrite)
+        self._refresh()
+
+    def tabChangesFocus(self):
+        """Return whether Tab leaves the editor."""
+        return self._tab_focus
+
+    def setTabChangesFocus(self, enable):
+        """Choose whether Tab traverses focus or inserts a tab character."""
+        self._tab_focus = bool(enable)
+
+    def tabStopDistance(self):
+        """Return the tab interval in logical pixels, defaulting to 80."""
+        distance = self._doc.defaultTextOption().tabStopDistance()
+        return distance if distance > 0 else 80.
+
+    def setTabStopDistance(self, distance):
+        """Set the tab interval in logical pixels."""
+        option = self._doc.defaultTextOption()
+        option.setTabStopDistance(max(1., float(distance)))
+        self._doc.setDefaultTextOption(option)
+
+    tabStopWidth = tabStopDistance
+    setTabStopWidth = setTabStopDistance
+
+    def placeholderText(self):
+        """Return the text displayed while the editor is empty."""
+        return self._placeholder
+
+    def setPlaceholderText(self, text):
+        """Set the empty-editor hint."""
+        self._placeholder = str(text)
+        self.viewport().update()
+
+    def blockCount(self):
+        """Return the document's paragraph count."""
+        return self._doc.blockCount()
+
+    def maximumBlockCount(self):
+        """Return the maximum retained paragraph count."""
+        return self._doc.maximumBlockCount()
+
+    def setMaximumBlockCount(self, count):
+        """Limit paragraph count and discard the oldest paragraphs."""
+        self._doc.setMaximumBlockCount(count)
+
+    def backgroundVisible(self):
+        """Return whether the viewport is filled beyond the document."""
+        return self._background_visible
+
+    def setBackgroundVisible(self, visible):
+        """Control whether the viewport is filled below the last paragraph."""
+        self._background_visible = bool(visible)
+        self.viewport().update()
+
+    def centerOnScroll(self):
+        """Return whether cursor scrolling centers the caret."""
+        return self._center_on_scroll
+
+    def setCenterOnScroll(self, enabled):
+        """Enable centered cursor scrolling and permit scrolling beyond the text."""
+        self._center_on_scroll = bool(enabled)
+        self._layout_viewport()
+
+    def extraSelections(self):
+        """Return copies of the additional display selections."""
+        from .textedit import QTextEdit
+
+        return [QTextEdit.ExtraSelection(item.cursor, item.format) for item in self._extra]
+
+    def setExtraSelections(self, selections):
+        """Show additional formatted ranges without changing the document."""
+        from .textedit import QTextEdit
+
+        self._extra = [QTextEdit.ExtraSelection(item.cursor, item.format) for item in selections]
+        self.viewport().update()
+
+    def find(self, expression, options=QTextDocument.FindFlags(0)):
+        """Select the next matching range and return whether a match was found."""
+        cursor = self._doc.find(expression, self._cursor, options)
+        if cursor.isNull():
+            return False
+        self.setTextCursor(cursor)
+        return True
+
+    def undo(self):
+        """Undo one edit command in an editable document."""
+        if not self._read_only:
+            self._execute(self._doc.undo, self._cursor)
+
+    def redo(self):
+        """Redo one edit command in an editable document."""
+        if not self._read_only:
+            self._execute(self._doc.redo, self._cursor)
+
+    def isUndoRedoEnabled(self):
+        """Return whether the document stores undo history."""
+        return self._doc.isUndoRedoEnabled()
+
+    def setUndoRedoEnabled(self, enabled):
+        """Enable or disable the document's undo history."""
+        self._doc.setUndoRedoEnabled(enabled)
+
+    def cut(self):
+        """Copy and remove the selection in an editable document."""
+        if not self._read_only and self._cursor.hasSelection():
+            self.copy()
+            self._execute(self._cursor.removeSelectedText)
+
+    def copy(self):
+        """Copy selected text to the application clipboard."""
+        if self._cursor.hasSelection():
+            self._app.clipboard().setText(self._cursor.selection().toPlainText())
+
+    def canPaste(self):
+        """Return whether clipboard text can be inserted."""
+        return not self._read_only and bool(self._app.clipboard().text())
+
+    def paste(self):
+        """Insert clipboard content in an editable document."""
+        if not self._read_only:
+            self.insertFromMimeData(self._app.clipboard().mimeData())
+
+    def insertFromMimeData(self, source):
+        """Insert the plain-text portion of a MIME payload."""
+        if source.hasText():
+            self.insertPlainText(source.text())
+
+    def selectAll(self):
+        """Select the full document."""
+        cursor = self.textCursor()
+        cursor.select(cursor.Document)
+        self.setTextCursor(cursor)
+
+    def deselect(self):
+        """Clear the editor selection while preserving the caret."""
+        cursor = self.textCursor()
+        cursor.clearSelection()
+        self.setTextCursor(cursor)
+
+    def clear(self):
+        """Clear the text, selection and undo history."""
+        self.setPlainText("")
+
+    def _zoom(self, amount):
+        font = self._doc.defaultFont()
+        if font.pixelSize() > 0:
+            font.setPixelSize(max(1, round(font.pixelSize() + amount * 4 / 3)))
+        else:
+            font.setPointSizeF(max(1., font.pointSizeF() + amount))
+        self._doc.setDefaultFont(font)
+        self.ensureCursorVisible()
+
+    def zoomIn(self, range=1):
+        """Increase the displayed font size by the given point increment."""
+        self._zoom(range)
+
+    def zoomOut(self, range=1):
+        """Decrease the displayed font size by the given point increment."""
+        self._zoom(-range)
+
+    def createStandardContextMenu(self, position=None):
+        """Build the editor context menu once QMenu is available."""
+        from kiteui import widgets
+
+        menu_type = getattr(widgets, "QMenu", None)
+        if menu_type is None:
+            return None
+        menu = menu_type(self)
+        selected = self._cursor.hasSelection()
+        for label, slot, enabled in (
+                ("&Undo", self.undo, not self._read_only and self._doc.isUndoAvailable()),
+                ("&Redo", self.redo, not self._read_only and self._doc.isRedoAvailable()),
+                ("Cu&t", self.cut, selected and not self._read_only),
+                ("&Copy", self.copy, selected),
+                ("&Paste", self.paste, self.canPaste()),
+                ("Select &All", self.selectAll, not self._doc.isEmpty())):
+            action = menu.addAction(label)
+            action.triggered.connect(lambda *args, operation=slot: operation())
+            action.setEnabled(enabled)
+        return menu
+
+    def contextMenuEvent(self, event):
+        """Open the standard menu at the event's global position."""
+        menu = self.createStandardContextMenu(self.viewport().mapFrom(self, event.pos()))
+        if menu is None:
+            event.ignore()
+        else:
+            if hasattr(menu, "aboutToHide"):
+                menu.aboutToHide.connect(menu.deleteLater)
+            menu.popup(event.globalPos())
+            event.accept()
+
+    def _refresh(self):
+        self._caret_on = self.hasFocus()
+        if self._caret_on:
+            self._blink.start(530)
+            if not self._read_only and not self._ime_pending:
+                self._ime_pending = True
+                QTimer.singleShot(0, self._update_ime)
+        else:
+            self._blink.stop()
+        self.viewport().update()
+
+    def _update_ime(self):
+        self._ime_pending = False
+        if not self._destroying and self.hasFocus():
+            self._app.inputMethod().update(Qt.ImCursorRectangle)
+
+    def _blink_caret(self):
+        self._caret_on = not self._caret_on
+        self.viewport().update(self.cursorRect())
+
+    def focusInEvent(self, event):
+        """Activate the caret and focused border."""
+        self._refresh()
+        self.update()
+
+    def focusOutEvent(self, event):
+        """End composition and stop blink and drag scrolling."""
+        self._blink.stop()
+        self._drag_timer.stop()
+        self._drag_point = None
+        self._preedit = ""
+        self._editing_group = None
+        self._caret_on = False
+        self.update()
+
+    def event(self, event):
+        """Route text keys before tab navigation and shortcut dispatch."""
+        if hasattr(self, "_cursor"):
+            kind = event.type()
+            if kind == QEvent.ShortcutOverride and self._claims_key(event):
+                event.accept()
+                return True
+            if (kind == QEvent.KeyPress and event.key() == Qt.Key_Tab and not self._tab_focus
+                    and not self._read_only and not event.modifiers()):
+                self.keyPressEvent(event)
+                return event.isAccepted()
+            if kind == QEvent.FontChange:
+                self._doc.setDefaultFont(self.font())
+            if kind == QEvent.PaletteChange:
+                self._palette_link = self.palette().color(QPalette.Link).rgba()
+                self.viewport().update()
+            if kind == QEvent.DynamicPropertyChange:
+                self.update()
+        return super().event(event)
+
+    def _claims_key(self, event):
+        key = event.key()
+        if key == Qt.Key_Tab:
+            return not self._read_only and not self._tab_focus and not event.modifiers()
+        if self._read_only and printable(event):
+            return False
+        return bool(command(event) or printable(event) or key in (
+            Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Return, Qt.Key_Enter,
+            Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End, Qt.Key_Insert))
+
+    def _move_key(self, operation, mark=False, steps=1):
+        cursor = self.textCursor()
+        if not mark and cursor.hasSelection() and operation in (cursor.Left, cursor.Right):
+            block = cursor.block()
+            geom = cursor._paragraph_geometry(block)
+            reverse = geom.lines[geom.engine.lineForIndex(cursor.positionInBlock())].is_rtl
+            low = (operation == cursor.Left) != reverse
+            cursor.setPosition(cursor.selectionStart() if low else cursor.selectionEnd())
+        else:
+            cursor.movePosition(operation, cursor.KeepAnchor if mark else cursor.MoveAnchor, steps)
+        self.setTextCursor(cursor)
+
+    def _delete_to(self, operation):
+        if not self._cursor.hasSelection():
+            self._cursor.movePosition(operation, self._cursor.KeepAnchor)
+        self._cursor.removeSelectedText()
+
+    def _type(self, text):
+        if self._overwrite and not self._cursor.hasSelection() and not self._cursor.atBlockEnd():
+            cursor = self._cursor
+            cursor.movePosition(cursor.NextCharacter, cursor.KeepAnchor)
+        self._cursor.insertText(text)
+
+    def keyPressEvent(self, event):
+        """Handle editing, Unicode navigation, shortcuts and line scrolling."""
+        key, mods = event.key(), event.modifiers()
+        shift = bool(mods & Qt.ShiftModifier)
+        ctrl = bool(mods & Qt.ControlModifier)
+        action = command(event)
+        cursor = self._cursor
+        if key in (Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown):
+            forward = key in (Qt.Key_Down, Qt.Key_PageDown)
+            if ctrl and not shift and key in (Qt.Key_Up, Qt.Key_Down):
+                self._editing_group = None
+                self._set_top(self.verticalScrollBar().value() + (1 if forward else -1))
+            else:
+                steps = max(1, self._scroll_page - 1) if key in (Qt.Key_PageUp, Qt.Key_PageDown) else 1
+                self._move_key(cursor.Down if forward else cursor.Up, shift, steps)
+        elif key in (Qt.Key_Home, Qt.Key_End):
+            self._move_key((cursor.End if ctrl else cursor.EndOfLine) if key == Qt.Key_End
+                           else (cursor.Start if ctrl else cursor.StartOfLine), shift)
+        elif key == Qt.Key_Insert and not mods and not self._read_only:
+            self.setOverwriteMode(not self._overwrite)
+        elif action:
+            method, args = action
+            moves = {
+                "cursorForward": cursor.Right, "cursorBackward": cursor.Left,
+                "cursorWordForward": cursor.WordRight, "cursorWordBackward": cursor.WordLeft,
+                "home": cursor.StartOfLine, "end": cursor.EndOfLine,
+            }
+            deletions = {
+                "_delete_word_backward": cursor.PreviousWord, "_delete_word_forward": cursor.NextWord,
+                "_delete_to_end": cursor.EndOfLine,
+            }
+            if method in moves:
+                self._move_key(moves[method], *args)
+            elif method in ("copy", "selectAll", "deselect", "cut", "paste", "undo", "redo"):
+                getattr(self, method)()
+            elif not self._read_only:
+                if method == "backspace":
+                    self._execute(cursor.deletePreviousChar, group="backspace")
+                elif method == "del_":
+                    self._execute(cursor.deleteChar, group="delete")
+                elif method == "_delete_line":
+                    def delete_line():
+                        cursor.select(cursor.BlockUnderCursor)
+                        cursor.removeSelectedText()
+                    self._execute(delete_line)
+                elif method in deletions:
+                    self._execute(self._delete_to, deletions[method])
+        elif key in (Qt.Key_Return, Qt.Key_Enter) and not self._read_only:
+            if shift and not ctrl:
+                self._execute(cursor.insertText, "\u2028")
+            else:
+                self._execute(cursor.insertBlock)
+        elif key == Qt.Key_Tab and not self._read_only and not self._tab_focus and not mods:
+            self._execute(self._type, "\t", group="typing")
+        elif printable(event) and not self._read_only:
+            self._execute(self._type, event.text(), group="typing")
+        else:
+            event.ignore()
+            return
+        event.accept()
+
+    def viewportEvent(self, event):
+        """Route viewport mouse input and paint through the editor."""
+        kind = event.type()
+        if kind == QEvent.Paint:
+            option = QStyleOption()
+            option.initFrom(self)
+            option.rect = self.viewport().rect()
+            with QPainter(self.viewport()) as painter:
+                self.style().drawPrimitive(TEXT_EDIT_CONTENTS, option, painter, self)
+            return True
+        if kind == QEvent.MouseButtonPress:
+            self._mouse_press(event)
+        elif kind == QEvent.MouseButtonDblClick:
+            self._mouse_double(event)
+        elif kind == QEvent.MouseMove:
+            self._mouse_move(event)
+        elif kind == QEvent.MouseButtonRelease:
+            self._mouse_release(event)
+        elif kind == QEvent.Leave:
+            self._pointer_moved("")
+            return False
+        else:
+            return super().viewportEvent(event)
+        return event.isAccepted()
+
+    def _mouse_press(self, event):
+        if event.button() != Qt.LeftButton:
+            event.ignore()
+            return
+        self._dragged = False
+        self._press_point = event.pos()
+        point = event.pos()
+        cursor = self.cursorForPosition(point)
+        previous, self._double_click = self._double_click, None
+        if (previous is not None and self._app._clock() - previous[0] <= self._app.doubleClickInterval() / 1000
+                and (point - previous[1]).manhattanLength() <= self._app.startDragDistance()):
+            cursor.select(cursor.BlockUnderCursor)
+            self._dragged = True
+        elif event.modifiers() & Qt.ShiftModifier:
+            position = cursor.position()
+            cursor = self.textCursor()
+            cursor.setPosition(position, cursor.KeepAnchor)
+        self.setTextCursor(cursor)
+        self._drag_point = point
+        event.accept()
+
+    def _mouse_double(self, event):
+        if event.button() != Qt.LeftButton:
+            event.ignore()
+            return
+        cursor = self.cursorForPosition(event.pos())
+        cursor.select(cursor.WordUnderCursor)
+        self.setTextCursor(cursor)
+        self._double_click = self._app._clock(), event.pos()
+        self._dragged = True
+        self._drag_point = None
+        event.accept()
+
+    def _mouse_move(self, event):
+        if event.buttons() & Qt.LeftButton and self._drag_point is not None:
+            self._drag_point = event.pos()
+            self._dragged = True
+            self._drag_scroll()
+            if not self.viewport().rect().contains(event.pos()):
+                if not self._drag_timer.isActive():
+                    self._drag_timer.start(40)
+            else:
+                self._drag_timer.stop()
+            event.accept()
+        else:
+            self._pointer_moved(self._link_at(event.pos()))
+            event.ignore()
+
+    def _drag_scroll(self):
+        point = self._drag_point
+        if point is None:
+            return
+        view = self.viewport().rect()
+        if point.y() < 0 or point.y() > view.bottom():
+            direction = -1 if point.y() < 0 else 1
+            self._set_top(self.verticalScrollBar().value() + direction)
+        if point.x() < 0 or point.x() > view.right():
+            bar = self.horizontalScrollBar()
+            bar.setValue(bar.value() + (-1 if point.x() < 0 else 1) * max(1, bar.singleStep()))
+        point = QPoint(max(0, min(view.right(), point.x())), max(0, min(view.bottom(), point.y())))
+        cursor = self.textCursor()
+        cursor.setPosition(self.cursorForPosition(point).position(), cursor.KeepAnchor)
+        self._cursor = cursor
+        self._sync_cursor()
+        self._refresh()
+
+    def _mouse_release(self, event):
+        if event.button() != Qt.LeftButton:
+            event.ignore()
+            return
+        self._drag_timer.stop()
+        if self._drag_point is not None and not self._dragged and hasattr(self, "_press_point"):
+            href = self._link_at(event.pos())
+            if href and self._link_at(self._press_point) == href:
+                self._activate_link(href)
+        self._drag_point = None
+        event.accept()
+
+    def _link_at(self, point):
+        return ""
+
+    def _pointer_moved(self, href):
+        pass
+
+    def _activate_link(self, href):
+        pass
+
+    def inputMethodHints(self):
+        """Return the input method hints passed to the platform."""
+        return self._input_hints
+
+    def setInputMethodHints(self, hints):
+        """Set input method hints for this editor."""
+        self._input_hints = Qt.InputMethodHint(hints)
+
+    def inputMethodEvent(self, event):
+        """Display inline preedit and apply an IME commit or replacement."""
+        if self._read_only:
+            event.ignore()
+            return
+        if event.commitString() or event.replacementLength():
+            cursor = self._cursor
+            if event.replacementStart() or event.replacementLength():
+                end = self._doc.characterCount() - 1
+                start = max(0, min(end, cursor.position() + event.replacementStart()))
+                cursor.setPosition(start)
+                cursor.setPosition(min(end, start + event.replacementLength()), cursor.KeepAnchor)
+            self._execute(cursor.insertText, event.commitString(), group="typing")
+        self._preedit = event.preeditString()
+        self._preedit_pos = len(self._preedit)
+        self._preedit_caret = True
+        for attribute in event.attributes():
+            if attribute.type == event.Cursor:
+                self._preedit_pos = max(0, min(len(self._preedit), attribute.start))
+                self._preedit_caret = bool(attribute.length)
+        self.ensureCursorVisible()
+        self._refresh()
+        event.accept()
+
+    def inputMethodQuery(self, query):
+        """Return caret geometry and the current paragraph's IME context."""
+        if query == Qt.ImCursorRectangle:
+            cursor = self.cursorRect()
+            bounds = self.viewport().rect()
+            point = QPoint(max(0, min(bounds.right(), cursor.x())),
+                           max(0, min(bounds.bottom(), cursor.y())))
+            return QRect(self.viewport().mapTo(self, point),
+                         QSize(1, min(cursor.height(), max(1, bounds.height() - point.y()))))
+        cursor = self._cursor
+        block = cursor.block()
+        return {
+            Qt.ImEnabled: not self._read_only, Qt.ImSurroundingText: block.text(),
+            Qt.ImCursorPosition: cursor.positionInBlock(),
+            Qt.ImAnchorPosition: max(0, min(block.length() - 1, cursor.anchor() - block.position())),
+            Qt.ImAbsolutePosition: cursor.position(), Qt.ImCurrentSelection: cursor.selectedText(),
+            Qt.ImHints: self._input_hints, Qt.ImFont: cursor.charFormat()._font(self._doc.defaultFont()),
+        }.get(query)
+
+    def paintEvent(self, event):
+        """Paint the full-geometry input panel through the current style."""
+        option = QStyleOption()
+        option.initFrom(self)
+        with QPainter(self) as painter:
+            self.style().drawPrimitive(TEXT_EDIT_PANEL, option, painter, self)
+
+    def sizeHint(self):
+        """Return a preferred size for a multiline editor."""
+        return QSize(256, 192)
+
+    def minimumSizeHint(self):
+        """Return a compact usable editor size."""
+        return QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10))

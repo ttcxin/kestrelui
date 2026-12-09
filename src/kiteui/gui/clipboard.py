@@ -1,4 +1,4 @@
-"""Plain-text access to the platform clipboard."""
+"""Text access to the platform clipboard with in-process MIME retention."""
 
 from kiteui.core import QObject, Signal
 
@@ -33,6 +33,10 @@ class QClipboard(QObject):
 
     dataChanged = Signal()
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._mime = None
+
     def text(self):
         """Return the current clipboard text."""
         return self.parent()._platform.clipboardText()
@@ -40,7 +44,20 @@ class QClipboard(QObject):
     def setText(self, text):
         """Replace the current clipboard text."""
         self.parent()._platform.setClipboardText(str(text))
+        self._mime = None
+
+    def setMimeData(self, data):
+        """Publish plain text to the platform and retain rich data in this application."""
+        text = data.text() if data.hasText() else ""
+        self.parent()._platform.setClipboardText(text)
+        self._mime = (text, data)
 
     def mimeData(self):
-        """Return a snapshot of the clipboard's text MIME payload."""
-        return _TextMimeData(self.text())
+        """Return the rich payload when this application owns the current text."""
+        text = self.text()
+        if self._mime is not None:
+            expected, data = self._mime
+            if text == expected:
+                return data
+            self._mime = None
+        return _TextMimeData(text)
