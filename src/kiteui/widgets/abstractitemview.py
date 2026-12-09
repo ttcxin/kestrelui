@@ -845,6 +845,9 @@ class QAbstractItemView(QAbstractScrollArea):
         return super().viewportEvent(event)
 
     def _navigation_index(self, key, modifiers):
+        if key not in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp,
+                       Qt.Key_PageDown, Qt.Key_Home, Qt.Key_End, Qt.Key_Tab, Qt.Key_Backtab):
+            return QModelIndex()
         count = self._row_count()
         width = self.viewport().width()
         columns = [column for column, x, w in self._layout_columns(width)]

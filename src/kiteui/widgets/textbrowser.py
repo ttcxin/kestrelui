@@ -138,6 +138,15 @@ class QTextBrowser(QTextEdit):
         """Choose whether external links are passed to desktop URL handling."""
         self._open_external = bool(open)
 
+    def createStandardContextMenu(self, position=None):
+        """Add a clipboard command when the viewport position lies on a link."""
+        menu = super().createStandardContextMenu(position)
+        href = self.anchorAt(position) if position is not None else ""
+        if href:
+            location = urljoin(self._source, href)
+            menu.addAction("Copy Link &Location", lambda: self._app.clipboard().setText(location))
+        return menu
+
     def _activate_link(self, href):
         source = self._source
         resolved = urljoin(source, href)

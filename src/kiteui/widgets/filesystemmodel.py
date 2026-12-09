@@ -1,0 +1,317 @@
+"""Synchronous, lazily populated local filesystem model."""
+
+from dataclasses import dataclass
+import os
+
+from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QModelIndex, Qt, Signal
+from kiteui.core.paths import _entries, _matches
+from kiteui.gui import QPalette, kiteLightPalette
+
+from .application import QApplication
+from .style.kite._extras import file_glyph_icon
+
+
+@dataclass(eq=False)
+class _Entry:
+    info: QFileInfo
+    parent: object = None
+    children: list | None = None
+    row: int = 0
+    enabled: bool = True
+
+
+class QFileSystemModel(QAbstractItemModel):
+    """Browse the current root directory with on-demand child listings.
+
+    Directory reads are synchronous and cached until the root or filters change.
+    The model has no background worker or live filesystem watcher.
+    """
+
+    directoryLoaded = Signal(str)
+    rootPathChanged = Signal(str)
+    FileIconRole = Qt.DecorationRole
+    FilePathRole = Qt.UserRole + 1
+    FileNameRole = Qt.UserRole + 2
+    FilePermissions = Qt.UserRole + 3
+
+    _headers = ("Name", "Size", "Type", "Date Modified")
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._path = ""
+        self._root = None
+        self._entries_by_path = {}
+        self._filters = QDir.AllEntries | QDir.AllDirs | QDir.NoDotAndDotDot
+        self._patterns = []
+        self._disable_nonmatches = True
+        self._sort_column = 0
+        self._sort_order = Qt.AscendingOrder
+        self._icons = {}
+
+    def _entry(self, index):
+        return index.internalPointer() if index.model() is self else None
+
+    def _index(self, entry, column=0):
+        return self.createIndex(entry.row, column, entry) if entry is not None else QModelIndex()
+
+    def setRootPath(self, newPath):
+        """Set a directory root, load its direct children, and return its index."""
+        path = QDir.cleanPath(os.path.abspath(os.path.expanduser(os.fspath(newPath) or ".")))
+        if not os.path.isdir(path):
+            return QModelIndex()
+        if path != self._path:
+            self._path = path
+            self._reset_tree()
+            self.rootPathChanged.emit(path)
+            self.fetchMore(self._index(self._root))
+        return self._index(self._root)
+
+    def _reset_tree(self):
+        self.beginResetModel()
+        if self._root is not None and self._root.info.filePath() == self._path:
+            self._root.children = None
+        else:
+            self._root = _Entry(QFileInfo(self._path)) if self._path else None
+        self._entries_by_path = {self._path: self._root} if self._root is not None else {}
+        self.endResetModel()
+
+    def _refilter(self):
+        self._reset_tree()
+        if self._root:
+            self.fetchMore(self._index(self._root))
+
+    def rootPath(self):
+        """Return the current root directory path."""
+        return self._path
+
+    def rootDirectory(self):
+        """Return the current root as a directory object."""
+        return QDir(self._path)
+
+    def index(self, row, column=0, parent=QModelIndex()):
+        """Return a loaded child cell, or resolve a path beneath the current root."""
+        if isinstance(row, (str, os.PathLike)):
+            return self._path_index(row, column)
+        if not self.hasIndex(row, column, parent):
+            return QModelIndex()
+        if not parent.isValid():
+            return self._index(self._root, column)
+        return self._index(self._entry(parent).children[row], column)
+
+    def _path_index(self, path, column):
+        if not self._root or not 0 <= column < len(self._headers):
+            return QModelIndex()
+        path = QDir.cleanPath(os.path.abspath(os.path.expanduser(os.fspath(path))))
+        known = self._entries_by_path.get(path)
+        if known is not None:
+            return self._index(known, column)
+        try:
+            relative = os.path.relpath(path, self._path)
+        except ValueError:
+            return QModelIndex()
+        parts = relative.split(os.sep)
+        if parts[0] == "..":
+            return QModelIndex()
+        current = self._path
+        for part in parts:
+            entry = self._entries_by_path.get(current)
+            if entry is None or part in (".", ".."):
+                return QModelIndex()
+            self.fetchMore(self._index(entry))
+            current = QDir.cleanPath(os.path.join(current, part))
+        return self._index(self._entries_by_path.get(path), column)
+
+    def parent(self, index=None):
+        """Return the parent directory index for a model cell."""
+        if index is None:
+            return super().parent()
+        entry = self._entry(index)
+        return self._index(entry.parent) if entry is not None else QModelIndex()
+
+    def rowCount(self, parent=QModelIndex()):
+        """Return the number of loaded child entries."""
+        if not parent.isValid():
+            return int(self._root is not None)
+        entry = self._entry(parent)
+        return len(entry.children or ()) if entry is not None and parent.column() == 0 else 0
+
+    def columnCount(self, parent=QModelIndex()):
+        """Return the four standard file detail columns."""
+        return len(self._headers)
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        """Return column labels for a details view."""
+        if orientation == Qt.Horizontal and role == Qt.DisplayRole and 0 <= section < len(self._headers):
+            return self._headers[section]
+        return None
+
+    def canFetchMore(self, parent):
+        """Return whether this directory's children have yet to be listed."""
+        entry = self._entry(parent)
+        return (entry is not None and parent.column() == 0 and entry.children is None
+                and entry.info.fileName() not in (".", "..")
+                and entry.info.isDir() and entry.enabled)
+
+    def hasChildren(self, parent=QModelIndex()):
+        """Report loaded rows or a directory whose listing can be fetched."""
+        return bool(self.rowCount(parent) or self.canFetchMore(parent))
+
+    def fetchMore(self, parent):
+        """List a directory once and emit directoryLoaded when it is ready."""
+        if not self.canFetchMore(parent):
+            return
+        entry = self._entry(parent)
+        path = entry.info.absoluteFilePath()
+        children = []
+        for name, info in _entries(path, self._filters):
+            matches = ((self._filters & QDir.AllDirs and info.isDir()) or
+                       _matches(name, self._patterns, self._filters & QDir.CaseSensitive))
+            if matches or self._disable_nonmatches:
+                children.append(_Entry(info, entry, enabled=bool(matches)))
+        self._order(children)
+        if children:
+            self.beginInsertRows(parent, 0, len(children) - 1)
+        entry.children = children
+        self._entries_by_path.update((child.info.absoluteFilePath(), child) for child in children
+                                     if child.info.fileName() not in (".", ".."))
+        if children:
+            self.endInsertRows()
+        self.directoryLoaded.emit(path)
+
+    def _order(self, entries):
+        def key(entry):
+            info = entry.info
+            name = info.fileName().casefold()
+            fields = (None, info.size, info.suffix, info._mtime)
+            field = fields[self._sort_column]
+            return (field(), name) if field else (name,)
+
+        entries.sort(key=key, reverse=self._sort_order == Qt.DescendingOrder)
+        entries.sort(key=lambda entry: not entry.info.isDir())
+        for row, entry in enumerate(entries):
+            entry.row = row
+
+    def sort(self, column, order=Qt.AscendingOrder):
+        """Sort loaded siblings by a detail column while keeping directories first."""
+        if not 0 <= column < self.columnCount() or (column, order) == (self._sort_column, self._sort_order):
+            return
+        self._sort_column, self._sort_order = column, order
+        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
+        indexes = self.persistentIndexList()
+        for entry in self._entries_by_path.values():
+            if entry.children:
+                self._order(entry.children)
+        self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
+        self.layoutChanged.emit([], self.VerticalSortHint)
+
+    def flags(self, index):
+        """Return selectable flags for an entry, with nonmatching entries disabled."""
+        entry = self._entry(index)
+        if entry is None:
+            return Qt.NoItemFlags
+        return Qt.ItemIsSelectable | Qt.ItemIsEnabled if entry.enabled else Qt.ItemIsSelectable
+
+    def fileInfo(self, index):
+        """Return a filesystem information value for an index."""
+        entry = self._entry(index)
+        return QFileInfo(entry.info) if entry is not None else QFileInfo()
+
+    def filePath(self, index):
+        """Return the absolute entry path."""
+        return self.fileInfo(index).absoluteFilePath()
+
+    def fileName(self, index):
+        """Return the entry's name, or the volume path at its root."""
+        info = self.fileInfo(index)
+        return info.fileName() or info.filePath()
+
+    def isDir(self, index):
+        """Test whether an entry is a directory."""
+        return self.fileInfo(index).isDir()
+
+    def size(self, index):
+        """Return file size in bytes, or zero for a directory."""
+        info = self.fileInfo(index)
+        return 0 if info.isDir() else info.size()
+
+    def type(self, index):
+        """Describe an entry using its file suffix."""
+        info = self.fileInfo(index)
+        if info.isDir():
+            return "File Folder"
+        if not info.filePath():
+            return ""
+        suffix = info.suffix()
+        return f"{suffix.upper()} File" if suffix else "File"
+
+    def lastModified(self, index):
+        """Return a local datetime for an entry's modification time."""
+        return self.fileInfo(index).lastModified()
+
+    def fileIcon(self, index):
+        """Return the vector folder or file icon for an entry."""
+        if not index.isValid() or index.model() is not self:
+            return None
+        app = QApplication.instance()
+        palette = app.palette() if app else kiteLightPalette()
+        name = "folder" if self.isDir(index) else "file"
+        key = name, palette.color(QPalette.Text).rgba(), palette.color(QPalette.Disabled, QPalette.Text).rgba()
+        if key not in self._icons:
+            self._icons[key] = file_glyph_icon(name, palette)
+        return self._icons[key]
+
+    def data(self, index, role=Qt.DisplayRole):
+        """Return display data or file metadata for a cell."""
+        if self._entry(index) is None:
+            return None
+        if role == self.FilePathRole:
+            return self.filePath(index)
+        if role == self.FileNameRole:
+            return self.fileName(index)
+        if role == Qt.DecorationRole:
+            return self.fileIcon(index) if index.column() == 0 else None
+        if role == Qt.TextAlignmentRole and index.column() == 1:
+            return Qt.AlignRight | Qt.AlignVCenter
+        if role not in (Qt.DisplayRole, Qt.EditRole):
+            return None
+        column = index.column()
+        if column == 0:
+            return self.fileName(index)
+        if column == 1:
+            return "" if self.isDir(index) else f"{self.size(index):,} B"
+        if column == 2:
+            return self.type(index)
+        modified = self.lastModified(index)
+        return modified.strftime("%Y-%m-%d %H:%M") if modified else ""
+
+    def setNameFilters(self, filters):
+        """Apply glob patterns to entry names."""
+        filters = list(filters)
+        if filters != self._patterns:
+            self._patterns = filters
+            self._refilter()
+
+    def nameFilters(self):
+        """Return a copy of the current glob patterns."""
+        return self._patterns.copy()
+
+    def setNameFilterDisables(self, enable):
+        """Choose whether mismatches are disabled or hidden."""
+        if bool(enable) != self._disable_nonmatches:
+            self._disable_nonmatches = bool(enable)
+            self._refilter()
+
+    def nameFilterDisables(self):
+        """Return whether mismatches remain visible in a disabled state."""
+        return self._disable_nonmatches
+
+    def setFilter(self, filters):
+        """Set which entry types and attributes are listed."""
+        filters = QDir.Filter(filters)
+        if filters != self._filters:
+            self._filters = filters
+            self._refilter()
+
+    def filter(self):
+        """Return the listing flags."""
+        return self._filters
