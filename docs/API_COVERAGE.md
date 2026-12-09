@@ -26,7 +26,7 @@ QtOpenGL module has no shared exports.
 
 | Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| QtCore | 193 | 18 | 1,532 | 499 | 221 |
+| QtCore | 193 | 18 | 1,532 | 502 | 221 |
 | QtGui | 167 | 23 | 2,702 | 666 | 212 |
 | QtWidgets | 196 | 5 | 8,143 | 915 | 532 |
 | QtSvg | 4 | 0 | 167 | 4 | 4 |

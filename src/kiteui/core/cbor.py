@@ -81,7 +81,7 @@ class _OpenEnum(IntEnum):
             return member
 
 
-QCborSimpleType = _OpenEnum("QCborSimpleType", {"False": 20, "True": 21, "Null": 22, "Undefined": 23})
+QCborSimpleType = _OpenEnum("QCborSimpleType", {"False": 20, "True": 21, "Null": 22, "Undefined": 23, "False_": 20, "True_": 21})
 QCborSimpleType.__doc__ = "Known and application-defined CBOR simple values."
 QCborSimpleType._allows = staticmethod(lambda value: 0 <= value < 256 and not 24 <= value <= 31)
 # Enum needs a member to support arbitrary tag construction.
@@ -94,6 +94,7 @@ class QCborKnownTags(IntEnum):
     """Common tags registered for CBOR values."""
 
     DateTime = 0
+    DateTimeString = 0
     UnixTime_t = 1
     PositiveBignum = 2
     NegativeBignum = 3

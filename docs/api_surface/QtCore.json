@@ -10749,6 +10749,7 @@
         "COSE_Sign": 98,
         "COSE_Sign1": 18,
         "DateTime": 0,
+        "DateTimeString": 0,
         "Decimal": 4,
         "EncodedCbor": 24,
         "ExpectedBase16": 23,
@@ -10767,8 +10768,10 @@
     "QCborSimpleType": {
       "enum_extensions": {
         "False": 20,
+        "False_": 20,
         "Null": 22,
         "True": 21,
+        "True_": 21,
         "Undefined": 23
       }
     },
