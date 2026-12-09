@@ -10,7 +10,16 @@ from kiteui.gui.text.graphemes import grapheme_boundaries
 from kiteui.gui.text.linebreak import line_breaks
 from kiteui.gui.text.words import word_boundaries
 
-_UCD = Path(os.environ.get("KITEUI_UCD_DIR", Path(__file__).resolve().parents[3] / "tmp" / "text-ucd"))
+def _default_ucd():
+    root = Path(__file__).resolve().parents[3]
+    for base in (root, *root.parents):  # worktrees live under <repo>/tmp/wt/<name>
+        candidate = base / "tmp" / "text-ucd"
+        if candidate.is_dir():
+            return candidate
+    return root / "tmp" / "text-ucd"
+
+
+_UCD = Path(os.environ.get("KITEUI_UCD_DIR", _default_ucd()))
 
 
 def _vectors(relative_path):
