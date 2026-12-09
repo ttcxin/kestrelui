@@ -1,5 +1,6 @@
 """Damage collection, raster traversal, and widget capture."""
 
+from dataclasses import dataclass
 from enum import IntFlag
 from math import ceil, floor
 from warnings import warn
@@ -7,8 +8,10 @@ from warnings import warn
 import skia
 
 from kiteui.core import QEvent, QPoint, QRect, Qt
-from kiteui.gui import QImage, QPainter, QPalette, QPixmap, QRegion
+from kiteui.gui import QColor, QImage, QPainter, QPainterPath, QPalette, QPixmap, QRegion
 from kiteui.gui.events import QPaintEvent
+
+from .style import QStyle, QStyleOption
 
 
 class _RenderFlag(IntFlag):
@@ -47,14 +50,42 @@ def _physical_rect(rect, dpr):
     return x, y, right - x, bottom - y
 
 
+@dataclass(frozen=True)
+class _FocusRing:
+    path: QPainterPath
+    position: QPoint
+    clip: QRect
+    bounds: QRect
+    color: QColor
+
+    def paint(self, canvas, damage):
+        damage = damage.intersected(self.clip)
+        if not damage.intersects(self.bounds):
+            return
+        save = canvas.save()
+        try:
+            _clip(canvas, damage)
+            canvas.translate(self.position.x(), self.position.y())
+            canvas.drawPath(self.path._path, skia.Paint(Color=self.color.rgba(), AntiAlias=True))
+        finally:
+            canvas.restoreToCount(save)
+
+
 class _WidgetPaint:
     RenderFlag = RenderFlags = _RenderFlag
     DrawWindowBackground = _RenderFlag.DrawWindowBackground
     DrawChildren = _RenderFlag.DrawChildren
     IgnoreMask = _RenderFlag.IgnoreMask
+    # Viewports and tab pages opt in as clipping boundaries for the overlay.
+    _clips_focus_ring = False
+    # Text inputs keep their focus overlay in pointer mode.
+    _focus_ring_for_text_input = False
 
     def _init_paint(self):
         self._dirty = QRegion()
+        self._presented_focus_ring = None
+        self._focus_ring_owner_rect = QRect()
+        self._focus_ring_pending = True
         self._paint_posted = False
         self._painting_window = False
         self._paint_canvas = None
@@ -95,9 +126,17 @@ class _WidgetPaint:
         widget._dirty = widget._dirty.united(damage)
         if immediate and not widget._painting_window:
             widget._deliver_paint()
-        elif not widget._paint_posted:
-            widget._paint_posted = True
-            self._app.postEvent(widget, QEvent(QEvent.UpdateRequest))
+        else:
+            widget._schedule_paint()
+
+    def _schedule_paint(self):
+        if self._visible and not self._paint_posted:
+            self._paint_posted = True
+            self._app.postEvent(self, QEvent(QEvent.UpdateRequest))
+
+    def _schedule_focus_ring_update(self):
+        self._focus_ring_pending = True
+        self._schedule_paint()
 
     def repaint(self, *args):
         """Paint the requested region synchronously when possible."""
@@ -113,18 +152,68 @@ class _WidgetPaint:
                 self.update()
             else:
                 self.parentWidget().update(old.united(self.geometry()))
+                focus = self._app._focus
+                if focus is self or (focus is not None and self.isAncestorOf(focus)):
+                    self.window()._schedule_focus_ring_update()
 
     def _deliver_paint(self):
         if self._painting_window:
             return
         damage, self._dirty = self._dirty, QRegion()
-        if damage and self._visible and self.updatesEnabled():
+        if self._visible and self.updatesEnabled():
             self._paintWindow(damage)
+
+    def _focus_ring(self, *, onscreen):
+        widget = self._app._focus
+        if (widget is None or widget._deleted or not widget._visible or widget.window() is not self.window()
+                or not (widget is self or self.isAncestorOf(widget))):
+            return None
+        style = widget.style()
+        if style is None:
+            return None
+        option = QStyleOption()
+        option.initFrom(widget)
+        if (not option.state & QStyle.State_HasFocus or
+                not (option.state & QStyle.State_KeyboardFocusChange or widget._focus_ring_for_text_input)):
+            return None
+        clip = self.rect()
+        child_clip = None
+        for ancestor in widget._ancestors():
+            if onscreen and ancestor.testAttribute(Qt.WA_DontShowOnScreen):
+                return None
+            if ancestor is self:
+                break
+            if (ancestor is not widget and ancestor._clips_focus_ring and child_clip is None):
+                child_clip = ancestor
+        if child_clip is not None:
+            clip = clip.intersected(child_clip.rect().translated(child_clip.mapTo(self, QPoint())))
+        path = style.focusRingPath(option, widget)
+        if path.isEmpty():
+            return None
+        position = widget.mapTo(self, QPoint())
+        bounds = path.controlPointRect().toAlignedRect().translated(position).intersected(clip)
+        if bounds.isEmpty():
+            return None
+        return _FocusRing(path, position, clip, bounds, style.focusRingColor(option))
 
     def _paintWindow(self, dirty):
         handle = self._platform_window
         if handle is None or self.testAttribute(Qt.WA_DontShowOnScreen):
             return
+        ring = self._presented_focus_ring
+        if self._focus_ring_pending or dirty.intersects(self._focus_ring_owner_rect):
+            self._focus_ring_pending = False
+            focus = self._app._focus
+            self._focus_ring_owner_rect = (focus.rect().translated(focus.mapTo(self, QPoint()))
+                                           if focus is not None and focus.window() is self else QRect())
+            previous = ring
+            ring = self._focus_ring(onscreen=True)
+            if ring != previous:
+                if previous is not None:
+                    dirty = dirty.united(previous.bounds)
+                if ring is not None:
+                    dirty = dirty.united(ring.bounds)
+            self._presented_focus_ring = ring
         dirty = dirty.intersected(self.rect())
         if not dirty:
             return
@@ -137,6 +226,8 @@ class _WidgetPaint:
             canvas.scale(dpr, dpr)
             self._draw_subtree(canvas, dirty, dpr, self.DrawWindowBackground | self.DrawChildren,
                                onscreen=True)
+            if ring is not None:
+                ring.paint(canvas, dirty)
         finally:
             canvas.restoreToCount(save)
             self._painting_window = False
@@ -156,15 +247,26 @@ class _WidgetPaint:
             _clip(canvas, damage)
             self._paint_widget(canvas, damage, dpr, bool(root and flags & self.DrawWindowBackground))
             if flags & self.DrawChildren and not self._deleted:
-                x, y, width, height = damage.boundingRect().getRect()
-                bounds = x, y, x + width, y + height
-                for child in self._widget_children():
-                    if child._deleted or not _overlaps_bounds(child._geometry, bounds) or child.parentWidget() is not self:
+                bounds = damage.boundingRect()
+                left, top, width, height = bounds.getRect()
+                right, bottom = left + width, top + height
+                disjoint = damage.rectCount() > 1
+                from .widget import QWidget
+
+                window_bit = int(Qt.Window)
+                for child in tuple(self._children):
+                    if not isinstance(child, QWidget):
+                        continue
+                    x, y, width, height = child._geometry.getRect()
+                    if (x >= right or y >= bottom or x + width <= left or y + height <= top
+                            or child._deleted or child.parentWidget() is not self
+                            or int(child._flags) & window_bit
+                            or (disjoint and not damage.intersects(child._geometry))):
                         continue
                     child_save = canvas.save()
                     try:
-                        canvas.translate(child.x(), child.y())
-                        child._draw_subtree(canvas, damage.translated(-child.x(), -child.y()), dpr,
+                        canvas.translate(x, y)
+                        child._draw_subtree(canvas, damage.translated(-x, -y), dpr,
                                             flags, onscreen=onscreen, root=False)
                     finally:
                         canvas.restoreToCount(child_save)
@@ -236,6 +338,10 @@ class _WidgetPaint:
         try:
             canvas.translate(offset.x() - origin.x(), offset.y() - origin.y())
             self._draw_subtree(canvas, damage, painter._dpr, flags, onscreen=False)
+            if flags & self.DrawChildren or self._app._focus is self:
+                ring = self._focus_ring(onscreen=False)
+                if ring is not None:
+                    ring.paint(canvas, damage)
         finally:
             canvas.restoreToCount(save)
 

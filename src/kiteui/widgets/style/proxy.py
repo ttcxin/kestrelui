@@ -53,5 +53,6 @@ for _name in (
     "hitTestComplexControl", "sizeFromContents", "pixelMetric", "styleHint", "standardPalette",
     "standardIcon", "standardPixmap", "polish", "unpolish", "itemTextRect", "itemPixmapRect",
     "drawItemText", "drawItemPixmap", "generatedIconPixmap", "layoutSpacing", "combinedLayoutSpacing",
+    "focusRingPath", "focusRingColor",
 ):
     setattr(QProxyStyle, _name, _forward(_name))

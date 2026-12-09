@@ -66,6 +66,7 @@ class QGridLayout(_AxisSpacedLayout):
         self._minimums = ({}, {})
         self._stretches = ({}, {})
         self._cells = ({}, {})
+        self._measurement_tracks = None
         super().__init__(parent)
 
     def addItem(self, item, row=None, column=None, rowSpan=1, columnSpan=1, alignment=0):
@@ -166,6 +167,7 @@ class QGridLayout(_AxisSpacedLayout):
     def _clear_measurements(self):
         super()._clear_measurements()
         self._cells = ({}, {})
+        self._measurement_tracks = None
 
     def cellRect(self, row, column):
         """Return a cell's rectangle from the most recent geometry assignment."""
@@ -230,9 +232,20 @@ class QGridLayout(_AxisSpacedLayout):
         ) * self._gap(axis)
 
     def _measure(self, attribute):
-        items = self._placed_items()
-        return self._outer_size(*(self._track_size(self._tracks(items, axis), axis, attribute)
-                                  for axis in range(2)))
+        from ..widget import QWidget
+
+        # Installed widgets invalidate their layout when size hints or
+        # visibility change. Standalone layouts also accept duck-typed items.
+        cacheable = isinstance(self.parentWidget(), QWidget)
+        gaps = self._gap(0), self._gap(1)
+        if self._measurement_tracks is not None and cacheable and self._measurement_tracks[0] == gaps:
+            tracks = self._measurement_tracks[1]
+        else:
+            items = self._placed_items()
+            tracks = self._tracks(items, 0), self._tracks(items, 1)
+            if cacheable:
+                self._measurement_tracks = gaps, tracks
+        return self._outer_size(*(self._track_size(tracks[axis], axis, attribute) for axis in range(2)))
 
     def sizeHint(self):
         """Return the grid's preferred size including margins and gaps."""

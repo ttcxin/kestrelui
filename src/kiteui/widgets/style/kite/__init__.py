@@ -42,6 +42,24 @@ class KiteStyle(QCommonStyle):
             return handler(self, option, painter, widget)
         return super().drawPrimitive(element, option, painter, widget)
 
+    def focusRingPath(self, option, widget):
+        """Return the overlay around the control, or its choice indicator."""
+        from ._base import CONTROL_RADIUS, focus_ring_path
+
+        if widget is not None and not widget.focusPolicy():
+            return super().focusRingPath(option, widget)
+        indicator = getattr(widget, "_kite_focus_indicator", None)
+        if indicator is None:
+            return focus_ring_path(option.rect, CONTROL_RADIUS)
+        element, radius = indicator
+        return focus_ring_path(self.proxy().subElementRect(element, option, widget), radius)
+
+    def focusRingColor(self, option):
+        """Return the palette's highlight with Kite's focus-ring opacity."""
+        from ._base import focus_ring_color
+
+        return focus_ring_color(option.palette)
+
     def drawControl(self, element, option, painter, widget=None):
         """Draw a registered control or use the common style."""
         handler = _controls.get(element)

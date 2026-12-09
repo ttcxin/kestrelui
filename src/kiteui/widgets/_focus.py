@@ -37,6 +37,8 @@ class _FocusManager:
             self._notify_activation(previous, QEvent.WindowDeactivate)
         if window is not None:
             self._notify_activation(window, QEvent.WindowActivate)
+        else:
+            self._set_alt_down(False)
         self._restore_window_focus(self._keyboard_window(), Qt.ActiveWindowFocusReason)
         self._set_application_state(Qt.ApplicationActive if self._active_window else Qt.ApplicationInactive)
 
@@ -62,10 +64,12 @@ class _FocusManager:
         serial = self._focus_serial
         self._focus = widget
         if old is not None:
+            old.window()._schedule_focus_ring_update()
             old._send(QFocusEvent(QEvent.FocusOut, reason))
         if serial != self._focus_serial:
             return
         if widget is not None:
+            widget.window()._schedule_focus_ring_update()
             widget._send(QFocusEvent(QEvent.FocusIn, reason))
         if serial == self._focus_serial:
             self._sync_input_method()
@@ -95,7 +99,15 @@ class _WidgetFocus:
         self._focus_policy = Qt.NoFocus
         self._focus_proxy = None
         self._window_focus = None
+        self._keyboard_focus_mode = True
         self._focus_chain = []
+
+    def _set_keyboard_focus_mode(self, keyboard):
+        if self._keyboard_focus_mode != keyboard:
+            self._keyboard_focus_mode = keyboard
+            if self._window_focus is not None:
+                self._window_focus.update()
+                self._schedule_focus_ring_update()
 
     def _add_focus_members(self, members=None):
         window = self.window()
@@ -153,6 +165,8 @@ class _WidgetFocus:
         if not target.isEnabled():
             return
         window = target.window()
+        if reason in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason):
+            window._set_keyboard_focus_mode(True)
         window._window_focus = target
         if self._app._keyboard_window() is window and _focus_available(target):
             self._app._set_focus(target, reason)

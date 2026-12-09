@@ -66,12 +66,12 @@ class _PostedEvent:
 class _Timer:
     __slots__ = ("owner", "callback", "interval", "deadline", "sequence", "active", "lifetime")
 
-    def __init__(self, owner, interval, callback, lifetime):
+    def __init__(self, owner, interval, callback, lifetime, now):
         self.owner = owner._timer_ref if owner is not None else None
         self.lifetime = weakref.ref(lifetime) if lifetime is not None else None
         self.callback = callback
         self.interval = interval
-        self.deadline = monotonic() + interval
+        self.deadline = now + interval
         self.sequence = next(_timer_sequence)
         self.active = False
 
@@ -97,6 +97,16 @@ class ThreadData:
         self._pending = []
         self._batches = []
         self._timers = {}
+        self._timer_clock = monotonic
+
+    def _set_timer_clock(self, clock):
+        with self._lock:
+            if clock is self._timer_clock:
+                return
+            difference = clock() - self._timer_clock()
+            for timer in self._timers.values():
+                timer.deadline += difference
+            self._timer_clock = clock
 
     def _post(self, receiver, event, priority=0):
         record = _PostedEvent(receiver, event, priority)
@@ -151,7 +161,7 @@ class ThreadData:
             destination._pending.extend(records)
             destination._timers.update(timers)
             for timer in timers.values():
-                timer.deadline = monotonic() + timer.interval
+                timer.deadline = destination._timer_clock() + timer.interval
         destination.dispatcher.wakeUp()
 
     def _eligible(self, event):
@@ -209,7 +219,7 @@ class ThreadData:
     def _add_timer(self, owner, interval, callback=None, lifetime=None):
         timer_id = next(_timer_ids)
         with self._lock:
-            self._timers[timer_id] = _Timer(owner, interval / 1000, callback, lifetime)
+            self._timers[timer_id] = _Timer(owner, interval / 1000, callback, lifetime, self._timer_clock())
         self.dispatcher.wakeUp()
         return timer_id
 
@@ -228,12 +238,12 @@ class ThreadData:
             timer = self._timers.get(timer_id)
             if timer is None:
                 return -1
-            return max(0, round((timer.deadline - monotonic()) * 1000))
+            return max(0, round((timer.deadline - self._timer_clock()) * 1000))
 
     def _fire_timers(self, cutoff):
         from .application import QCoreApplication
 
-        now = monotonic()
+        now = self._timer_clock()
         with self._lock:
             expired = [
                 timer_id for timer_id, timer in self._timers.items()
@@ -276,7 +286,7 @@ class ThreadData:
                     destination = receiver._thread_data if receiver is not None else self
                     with destination._lock:
                         if destination is self:
-                            timer.deadline = max(now + timer.interval, monotonic())
+                            timer.deadline = max(now + timer.interval, self._timer_clock())
                         timer.active = False
                     if destination is not self:
                         destination.dispatcher.wakeUp()
@@ -291,7 +301,7 @@ class ThreadData:
             deadlines = (timer.deadline for timer in self._timers.values()
                          if timers and not timer.active)
             deadline = min(deadlines, default=None)
-        return None if deadline is None else max(0, deadline - monotonic())
+        return None if deadline is None else max(0, deadline - self._timer_clock())
 
     def _iterate(self, flags, wait, loop=None):
         excluded = set()
@@ -301,11 +311,16 @@ class ThreadData:
             excluded.add(QEvent.SockAct)
         timers = not flags & QEventLoop.X11ExcludeTimers
         cutoff = next(_timer_sequence)
-        delivered = self._send_posted(excluded=excluded)
+        paint_after_native = getattr(self.dispatcher, "_paint_after_native", False)
+        posted_excluded = excluded | {QEvent.UpdateRequest} if paint_after_native else excluded
+        delivered = self._send_posted(excluded=posted_excluded)
         fired = self._fire_timers(cutoff) if timers else False
         can_wait = wait and (not (delivered or fired) if loop is None else loop._running)
         timeout = self._timeout(excluded, timers) if can_wait else 0
         native = self.dispatcher.processNative(timeout)
+        if paint_after_native:
+            # Merge expose and input damage with the queued frame.
+            delivered |= self._send_posted(event_type=QEvent.UpdateRequest)
         return delivered or fired or native
 
 

@@ -117,15 +117,18 @@ class QPalette:
     def _group(self, group):
         return self._current if group == self.Current else self.ColorGroup(group)
 
+    def _role_brush(self, args):
+        group, role = (self._current, args[0]) if len(args) == 1 else args
+        return self._brushes.get((self._group(group), self.ColorRole(role)))
+
     def brush(self, *args):
         """Return a copy of the brush for a role and optional group."""
-        group, role = (self._current, args[0]) if len(args) == 1 else args
-        brush = self._brushes.get((self._group(group), self.ColorRole(role)))
-        return QBrush(brush)
+        return QBrush(self._role_brush(args))
 
     def color(self, *args):
         """Return the colour for a role and optional group."""
-        return self.brush(*args).color()
+        brush = self._role_brush(args)
+        return brush.color() if brush is not None else QColor(Qt.black)
 
     def setBrush(self, *args):
         """Set a role brush for one group or for all groups."""

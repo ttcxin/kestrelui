@@ -297,22 +297,26 @@ def _pattern_image(style, rgba, background):
                                 skia.kUnpremul_AlphaType, copy=True)
 
 
+_BLACK = QColor(Qt.black)
+
+
 class QBrush:
     """A fill consisting of a colour, pattern, gradient or texture."""
 
     __slots__ = ("_color", "_style", "_gradient", "_texture", "_transform")
 
     def __init__(self, value=None, style=None):
-        self._color = QColor(Qt.black)
-        self._style = Qt.NoBrush
-        self._gradient = self._texture = None
-        self._transform = QTransform()
         if isinstance(value, QBrush):
             self._color, self._style = QColor(value._color), value._style
             self._gradient = copy.deepcopy(value._gradient)
             self._texture = value._texture
             self._transform = QTransform(value._transform)
-        elif isinstance(value, QGradient):
+            return
+        self._color = QColor(value) if isinstance(value, QColor) else QColor(_BLACK)
+        self._style = Qt.NoBrush
+        self._gradient = self._texture = None
+        self._transform = QTransform()
+        if isinstance(value, QGradient):
             if value.type() != QGradient.NoGradient:
                 self._gradient = copy.deepcopy(value)
                 self._style = _GRADIENT_STYLES[value.type()]
@@ -321,7 +325,8 @@ class QBrush:
         elif isinstance(value, Qt.BrushStyle):
             self.setStyle(value)
         elif value is not None:
-            self.setColor(value)
+            if not isinstance(value, QColor):
+                self.setColor(value)
             if isinstance(style, (QPixmap, QImage)):
                 self.setTexture(style)
             else:

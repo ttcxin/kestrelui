@@ -914,13 +914,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         window_bit = int(Qt.Window)
         transparent = Qt.WA_TransparentForMouseEvents
         for child in reversed(self._children):
-            if not isinstance(child, QWidget) or not child._visible or int(child._flags) & window_bit:
-                continue
-            if transparent in child._attrs:
+            if not isinstance(child, QWidget):
                 continue
             left, top, width, height = child._geometry.getRect()
             cx, cy = x - left, y - top
-            if 0 <= cx < width and 0 <= cy < height:
+            if (0 <= cx < width and 0 <= cy < height and child._visible
+                    and not int(child._flags) & window_bit and transparent not in child._attrs):
                 return child._child_at(cx, cy) or child
         return None
 
@@ -1129,6 +1128,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setToolTip(self, text):
         """Store the widget's tooltip text."""
         self._tooltip = str(text)
+        if self._tooltip:
+            from .tooltip import _controller
+
+            _controller()
         self._send(QEvent.ToolTipChange)
 
     def toolTip(self):
@@ -1220,6 +1223,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if self.focusNextPrevChild(forward):
                     event.accept()
                     return True
+        if kind == QEvent.ToolTip and self.toolTip() and hasattr(event, "globalPos"):
+            from .tooltip import QToolTip
+
+            QToolTip.showText(event.globalPos(), self.toolTip(), self,
+                              msecShowTime=self.toolTipDuration())
+            event.accept()
+            return True
         if kind == QEvent.InputMethodQuery:
             for query in Qt.InputMethodQuery:
                 if event.queries() & query:

@@ -16,17 +16,20 @@ class QPen:
                  "_dashes", "_offset")
 
     def __init__(self, value=None, width=1., style=Qt.SolidLine, cap=Qt.SquareCap, join=Qt.BevelJoin):
-        self._width, self._style, self._cap, self._join = 1., Qt.SolidLine, Qt.SquareCap, Qt.BevelJoin
-        self._miter, self._cosmetic, self._dashes, self._offset = 2., False, (), 0.
-        self._brush = QBrush(Qt.black)
         if isinstance(value, QPen):
             for attr in self.__slots__:
                 setattr(self, attr, getattr(value, attr))
             self._brush = QBrush(value._brush)
-        elif isinstance(value, Qt.PenStyle):
+            return
+        self._width, self._style, self._cap, self._join = 1., Qt.SolidLine, Qt.SquareCap, Qt.BevelJoin
+        self._miter, self._cosmetic, self._dashes, self._offset = 2., False, (), 0.
+        if value is None or isinstance(value, Qt.PenStyle):
+            self._brush = QBrush(Qt.black)
+        else:
+            self._brush = QBrush(value)
+        if isinstance(value, Qt.PenStyle):
             self.setStyle(value)
         elif value is not None:
-            self.setBrush(value)
             self.setWidthF(width)
             self.setStyle(style)
             self.setCapStyle(cap)

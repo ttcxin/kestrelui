@@ -38,12 +38,13 @@ __all__ += [
 # --- guiapplication exports ---
 from .clipboard import QClipboard
 from .cursor import QCursor
+from .desktopservices import QDesktopServices
 from .guiapplication import QGuiApplication
 from .inputmethod import QInputMethod
 from .keysequence import QKeySequence
 from .screen import QScreen
 
-__all__ += ["QClipboard", "QCursor", "QGuiApplication", "QInputMethod", "QKeySequence", "QScreen"]
+__all__ += ["QClipboard", "QCursor", "QDesktopServices", "QGuiApplication", "QInputMethod", "QKeySequence", "QScreen"]
 # --- end guiapplication exports ---
 
 from .validator import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator

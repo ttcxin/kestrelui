@@ -70,4 +70,8 @@ class _ShortcutMap:
         self._ambiguous_index = (self._ambiguous_index + 1) % len(matches) if ids == self._ambiguous_ids else 0
         self._ambiguous_ids = ids if ambiguous else ()
         owner = matches[self._ambiguous_index]
+        owner.parent().window()._set_keyboard_focus_mode(True)
+        window = self._keyboard_window()
+        if window is not None:
+            window._set_keyboard_focus_mode(True)
         self.sendEvent(owner, QShortcutEvent(owner._key, owner.id(), ambiguous))

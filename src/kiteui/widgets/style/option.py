@@ -84,6 +84,7 @@ class QStyleOption:
         for flag, is_set in (
             (QStyle.State_Enabled, widget.isEnabled()),
             (QStyle.State_HasFocus, widget.hasFocus()),
+            (QStyle.State_KeyboardFocusChange, widget.window()._keyboard_focus_mode),
             (QStyle.State_MouseOver, widget.underMouse()),
             (QStyle.State_Active, widget.isActiveWindow()),
             (QStyle.State_Window, widget.isWindow()),

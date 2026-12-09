@@ -9,9 +9,11 @@ class QStylePainter(QPainter):
     __slots__ = ("_widget", "_style")
 
     def __init__(self, *args):
-        super().__init__()
         self._widget = self._style = None
-        if args:
+        if len(args) <= 1:
+            super().__init__(*args)
+        else:
+            super().__init__()
             self.begin(*args)
 
     def begin(self, device, widget=None):
