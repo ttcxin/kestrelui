@@ -28,7 +28,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QBasicTimer` | implemented |  |
 | `QBitArray` | missing |  |
 | `QBuffer` | partial | Random-access byte-array I/O. |
-| `QByteArray` | missing |  |
+| `QByteArray` | partial | Mutable byte operations, numeric conversions and common encodings. |
 | `QByteArrayMatcher` | missing |  |
 | `QCalendar` | missing |  |
 | `QCborError` | missing |  |
@@ -37,20 +37,20 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QChildEvent` | implemented |  |
 | `QCollator` | missing |  |
 | `QCollatorSortKey` | missing |  |
-| `QCommandLineOption` | missing |  |
-| `QCommandLineParser` | missing |  |
+| `QCommandLineOption` | partial | Aliases, value labels, defaults and help flags. |
+| `QCommandLineParser` | partial | Qt-style options, positional arguments and built-in help and version handling. |
 | `QConcatenateTablesProxyModel` | missing |  |
 | `QCoreApplication` | partial | Kite event dispatcher, platform integration and runtime translators. |
 | `QCryptographicHash` | missing |  |
 | `QDataStream` | missing |  |
-| `QDate` | missing |  |
-| `QDateTime` | missing |  |
+| `QDate` | partial | Proleptic Gregorian arithmetic, Julian days and Qt-style patterns. |
+| `QDateTime` | partial | Millisecond timestamps, zone conversion and Qt patterns within Python's date range. |
 | `QDeadlineTimer` | partial | Monotonic relative deadlines, remaining time and Forever. |
 | `QDir` | partial | Common local filesystem operations and locations. |
 | `QDirIterator` | partial | Local paths, name filters and recursive traversal. |
 | `QDynamicPropertyChangeEvent` | implemented |  |
 | `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
-| `QElapsedTimer` | implemented |  |
+| `QElapsedTimer` | implemented | Uses the existing monotonic clock. |
 | `QEvent` | partial | Common values and enumerations. |
 | `QEventLoop` | partial | Kite event dispatcher and platform integration. |
 | `QEventLoopLocker` | partial | Quit locks for application, worker and local event loops. |
@@ -69,20 +69,20 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QItemSelection` | implemented |  |
 | `QItemSelectionModel` | implemented |  |
 | `QItemSelectionRange` | implemented |  |
-| `QJsonDocument` | missing |  |
-| `QJsonParseError` | missing |  |
-| `QJsonValue` | missing |  |
+| `QJsonDocument` | partial | UTF-8 object and array documents with Python container interop. |
+| `QJsonParseError` | partial | Syntax classification with a UTF-8 byte offset. |
+| `QJsonValue` | partial | Typed JSON values with plain Python conversion. |
 | `QLibrary` | missing |  |
-| `QLibraryInfo` | missing |  |
+| `QLibraryInfo` | partial | Version reports KiteUI's package version. |
 | `QLine` | implemented |  |
 | `QLineF` | implemented |  |
-| `QLocale` | missing |  |
+| `QLocale` | partial | Built-in formatting and parsing data for 16 locales including C. |
 | `QLockFile` | partial | PID and hostname lock files with timeout and stale recovery. |
-| `QLoggingCategory` | missing |  |
+| `QLoggingCategory` | partial | Category thresholds, severity overrides and wildcard rules. |
 | `QMargins` | implemented |  |
 | `QMarginsF` | implemented |  |
 | `QMessageAuthenticationCode` | missing |  |
-| `QMessageLogContext` | missing |  |
+| `QMessageLogContext` | partial | Source and category metadata passed to message handlers. |
 | `QMessageLogger` | missing |  |
 | `QMetaClassInfo` | implemented | Name and value entries on Python classes. |
 | `QMetaEnum` | partial | Registered Python enum and flag descriptors. |
@@ -98,7 +98,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QMutexLocker` | implemented |  |
 | `QObject` | partial | Explicit destruction, Python signals, ownership, metadata and translation. |
 | `QObjectCleanupHandler` | partial | Track and explicitly delete QObject instances. |
-| `QOperatingSystemVersion` | missing |  |
+| `QOperatingSystemVersion` | partial | Host OS families and version comparisons. |
 | `QParallelAnimationGroup` | implemented |  |
 | `QPauseAnimation` | implemented |  |
 | `QPersistentModelIndex` | implemented |  |
@@ -108,7 +108,7 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QProcess` | partial | Subprocess pipe threads, waits, and channel redirection. |
 | `QProcessEnvironment` | partial | Copyable child process environment. |
 | `QPropertyAnimation` | implemented |  |
-| `QRandomGenerator` | missing |  |
+| `QRandomGenerator` | partial | Seeded Python streams and system-backed random generation. |
 | `QReadLocker` | implemented | Scope-based shared locking. |
 | `QReadWriteLock` | implemented | Shared readers and exclusive writers with optional recursion. |
 | `QRect` | implemented |  |
@@ -138,8 +138,9 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QStateMachine` | missing |  |
 | `QStorageInfo` | partial | Volume enumeration and capacities from OS APIs. |
 | `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
-| `QSysInfo` | missing |  |
+| `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
 | `QSystemSemaphore` | missing |  |
+| `QT_VERSION` | implemented | Packed KiteUI release number. |
 | `QT_VERSION_STR` | partial | Returns the KiteUI release number. |
 | `QTemporaryDir` | implemented | Unique temporary directory with optional cleanup. |
 | `QTemporaryFile` | partial | Unique temporary file with optional cleanup. |
@@ -150,19 +151,19 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `QTextStream` | partial | Device and byte-array text, codec selection and output manipulators. |
 | `QThread` | partial | Python threading, callable factory and event loops with affinity. |
 | `QThreadPool` | partial | Priority queue, worker limits, reservations and idle expiry. |
-| `QTime` | missing |  |
+| `QTime` | partial | Millisecond wall times, pattern formatting and wrapping arithmetic. |
 | `QTimeLine` | partial | Timer-driven eased values, frames and traversal loops. |
-| `QTimeZone` | missing |  |
+| `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
 | `QTimer` | partial | Timer types share the monotonic timer scheduler. |
 | `QTimerEvent` | implemented |  |
 | `QTranslator` | partial | Qt Linguist TS and Kite JSON catalogs with plural lookup. |
 | `QTransposeProxyModel` | missing |  |
-| `QUrl` | missing |  |
-| `QUrlQuery` | missing |  |
-| `QUuid` | missing |  |
+| `QUrl` | partial | URI components, flags, filesystem conversion and RFC 3986 resolution. |
+| `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
+| `QUuid` | partial | UUID text and binary formats, random and name-based generation. |
 | `QVariant` | missing |  |
 | `QVariantAnimation` | implemented |  |
-| `QVersionNumber` | missing |  |
+| `QVersionNumber` | partial | Dotted versions, suffix indices and segment comparisons. |
 | `QWaitCondition` | implemented |  |
 | `QWinEventNotifier` | missing |  |
 | `QWriteLocker` | implemented | Scope-based exclusive locking. |
@@ -183,12 +184,20 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 | `fixed` | implemented | Select fixed-point QTextStream formatting. |
 | `flush` | implemented | Flush a QTextStream. |
 | `hex` | implemented | Select hexadecimal QTextStream formatting. |
+| `QtMsgType` | implemented | Severity codes for message handlers. |
 | `pyqtBoundSignal` | partial | Kite signal and descriptor semantics. |
 | `pyqtClassInfo` | implemented | Register textual QObject class metadata. |
 | `pyqtProperty` | partial | Kite signal and descriptor semantics. |
 | `pyqtSignal` | partial | Kite signal and descriptor semantics. |
 | `pyqtSlot` | partial | Kite signal and descriptor semantics. |
+| `qCritical` | implemented | Emits a critical message. |
+| `qDebug` | implemented | Emits a debug message. |
+| `qFatal` | implemented | Emits a fatal message and terminates the process. |
+| `qInfo` | implemented | Emits an informational message. |
+| `qInstallMessageHandler` | implemented | Installs a process-wide callback with type, context and message. |
+| `qSetMessagePattern` | partial | Supports type, message and category placeholders. |
 | `qVersion` | partial | Returns the KiteUI release number. |
+| `qWarning` | implemented | Emits a warning message. |
 | `scientific` | implemented | Select scientific QTextStream formatting. |
 
 ## QtGui

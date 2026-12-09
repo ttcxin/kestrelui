@@ -1,6 +1,6 @@
 """The widget tree, window lifecycle, geometry, and layout host."""
 
-from kiteui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui.core import QObject, QEvent, QLocale, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.platform.base import WindowFlags, WindowKind
@@ -60,6 +60,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._modality = Qt.NonModal
         self._window_state = Qt.WindowNoState
         self._font_value = QFont()
+        self._locale_value = None
         self._palette_value = QPalette()
         self._foreground_role = QPalette.WindowText
         self._background_role = QPalette.Window
@@ -120,6 +121,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         old = self.parentWidget()
         if old is parent and self._flags == flags:
             return
+        old_locales = self._locale_snapshot()
         self._send(QEvent.ParentAboutToChange)
         self._set_visible(False, explicit=False)
         members = self._remove_focus_members()
@@ -134,6 +136,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._send(QEvent.ParentChange)
         self._appearance_event("font")
         self._appearance_event("palette")
+        self._notify_locale_changes(old_locales)
 
     def _ancestors(self):
         node = self
@@ -1008,6 +1011,40 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if not widget._deleted and getattr(widget, kind)() != old:
                 widget._appearance_event(kind)
 
+    def locale(self):
+        """Return a copy of the inherited or explicitly assigned locale."""
+        widget = self
+        while widget is not None:
+            if widget._locale_value is not None:
+                return QLocale(widget._locale_value)
+            if widget.isWindow():
+                break
+            widget = widget.parentWidget()
+        return QLocale()
+
+    def setLocale(self, locale):
+        """Assign a locale and notify descendants that inherit it."""
+        old = self._locale_snapshot()
+        self._locale_value = QLocale(locale)
+        self._notify_locale_changes(old)
+
+    def unsetLocale(self):
+        """Restore inheritance of the parent or application default locale."""
+        old = self._locale_snapshot()
+        self._locale_value = None
+        self._notify_locale_changes(old)
+
+    def _locale_snapshot(self):
+        return [(widget, widget.locale()) for widget in self._subtree()]
+
+    @staticmethod
+    def _notify_locale_changes(previous):
+        for widget, locale in previous:
+            if not widget._deleted and widget.locale() != locale:
+                widget._send(QEvent.LocaleChange)
+                widget.updateGeometry()
+                widget.update()
+
     def font(self):
         """Return this widget's font with inherited attributes resolved."""
         return self._resolved_appearance("font", self._app._font)
@@ -1341,7 +1378,8 @@ _WIDGET_EVENTS = {
     QEvent.Hide: "hideEvent", QEvent.Close: "closeEvent",
     **dict.fromkeys((QEvent.EnabledChange, QEvent.FontChange, QEvent.PaletteChange,
                     QEvent.ActivationChange, QEvent.StyleChange, QEvent.WindowStateChange,
-                    QEvent.LayoutDirectionChange, QEvent.LanguageChange), "changeEvent"),
+                    QEvent.LayoutDirectionChange, QEvent.LanguageChange,
+                    QEvent.LocaleChange), "changeEvent"),
 }
 
 def _layout_contains(layout, widget):

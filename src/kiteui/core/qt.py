@@ -257,3 +257,10 @@ for _flags_name, _enum_name in {
     if hasattr(Qt, _enum_name) and not hasattr(Qt, _flags_name):
         setattr(Qt, _flags_name, getattr(Qt, _enum_name))
 del _flags_name, _enum_name
+
+_enum("TimeSpec", "LocalTime UTC OffsetFromUTC TimeZone")
+_install("DateFormat", dict(TextDate=0, ISODate=1, SystemLocaleDate=2, LocalDate=2,
+                           LocaleDate=3, SystemLocaleShortDate=4, SystemLocaleLongDate=5,
+                           DefaultLocaleShortDate=6, DefaultLocaleLongDate=7,
+                           RFC2822Date=8, ISODateWithMs=9))
+_enum("DayOfWeek", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday", start=1)

@@ -306,7 +306,7 @@ class QFileSystemModel(QAbstractItemModel):
         return f"{suffix.upper()} File" if suffix else "File"
 
     def lastModified(self, index):
-        """Return a local datetime for an entry's modification time."""
+        """Return a local QDateTime for an entry's modification time."""
         return self.fileInfo(index).lastModified()
 
     def fileIcon(self, index):
@@ -343,7 +343,7 @@ class QFileSystemModel(QAbstractItemModel):
         if column == 2:
             return self.type(index)
         modified = self.lastModified(index)
-        return modified.strftime("%Y-%m-%d %H:%M") if modified else ""
+        return modified.toString("yyyy-MM-dd HH:mm")
 
     def setNameFilters(self, filters):
         """Apply glob patterns to entry names."""
