@@ -213,6 +213,7 @@ class OffscreenWindow(PlatformWindow):
         self._surface: skia.Surface | None = None
         self._front: skia.Surface | None = None
         self._last_frame: skia.Image | None = None
+        self._full_snapshot = False
         self.flushCount = 0
 
     def _require_alive(self) -> None:
@@ -255,6 +256,7 @@ class OffscreenWindow(PlatformWindow):
             if self._front is not None and self._last_frame is None:
                 self._last_frame = self._front.makeImageSnapshot()
             self._surface = self._front = None
+            self._full_snapshot = False
 
     def geometry(self) -> _Rect:
         """Return the current logical geometry."""
@@ -365,16 +367,32 @@ class OffscreenWindow(PlatformWindow):
         """Present the whole backing store or copy only its dirty regions."""
         surface = self.backingStore()
         w, h = surface.width(), surface.height()
+        rects = [] if dirty is None else list(_clipped_rects(dirty, w, h))
+        full = dirty is None or rects == [(0, 0, w, h)]
+        if full and self._front is None and self._last_frame is not None and not self._full_snapshot:
+            # A replacement backing store can present a snapshot without a
+            # second large allocation on each resize. The initial frame and
+            # subsequent paints at the same size use a separate front buffer.
+            self._last_frame = surface.makeImageSnapshot()
+            self._full_snapshot = True
+            self.flushCount += 1
+            return
+        pixels = skia.Pixmap()
         if self._front is None:
             self._front = _make_surface(w, h)
-        pixels = skia.Pixmap()
+            if self._full_snapshot:
+                if not full:
+                    if not self._last_frame.peekPixels(pixels):
+                        raise RuntimeError("Could not access the offscreen snapshot pixels")
+                    self._front.writePixels(pixels, 0, 0)
+                self._full_snapshot = False
         if not surface.peekPixels(pixels):
             raise RuntimeError("Could not access the offscreen backing store pixels")
-        if dirty is None:
+        if full:
             self._front.writePixels(pixels, 0, 0)
         else:
             subset = skia.Pixmap()
-            for rect in _clipped_rects(dirty, w, h):
+            for rect in rects:
                 if pixels.extractSubset(subset, skia.IRect.MakeXYWH(*rect)):
                     self._front.writePixels(subset, rect[0], rect[1])
         self._last_frame = None

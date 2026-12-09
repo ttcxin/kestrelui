@@ -488,6 +488,26 @@ def _wrap(block, word_stops, opts, tab_width, first_parts, first_line=0):
 
 def _place_line(start, end, parts, hard, rtl, y, opts, primary, tab_width,
                 mapping=None, trim_at=None, indent=0., *, ink_only=False):
+    if ink_only and len(parts) == 1 and parts[0].shape is not None and trim_at is None:
+        # A single shaped run already has its ink origin and advance.
+        run = parts[0]
+        shape = run.shape
+        metrics = shape.metrics
+        separator = primary.avg_char_width if hard and opts.space_for_separator else 0.
+        width = shape.width + separator
+        available = width if opts.width is None else opts.width
+        align = opts.align if opts.align != HAlign.Justify else HAlign.Left
+        if rtl and opts.relative_alignment and align != HAlign.Center:
+            align = HAlign.Right if align == HAlign.Left else HAlign.Left
+        x = (available - width if align == HAlign.Right else
+             (available - width) / 2 if align == HAlign.Center else 0.) + indent
+        height = metrics.ascent + metrics.descent
+        height = height + metrics.leading if opts.line_height is None else max(height, opts.line_height * primary.height)
+        source = start + run.start if mapping is None else mapping[run.start]
+        placed = (_PlacedRun(x + (separator if rtl else 0.), shape, run.style, shape.width,
+                             source, bool(run.level % 2)),) if shape.glyphs or run.style is not None else ()
+        info = LineInfo(start, end, x, y, width, metrics.ascent, metrics.descent, y + metrics.ascent, rtl, hard)
+        return _Line(info, height, placed, (), {}, {}, (), (), (), {})
     left, right = _visible_extents(parts, tab_width, trim_at)
     separator_space = primary.avg_char_width if hard and opts.space_for_separator else 0.
     width = right - left + separator_space
@@ -668,6 +688,11 @@ def _natural_width(text, spec, locale, revision):
 
 @lru_cache(maxsize=512)
 def _measure(text, spec, locale, level, tab_width, revision):
+    if text.isascii() and text.isprintable() and len(text) <= 96:
+        block = _short_plain_block(text, level, spec, locale, revision)
+        parts = block.whole_parts()
+        if len(parts) == 1 and parts[0].shape is not None:
+            return parts[0].shape.width
     return max(
         _part_width(block.whole_parts(), tab_width)
         for _, block, _ in _paragraph_blocks(text, level, spec, locale, revision)
@@ -767,6 +792,14 @@ def elideText(text: str, spec: FontSpec, mode: str, width: float) -> str:
         return ""
     locale = defaultLocale()
     return _elided(text, spec, mode, width, locale, None, 8 * _space_advance(spec, locale, FontResolver()._revision))[0]
+
+
+@lru_cache(maxsize=128)
+def _text_paint(shade, opacity, blend):
+    paint = skia.Paint(Color=shade, AntiAlias=True, BlendMode=blend)
+    if opacity != 1.:
+        paint.setAlphaf(opacity * (shade >> 24) / 255)
+    return paint
 
 
 class TextLayout:
@@ -1077,13 +1110,7 @@ class TextLayout:
             canvas.restore()
 
     def _draw_ink(self, canvas, color, x, y, opacity, blend, underlines, *, override_color=False, line_index=None):
-        def make_paint(shade):
-            paint = skia.Paint(Color=shade, AntiAlias=True, BlendMode=blend)
-            if opacity != 1.:
-                paint.setAlphaf(opacity * (shade >> 24) / 255)
-            return paint
-
-        paint = make_paint(color)
+        paint = _text_paint(color, opacity, blend)
         paints = {}
         lines = (zip(self._data.lines, self._blobs) if line_index is None
                  else ((self._data.lines[line_index], self._blobs[line_index]),))
@@ -1094,7 +1121,7 @@ class TextLayout:
                 ink = paint
                 if style is not None and style.color is not None and not override_color:
                     if style.color not in paints:
-                        paints[style.color] = make_paint(style.color)
+                        paints[style.color] = _text_paint(style.color, opacity, blend)
                     ink = paints[style.color]
                 if blob is not None:
                     canvas.drawTextBlob(blob, x + run.x, baseline, ink)

@@ -191,6 +191,8 @@ def test_register_and_remove_font_invalidates_new_layouts(from_file):
     font = QFont(family)
     spec = font._spec()
     before = FontResolver().primary(spec).uniqueID()
+    old_metrics = QFontMetrics(font)
+    assert old_metrics._face.uniqueID() == before
     old_layout = TextLayout("Hello", spec)
     old_layout.layout()
     font_id = (QFontDatabase.addApplicationFont(path) if from_file
@@ -199,13 +201,17 @@ def test_register_and_remove_font_invalidates_new_layouts(from_file):
     try:
         assert QFontDatabase.applicationFontFamilies(font_id) == [family]
         assert family in QFontDatabase.families()
-        assert FontResolver().primary(spec).uniqueID() != before
+        registered = FontResolver().primary(spec).uniqueID()
+        assert registered != before
+        assert QFontMetrics(font)._face.uniqueID() == registered
+        assert old_metrics._face.uniqueID() == before
         layout = TextLayout("Hello", spec)
         layout.layout()
         assert layout._data is not old_layout._data
     finally:
         assert QFontDatabase.removeApplicationFont(font_id)
     assert FontResolver().primary(spec).uniqueID() == before
+    assert QFontMetrics(font)._face.uniqueID() == before
     assert not QFontDatabase.applicationFontFamilies(font_id)
     assert not QFontDatabase.removeApplicationFont(font_id)
 

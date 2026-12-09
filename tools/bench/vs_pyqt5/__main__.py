@@ -16,7 +16,7 @@ from ..__main__ import _offscreen_env, measure, summarize
 NAMES = (
     "startup.form", "widgets.create", "view.list", "view.table", "view.tree_expand",
     "text.plain", "text.rich", "graphics.scene", "painter.image", "style.tree",
-    "signals.direct", "signals.queued", "layout.resize",
+    "signals.direct", "signals.queued", "layout.resize", "layout.resize_paint",
 )
 BACKENDS = ("kiteui", "pyqt5")
 ROOT = Path(__file__).resolve().parents[3]

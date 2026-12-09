@@ -18,8 +18,8 @@ from kiteui.platform.offscreen import OffscreenPlatform
 
 
 @pytest.fixture
-def platform():
-    instance = OffscreenPlatform()
+def platform(request):
+    instance = OffscreenPlatform(dpr=getattr(request, "param", 1))
     try:
         yield instance
     finally:
@@ -161,3 +161,28 @@ def test_resize_invalidates_preceding_frame_as_partial_flush_source(platform):
     frame = window.grab().toarray()
     assert frame[0, 0].tolist() == [0, 0, 0, 0]
     assert frame[1, 1].tolist() == [255, 0, 0, 255]
+
+
+@pytest.mark.parametrize("dirty", [None, [(1, 1, 4, 4)]])
+@pytest.mark.parametrize("platform", [1, 2], indirect=True, ids=["1x", "2x"])
+def test_flush_after_full_resize_preserves_presented_pixels(platform, dirty):
+    window = _window(platform)
+    window.backingStore().getCanvas().clear(skia.ColorRED)
+    window.flush(None)
+    first = window.grab()
+
+    window.setGeometry(12, 25, 28, 24)
+    canvas = window.backingStore().getCanvas()
+    canvas.clear(skia.ColorSetARGB(128, 0, 255, 0))
+    window.flush([(-1, -1, 100, 100)])
+    resized = window.grab()
+    previous_pixel = resized.toarray()[0, 0].tolist()
+    assert previous_pixel == [0, 255, 0, 128]
+
+    canvas.clear(skia.ColorBLUE)
+    window.flush(dirty)
+    frame = window.grab().toarray()
+    assert frame[0, 0].tolist() == ([255, 0, 0, 255] if dirty is None else previous_pixel)
+    assert frame[1, 1].tolist() == [255, 0, 0, 255]
+    assert resized.toarray()[1, 1].tolist() == previous_pixel
+    assert first.toarray()[1, 1].tolist() == [0, 0, 255, 255]

@@ -13,6 +13,9 @@ from .spinbox import QDoubleSpinBox, QSpinBox
 from .style import QStyle, QStyleOptionViewItem
 
 
+_ITEM_LAYOUT_FLAGS = int(QStyleOptionViewItem.WrapText | QStyleOptionViewItem.Alternate)
+
+
 class QStyledItemDelegate(QAbstractItemDelegate):
     """Paint role data and choose an editor based on the edit value.
 
@@ -27,22 +30,23 @@ class QStyledItemDelegate(QAbstractItemDelegate):
     def initStyleOption(self, option, index):
         """Populate a style option from model roles."""
         flags = index.flags()
-        if not flags & Qt.ItemIsEnabled:
+        if not int(flags) & int(Qt.ItemIsEnabled):
             option.state &= ~QStyle.State_Enabled
         features = QStyleOptionViewItem.ViewItemFeature
-        option.features &= features.WrapText | features.Alternate
+        feature_bits = int(option.features) & _ITEM_LAYOUT_FLAGS
         option.index = index
         display = index.data(Qt.DisplayRole)
         option.text = self.displayText(display, option.locale)
         if display is not None:
-            option.features |= features.HasDisplay
+            feature_bits |= int(features.HasDisplay)
         option.icon = index.data(Qt.DecorationRole)
         if isinstance(option.icon, (QIcon, QPixmap)):
-            option.features |= features.HasDecoration
+            feature_bits |= int(features.HasDecoration)
         check_state = index.data(Qt.CheckStateRole)
         if check_state is not None:
-            option.features |= features.HasCheckIndicator
+            feature_bits |= int(features.HasCheckIndicator)
             option.checkState = Qt.CheckState(check_state)
+        option.features = features(feature_bits)
         option.backgroundBrush = index.data(Qt.BackgroundRole)
         option.foregroundBrush = index.data(Qt.ForegroundRole)
         font = index.data(Qt.FontRole)

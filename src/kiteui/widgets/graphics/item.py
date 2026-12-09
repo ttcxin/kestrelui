@@ -6,6 +6,10 @@ from kiteui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProper
 from kiteui.gui import QCursor, QPainterPath, QPolygonF, QTransform
 
 
+_ZERO_POINT = QPointF()
+_IDENTITY_TRANSFORM = QTransform()
+
+
 def _enums(cls):
     for enum in tuple(vars(cls).values()):
         if isinstance(enum, type) and issubclass(enum, (IntEnum, IntFlag)):
@@ -82,9 +86,8 @@ class QGraphicsItem:
         self._scene = self._parent_item = None
         self._child_items = []
         self._flags = self.GraphicsItemFlag(0)
-        self._pos = QPointF()
-        self._origin = QPointF()
-        self._transform = QTransform()
+        self._pos = self._origin = _ZERO_POINT
+        self._transform = _IDENTITY_TRANSFORM
         self._transformations = []
         self._gesture_grabs = {}
         self._z = self._rotation = 0.
@@ -419,7 +422,7 @@ class QGraphicsItem:
         return QTransform(self._scene_matrix())
 
     def _ignores_transform(self):
-        return bool(self._flags & self.ItemIgnoresTransformations or
+        return bool(int(self._flags) & int(self.ItemIgnoresTransformations) or
                     self._parent_item is not None and self._parent_item._ignores_transform())
 
     def deviceTransform(self, viewportTransform):

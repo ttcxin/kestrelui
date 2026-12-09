@@ -15,12 +15,24 @@ class _Components:
 
     def __init__(self, *values):
         if not values:
-            values = self._default
-        elif len(values) == 1 and getattr(values[0], "_family", None) is self._family:
-            values = values[0]._values
+            self._values = self._default if self._convert is int else tuple(map(float, self._default))
+            return
+        if len(values) == 1 and getattr(values[0], "_family", None) is self._family:
+            other = values[0]
+            if self._convert is other._convert:
+                # Mutators replace the tuple, so copies can share the values.
+                self._values = other._values
+                return
+            values = other._values
         if len(values) != len(self._default):
             raise TypeError(f"invalid arguments for {type(self).__name__}")
         self._values = tuple(map(self._convert, values))
+
+    @classmethod
+    def _from_values(cls, values):
+        result = cls.__new__(cls)
+        result._values = values
+        return result
 
     def _set(self, index, value):
         values = list(self._values)
@@ -568,6 +580,15 @@ class _Rect(_Components):
 
     def intersected(self, other):
         """Return the area common to both rectangles."""
+        if type(self) is QRect and type(other) is QRect:
+            x, y, width, height = self._values
+            ox, oy, ow, oh = other._values
+            if width >= 0 and height >= 0 and ow >= 0 and oh >= 0:
+                left, top = max(x, ox), max(y, oy)
+                right, bottom = min(x + width, ox + ow), min(y + height, oy + oh)
+                return QRect._from_values((left, top, right - left, bottom - top)) if (
+                    right > left and bottom > top
+                ) else QRect()
         result_type = QRectF if self._convert is float or other._convert is float else QRect
         first, second = result_type(self).normalized(), result_type(other).normalized()
         result = result_type()
@@ -595,6 +616,13 @@ class _Rect(_Components):
 
     def united(self, other):
         """Return the bounding rectangle of both inputs."""
+        if type(self) is QRect and type(other) is QRect:
+            x, y, width, height = self._values
+            ox, oy, ow, oh = other._values
+            if width > 0 and height > 0 and ow > 0 and oh > 0:
+                left, top = min(x, ox), min(y, oy)
+                return QRect._from_values((left, top, max(x + width, ox + ow) - left,
+                                           max(y + height, oy + oh) - top))
         result_type = QRectF if self._convert is float or other._convert is float else QRect
         first, second = result_type(self).normalized(), result_type(other).normalized()
         if first.isNull():

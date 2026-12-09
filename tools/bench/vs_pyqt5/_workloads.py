@@ -284,9 +284,16 @@ def queued_signals(app):
     return operate, lambda: _check(receiver.count == 100_000, "queued signal delivery lost events")
 
 
-def nested_layout(app):
-    """Reflow a nested 300-control form 50 times with painting disabled."""
-    root = QWidget()
+def nested_layout(app, paint=False):
+    """Reflow a nested 300-control form 50 times, optionally presenting each step."""
+    class ObservedForm(QWidget):
+        paints = 0
+
+        def paintEvent(self, event):
+            self.paints += 1
+            super().paintEvent(event)
+
+    root = ObservedForm() if paint else QWidget()
     layout = QHBoxLayout(root)
     for col in range(5):
         column = QVBoxLayout()
@@ -297,9 +304,10 @@ def nested_layout(app):
             for row in range(10):
                 form.addRow(f"Field {col}.{group}.{row}", QLineEdit())
     _show(app, root, (1800, 1300))
-    root.setUpdatesEnabled(False)
+    root.setUpdatesEnabled(paint)
     field = layout.itemAt(0).itemAt(0).itemAt(0, QFormLayout.FieldRole).widget()
     widths = []
+    initial_paints = root.paints if paint else 0
 
     def operate():
         for step in range(50):
@@ -307,7 +315,12 @@ def nested_layout(app):
             app.processEvents()
             widths.append(field.width())
 
-    return operate, lambda: _check(widths[-1] > widths[0], "nested form did not resize")
+    def verify():
+        _check(widths[-1] > widths[0], "nested form did not resize")
+        if paint:
+            _check(root.paints - initial_paints >= 49, "some resize steps did not paint")
+
+    return operate, verify
 
 
 SCENARIOS = {
@@ -324,4 +337,5 @@ SCENARIOS = {
     "signals.direct": direct_signals,
     "signals.queued": queued_signals,
     "layout.resize": nested_layout,
+    "layout.resize_paint": partial(nested_layout, paint=True),
 }

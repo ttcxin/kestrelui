@@ -1,7 +1,7 @@
 """Kite item, branch and header drawing."""
 
 from kiteui.core import QRect, Qt
-from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPalette, QPen, QPixmap
+from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
@@ -118,10 +118,12 @@ def _row_panel(style, option, painter, widget):
 def _item(style, option, painter, widget, *, part=None, proxy=None):
     if not hasattr(option, "_item_colors"):
         option._item_colors = item_palette(option)
-    enabled = bool(option.state & QStyle.State_Enabled)
-    selected = bool(option.state & QStyle.State_Selected)
-    hovered = bool(option.state & QStyle.State_MouseOver)
+    state = int(option.state)
+    enabled = bool(state & int(QStyle.State_Enabled))
+    selected = bool(state & int(QStyle.State_Selected))
+    hovered = bool(state & int(QStyle.State_MouseOver))
     features = QStyleOptionViewItem.ViewItemFeature
+    feature_bits = int(option.features)
     rect = option.rect
     styled_box = part is not None and part.box
     text_only = selected and getattr(option, "_selection_text_only", False)
@@ -132,15 +134,15 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
             paint(painter, widget, part, rect)
     elif not getattr(option, "_row_drawn", False):
         item_background(painter, rect, option, selected=selected and not text_only, hovered=getattr(option, "_hover_amount", hovered),
-                        alternate=bool(option.features & features.Alternate),
-                        focus=selected and bool(option.state & QStyle.State_HasFocus))
+                        alternate=bool(feature_bits & int(features.Alternate)),
+                        focus=selected and bool(state & int(QStyle.State_HasFocus)))
     bg = getattr(option, "backgroundBrush", None)
     if not styled_box and not selected and not hovered and isinstance(bg, (QColor, QBrush)):
         painter.fillRect(rect, bg)
     explicit_insets = styled_box and part.insets
     area = part.metrics(widget).rects(rect)["content"] if explicit_insets else rect
     left = 0 if explicit_insets else 8
-    if option.features & features.HasCheckIndicator:
+    if feature_bits & int(features.HasCheckIndicator):
         proxy = proxy or style.proxy()
         saved = option.rect
         option.rect = area
@@ -154,7 +156,7 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
                 else check_rect.right() - area.left() + 9)
     text_rect = area.adjusted(left, 0, 0 if explicit_insets else -8, 0)
     stacked = getattr(option, "_icon_grid", False)
-    if option.features & features.HasDecoration:
+    if feature_bits & int(features.HasDecoration):
         icon = option.icon
         width = min(max(0, text_rect.width()), option.decorationSize.width())
         height = min(max(0, rect.height() - (18 if stacked else 0)), option.decorationSize.height())
@@ -194,21 +196,28 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
         foreground = resolve_brush(ink, option.palette).color()
     painter.setPen(foreground)
     font = part.apply_font(option.font) if part is not None and part.font else option.font
-    if getattr(option, "_paint_font", None) != font:
+    previous_font = getattr(option, "_paint_font", None)
+    if previous_font is not font and previous_font != font:
         painter.setFont(font)
         option._paint_font = font
     text_rect = style.visualRect(option.direction, area, text_rect)
     align = Qt.AlignHCenter if stacked else style.visualAlignment(option.direction, option.displayAlignment)
     if part is not None:
         align = part.get("text-align", align)
-    if not align & Qt.AlignVertical_Mask:
-        align |= Qt.AlignVCenter
-    if option.features & features.WrapText and rect.height() > 28:
-        painter.drawText(text_rect, int(align) | int(Qt.TextWordWrap), option.text)
+    flags = int(align)
+    if not flags & int(Qt.AlignVertical_Mask):
+        flags |= int(Qt.AlignVCenter)
+    text = option.text
+    if feature_bits & int(features.WrapText) and rect.height() > 28:
+        flags |= int(Qt.TextWordWrap)
     else:
+        flags |= int(Qt.TextSingleLine)
         metrics = option.fontMetrics if font is option.font else QFontMetrics(font)
-        elided = metrics.elidedText(option.text, option.textElideMode, text_rect.width())
-        painter.drawText(text_rect, int(align) | int(Qt.TextSingleLine), elided)
+        text = metrics.elidedText(text, option.textElideMode, text_rect.width())
+    if type(painter) is QPainter:
+        painter._paint_text_rect(text_rect, flags, text)
+    else:
+        painter.drawText(text_rect, flags, text)
 
 
 def header_surface(option, painter):

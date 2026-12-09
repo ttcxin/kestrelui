@@ -1,5 +1,9 @@
 """Kite input chrome, editable text, and spin button geometry."""
 
+from functools import lru_cache
+
+import skia
+
 from kiteui.core import QRect, QRectF, Qt
 from kiteui.gui import QColor, QPainter, QPalette, QPen
 from kiteui.gui.text import Selection
@@ -20,36 +24,91 @@ def blend(first, second, progress):
                     for a, b in zip(first.getRgb(), second.getRgb())))
 
 
-def panel(style, option, painter, widget, *, combo=False):
-    """Paint the input fill and outline to the full widget bounds."""
-    rect = option.rect
-    if rect.isEmpty():
-        return
-    palette = option.palette
-    dark = _dark_palette(palette)
-    enabled = bool(option.state & QStyle.State_Enabled)
-    focused = bool(option.state & QStyle.State_HasFocus)
-    read_only = bool(option.state & QStyle.State_ReadOnly)
+@lru_cache(maxsize=128)
+def _panel_outline(x, y, width, height):
+    rect = skia.Rect.MakeXYWH(x + .5, y + .5, width - 1., height - 1.)
+    return skia.RRect.MakeRectXY(rect, min(CONTROL_RADIUS, (width - 1.) / 2),
+                                min(CONTROL_RADIUS, (height - 1.) / 2))
+
+
+@lru_cache(maxsize=128)
+def _panel_paints(fill, border):
+    from kiteui.gui.painter import _DEFAULT_PEN, _solid_paint
+
+    stroke = _DEFAULT_PEN._paint()
+    stroke.setAntiAlias(True)
+    stroke.setColor(border)
+    return _solid_paint(fill, True, skia.BlendMode.kSrcOver, 1.), stroke
+
+
+def _input_colors(style, widget, palette, enabled, focused, read_only, invalid, option=None):
+    combo = option is not None
     button = combo and not option.editable
     if button:
         focused = focused and bool(option.state & QStyle.State_KeyboardFocusChange)
-    invalid = getattr(option, "invalid", False)
     fill_role = QPalette.Window if read_only else QPalette.Button if button else QPalette.Base
     fill = palette.color(fill_role)
     border = palette.color(QPalette.Mid)
     if enabled and not read_only:
         hover = style.hoverProgress(widget)
-        border = blend(border, palette.color(QPalette.Dark), hover)
+        if hover:
+            border = blend(border, palette.color(QPalette.Dark), hover)
         if combo:
+            dark = _dark_palette(palette)
             press = style.pressProgress(widget)
             if option.editable and widget is not None:
                 press = max(press, style.pressProgress(widget.focusProxy()))
             fill = blend(fill, tokenColor("hover", dark), hover)
             fill = blend(fill, tokenColor("pressed", dark), max(press, getattr(option, "popupOpen", False)))
     elif not enabled and button:
-        fill, border = palette.color(QPalette.Window), tokenColor("divider", dark)
+        fill, border = palette.color(QPalette.Window), tokenColor("divider", _dark_palette(palette))
     if invalid or focused:
-        border = tokenColor("danger", dark) if invalid else palette.color(QPalette.Highlight)
+        border = tokenColor("danger", _dark_palette(palette)) if invalid else palette.color(QPalette.Highlight)
+    return fill, border
+
+
+def _draw_panel(canvas, rect, fill, border):
+    if rect.width() > 1 and rect.height() > 1:
+        outline = _panel_outline(*rect.getRect())
+        fill_paint, stroke_paint = _panel_paints(fill._skia(), border._skia())
+        canvas.drawRRect(outline, fill_paint)
+        canvas.drawRRect(outline, stroke_paint)
+
+
+def draw_empty_editor(style, widget, canvas, dpr):
+    """Paint the chrome of an empty unfocused editor using its current state."""
+    if not widget._frame:
+        return
+    colors = _input_colors(style, widget, type(widget).palette(widget), widget.isEnabled(),
+                           widget.hasFocus(), widget.isReadOnly(),
+                           widget._invalid or bool(widget.property("invalid")))
+    rect = widget.rect()
+    if dpr == 1.:
+        _draw_panel(canvas, rect, *colors)
+    else:
+        saved = canvas.save()
+        try:
+            canvas.scale(dpr, dpr)
+            _draw_panel(canvas, rect, *colors)
+        finally:
+            canvas.restoreToCount(saved)
+
+
+def panel(style, option, painter, widget, *, combo=False):
+    """Paint the input fill and outline to the full widget bounds."""
+    rect = option.rect
+    if rect.isEmpty():
+        return
+    state = int(option.state)
+    fill, border = _input_colors(
+        style, widget, option.palette, bool(state & int(QStyle.State_Enabled)),
+        bool(state & int(QStyle.State_HasFocus)), bool(state & int(QStyle.State_ReadOnly)),
+        getattr(option, "invalid", False), option if combo else None,
+    )
+    if (type(painter) is QPainter and painter.isActive() and painter._custom_engine is None
+            and painter.opacity() == 1. and painter.compositionMode() == QPainter.CompositionMode_SourceOver):
+        _draw_panel(painter._canvas, rect, fill, border)
+        return
     painter.save()
     try:
         painter.setRenderHint(QPainter.Antialiasing)
@@ -93,6 +152,9 @@ def _paint_editor(style, option, painter, editor):
     """Paint shaped text, selection, placeholder, preedit and caret."""
     from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
 
+    if not (editor._buffer or editor._preedit or editor._caret_on or editor.placeholderText()):
+        editor._scroll = 0.
+        return
     layout, area, x, y, caret, height = editor._placement()
     palette = option.palette
     color = palette.color(QPalette.Text)

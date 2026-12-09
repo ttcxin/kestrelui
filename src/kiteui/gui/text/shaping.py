@@ -175,12 +175,20 @@ def _itemize(text, boundaries, levels, base_level, spec, locale, spans=(), offse
     return result
 
 
+@lru_cache(maxsize=256)
+def _shape_font(spec, key):
+    scale_x = _scale_x(spec, key.face)
+    font, owner = _hb_font(key, spec.pixel_size, scale_x)
+    features = dict(spec.features)
+    if not spec.kerning:
+        features["kern"] = 0
+    return font, owner, FontResolver().metrics(spec, key.face), features
+
+
 @lru_cache(maxsize=4096)
 def _shape_cached(text, spec, key, rtl, script, locale):
     boundaries = grapheme_boundaries(text)
-    metrics = FontResolver().metrics(spec, key.face)
-    scale_x = _scale_x(spec, key.face)
-    font, _owner = _hb_font(key, spec.pixel_size, scale_x)
+    font, _owner, metrics, features = _shape_font(spec, key)
     buffer = hb.Buffer()
     ascii_printable = text.isascii() and text.isprintable()
     if ascii_printable:
@@ -191,9 +199,6 @@ def _shape_cached(text, spec, key, rtl, script, locale):
     buffer.script = script
     buffer.language = locale
     buffer.flags = hb.BufferFlags.REMOVE_DEFAULT_IGNORABLES
-    features = dict(spec.features)
-    if not spec.kerning:
-        features["kern"] = 0
     hb.shape(font, buffer, features)
 
     # Group HarfBuzz clusters into the editor's grapheme clusters. For a

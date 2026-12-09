@@ -1,78 +1,5 @@
 """PyQt5-style QtCore imports for KiteUI."""
 
-from .core import (
-    AbstractEventDispatcher,
-    Property,
-    QAbstractAnimation,
-    QAbstractItemModel,
-    QAbstractListModel,
-    QAbstractTableModel,
-    QAnimationGroup,
-    QBasicTimer,
-    QChildEvent,
-    QCoreApplication,
-    QDir,
-    QDynamicPropertyChangeEvent,
-    QEasingCurve,
-    QElapsedTimer,
-    QEvent,
-    QEventLoop,
-    QFileInfo,
-    QIdentityProxyModel,
-    QItemSelection,
-    QItemSelectionModel,
-    QItemSelectionRange,
-    QLine,
-    QLineF,
-    QMargins,
-    QMarginsF,
-    QModelIndex,
-    QMimeData,
-    QMutex,
-    QMutexLocker,
-    QObject,
-    QParallelAnimationGroup,
-    QPauseAnimation,
-    QPersistentModelIndex,
-    QPoint,
-    QPointF,
-    QPropertyAnimation,
-    QRect,
-    QRectF,
-    QSequentialAnimationGroup,
-    QSettings,
-    QSize,
-    QSizeF,
-    QSortFilterProxyModel,
-    QStandardPaths,
-    QStringListModel,
-    QThread,
-    QTimer,
-    QTimerEvent,
-    QVariantAnimation,
-    QWaitCondition,
-    Qt,
-    Signal,
-    SimpleEventDispatcher,
-    Slot,
-    delete,
-    isDeleted,
-    pyqtProperty,
-    pyqtSignal,
-    pyqtSlot,
-    registerInterpolator,
-    setAnimationsEnabled,
-)
-from .core.identityproxymodel import (
-    _ProxyModel as QAbstractProxyModel,
-)
-from .core.signals import (
-    _BoundSignal as pyqtBoundSignal,
-)
-from .gui.validator import (
-    QRegularExpression,
-    QRegularExpressionMatch,
-)
 from . import __version__
 from .core import QT_VERSION
 
@@ -159,55 +86,6 @@ __all__ = [
 ]
 
 # --- p7_core_b exports ---
-from .core import (
-    QBuffer,
-    QDeadlineTimer,
-    QDirIterator,
-    QEventLoopLocker,
-    QFile,
-    QFileDevice,
-    QFileSystemWatcher,
-    QGenericArgument,
-    QGenericReturnArgument,
-    QIODevice,
-    QLockFile,
-    QMetaClassInfo,
-    QMetaEnum,
-    QMetaMethod,
-    QMetaObject,
-    QMetaProperty,
-    QObjectCleanupHandler,
-    QProcess,
-    QProcessEnvironment,
-    QReadLocker,
-    QReadWriteLock,
-    QRecursiveMutex,
-    QResource,
-    QRunnable,
-    QSaveFile,
-    QSemaphore,
-    QSemaphoreReleaser,
-    QSignalBlocker,
-    QSignalMapper,
-    QStorageInfo,
-    QTemporaryDir,
-    QTemporaryFile,
-    QTextStream,
-    QThreadPool,
-    QTimeLine,
-    QTranslator,
-    QWriteLocker,
-    Q_ARG,
-    Q_ENUM,
-    Q_RETURN_ARG,
-    dec,
-    endl,
-    fixed,
-    flush,
-    hex,
-    pyqtClassInfo,
-    scientific,
-)
 
 __all__ += [
     "QBuffer",
@@ -260,43 +138,6 @@ __all__ += [
 ]
 
 # --- p7_core_a exports ---
-from .core import (
-    QByteArray,
-    QCommandLineOption,
-    QCommandLineParser,
-    QDate,
-    QDateTime,
-    QJsonDocument,
-    QJsonParseError,
-    QJsonValue,
-    QLibraryInfo,
-    QLocale,
-    QLoggingCategory,
-    QMessageLogContext,
-    QOperatingSystemVersion,
-    QRandomGenerator,
-    QSysInfo,
-    QTime,
-    QTimeZone,
-    QUrl,
-    QUrlQuery,
-    QUuid,
-    QVersionNumber,
-    QtCriticalMsg,
-    QtDebugMsg,
-    QtFatalMsg,
-    QtInfoMsg,
-    QtMsgType,
-    QtSystemMsg,
-    QtWarningMsg,
-    qCritical,
-    qDebug,
-    qFatal,
-    qInfo,
-    qInstallMessageHandler,
-    qSetMessagePattern,
-    qWarning,
-)
 
 __all__ += [
     "QByteArray",
@@ -338,24 +179,6 @@ __all__ += [
 ]
 
 # --- p8_core_d exports ---
-from .core import (
-    QAbstractEventDispatcher,
-    QAbstractNativeEventFilter,
-    QAbstractState,
-    QAbstractTransition,
-    QCalendar,
-    QConcatenateTablesProxyModel,
-    QEventTransition,
-    QFinalState,
-    QHistoryState,
-    QLibrary,
-    QPluginLoader,
-    QSignalTransition,
-    QSocketNotifier,
-    QState,
-    QStateMachine,
-    QTransposeProxyModel,
-)
 
 __all__ += [
     "QAbstractEventDispatcher",
@@ -377,32 +200,6 @@ __all__ += [
 ]
 
 # --- p8_core_c exports ---
-from .core import (
-    QBitArray,
-    QByteArrayMatcher,
-    QCollator,
-    QCollatorSortKey,
-    QCryptographicHash,
-    QDataStream,
-    QMessageAuthenticationCode,
-    QMimeDatabase,
-    QMimeType,
-    QRegExp,
-    QSharedMemory,
-    QSystemSemaphore,
-    QTextBoundaryFinder,
-    QTextCodec,
-    QTextDecoder,
-    QTextEncoder,
-    QXmlStreamAttribute,
-    QXmlStreamAttributes,
-    QXmlStreamEntityDeclaration,
-    QXmlStreamEntityResolver,
-    QXmlStreamNamespaceDeclaration,
-    QXmlStreamNotationDeclaration,
-    QXmlStreamReader,
-    QXmlStreamWriter,
-)
 
 __all__ += [
     "QBitArray",
@@ -432,12 +229,6 @@ __all__ += [
 ]
 
 # --- p9_misc exports ---
-from .core import (
-    QCborArray, QCborError, QCborKnownTags, QCborMap, QCborNegativeInteger,
-    QCborParserError, QCborSimpleType, QCborStreamReader, QCborStreamWriter,
-    QCborTag, QCborValue, QFileSelector, QMessageLogger, QMetaType,
-    QRegularExpressionMatchIterator, QVariant, QWinEventNotifier,
-)
 
 __all__ += [
     "QCborArray", "QCborError", "QCborKnownTags", "QCborMap", "QCborNegativeInteger",
@@ -448,6 +239,31 @@ __all__ += [
 
 
 # --- p13_eco exports ---
-from .core import qRegisterResourceData, qUnregisterResourceData
 
 __all__ += ["qRegisterResourceData", "qUnregisterResourceData"]
+
+
+_ALIASES = {
+    "QAbstractProxyModel": (".core.identityproxymodel", "_ProxyModel"),
+    "QRegularExpression": (".gui.validator", "QRegularExpression"),
+    "QRegularExpressionMatch": (".gui.validator", "QRegularExpressionMatch"),
+    "pyqtBoundSignal": (".core.signals", "_BoundSignal"),
+}
+_CORE_EXPORTS = frozenset(__all__)
+
+
+def __getattr__(name):
+    """Load and retain the canonical object for an exported name."""
+    if name not in _CORE_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from importlib import import_module
+
+    module, member = _ALIASES.get(name, (".core", name))
+    value = getattr(import_module(module, __package__), member)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    """Include deferred exports in namespace inspection."""
+    return sorted(set(globals()) | _CORE_EXPORTS)

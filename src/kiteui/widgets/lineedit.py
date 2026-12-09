@@ -16,9 +16,9 @@ from ._lineedit_keys import command, printable
 from ._lineedit_mask import InputMask
 from .application import QApplication
 from .layout import QSizePolicy
-from .style import QStyle, QStyleOption
+from .style import KiteStyle, QStyle, QStyleOption
 from .style.kite._dnd import DROP_CARET
-from .style.kite._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, editor_rect
+from .style.kite._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, draw_empty_editor, editor_rect
 from .widget import QWidget
 
 _SINGLE_LINE = str.maketrans({char: " " for char in "\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029"})
@@ -972,7 +972,7 @@ class QLineEdit(QWidget):
         return self
 
     def _focus_ring_option(self):
-        option = super()._focus_ring_option()
+        option = QStyleOption._from_widget(self)
         if self.isReadOnly():
             option.state |= QStyle.State_ReadOnly
         option.invalid = self._invalid or bool(self.property("invalid"))
@@ -980,8 +980,15 @@ class QLineEdit(QWidget):
 
     def paintEvent(self, event):
         """Draw the input panel and its text through the Kite style."""
-        option = self._focus_ring_option()
         style = self.style()
+        if (type(self) is QLineEdit and type(style) is KiteStyle and self._paint_canvas is not None
+                and not self.paintingActive() and not self._embedded and
+                not (self._buffer or self._preedit or self._caret_on or self._placeholder
+                     or self._drop_position is not None)):
+            self._scroll = 0.
+            draw_empty_editor(style, self, self._paint_canvas, self._paint_dpr)
+            return
+        option = self._focus_ring_option()
         with QPainter(self) as painter:
             if self._frame and not self._embedded:
                 style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, self)
@@ -994,8 +1001,9 @@ class QLineEdit(QWidget):
 
     def sizeHint(self):
         """Return the preferred width and Kite control height."""
-        return self._qss_size(QSize(max(160, self.fontMetrics().horizontalAdvance("M" * 15) + 2 * INPUT_PADDING),
-                                    max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)
+        metrics = self.fontMetrics()
+        return self._qss_size(QSize(max(160, metrics.horizontalAdvance("M" * 15) + 2 * INPUT_PADDING),
+                                    max(CONTROL_HEIGHT, metrics.height() + 10)), add=True)
 
     def minimumSizeHint(self):
         """Allow a short, horizontally scrolling editor."""

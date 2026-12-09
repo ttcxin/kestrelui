@@ -11,14 +11,19 @@ from ..sizepolicy import QSizePolicy
 MAX_SIZE = 16777215
 AXES = (Qt.Horizontal, Qt.Vertical)
 ALIGN_MASKS = (Qt.AlignHorizontal_Mask, Qt.AlignVertical_Mask)
+_HORIZONTAL_MASK, _VERTICAL_MASK = map(int, ALIGN_MASKS)
+_RIGHT, _BOTTOM = int(Qt.AlignRight), int(Qt.AlignBottom)
+_HCENTER, _VCENTER = int(Qt.AlignHCenter), int(Qt.AlignVCenter)
 _axis_measurements = ContextVar("kiteui_axis_measurements", default=None)
+_measurement_generation = 0
 
 
 @contextmanager
-def _measurement_pass():
-    """Reuse axis measurements within one synchronous layout pass."""
+def _measurement_pass(stable=None):
+    """Share measurements within a pass and reuse width-independent host measurements."""
     measurements = _axis_measurements.get()
-    token = _axis_measurements.set({}) if measurements is None else None
+    owns_scope = measurements is None or (stable is not None and stable is not measurements[1])
+    token = _axis_measurements.set(({}, stable)) if owns_scope else None
     try:
         yield
     finally:
@@ -27,9 +32,15 @@ def _measurement_pass():
 
 
 def _clear_axis_measurements():
+    global _measurement_generation
+
     measurements = _axis_measurements.get()
     if measurements is not None:
-        measurements.clear()
+        _measurement_generation += 1
+        transient, stable = measurements
+        transient.clear()
+        if stable is not None:
+            stable.clear()
 
 
 def _dimension(size, axis):
@@ -41,31 +52,49 @@ def _bounded(value, minimum, maximum):
 
 
 def _offset(free, alignment, axis):
-    if alignment & (Qt.AlignRight if axis == 0 else Qt.AlignBottom):
+    if int(alignment) & (_RIGHT if axis == 0 else _BOTTOM):
         return max(0, free)
-    if alignment & (Qt.AlignHCenter if axis == 0 else Qt.AlignVCenter):
+    if int(alignment) & (_HCENTER if axis == 0 else _VCENTER):
         return max(0, free) // 2
     return 0
 
 
-def _axis_spec(item, axis, stretch=0, width=None):
-    # A nested layout may ask for the same axis while reporting its minimum,
-    # preferred, and maximum sizes. Share the result only for this sizing pass.
+def _layout_measurement(key, calculate, *args):
     measurements = _axis_measurements.get()
-    token = None
     if measurements is None:
-        measurements = {}
-        token = _axis_measurements.set(measurements)
+        return calculate(*args)
+    transient, stable = measurements
+    cache = transient if stable is None else stable
     try:
-        if width is not None and type(item) is QWidgetItem and not item._widget.hasHeightForWidth():
-            width = None
-        key = (id(item), axis, stretch, width)
-        if key not in measurements:
-            measurements[key] = _compute_axis_spec(item, axis, stretch, width)
-        return measurements[key]
-    finally:
-        if token is not None:
-            _axis_measurements.reset(token)
+        return cache[key]
+    except KeyError:
+        generation = _measurement_generation
+        result = calculate(*args)
+        if generation == _measurement_generation:
+            cache[key] = result
+        return result
+
+
+def _axis_spec(item, axis, stretch=0, width=None):
+    measurements = _axis_measurements.get()
+    if measurements is None:
+        with _measurement_pass():
+            return _axis_spec(item, axis, stretch, width)
+    transient, stable = measurements
+    if width is not None and not _layout_measurement(
+        (id(item), "height-dependent"), item.hasHeightForWidth
+    ):
+        width = None
+    cache = stable if width is None and stable is not None else transient
+    key = (id(item), axis, stretch, width)
+    try:
+        return cache[key]
+    except KeyError:
+        generation = _measurement_generation
+        result = _compute_axis_spec(item, axis, stretch, width)
+        if generation == _measurement_generation:
+            cache[key] = result
+        return result
 
 
 def _compute_axis_spec(item, axis, stretch, width):
@@ -92,7 +121,7 @@ def _compute_axis_spec(item, axis, stretch, width):
 
 def _content_width(item, available):
     spec = _axis_spec(item, 0)
-    if item.alignment() & ALIGN_MASKS[0]:
+    if int(item.alignment()) & _HORIZONTAL_MASK:
         available = min(available, spec.hint)
     return _bounded(available, spec.minimum, spec.maximum)
 
@@ -100,13 +129,13 @@ def _content_width(item, available):
 def _fit_rect(item, rect):
     width = _content_width(item, rect.width())
     vertical = _axis_spec(item, 1, width=width)
-    alignment = item.alignment()
+    alignment = int(item.alignment())
     height = rect.height()
-    if alignment & ALIGN_MASKS[1]:
+    if alignment & _VERTICAL_MASK:
         height = min(height, vertical.hint)
     height = _bounded(height, vertical.minimum, vertical.maximum)
-    return QRect(rect.x() + _offset(rect.width() - width, alignment & ALIGN_MASKS[0] or Qt.AlignHCenter, 0),
-                 rect.y() + _offset(rect.height() - height, alignment & ALIGN_MASKS[1] or Qt.AlignVCenter, 1),
+    return QRect(rect.x() + _offset(rect.width() - width, alignment & _HORIZONTAL_MASK or _HCENTER, 0),
+                 rect.y() + _offset(rect.height() - height, alignment & _VERTICAL_MASK or _VCENTER, 1),
                  width, height)
 
 

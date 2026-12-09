@@ -329,8 +329,10 @@ class QBrush:
                 self.setColor(value)
             if isinstance(style, (QPixmap, QImage)):
                 self.setTexture(style)
+            elif style is None:
+                self._style = Qt.SolidPattern
             else:
-                self.setStyle(Qt.SolidPattern if style is None else style)
+                self.setStyle(style)
 
     def color(self):
         """Return a copy of the brush colour."""

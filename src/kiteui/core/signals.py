@@ -1,8 +1,9 @@
 """Signal descriptors, connections, slot annotations, and properties."""
 
 from functools import partial
-from inspect import Parameter, signature
+from inspect import CO_VARARGS, Parameter, signature
 from threading import Event, local
+from types import FunctionType, MethodType
 import weakref
 
 from .eventloop import _current_data, _report_exception, _routing_lock
@@ -26,6 +27,13 @@ def _sender_for(receiver):
 
 
 def _positional_limit(slot):
+    bound = type(slot) is MethodType
+    function = slot.__func__ if bound else slot
+    if (type(function) is FunctionType
+            and "__signature__" not in function.__dict__
+            and "__wrapped__" not in function.__dict__):
+        code = function.__code__
+        return None if code.co_flags & CO_VARARGS else max(0, code.co_argcount - bound)
     try:
         parameters = signature(slot).parameters.values()
     except (TypeError, ValueError):

@@ -292,9 +292,16 @@ class QObject(metaclass=_QObjectType):
                                  if ref() is not obj and ref() is not None]
 
     def _filter_event(self, receiver, event, *, application=False):
-        for ref in reversed(tuple(self._event_filters)):
+        filters = self._event_filters
+        if not filters:
+            return False
+        # Snapshot the order. The first slot is still installed, and earlier
+        # callbacks can remove or reinstall any of the subsequent slots.
+        for position, ref in enumerate(reversed(tuple(filters))):
             handler = ref()
-            if handler is None or handler._deleted or not any(ref is item for item in self._event_filters):
+            if handler is None or handler._deleted:
+                continue
+            if position and not any(ref is item for item in filters):
                 continue
             affinity = self._thread_data if application else receiver._thread_data
             if handler._thread_data is affinity and handler.eventFilter(receiver, event):

@@ -17,8 +17,8 @@ from ._buttons_properties import _ButtonProperties
 from .frame import QFrame
 from .shortcut import QShortcut
 from .sizepolicy import QSizePolicy
-from .style import QStyle, QStyleOption, QStylePainter
-from .style.kite._label import LABEL_CONTENTS
+from .style import KiteStyle, QStyle, QStyleOption, QStylePainter
+from .style.kite._label import LABEL_CONTENTS, draw_label_text
 from .widget import QWidget
 
 
@@ -342,11 +342,12 @@ class QLabel(_ButtonProperties, QFrame):
             indent = self._indent
             if indent < 0:
                 indent = self.fontMetrics().horizontalAdvance("x") // 2 if self.frameWidth() else 0
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
-            left += indent if alignment & Qt.AlignLeft else 0
-            right += indent if alignment & Qt.AlignRight else 0
-            top += indent if alignment & Qt.AlignTop else 0
-            bottom += indent if alignment & Qt.AlignBottom else 0
+            if indent:
+                alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
+                left += indent if alignment & Qt.AlignLeft else 0
+                right += indent if alignment & Qt.AlignRight else 0
+                top += indent if alignment & Qt.AlignTop else 0
+                bottom += indent if alignment & Qt.AlignBottom else 0
         return left, top, right, bottom
 
     def _content_rect(self):
@@ -531,10 +532,15 @@ class QLabel(_ButtonProperties, QFrame):
 
     def paintEvent(self, event):
         """Draw the frame first, then clipped label content."""
+        if (type(self) is QLabel and self._pixmap is None and self.frameShape() == self.NoFrame
+                and type(self).drawFrame is QFrame.drawFrame and self._paint_canvas is not None
+                and type(self.style()) is KiteStyle and not self.paintingActive()):
+            draw_label_text(self.style(), self, self._paint_canvas, self._content_rect(),
+                            type(self).palette(self), dpr=self._paint_dpr)
+            return
         with QStylePainter(self) as painter:
             self.drawFrame(painter)
-            option = QStyleOption()
-            option.initFrom(self)
+            option = QStyleOption._from_widget(self)
             option.rect = self._content_rect()
             painter.drawControl(LABEL_CONTENTS, option)
 
