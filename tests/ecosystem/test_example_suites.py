@@ -28,7 +28,6 @@ def test_pyqtgraph_example_suite(library):
     assert all(excluded[name] in output for name, output in failures.items()), diagnostics
 
 
-
 def test_pyqtgraph_opengl_example_suite(library):
     library("pyqtgraph")
     if find_spec("OpenGL") is None:
@@ -37,5 +36,4 @@ def test_pyqtgraph_opengl_example_suite(library):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = dict(zip((path.name for path in paths), pool.map(run_example, paths)))
     diagnostics = "\n\n".join(f"{name}\n{output}" for name, (passed, output) in results.items() if not passed)
-    assert sum(passed for passed, _ in results.values()) * 5 >= len(paths) * 4, diagnostics
-    assert results["VideoSpeedTest.py"][0], diagnostics
+    assert all(passed for passed, _ in results.values()), diagnostics

@@ -33,6 +33,10 @@ HEADLESS = {"multiprocess.py", "parallelize.py"}
 TRANSIENT_WINDOWS = {"ProgressDialog.py"}
 
 
+def _is_gl_example(path):
+    return path.name.startswith("GL") or path.name == "VideoSpeedTest.py"
+
+
 def install_alias():
     """Select the original QtPy with KiteUI registered as its PyQt5 binding."""
     from kiteui.compat import install
@@ -136,7 +140,11 @@ def _run(path, frames, capture):
     completed = 0
     visible = False
     transient = path.name in TRANSIENT_WINDOWS
-    gl_example = path.name.startswith("GL") or path.name == "VideoSpeedTest.py"
+    gl_example = _is_gl_example(path)
+    if gl_example:
+        from ._glchecks import check_frame, monitor_gl_paint
+
+        monitor_gl_paint()
 
     def start_capture(app):
         timer = QTimer(app)
@@ -154,15 +162,22 @@ def _run(path, frames, capture):
             timer.stop()
             if windows:
                 window = max(windows, key=lambda w: w.width() * w.height())
-                if gl_example:
-                    previews = ([window] if isinstance(window, QOpenGLWidget) else []) + window.findChildren(QOpenGLWidget)
-                    if not any(widget.isVisible() and widget.isValid()
-                               and not widget.grabFramebuffer().isNull() for widget in previews):
-                        errors.append("No visible OpenGL widget produced a framebuffer")
                 image = window.grab()
                 visible = not image.isNull()
                 if capture and not image.save(str(capture)):
                     errors.append(f"Could not save {capture}")
+                if gl_example:
+                    previews = [window] if isinstance(window, QOpenGLWidget) else window.findChildren(QOpenGLWidget)
+                    preview = next((widget for widget in previews if widget.isVisible() and widget.isValid()
+                                    and not widget._gl_image.isNull()), None)
+                    if preview is None:
+                        errors.append("No visible OpenGL widget produced a framebuffer")
+                    else:
+                        # Use the readback from this grab for the texture benchmark,
+                        # where the surrounding raster controls could satisfy a pixel check.
+                        # In the GL views validate the composed frame, including raster text.
+                        frame = preview._gl_image if path.name == "VideoSpeedTest.py" else image.toImage()
+                        print(check_frame(path.stem, frame))
             if not transient:
                 app.quit()
 
@@ -202,7 +217,7 @@ def _run(path, frames, capture):
         sys.excepthook = previous_hook
         QApplication.__init__ = original_init
     app = QApplication.instance()
-    if completed == 0 and app is not None and not transient:
+    if completed == 0 and app is not None and not transient and not errors:
         try:
             sys.excepthook = report
             bounded_exec()
@@ -223,8 +238,10 @@ def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
     env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
                KITEUI_ANIMATIONS="0", OPENBLAS_NUM_THREADS="1", QT_SCALE_FACTOR=str(dpr),
                MPLBACKEND="QtAgg", MPLCONFIGDIR=str(ROOT / "tmp" / "eco-matplotlib"))
-    if sys.platform.startswith("linux") and (path.name.startswith("GL") or path.name == "VideoSpeedTest.py"):
-        env.update(PYOPENGL_PLATFORM="egl", KITEUI_OPENGL="egl", LP_NUM_THREADS="2")
+    gl_example = _is_gl_example(path)
+    if sys.platform.startswith("linux") and gl_example:
+        env.update(PYOPENGL_PLATFORM="egl", KITEUI_OPENGL="egl", LP_NUM_THREADS="2",
+                   MESA_DEBUG="1")
     bootstrap = str(ROOT / "tools" / "ecosystem" / "bootstrap")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (bootstrap, env.get("PYTHONPATH"))))
     command = [sys.executable, "-u", "-m", "tools.ecosystem.examples", "--child",
@@ -240,6 +257,11 @@ def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
             os.killpg(process.pid, signal.SIGKILL)
             output, _ = process.communicate()
             return False, f"Timed out after {timeout} s\n{output}"
+    if gl_example:
+        from ._glchecks import GL_FAILURE
+
+        if GL_FAILURE.search(output):
+            return False, output
     return process.returncode == 0, output
 
 
@@ -279,14 +301,14 @@ def main():
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = dict(zip((path.name for path in paths), pool.map(run, paths)))
-    for name, (passed, _) in results.items():
+    for name, (passed, output) in results.items():
         print(f"{'PASS' if passed else 'FAIL'} {name}")
+        if not passed and args.suite == "pyqtgraph-gl":
+            print(output, end="" if output.endswith("\n") else "\n")
     if args.results:
         args.results.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     passed = sum(success for success, _ in results.values())
     print(f"{passed}/{len(results)} passed")
-    if args.suite == "pyqtgraph-gl":
-        return int(passed * 5 < len(results) * 4)
     return int(passed < (88 if args.suite == "pyqtgraph" else len(results)))
 
 

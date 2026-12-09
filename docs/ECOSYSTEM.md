@@ -248,29 +248,38 @@ events and completes all seven stages before closing its dialog.
 The isolated 0.14.0 runner installs the BSD-licensed, pure-Python PyOpenGL
 3.1.10 wheel. On Linux it selects the EGL backend for both PyOpenGL and
 KiteUI. The examples run unmodified in fresh offscreen processes. Each
-capture follows four timer ticks and checks that a visible OpenGL widget
-produced a framebuffer. `VideoSpeedTest.py` runs with its
-`RawGLImageWidget` radio option selected to exercise CPU texture upload
-and blitting. All **15 of 15** examples passed at DPR 2.
+capture follows four timer ticks. The runner checks for a valid framebuffer
+and measures the scene in the captured frame. It checks for pending GL
+errors while the paint context is current, captures driver errors through
+KHR_debug where available, and rejects printed Python tracebacks and GL
+errors. The suite fails if any example fails. `VideoSpeedTest.py` selects `RawGLImageWidget` and
+checks its framebuffer directly to verify texture upload and blitting.
+All **15 of 15** examples passed at both DPR 1 and DPR 2.
 [PyOpenGL wheel](https://pypi.org/project/PyOpenGL/3.1.10/).
 
-| Example | Result |
+Area thresholds are in logical pixels, computed from the physical pixel
+counts and DPR. Color masks exclude the gray grid. The grayscale scenes
+use intensities above the grid or check specific regions. Thresholds sit
+below the measured counts at both scales to allow for driver rasterization,
+animation and random input.
+
+| Example | Minimum visible content |
 | --- | --- |
-| `GLBarGraphItem.py` | Pass |
-| `GLGradientLegendItem.py` | Pass |
-| `GLGraphItem.py` | Pass |
-| `GLImageItem.py` | Pass |
-| `GLIsosurface.py` | Pass |
-| `GLLinePlotItem.py` | Pass |
-| `GLMeshItem.py` | Pass |
-| `GLPainterItem.py` | Pass |
-| `GLScatterPlotItem.py` | Pass |
-| `GLSurfacePlot.py` | Pass |
-| `GLTextItem.py` | Pass |
-| `GLViewWidget.py` | Pass |
-| `GLVolumeItem.py` | Pass |
-| `GLshaders.py` | Pass |
-| `VideoSpeedTest.py` | Pass. The raw GL texture view uploads and draws the benchmark images. |
+| `GLBarGraphItem.py` | 1,500 bright pixels from the solid bars. The bare grids produced 156 at DPR 2. |
+| `GLGradientLegendItem.py` | 2,000 colored pixels each in the legend strip and the center cylinder region. |
+| `GLGraphItem.py` | 90 bright pixels from the sparse white edges and nodes. |
+| `GLImageItem.py` | 3,000 near-white and 3,000 midtone pixels from the textured slices. |
+| `GLIsosurface.py` | 12,000 colored pixels from the broad translucent orbital. |
+| `GLLinePlotItem.py` | 2,500 colored pixels from the rainbow cross-sections. |
+| `GLMeshItem.py` | 3,000 colored pixels from the mesh faces. The gray grid and white wireframe contribute zero. |
+| `GLPainterItem.py` | 100 near-white pixels for the upper-left camera text, 12 for the lower-right label, and 1,000 for the projected dots. |
+| `GLScatterPlotItem.py` | 1,000 colored pixels from the animated point cloud. |
+| `GLSurfacePlot.py` | 1,500 colored pixels in each of the four surface regions, with a red-channel dominance check for the animated orange surface. |
+| `GLTextItem.py` | 250 light-green text pixels. The mask excludes the pure green axis and yellow anchor lines. |
+| `GLViewWidget.py` | 90 colored axis pixels and 25 gray box-edge pixels around the center. |
+| `GLVolumeItem.py` | 6,000 red and 3,000 cyan pixels from the volume. The extent rules out the thin colored axes. |
+| `GLshaders.py` | 1,000 colored or grayscale-shaded pixels in each of the six shader regions. |
+| `VideoSpeedTest.py` | 5,000 midtones and 1,000 near-white pixels in the GL texture view. |
 
 ```sh
 tmp/eco-venv/bin/python -m tools.ecosystem.examples pyqtgraph-gl \

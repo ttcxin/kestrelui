@@ -294,7 +294,7 @@ QtWidgets, QtPrintSupport and QtSvg.
 | `QMatrix3x4` | implemented | Matrix arithmetic, transpose and column-major data. |
 | `QMatrix4x2` | implemented | Matrix arithmetic, transpose and column-major data. |
 | `QMatrix4x3` | implemented | Matrix arithmetic, transpose and column-major data. |
-| `QMatrix4x4` | implemented | 4D transforms, projections, mapping and inverse. |
+| `QMatrix4x4` | implemented | 4D transforms, projections, mapping, inverse and normal matrix. |
 | `QMouseEvent` | implemented |  |
 | `QMoveEvent` | implemented |  |
 | `QMovie` | implemented | Timer playback, seeking, scaling and frame caches. |

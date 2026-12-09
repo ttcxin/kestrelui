@@ -10,7 +10,7 @@ import pytest
 from kiteui import compat
 from kiteui.QtCore import QRect, QSize, Qt
 from kiteui.QtGui import (
-    QColor, QImage, QMatrix4x4, QOffscreenSurface, QOpenGLBuffer, QOpenGLContext,
+    QColor, QImage, QMatrix3x3, QMatrix4x4, QOffscreenSurface, QOpenGLBuffer, QOpenGLContext,
     QOpenGLContextGroup, QOpenGLDebugLogger, QOpenGLDebugMessage, QOpenGLFramebufferObject,
     QOpenGLFramebufferObjectFormat, QOpenGLShader, QOpenGLShaderProgram, QOpenGLTexture,
     QOpenGLTextureBlitter, QOpenGLVersionProfile, QOpenGLVertexArrayObject, QOpenGLWindow,
@@ -135,6 +135,109 @@ def test_triangle_composited_pixels(gl_ready, dpr, size, samples):
             assert frame.pixelColor(x, y) == image.pixelColor(x, y)
         assert widget.calls[:3] == ["initialize", (*size, dpr), "paint"]
         assert widget.events[:4] == ["aboutToResize", "resized", "aboutToCompose", "frameSwapped"]
+
+
+def test_normal_matrix_uses_only_upper_left_three_by_three():
+    matrix = QMatrix4x4(
+        2, 1, 0, 9,
+        0, 3, 2, 8,
+        0, 0, 4, 7,
+        3, 2, 1, 1,
+    )
+    normal = matrix.normalMatrix()
+    assert isinstance(normal, QMatrix3x3)
+    assert normal.data() == pytest.approx([.5, -1/6, 1/12, 0, 1/3, -1/6, 0, 0, .25])
+
+
+def test_singular_normal_matrix_returns_identity():
+    matrix = QMatrix4x4(
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 0, 1,
+        0, 0, 1, 0,
+    )
+    assert matrix.inverted()[1]
+    assert matrix.normalMatrix() == QMatrix3x3()
+
+
+@pytest.mark.parametrize("dpr", [1, 2])
+def test_shaded_indexed_mesh_pixels_with_depth(gl_ready, dpr):
+    class ShadedMesh(QOpenGLWidget):
+        def initializeGL(self):
+            self.program = QOpenGLShaderProgram(self)
+            vertex = """
+                attribute vec3 position;
+                attribute vec3 normal;
+                attribute vec3 color;
+                uniform mat4 mvp;
+                uniform mat3 normal_matrix;
+                varying vec3 rgb;
+                void main() {
+                    gl_Position = mvp * vec4(position, 1.);
+                    float diffuse = max(0., -normalize(normal_matrix * normal).x);
+                    rgb = color * (.25 + .75 * diffuse);
+                }
+            """
+            assert self.program.addShaderFromSourceCode(QOpenGLShader.Vertex, vertex), self.program.log()
+            assert self.program.addShaderFromSourceCode(QOpenGLShader.Fragment, _FRAG), self.program.log()
+            assert self.program.link(), self.program.log()
+
+            # Two panels with different normals, followed by a farther panel.
+            vertices = []
+            indices = []
+            for left, right, height, z, normal, color in (
+                (-.75, 0, .55, -.3, (1, 1, 0), (0, 1, 0)),
+                (0, .75, .55, -.3, (1, -1, 0), (0, 0, 1)),
+                (-.92, .92, .75, .3, (1, 1, 0), (1, 0, 0)),
+            ):
+                start = len(vertices) // 9
+                for x, y in ((left, -height), (right, -height), (right, height), (left, height)):
+                    vertices.extend((x, y, z, *normal, *color))
+                indices.extend(start + index for index in (0, 1, 2, 0, 2, 3))
+
+            self.vertices = QOpenGLBuffer()
+            self.indices = QOpenGLBuffer(QOpenGLBuffer.IndexBuffer)
+            for buffer, data in ((self.vertices, (C.c_float * len(vertices))(*vertices)),
+                                 (self.indices, (C.c_uint * len(indices))(*indices))):
+                assert buffer.create() and buffer.bind()
+                buffer.allocate(data)
+                buffer.release()
+
+        def paintGL(self):
+            gl = self.context().functions()
+            gl.glEnable(0x0B71)  # GL_DEPTH_TEST
+            gl.glClearColor(0, 0, 0, 1)
+            gl.glClear(0x4000 | 0x0100)  # GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT
+            assert self.program.bind() and self.vertices.bind()
+            for index, name in enumerate(("position", "normal", "color")):
+                self.program.setAttributeBuffer(name, 0x1406, index * 12, 3, 36)
+                self.program.enableAttributeArray(name)
+            self.vertices.release()
+
+            model = QMatrix4x4()
+            model.rotate(90, 0, 0, 1)
+            model.scale(2, .5, 1)
+            self.program.setUniformValue("mvp", QMatrix4x4())
+            self.program.setUniformValue("normal_matrix", model.normalMatrix())
+            assert self.indices.bind()
+            gl.glDrawElements(4, 18, 0x1405, None)  # GL_TRIANGLES, GL_UNSIGNED_INT
+            self.indices.release()
+            for name in ("position", "normal", "color"):
+                self.program.disableAttributeArray(name)
+            self.program.release()
+            assert gl.glGetError() == 0
+
+    with offscreen(dpr) as app:
+        widget = ShadedMesh()
+        widget.resize(80, 60)
+        widget.show()
+        app.processEvents()
+        for frame in (widget.grabFramebuffer(), widget.grab().toImage()):
+            assert frame.size() == QSize(80 * dpr, 60 * dpr)
+            assert frame.pixelColor(20 * dpr, 30 * dpr).getRgb() == pytest.approx((0, 249, 0, 255), abs=1)
+            assert frame.pixelColor(60 * dpr, 30 * dpr).getRgb() == pytest.approx((0, 0, 64, 255), abs=1)
+            assert frame.pixelColor(40 * dpr, 10 * dpr).getRgb() == pytest.approx((249, 0, 0, 255), abs=1)
+            assert frame.pixelColor(0, 0).getRgb() == (0, 0, 0, 255)
 
 
 @pytest.mark.parametrize("attachment", list(QOpenGLFramebufferObject.Attachment))
