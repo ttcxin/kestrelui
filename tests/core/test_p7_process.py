@@ -204,6 +204,9 @@ def test_wait_for_written_and_ready_read_without_pumping_other_events(gui_app):
     assert process.write(b"handshake\n") == 10
     assert process.waitForBytesWritten(1000)
     assert process.waitForReadyRead(1000)
+    # Unbuffered print may arrive as two writes; readiness means "some data", as in Qt.
+    while not process.canReadLine():
+        assert process.waitForReadyRead(1000)
     assert bytes(process.readLine()) == b"handshake\n"
     assert process.waitForFinished(1000)
     assert unrelated == []
