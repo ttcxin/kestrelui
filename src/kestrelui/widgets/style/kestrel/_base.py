@@ -140,10 +140,9 @@ def focus_ring_path(rect, radius):
                             radius + outer, radius + outer)
         path.addRoundedRect(rect.adjusted(-FOCUS_OFFSET, -FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET),
                             radius + FOCUS_OFFSET, radius + FOCUS_OFFSET)
-        interior = QPainterPath()
-        interior.addRect(rect)
-        # Rounded corners can otherwise spill into the outline's bounds.
-        return path.subtracted(interior)
+        # The inner rounded contour is the hole under the odd-even fill rule.
+        # Subtracting the control's bounding box would also cut away parts of
+        # the ring that wrap around its rounded corners.
     return path
 
 

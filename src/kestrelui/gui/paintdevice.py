@@ -77,35 +77,35 @@ class QPaintDevice:
 
     def depth(self):
         """Return the number of bits per pixel."""
-        return self.metric(self.PdmDepth)
+        return type(self).metric(self, self.PdmDepth)
 
     def colorCount(self):
         """Return the number of palette colors reported by this device."""
-        return self.metric(self.PdmNumColors)
+        return type(self).metric(self, self.PdmNumColors)
 
     def widthMM(self):
         """Return the device width in whole millimeters."""
-        return self.metric(self.PdmWidthMM)
+        return type(self).metric(self, self.PdmWidthMM)
 
     def heightMM(self):
         """Return the device height in whole millimeters."""
-        return self.metric(self.PdmHeightMM)
+        return type(self).metric(self, self.PdmHeightMM)
 
     def logicalDpiX(self):
         """Return the horizontal layout resolution in dots per inch."""
-        return self.metric(self.PdmDpiX)
+        return type(self).metric(self, self.PdmDpiX)
 
     def logicalDpiY(self):
         """Return the vertical layout resolution in dots per inch."""
-        return self.metric(self.PdmDpiY)
+        return type(self).metric(self, self.PdmDpiY)
 
     def physicalDpiX(self):
         """Return the horizontal physical resolution in dots per inch."""
-        return self.metric(self.PdmPhysicalDpiX)
+        return type(self).metric(self, self.PdmPhysicalDpiX)
 
     def physicalDpiY(self):
         """Return the vertical physical resolution in dots per inch."""
-        return self.metric(self.PdmPhysicalDpiY)
+        return type(self).metric(self, self.PdmPhysicalDpiY)
 
     def _begin_paint(self):
         raise NotImplementedError
