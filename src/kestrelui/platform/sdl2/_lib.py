@@ -29,16 +29,22 @@ def _mac_libraries():
         yield str(folder / "SDL2.framework" / "SDL2")
 
 
+def _library_names():
+    if sys.platform == "win32":
+        return "SDL2.dll", "SDL2"
+    if sys.platform == "darwin":
+        return "libSDL2-2.0.0.dylib", "SDL2"
+    return "libSDL2-2.0.so.0", "SDL2-2.0"
+
+
+def _bundled_path():
+    return Path(__file__).with_name("lib") / _library_names()[0]
+
+
 def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
     """Load SDL and return its bound library and version tuple."""
-    if sys.platform == "win32":
-        default, lookup = "SDL2.dll", "SDL2"
-    elif sys.platform == "darwin":
-        default, lookup = "libSDL2-2.0.0.dylib", "SDL2"
-    else:
-        default, lookup = "libSDL2-2.0.so.0", "SDL2-2.0"
-
-    bundled = Path(__file__).with_name("lib") / default
+    default, lookup = _library_names()
+    bundled = _bundled_path()
     errors = []
     tried = set()
 
@@ -52,9 +58,12 @@ def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
             errors.append(f"{path}: {error}")
             return None
 
-    library = _try_library(os.environ.get("KESTRELUI_SDL2_LIBRARY"))
-    if library is None and bundled.is_file():
-        library = _try_library(str(bundled))
+    bundled_name = str(bundled) if bundled.is_file() else None
+    override = os.environ.get("KESTRELUI_SDL2_LIBRARY")
+    # Freeze into the unique package-relative location ahead of host paths.
+    frozen = getattr(sys, "frozen", False) or "__compiled__" in globals()
+    first, second = (bundled_name, override) if frozen else (override, bundled_name)
+    library = _try_library(first) or _try_library(second)
     if library is None:
         candidates = _mac_libraries() if sys.platform == "darwin" else (find_library(lookup), default)
         for candidate in candidates:

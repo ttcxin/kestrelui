@@ -5,7 +5,8 @@ Change `PyQt5` to `kestrelui` in imports from `QtCore`, `QtGui`, `QtNetwork`, `Q
 `from kestrelui import QtCore, QtWidgets`. The
 [coverage table](API_COVERAGE.md) shows where each class belongs and which
 classes have material limitations. The [six standalone examples](../examples/pyqt5_style)
-use the shared API.
+use the shared API. See the [packaging guide](PACKAGING.md) to freeze
+ported code or an unchanged app using aliases.
 
 `pyqtSignal`, `pyqtSlot`, and `pyqtProperty` are aliases for KestrelUI's
 descriptors and decorator. `pyqtBoundSignal` is the type of an instance's
