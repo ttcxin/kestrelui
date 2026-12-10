@@ -13,9 +13,9 @@ from urllib.parse import unquote, urlsplit
 import pytest
 import skia
 
-from kiteui.core import Property, Signal
-from kiteui.gui.tokens import DARK, LIGHT
-from kiteui.QtWidgets import QPushButton
+from kestrelui.core import Property, Signal
+from kestrelui.gui.tokens import DARK, LIGHT
+from kestrelui.QtWidgets import QPushButton
 from tools.docs import build, markup, reference
 
 
@@ -38,7 +38,7 @@ class Page(HTMLParser):
 @pytest.fixture(scope="session")
 def site(tmp_path_factory, request):
     """Build one site per test session, shared by local xdist workers."""
-    from kiteui.core import QLockFile
+    from kestrelui.core import QLockFile
 
     root = tmp_path_factory.getbasetemp()
     if hasattr(request.config, "workerinput"):
@@ -254,13 +254,13 @@ def test_migration_filters_class_names_and_retains_continuation():
 
 @pytest.mark.parametrize("module", reference.MODULES)
 def test_all_exported_classes_and_methods(site, pages, module):
-    imported = import_module(f"kiteui.{module}")
+    imported = import_module(f"kestrelui.{module}")
     exported = {name: getattr(imported, name) for name in imported.__all__
                 if not name.startswith("_") and inspect.isclass(getattr(imported, name))}
     folder = site / "api" / module
     assert {path.stem for path in folder.glob("*.html")} == {*exported, "index"}
     index = json.loads((site / "search-index.json").read_text(encoding="utf-8"))
-    classes = {item["title"] for item in index if item["kind"] == "Class" and item["context"] == f"kiteui.{module}"}
+    classes = {item["title"] for item in index if item["kind"] == "Class" and item["context"] == f"kestrelui.{module}"}
     assert classes == set(exported)
     for name, cls in exported.items():
         page = pages[folder / f"{name}.html"]
@@ -307,7 +307,7 @@ def test_gallery_example_has_capture_and_source(site, pages, example):
     assert (pixels != pixels[0]).any()
 
 
-def test_stylesheet_has_both_kite_palettes():
+def test_stylesheet_has_both_kestrel_palettes():
     css = build.stylesheet()
     assert "color-scheme: light" in css and "color-scheme: dark" in css
     assert "@media (prefers-color-scheme: dark)" in css

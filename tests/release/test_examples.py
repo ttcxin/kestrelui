@@ -9,11 +9,12 @@ import sys
 
 import pytest
 
-from kiteui.QtCore import QPoint, QSettings, Qt, QTimer
-from kiteui.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QMessageBox
-from kiteui.test import QTest, grabWindow, offscreen
+from kestrelui.QtCore import QPoint, QSettings, Qt, QTimer
+from kestrelui.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QMessageBox
+from kestrelui.test import QTest, grabWindow, offscreen
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "pyqt5_style"
+SOURCE = EXAMPLES.parents[1] / "src"
 PROGRAMS = ["todo", "calculator", "log_viewer", "table_editor", "settings_dialog", "painter_demo"]
 
 
@@ -27,14 +28,14 @@ def _example(program):
 @pytest.mark.parametrize("program", PROGRAMS)
 def test_example_runs_for_thirty_frames(program, tmp_path):
     path = EXAMPLES / f"{program}.py"
-    allowed = {"kiteui.QtCore", "kiteui.QtGui", "kiteui.QtWidgets"}
+    allowed = {"kestrelui.QtCore", "kestrelui.QtGui", "kestrelui.QtWidgets"}
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
-            assert all(not alias.name.startswith("kiteui") for alias in node.names)
-        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("kiteui"):
+            assert all(not alias.name.startswith("kestrelui") for alias in node.names)
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("kestrelui"):
             assert node.module in allowed and node.level == 0
-    env = dict(os.environ, KITEUI_PLATFORM="offscreen", KITEUI_ANIMATIONS="0",
-               XDG_CONFIG_HOME=str(tmp_path))
+    env = dict(os.environ, KESTRELUI_PLATFORM="offscreen", KESTRELUI_ANIMATIONS="0",
+               XDG_CONFIG_HOME=str(tmp_path), PYTHONPATH=str(SOURCE))
     result = subprocess.run(
         [sys.executable, str(path), "--frames", "30"],
         cwd=tmp_path, capture_output=True, text=True, env=env, timeout=15,
@@ -43,14 +44,14 @@ def test_example_runs_for_thirty_frames(program, tmp_path):
 
 
 def test_opengl_cube_runs_for_thirty_frames_without_gl(tmp_path):
-    env = dict(os.environ, KITEUI_PLATFORM="offscreen", KITEUI_OPENGL="0",
-               KITEUI_ANIMATIONS="0", XDG_CONFIG_HOME=str(tmp_path))
+    env = dict(os.environ, KESTRELUI_PLATFORM="offscreen", KESTRELUI_OPENGL="0",
+               KESTRELUI_ANIMATIONS="0", XDG_CONFIG_HOME=str(tmp_path), PYTHONPATH=str(SOURCE))
     result = subprocess.run(
         [sys.executable, str(EXAMPLES.parent / "opengl_cube.py"), "--frames", "30"],
         cwd=tmp_path, capture_output=True, text=True, env=env, timeout=15,
     )
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
-    assert "OpenGL unavailable: disabled by KITEUI_OPENGL" in result.stderr
+    assert "OpenGL unavailable: disabled by KESTRELUI_OPENGL" in result.stderr
 
 
 def test_add_todo_and_reopen_settings(tmp_path):

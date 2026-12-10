@@ -6,12 +6,12 @@ import keyword
 import re
 from sys import argv
 
-from kiteui.core import QRect, QRegularExpression, Qt, QTimer, delete
-from kiteui.gui import (
+from kestrelui.core import QRect, QRegularExpression, Qt, QTimer, delete
+from kestrelui.gui import (
     QFont, QPainter, QPalette, QSyntaxHighlighter, QTextFormat,
 )
-from kiteui.gui.tokens import tokenColor
-from kiteui.widgets import QApplication, QPlainTextEdit, QTextEdit, QWidget
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.widgets import QApplication, QPlainTextEdit, QTextEdit, QWidget
 
 
 SAMPLE = '''from pathlib import Path
@@ -170,7 +170,7 @@ def main(args=None):
     app = QApplication([argv[0]])
     try:
         editor = CodeEditor()
-        editor.setWindowTitle("Kite Python editor")
+        editor.setWindowTitle("Kestrel Python editor")
         editor.resize(650, 390)
         editor.setPlainText(SAMPLE)
         editor.show()

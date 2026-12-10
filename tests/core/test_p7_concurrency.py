@@ -5,7 +5,7 @@ from time import monotonic
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QDeadlineTimer, QEventLoop, QEventLoopLocker, QReadLocker, QReadWriteLock,
     QRecursiveMutex, QRunnable, QSemaphore, QSemaphoreReleaser, QThread,
     QThreadPool, QWriteLocker, Qt, delete,

@@ -1,10 +1,10 @@
 import pytest
 
-from kiteui.core import QPoint, QRect, Qt
-from kiteui.gui import QColor, QImage, QPainter, QRegion
-from kiteui.gui.events import QPaintEvent
-from kiteui.test import grabWindow
-from kiteui.widgets import QWidget
+from kestrelui.core import QPoint, QRect, Qt
+from kestrelui.gui import QColor, QImage, QPainter, QRegion
+from kestrelui.gui.events import QPaintEvent
+from kestrelui.test import grabWindow
+from kestrelui.widgets import QWidget
 
 
 class Block(QWidget):

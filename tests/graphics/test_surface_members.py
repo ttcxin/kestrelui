@@ -2,11 +2,11 @@
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
-from kiteui.QtGui import QColor, QImage, QPainter, QTransform
-from kiteui.QtWidgets import QAction, QGraphicsRectItem, QGraphicsScene, QGraphicsView, QGraphicsWidget
-from kiteui.platform.base import WheelEvent
-from kiteui.test import QSignalSpy, QTest
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
+from kestrelui.QtGui import QColor, QImage, QPainter, QTransform
+from kestrelui.QtWidgets import QAction, QGraphicsRectItem, QGraphicsScene, QGraphicsView, QGraphicsWidget
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test import QSignalSpy, QTest
 
 
 @pytest.mark.parametrize("margins", [(0, 0, 0, 0), (2, 14, 3, 6), (5, 19, 7, 4), (9.5, 22, 1, 3)])
@@ -143,7 +143,7 @@ def test_view_dispatches_scene_key_and_ime_overrides(app, key, modifiers):
             seen.append(("query", query))
             return super().inputMethodQuery(query)
 
-    from kiteui.QtWidgets import QGraphicsTextItem
+    from kestrelui.QtWidgets import QGraphicsTextItem
 
     scene = Scene()
     text = QGraphicsTextItem()
@@ -185,7 +185,7 @@ def test_scene_wheel_context_and_focus_dispatch(app):
             calls.append(("out", event.reason()))
             super().focusOutEvent(event)
 
-    from kiteui.QtGui import QContextMenuEvent
+    from kestrelui.QtGui import QContextMenuEvent
 
     scene = Scene(0, 0, 160, 100)
     view = QGraphicsView(scene)
@@ -286,8 +286,8 @@ def test_minimum_render_size_culls_paint_only(threshold, size):
 
 
 def test_drag_requests_reach_scene_then_item_through_platform(app):
-    from kiteui.QtCore import QMimeData
-    from kiteui.platform.base import ExternalDropEvent
+    from kestrelui.QtCore import QMimeData
+    from kestrelui.platform.base import ExternalDropEvent
 
     calls = []
 

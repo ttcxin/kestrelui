@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Edit plain-text documents with KiteUI menus, actions and dialogs."""
+"""Edit plain-text documents with KestrelUI menus, actions and dialogs."""
 
 from argparse import ArgumentParser
 from pathlib import Path
 from sys import argv
 
-from kiteui.core import QTimer, delete
-from kiteui.widgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QPlainTextEdit
+from kestrelui.core import QTimer, delete
+from kestrelui.widgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QPlainTextEdit
 
 
 class TextEditorWindow(QMainWindow):
@@ -52,7 +52,7 @@ class TextEditorWindow(QMainWindow):
 
         edit.aboutToShow.connect(update_actions)
         self._editor.textChanged.connect(update_actions)
-        self._kite_app.clipboard().dataChanged.connect(update_actions)
+        self._kestrel_app.clipboard().dataChanged.connect(update_actions)
         update_actions()
 
         view = self.menuBar().addMenu("&View")

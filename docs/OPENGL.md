@@ -1,15 +1,15 @@
 # OpenGL support
 
-Use `QOpenGLWidget` from `kiteui.QtWidgets` to embed GL content in a
-widget tree. `QOpenGLWindow` in `kiteui.QtGui` runs the same lifecycle
+Use `QOpenGLWidget` from `kestrelui.QtWidgets` to embed GL content in a
+widget tree. `QOpenGLWindow` in `kestrelui.QtGui` runs the same lifecycle
 in a top-level window. Both support drawing with the built-in ctypes
 function table. Applications can also issue GL calls with PyOpenGL.
 
 ## Rendering and lifecycle
 
-1. KiteUI creates a context with a hidden SDL2 window or a Linux EGL
+1. KestrelUI creates a context with a hidden SDL2 window or a Linux EGL
    pbuffer. The visible window keeps its raster backing store.
-2. With that context current, KiteUI calls `initializeGL()` once. It
+2. With that context current, KestrelUI calls `initializeGL()` once. It
    allocates a color FBO at the logical size multiplied by DPR, with
    optional depth, stencil and multisampling. It calls
    `resizeGL(w, h)` with logical dimensions and sets the GL viewport in
@@ -17,7 +17,7 @@ function table. Applications can also issue GL calls with PyOpenGL.
 3. `paintGL()` draws into the bound FBO. When changing the framebuffer
    binding with raw GL, use `defaultFramebufferObject()` to return to
    the widget or window target.
-4. KiteUI resolves MSAA, reads RGBA pixels with `glReadPixels`, and
+4. KestrelUI resolves MSAA, reads RGBA pixels with `glReadPixels`, and
    reverses the rows for the top-left image origin. The QImage carries
    the target DPR and is painted with the same clipping, styling,
    sibling stacking and raster presentation as other widgets. Ordinary
@@ -48,7 +48,7 @@ depends on scene complexity, pixel area, samples and the driver.
 | Windows | Hidden SDL GL window using the installed driver | Desktop runtime unverified |
 | macOS | Hidden SDL GL window using system OpenGL | Desktop runtime unverified |
 
-KiteUI loads the system GL implementation at runtime through SDL or
+KestrelUI loads the system GL implementation at runtime through SDL or
 `libEGL.so.1`. GL libraries and drivers are supplied by the OS.
 Mesa is predominantly MIT licensed and libglvnd uses MIT-style terms.
 PyOpenGL 3.1.10 is BSD licensed and optional. The isolated ecosystem
@@ -61,10 +61,10 @@ runner uses its pure-Python wheel. No runtime dependency was added.
 
 | Variable | Effect |
 | --- | --- |
-| `KITEUI_OPENGL` | `auto` prefers EGL on headless Linux and SDL on the desktop. `egl` (Linux) and `sdl` select only that provider. `0` disables context creation for fallback testing. |
+| `KESTRELUI_OPENGL` | `auto` prefers EGL on headless Linux and SDL on the desktop. `egl` (Linux) and `sdl` select only that provider. `0` disables context creation for fallback testing. |
 | `SDL_VIDEODRIVER` | Use `offscreen` to run SDL without a desktop window. Linux without `DISPLAY` or `WAYLAND_DISPLAY` uses the headless provider order. |
-| `KITEUI_SDL2_LIBRARY` | Overrides the system SDL library lookup. |
-| `KITEUI_PLATFORM`, `QT_SCALE_FACTOR` | `KITEUI_PLATFORM=offscreen` selects the in-process raster platform. Set `QT_SCALE_FACTOR=2` there to test DPR 2. |
+| `KESTRELUI_SDL2_LIBRARY` | Overrides the system SDL library lookup. |
+| `KESTRELUI_PLATFORM`, `QT_SCALE_FACTOR` | `KESTRELUI_PLATFORM=offscreen` selects the in-process raster platform. Set `QT_SCALE_FACTOR=2` there to test DPR 2. |
 | `LIBGL_ALWAYS_SOFTWARE` | Mesa's `1` setting selects software rendering where supported. |
 | `PYOPENGL_PLATFORM` | Set to `egl` before importing PyOpenGL when using EGL. For SDL use the PyOpenGL platform matching SDL's native widget context. |
 
@@ -72,17 +72,17 @@ A headless example run:
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
-    KITEUI_PLATFORM=offscreen QT_SCALE_FACTOR=2 \
+    KESTRELUI_PLATFORM=offscreen QT_SCALE_FACTOR=2 \
     python3 examples/opengl_cube.py --frames 30
 ```
 
-Set `KITEUI_OPENGL=0` to run the same example with the raster
+Set `KESTRELUI_OPENGL=0` to run the same example with the raster
 “OpenGL unavailable” message.
 
 ## Compatibility limits
 
 - When context creation fails, `QOpenGLContext.create()` returns false
-  and KiteUI logs the first reason. The widget keeps its raster
+  and KestrelUI logs the first reason. The widget keeps its raster
   placeholder behavior. `QGraphicsView.setViewport(QOpenGLWidget())`
   retains the GL widget if its context is available and continues to
   draw the graphics scene with the raster painter. When unavailable it

@@ -4,9 +4,9 @@ from itertools import product
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QAbstractSlider, QDial, QScrollBar, QSlider, QStyle, QStyleOptionSlider
+from kestrelui.core import QPoint, Qt
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QAbstractSlider, QDial, QScrollBar, QSlider, QStyle, QStyleOptionSlider
 
 from ._input import wheel
 

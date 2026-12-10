@@ -1,4 +1,4 @@
-"""Run selected upstream VisPy gallery scripts through KiteUI's PyQt5 alias."""
+"""Run selected upstream VisPy gallery scripts through KestrelUI's PyQt5 alias."""
 
 import argparse
 import json
@@ -157,8 +157,8 @@ def main():
     for key in ("DISPLAY", "WAYLAND_DISPLAY"):
         child_env.pop(key, None)
     child_env.update(
-        SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen", KITEUI_OPENGL="egl",
-        KITEUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(args.dpr), LIBGL_ALWAYS_SOFTWARE="1",
+        SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen", KESTRELUI_OPENGL="egl",
+        KESTRELUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(args.dpr), LIBGL_ALWAYS_SOFTWARE="1",
         PYOPENGL_PLATFORM="egl", LP_NUM_THREADS="2",
     )
     results = {}

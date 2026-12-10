@@ -5,7 +5,7 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QCalendar, QDate, QLocale
+from kestrelui.QtCore import QCalendar, QDate, QLocale
 
 
 @pytest.mark.parametrize("system", list(QCalendar.System))

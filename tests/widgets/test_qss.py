@@ -4,18 +4,18 @@ import itertools
 
 import pytest
 
-from kiteui.core import Property, QEvent, QPoint, QRect, QSize, Qt
-from kiteui.gui import QColor, QFont, QIcon, QImage, QPalette, kiteDarkPalette
-from kiteui.test import QTest, grabWindow, offscreen as session, offscreen_fixture  # noqa: F401
-from kiteui.widgets import (
+from kestrelui.core import Property, QEvent, QPoint, QRect, QSize, Qt
+from kestrelui.gui import QColor, QFont, QIcon, QImage, QPalette, kestrelDarkPalette
+from kestrelui.test import QTest, grabWindow, offscreen as session, offscreen_fixture  # noqa: F401
+from kestrelui.widgets import (
     QAbstractScrollArea, QDialog, QFrame, QGroupBox, QLabel, QLineEdit, QMainWindow,
     QPlainTextEdit, QPushButton, QScrollArea, QSizeGrip, QSplitter, QStackedWidget,
     QStatusBar, QStyle, QTextEdit, QToolButton, QToolTip, QVBoxLayout, QWidget,
 )
-from kiteui.widgets._qss.computed import resolve_brush
-from kiteui.widgets._qss.matching import STATE_BITS, Subject, matches
-from kiteui.widgets._qss.parser import parse
-from kiteui.widgets._qss.values import BORDERS, Length
+from kestrelui.widgets._qss.computed import resolve_brush
+from kestrelui.widgets._qss.matching import STATE_BITS, Subject, matches
+from kestrelui.widgets._qss.parser import parse
+from kestrelui.widgets._qss.values import BORDERS, Length
 
 
 def _values(source):
@@ -410,7 +410,7 @@ def test_splitter_handle_and_tooltip(offscreen):
     assert splitter.handleWidth() == 12
     handle = splitter.handle(1)
     assert handle.grab().toImage().pixelColor(3, 3) == QColor("red")
-    offscreen.setPalette(kiteDarkPalette())
+    offscreen.setPalette(kestrelDarkPalette())
     offscreen.setStyleSheet("QToolTip { background: #123456; color: yellow; padding: 10px; opacity: 190; }")
     QToolTip.showText(QPoint(40, 40), "Help", splitter)
     offscreen.processEvents()
@@ -422,7 +422,7 @@ def test_splitter_handle_and_tooltip(offscreen):
 @pytest.mark.parametrize("file_source", ["cwd", "resource"])
 @pytest.mark.parametrize("repeat", ["repeat", "repeat-x", "repeat-y", "no-repeat"])
 def test_background_origin_clip_repeat_and_loading(offscreen, tmp_path, monkeypatch, file_source, repeat):
-    from kiteui.core import QResource
+    from kestrelui.core import QResource
 
     monkeypatch.chdir(tmp_path)
     sample = QImage(4, 4, QImage.Format_ARGB32)
@@ -485,7 +485,7 @@ def test_repolish_name_and_custom_styles(offscreen):
 
 
 def test_group_title_status_item_and_main_separator(offscreen):
-    from kiteui.widgets import QDockWidget
+    from kestrelui.widgets import QDockWidget
 
     offscreen.setStyleSheet("""
         QGroupBox { margin-top:18px; border:1px solid black; }

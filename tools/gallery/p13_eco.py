@@ -26,8 +26,8 @@ def main():
                 name = f"{scenario}_{theme}_{dpr}x.png"
                 env = {key: value for key, value in os.environ.items()
                        if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
-                env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
-                           KITEUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(dpr),
+                env.update(SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen",
+                           KESTRELUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(dpr),
                            MPLCONFIGDIR=str(ROOT / "tmp" / "eco-matplotlib"))
                 subprocess.run(
                     [sys.executable, "-m", "examples.ecosystem", scenario, "--theme", theme,
@@ -47,8 +47,8 @@ def main():
             links.append(contact)
     items = "\n".join(f'<li><a href="{name}">{name}</a></li>' for name in links)
     (OUTPUT / "index.html").write_text(
-        f'<!doctype html><meta charset="utf-8"><title>KiteUI ecosystem</title>'
-        f'<h1>KiteUI ecosystem</h1><ul>{items}</ul>\n',
+        f'<!doctype html><meta charset="utf-8"><title>KestrelUI ecosystem</title>'
+        f'<h1>KestrelUI ecosystem</h1><ul>{items}</ul>\n',
         encoding="utf-8",
     )
 

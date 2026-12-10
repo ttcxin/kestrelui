@@ -7,18 +7,18 @@ from weakref import ref
 
 import pytest
 
-from kiteui import compat
-from kiteui.QtCore import QRect, QSize, Qt
-from kiteui.QtGui import (
+from kestrelui import compat
+from kestrelui.QtCore import QRect, QSize, Qt
+from kestrelui.QtGui import (
     QColor, QImage, QMatrix3x3, QMatrix4x4, QOffscreenSurface, QOpenGLBuffer, QOpenGLContext,
     QOpenGLContextGroup, QOpenGLDebugLogger, QOpenGLDebugMessage, QOpenGLFramebufferObject,
     QOpenGLFramebufferObjectFormat, QOpenGLShader, QOpenGLShaderProgram, QOpenGLTexture,
     QOpenGLTextureBlitter, QOpenGLVersionProfile, QOpenGLVertexArrayObject, QOpenGLWindow,
     QSurfaceFormat,
 )
-from kiteui.QtWidgets import QGraphicsScene, QGraphicsView, QOpenGLWidget, QWidget
-from kiteui.core import delete
-from kiteui.test import offscreen
+from kestrelui.QtWidgets import QGraphicsScene, QGraphicsView, QOpenGLWidget, QWidget
+from kestrelui.core import delete
+from kestrelui.test import offscreen
 
 
 @pytest.fixture(scope="module")
@@ -464,7 +464,7 @@ def test_debug_message_delivery(current):
         received = []
         logger.messageLogged.connect(received.append)
         logger.enableMessages()
-        message = QOpenGLDebugMessage.createApplicationMessage("kite debug marker", 47)
+        message = QOpenGLDebugMessage.createApplicationMessage("kestrel debug marker", 47)
         logger.logMessage(message)
         assert message in received
         assert message in logger.loggedMessages()
@@ -507,7 +507,7 @@ def test_gl_window_lifecycle_and_readback(gl_ready, dpr):
 @pytest.mark.parametrize("use_gl", [True, False])
 def test_graphics_view_keeps_raster_scene_with_or_without_gl(gl_ready, monkeypatch, use_gl):
     if not use_gl:
-        monkeypatch.setenv("KITEUI_OPENGL", "0")
+        monkeypatch.setenv("KESTRELUI_OPENGL", "0")
     with offscreen() as app:
         scene = QGraphicsScene()
         view = QGraphicsView(scene)
@@ -529,9 +529,9 @@ def test_graphics_view_keeps_raster_scene_with_or_without_gl(gl_ready, monkeypat
 
 
 def test_disabled_keeps_placeholder_and_logs_once(monkeypatch, caplog):
-    import kiteui.gui.opengl as module
+    import kestrelui.gui.opengl as module
 
-    monkeypatch.setenv("KITEUI_OPENGL", "0")
+    monkeypatch.setenv("KESTRELUI_OPENGL", "0")
     monkeypatch.setattr(module, "_logged_unavailable", False)
     with offscreen() as app:
         assert not QOpenGLContext().create()
@@ -545,12 +545,12 @@ def test_disabled_keeps_placeholder_and_logs_once(monkeypatch, caplog):
         assert widget.calls == []
         assert not widget.isValid() and widget.context() is None
         assert widget.grabFramebuffer().isNull() and not widget.grab().isNull()
-        assert sum("disabled by KITEUI_OPENGL" in msg for msg in caplog.messages) == 1
+        assert sum("disabled by KESTRELUI_OPENGL" in msg for msg in caplog.messages) == 1
 
 
 def test_200_widget_contexts_are_released(gl_ready):
     import sys
-    from kiteui.platform._glcontext import EGLContext
+    from kestrelui.platform._glcontext import EGLContext
 
     class Clear(QOpenGLWidget):
         def paintGL(self):
@@ -592,7 +592,7 @@ def test_200_widget_contexts_are_released(gl_ready):
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_cube_example_renders_and_slider_changes_rotation(gl_ready, dpr):
     from examples.opengl_cube import build
-    from kiteui.test import QTest
+    from kestrelui.test import QTest
 
     with offscreen(dpr) as app:
         window, cube, slider = build()
@@ -740,7 +740,7 @@ def test_discarded_current_context_can_be_collected(gl_ready):
 
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_raster_painter_overlay_composes_after_gl_frame(gl_ready, dpr):
-    from kiteui.QtGui import QPainter
+    from kestrelui.QtGui import QPainter
 
     class Overlay(QOpenGLWidget):
         def paintGL(self):

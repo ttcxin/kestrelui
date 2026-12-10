@@ -5,12 +5,12 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QDate, QLocale, Qt
-from kiteui.QtGui import QColor, QTextCharFormat
-from kiteui.QtWidgets import QCalendarWidget
-from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtCore import QDate, QLocale, Qt
+from kestrelui.QtGui import QColor, QTextCharFormat
+from kestrelui.QtWidgets import QCalendarWidget
+from kestrelui.gui.palette import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.mark.parametrize("day,rtl", list(product(range(1, 8), (False, True))))
@@ -139,7 +139,7 @@ def test_calendar_range_and_disabled_click():
 @pytest.mark.parametrize("dpr,dark", list(product((1, 2), (False, True))))
 def test_calendar_palette_and_custom_date_format(dpr, dark):
     with offscreen(dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         calendar = QCalendarWidget()
         selected = QDate.currentDate()
         custom = selected.addDays(1 if selected.day() < selected.daysInMonth() else -1)

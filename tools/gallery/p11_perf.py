@@ -6,4 +6,4 @@ from .p8_print import main
 
 
 if __name__ == "__main__":
-    main(Path("tmp/gallery/p11_perf"))
+    main(Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p11_perf")

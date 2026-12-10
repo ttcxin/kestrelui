@@ -9,9 +9,9 @@ permissions:
 
 env:
   SDL_VIDEODRIVER: offscreen
-  KITEUI_ANIMATIONS: '0'
+  KESTRELUI_ANIMATIONS: '0'
   PYTHONUTF8: '1'
-  KITEUI_UCD_DIR: tmp/text-ucd
+  KESTRELUI_UCD_DIR: tmp/text-ucd
 
 jobs:
   test:
@@ -37,7 +37,7 @@ jobs:
           brew install sdl2-compat
           library="$(brew --prefix sdl2-compat)/lib/libSDL2.dylib"
           test -f "$library"
-          echo "KITEUI_SDL2_LIBRARY=$library" >> "$GITHUB_ENV"
+          echo "KESTRELUI_SDL2_LIBRARY=$library" >> "$GITHUB_ENV"
       - name: Install SDL2 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -54,8 +54,8 @@ jobs:
           Expand-Archive -Path $archive -DestinationPath $destination
           $library = Get-ChildItem -Path $destination -Recurse -Filter SDL2.dll | Select-Object -First 1
           if (-not $library) { throw "SDL2.dll was absent from the release archive" }
-          "KITEUI_SDL2_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
-      - name: Install KiteUI and test dependencies
+          "KESTRELUI_SDL2_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
+      - name: Install KestrelUI and test dependencies
         run: |
           uv venv --python "${{ matrix.python-version }}"
           uv pip install -e ".[dev,a11y]"
@@ -163,7 +163,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v7
-      - name: Install KiteUI
+      - name: Install KestrelUI
         run: |
           uv venv --python 3.12
           uv pip install -e .

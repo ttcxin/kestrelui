@@ -5,9 +5,9 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from examples.opengl_cube import CubeDrawing, build, cube_format
-from kiteui.QtCore import QPoint, QRect
-from kiteui.QtGui import QImage, QOpenGLWindow, QPainter, kiteDarkPalette, kiteLightPalette
-from kiteui.test import offscreen
+from kestrelui.QtCore import QPoint, QRect
+from kestrelui.QtGui import QImage, QOpenGLWindow, QPainter, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import offscreen
 
 
 class CubeWindow(CubeDrawing, QOpenGLWindow):
@@ -22,7 +22,7 @@ def main():
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             name = f"{theme}_{dpr}x"
             captures = {}

@@ -3,11 +3,11 @@
 from pathlib import Path
 import sys
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QByteArray, QCommandLineOption, QCommandLineParser, QDateTime, QJsonDocument, QLibraryInfo,
     QLocale, QLoggingCategory, QRandomGenerator, QTimeZone, QTimer, QUrl, QUrlQuery, QUuid, qInfo,
 )
-from kiteui.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QFormLayout, QLineEdit, QSpinBox, QWidget
+from kestrelui.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QFormLayout, QLineEdit, QSpinBox, QWidget
 
 
 def main():
@@ -50,7 +50,7 @@ def main():
 
     identifier = QUuid.createUuid().toString(QUuid.WithoutBraces)
     timestamp = QDateTime.currentDateTimeUtc().toTimeZone(QTimeZone.utc())
-    category = QLoggingCategory("kite.export")
+    category = QLoggingCategory("kestrel.export")
 
     def refresh(*_):
         locale = QLocale(languages.currentText())

@@ -1,10 +1,10 @@
 import pytest
 
-from kiteui.core import QEvent, QMargins, QPoint, QPointF, QRect, QSize, Qt, isDeleted
-from kiteui.gui import QCursor, QGuiApplication
-from kiteui.platform import qtvalues
-from kiteui.platform.base import WindowEvent, WindowEventKind
-from kiteui.widgets import QBoxLayout, QFormLayout, QGridLayout, QHBoxLayout, QLayout, QStackedLayout, QVBoxLayout, QWidget
+from kestrelui.core import QEvent, QMargins, QPoint, QPointF, QRect, QSize, Qt, isDeleted
+from kestrelui.gui import QCursor, QGuiApplication
+from kestrelui.platform import qtvalues
+from kestrelui.platform.base import WindowEvent, WindowEventKind
+from kestrelui.widgets import QBoxLayout, QFormLayout, QGridLayout, QHBoxLayout, QLayout, QStackedLayout, QVBoxLayout, QWidget
 
 
 class Hinted(QWidget):

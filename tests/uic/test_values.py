@@ -4,7 +4,7 @@ from io import BytesIO
 
 import pytest
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W
 
 
 def _form(value, declaration=""):

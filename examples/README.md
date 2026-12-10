@@ -1,7 +1,7 @@
-# KiteUI examples
+# KestrelUI examples
 
-Run any example from a checkout with KiteUI installed. For a bounded run
-set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
+Run any example from a checkout with KestrelUI installed. For a bounded run
+set `KESTRELUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 
 | Example | What it demonstrates | Screenshot |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Field notebook](p17_surface3.py) | Edit a note in a framed graphics window with embedded controls and a scene shortcut. | [View](../docs/screenshots/examples/p17_surface3.png) |
 | [Dispatch board](dispatch_board.py) | Browse routes, scroll a dispatch table, and inspect the selected stop. | [View](../docs/screenshots/examples/dispatch_board.png) |
 | [Code editor](code_editor.py) | Edit Python with incremental highlighting and a line-number gutter. | [View](../docs/screenshots/examples/code_editor.png) |
-| [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KiteUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |
+| [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KestrelUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |
 | [Compatibility values](compatibility_values.py) | Show CBOR, resolved text, image profiles, custom icons and directory browsing. | [View](../docs/screenshots/examples/compatibility_values.png) |
 | [Core data inspector](core_data_inspector.py) | Inspect the decoded text, MIME type, digest, and XML fields of a document. | [View](../docs/screenshots/examples/core_data_inspector.png) |
 | [Core io jobs](core_io_jobs.py) | Run a background job, save its output, and display changes to the saved file. | [View](../docs/screenshots/examples/core_io_jobs.png) |
@@ -21,7 +21,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Depth demo](depth_demo.py) | Preview nested graphics layouts, stacked pages, and two progress bars in a custom dialog layout. | [View](../docs/screenshots/examples/depth_demo.png) |
 | [Designer app](designer_app/app.py) | Field Notes, a runnable Designer form and compiled dialog example. | [Light](../docs/screenshots/designer_app_light_2x.png) · [Dark](../docs/screenshots/designer_app_dark_2x.png) |
 | [Diagnostics](diagnostics.py) | Collect the active application's environment in a copyable bug report. | [View](../docs/screenshots/examples/diagnostics.png) |
-| [Desktop dialogs](desktop_dialogs.py) | Browse local files and choose a sample font and colour with KiteUI. | [View](../docs/screenshots/examples/desktop_dialogs.png) |
+| [Desktop dialogs](desktop_dialogs.py) | Browse local files and choose a sample font and colour with KestrelUI. | [View](../docs/screenshots/examples/desktop_dialogs.png) |
 | [Diagram editor](diagram_editor.py) | Move, select, edit, and export diagram elements from a graphics scene. | [Light](../docs/screenshots/diagram_editor_light_2x.png) · [Dark](../docs/screenshots/diagram_editor_dark_2x.png) |
 | [Drag and drop](drag_and_drop.py) | Move items between two lists and drop files or text into a log. | [View](../docs/screenshots/examples/drag_and_drop.png) |
 | [File table](file_table.py) | Browse a directory with a filterable tree and an editable table. | [View](../docs/screenshots/examples/file_table.png) |
@@ -32,7 +32,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Network fetch](network_fetch.py) | Fetch a URL, inspect response headers, and follow download progress with a local echo server. | [View](../docs/screenshots/examples/network_fetch.png) |
 | [OpenGL cube](opengl_cube.py) | Rotate a lit GL cube with a slider and composite it into the raster window. | [View](../docs/screenshots/examples/opengl_cube.png) |
 | [OpenGL viewpoints](gl_layers.py) | Switch a docked OpenGL preview between viewpoints and inspect its framebuffer size. | |
-| [Platform demo](platform_demo.py) | Run an interactive demonstration of KiteUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |
+| [Platform demo](platform_demo.py) | Run an interactive demonstration of KestrelUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |
 | [Platform readiness](platform_readiness.py) | Browse a platform folder, inspect its file URL, and save the selection. | [View](../docs/screenshots/examples/platform_readiness.png) |
 | [Polished widgets](polished_widgets.py) | Browse an accordion, edit document drafts, and choose a highlight colour. | [View](../docs/screenshots/examples/polished_widgets.png) |
 | [Print preview](print_preview.py) | Edit a document, preview its pages, print it, or save a PDF. | [View](../docs/screenshots/examples/print_preview.png) |
@@ -47,11 +47,11 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [State machine](state_machine.py) | A traffic light with a pause/resume history state and animated geometry. | [View](../docs/screenshots/examples/state_machine.png) |
 | [Style sheets](style_sheets.py) | Theme a profile form with gradients, subcontrols and a severity property. | [View](../docs/screenshots/examples/style_sheets.png) |
 | [Stylesheet backgrounds](qss_backgrounds.py) | Switch an inspector between two panel backgrounds while labels and sliders reveal the panel beneath them. | |
-| [Stylesheet controls](stylesheet_polish.py) | Try embedded editors, slider handles and dock title buttons in Paper and Kite Midnight. | [View](../docs/screenshots/examples/stylesheet_polish.png) |
-| [Text editor shell](text_editor_shell.py) | Edit plain-text documents with KiteUI menus, actions and dialogs. | [View](../docs/screenshots/examples/text_editor_shell.png) |
-| [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kite palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
+| [Stylesheet controls](stylesheet_polish.py) | Try embedded editors, slider handles and dock title buttons in Paper and Kestrel Midnight. | [View](../docs/screenshots/examples/stylesheet_polish.png) |
+| [Text editor shell](text_editor_shell.py) | Edit plain-text documents with KestrelUI menus, actions and dialogs. | [View](../docs/screenshots/examples/text_editor_shell.png) |
+| [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kestrel palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
 | [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
-| [Widgets tour](widgets_tour.py) | Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |
+| [Widgets tour](widgets_tour.py) | Try the Kestrel accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |
 | [Workshop map](workshop_map.py) | Locate a workstation from a virtual table in a large graphics scene. | [View](../docs/screenshots/examples/workshop_map.png) |
 
 ## Ecosystem examples

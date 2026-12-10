@@ -2,12 +2,12 @@
 
 import pytest
 
-from kiteui.core import QCoreApplication, QPoint, Qt
-from kiteui.gui import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator
-from kiteui.gui.events import QInputMethodEvent
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QApplication, QLineEdit, QWidget
-from kiteui.widgets.style.kite._inputs import clear_rect
+from kestrelui.core import QCoreApplication, QPoint, Qt
+from kestrelui.gui import QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator, QValidator
+from kestrelui.gui.events import QInputMethodEvent
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QApplication, QLineEdit, QWidget
+from kestrelui.widgets.style.kestrel._inputs import clear_rect
 
 
 def show(app, edit):
@@ -351,7 +351,7 @@ def test_integer_intermediate_text_stays_editable(offscreen, ceiling, pending, v
     (Qt.ControlModifier, "Ctrl"), (Qt.AltModifier, "Alt"), (Qt.MetaModifier, "Meta"),
 ])
 def test_modified_return_reaches_window_shortcut(offscreen, key, sequence, modifier, modifier_name):
-    from kiteui.QtWidgets import QAction
+    from kestrelui.QtWidgets import QAction
 
     edit = show(offscreen, QLineEdit("ready"))
     action = QAction("Submit draft", edit)
@@ -366,8 +366,8 @@ def test_modified_return_reaches_window_shortcut(offscreen, key, sequence, modif
 
 
 def test_compat_qttest_keys_reach_open_completion_popup(offscreen):
-    from kiteui.QtTest import QTest as CompatibilityQTest
-    from kiteui.QtWidgets import QCompleter
+    from kestrelui.QtTest import QTest as CompatibilityQTest
+    from kestrelui.QtWidgets import QCompleter
 
     edit = show(offscreen, QLineEdit())
     completion = QCompleter(["North Depot", "West Terminal"], edit)

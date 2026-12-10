@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W, rcc, uic
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W, rcc, uic
 
 
 _SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="17" height="13"><rect width="17" height="13" fill="red"/></svg>'
@@ -106,7 +106,7 @@ def test_resource_module_registered_on_ui_setup_in_a_different_output_directory(
         uic.compileUi(form_path, stream, resource_suffix="_assets")
     spec = util.spec_from_file_location("resource_panel", target)
     module = util.module_from_spec(spec)
-    resource_key = f"_kiteui_resource_{source_dir / 'resources_assets.py'}"
+    resource_key = f"_kestrelui_resource_{source_dir / 'resources_assets.py'}"
     try:
         spec.loader.exec_module(module)
         _assert_readable()
@@ -158,7 +158,7 @@ def test_resource_package_import(tmp_path, monkeypatch, app, mode):
 def test_rcc_cli_flags(tmp_path, binary):
     qrc = _qrc(tmp_path)
     target = tmp_path / ("compiled.rcc" if binary else "compiled_rc.py")
-    args = [sys.executable, "-m", "kiteui.rcc", str(qrc), "-o", str(target),
+    args = [sys.executable, "-m", "kestrelui.rcc", str(qrc), "-o", str(target),
             "-name", "demo", "-compress-level", "6", "--vendor-flag"]
     if binary:
         args.append("--binary")
@@ -180,7 +180,7 @@ def test_rcc_cli_flags(tmp_path, binary):
 
 
 def test_resource_error_has_compiler_hint(app):
-    with pytest.raises(ImportError, match=r"nonexistent_asset_rc.*python -m kiteui.rcc"):
+    with pytest.raises(ImportError, match=r"nonexistent_asset_rc.*python -m kestrelui.rcc"):
         uic.loadUi(StringIO(_resource_ui("nonexistent_asset.qrc")))
 
 
@@ -198,7 +198,7 @@ def test_reject_qt_binary_magic_without_touching_mounts(tmp_path):
 
 
 def test_embedded_mount_is_usable_as_stylesheet_cache_key(tmp_path, app):
-    from kiteui.widgets._qss.render import pixmap
+    from kestrelui.widgets._qss.render import pixmap
 
     stream = StringIO()
     rcc.compileQrc(_qrc(tmp_path), stream)

@@ -1,13 +1,13 @@
-"""Pixel coverage for Kite button and label rendering."""
+"""Pixel coverage for Kestrel button and label rendering."""
 
 import numpy as np
 import pytest
 
-from kiteui.core import QPoint, Qt, delete
-from kiteui.gui import QColor, QIcon, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow, offscreen
-from kiteui.widgets import (QCheckBox, QLabel, QPushButton, QRadioButton,
+from kestrelui.core import QPoint, Qt, delete
+from kestrelui.gui import QColor, QIcon, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow, offscreen
+from kestrelui.widgets import (QCheckBox, QLabel, QPushButton, QRadioButton,
                             QStyle, QStyleOption, QToolButton, QWidget)
 
 
@@ -19,7 +19,7 @@ from kiteui.widgets import (QCheckBox, QLabel, QPushButton, QRadioButton,
 ])
 def test_push_button_center_pixel(dpr, dark, state, token):
     with offscreen(dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         parent = QWidget()
         parent.resize(140, 90)
         button = QPushButton(parent)
@@ -41,7 +41,7 @@ def test_push_button_center_pixel(dpr, dark, state, token):
 @pytest.mark.parametrize("cls", [QCheckBox, QRadioButton])
 def test_checked_indicator_pixels(dark, cls):
     with offscreen() as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         widget = cls()
         widget.resize(32, 32)
         widget.setChecked(True)
@@ -182,7 +182,7 @@ def test_keyboard_focus_mode_belongs_to_the_window(scene):
 
 @pytest.mark.parametrize("platform,underlines", [("linux", True), ("win32", True), ("darwin", False)])
 def test_alt_mnemonics_repaint_and_still_activate(scene, monkeypatch, platform, underlines):
-    from kiteui.gui import keysequence
+    from kestrelui.gui import keysequence
 
     monkeypatch.setattr(keysequence, "_platform_override", platform)
     app, host, _ = scene
@@ -363,7 +363,7 @@ def test_partial_presentation_keeps_the_last_snapshot_through_resize(scene):
 
 
 def test_grid_track_measurements_are_invalidated_by_control_changes(scene):
-    from kiteui.widgets import QGridLayout
+    from kestrelui.widgets import QGridLayout
 
     app, host, _ = scene
     grid = QGridLayout(host)
@@ -384,8 +384,8 @@ def test_grid_track_measurements_are_invalidated_by_control_changes(scene):
 
 
 def test_hover_and_press_crossfade_using_injected_animation_clock(scene):
-    from kiteui.core import setAnimationsEnabled
-    from kiteui.core.animation import _AnimationDriver
+    from kestrelui.core import setAnimationsEnabled
+    from kestrelui.core.animation import _AnimationDriver
 
     app, host, clock = scene
     button = QPushButton(host)

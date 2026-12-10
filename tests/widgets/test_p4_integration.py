@@ -2,17 +2,17 @@
 
 import pytest
 
-from kiteui.core import QPoint, QRect, Qt
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow, offscreen_fixture  # noqa: F401
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, Qt
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow, offscreen_fixture  # noqa: F401
+from kestrelui.widgets import (
     QAbstractScrollArea, QAbstractSpinBox, QCheckBox, QComboBox, QDial, QDoubleSpinBox,
     QFrame, QGroupBox, QLineEdit, QMainWindow, QPlainTextEdit, QPushButton, QRadioButton,
     QScrollArea, QScrollBar, QSlider, QSpinBox, QSplitter, QStyle, QStyleOptionGroupBox,
     QTabBar, QTabWidget, QTextEdit, QToolButton,
     QWidget,
 )
-from kiteui.widgets.style.kite import _base
+from kestrelui.widgets.style.kestrel import _base
 
 
 def _host():

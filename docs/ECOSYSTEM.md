@@ -1,6 +1,6 @@
 # PyQt5 ecosystem libraries
 
-KiteUI can provide the PyQt5 imports used by these libraries. Install the
+KestrelUI can provide the PyQt5 imports used by these libraries. Install the
 alias before loading any Qt consumer. Set `QT_API=pyqt5` and pass
 `qtpy=False` to use the installed QtPy package with its own binding
 selection and helpers.
@@ -8,7 +8,7 @@ selection and helpers.
 ```python
 import os
 
-from kiteui.compat import install
+from kestrelui.compat import install
 
 os.environ["QT_API"] = "pyqt5"
 install(qtpy=False)
@@ -37,13 +37,13 @@ python-dateutil 4.0.0 (BSD variants), fonttools 4.69.1 and pyparsing
 (MIT-CMU), and tzdata 2026.6 (Apache-2.0 metadata with IANA data in the
 public domain). The Matplotlib and Pillow wheels include separate dependency
 and asset notices. QtAwesome ships icon fonts under OFL, Apache-2.0, MIT
-and CC BY 4.0. The tested `fa5s` font uses OFL. KiteUI's dependency
+and CC BY 4.0. The tested `fa5s` font uses OFL. KestrelUI's dependency
 metadata is unchanged.
 
 ## Known gaps
 
 - QtPy identifies the backend as PyQt5 and may warn that the binding is
-  old because `PYQT_VERSION_STR` identifies the installed KiteUI release.
+  old because `PYQT_VERSION_STR` identifies the installed KestrelUI release.
 - pyqtgraph's raster paths are supported for the exercised cases. Keep its
   experimental native path-memory option off. The alias supplies writable packed SIP arrays for floating-point points,
   lines, rectangles and pixmap fragments. Native Qt object pointers remain outside this subset. See the OpenGL examples below for context support. Python 3.12 provides the
@@ -79,13 +79,13 @@ x86-64, CPython 3.12. The additional installed dependencies are
 [Pygments 2.21.0](https://pypi.org/project/Pygments/2.21.0/) (BSD-2-Clause),
 and [typing-extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/)
 (PSF-2.0). These wheels have no additional active required dependencies.
-The runner uses the existing QtPy wheel and KiteUI alias for all Qt imports.
+The runner uses the existing QtPy wheel and KestrelUI alias for all Qt imports.
 
 For the added console check, the integrator approved a **no GPL or LGPL**
 rule for wheels added to the isolated test venv. The test environment is
 never distributed or vendored. This permits the MPL-2.0 ZeroMQ bundled in
 pyzmq 27.3.0 (BSD-3-Clause package) and the ISC-licensed pexpect 4.9.0
-and ptyprocess 0.7.0. KiteUI's shipped dependency policy continues to follow
+and ptyprocess 0.7.0. KestrelUI's shipped dependency policy continues to follow
 [DESIGN.md §1](DESIGN.md#1-goals-and-non-goals). The GCC runtimes supplied by
 the NumPy wheel are covered by the [2026-12-09 owner decision](LICENSE_OPTIONS.md#decision).
   [qtconsole metadata](https://pypi.org/pypi/qtconsole/5.7.2/json),
@@ -247,7 +247,7 @@ events and completes all seven stages before closing its dialog.
 
 The isolated 0.14.0 runner installs the BSD-licensed, pure-Python PyOpenGL
 3.1.10 wheel. On Linux it selects the EGL backend for both PyOpenGL and
-KiteUI. The examples run unmodified in fresh offscreen processes. Each
+KestrelUI. The examples run unmodified in fresh offscreen processes. Each
 capture follows four timer ticks. The runner checks for a valid framebuffer
 and measures the scene in the captured frame. It checks for pending GL
 errors while the paint context is current, captures driver errors through
@@ -307,15 +307,15 @@ zero-height title rows release space to the plot viewport, and a label
 spanning several columns distributes its minimum to flexible tracks.
 The two nested left axes gained roughly 20 logical pixels of drawing
 height each in the replay. Margins, spacing, typography and the exact
-track sizes still reflect Kite's defaults.
+track sizes still reflect Kestrel's defaults.
 
 The [README capture](screenshots/pyqtgraph_graphics_layout_2x.png) is a
-1600 × 1200 offscreen KiteUI render of the MIT-licensed pyqtgraph 0.14.0
+1600 × 1200 offscreen KestrelUI render of the MIT-licensed pyqtgraph 0.14.0
 `GraphicsLayout.py` example. The gallery ships the rendered PNG.
 
 superqt's default triangle is text painted into a small 1× pixmap.
-Kite preserves that bitmap's logical size and smooths the fallback
-when painting at higher scales. The showcase supplies Kite's vector
+Kestrel preserves that bitmap's logical size and smooths the fallback
+when painting at higher scales. The showcase supplies Kestrel's vector
 standard arrow icons through QCollapsible's icon parameters. At DPR 2
 the button icons match the direct 2× glyph raster byte for byte in both
 toggle states. Captures include both arrow states in light and dark at
@@ -324,7 +324,7 @@ DPR 1 and 2.
 ## Additional PyQt5 application checks
 
 Each selected distribution has a pure-Python wheel and opens a
-complete window with KiteUI supplying its Qt imports. The runner
+complete window with KestrelUI supplying its Qt imports. The runner
 checks four timed, drawable frames and drives controls through QTest.
 The choices cover an established graph editor and GUI demo suite,
 plus a small direct-PyQt5 formula editor with a styled toolbar.
@@ -337,7 +337,7 @@ plus a small direct-PyQt5 formula editor with a styled toolbar.
 
 These wheels are installed only in the ecosystem venv. Guietta
 documents a PyQt5 fallback for its declared PySide2 dependency, and
-the formula editor imports PyQt5 directly. The runner supplies KiteUI's
+the formula editor imports PyQt5 directly. The runner supplies KestrelUI's
 alias and the previously audited QtPy wheel. It skips the node editor's
 optional auto-arrangement path and the formula editor's optional SymPy
 integration. [Guietta installation](https://pypi.org/project/guietta/1.6.3/#installation)
@@ -365,7 +365,7 @@ tmp/eco-venv/bin/python -m tools.ecosystem.examples pyqtgraph \
 ```
 
 The runner selects Python 3.12 by default and supports `ECO_PYTHON` to
-select the interpreter when creating the venv. It installs KiteUI editable
+select the interpreter when creating the venv. It installs KestrelUI editable
 and puts the ecosystem wheels only in `tmp/eco-venv`. The normal suite
 skips absent ecosystem packages. The gallery writes individual captures, plot montages and four
 contact sheets under `tmp/gallery/p14_eco2/`. It also writes P15 captures
@@ -382,7 +382,7 @@ wheels. It accepts `--frames 4` under SDL offscreen or the in-process backend.
 ## VisPy and napari on the PyQt5 alias
 
 The VisPy 0.16.1 and napari 0.7.0 checks use QtPy's PyQt5 path through the
-KiteUI alias. The host uses Linux EGL with Mesa software rendering. The
+KestrelUI alias. The host uses Linux EGL with Mesa software rendering. The
 versions, wheel exclusions and native links are in the
 [P19 scientific GUI wheel inventory](ecosystem-p19-wheels.md).
 
@@ -427,7 +427,7 @@ and then the file chooser, where QTest types an absolute PNG filename.
 Napari's built-in image reader loads the file and its pixel array matches
 the input. The viewer closes cleanly.
 
-Both stages use `viewer.screenshot()` and KiteUI's `grab()`. The
+Both stages use `viewer.screenshot()` and KestrelUI's `grab()`. The
 captured canvas dimensions match the native canvas multiplied by DPR.
 The same color checks run against the corresponding region of each
 window screenshot. The window frames include the rendered layer list

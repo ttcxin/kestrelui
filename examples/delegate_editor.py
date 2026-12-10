@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QTimer, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import (
     QApplication, QLabel, QSpinBox, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTableView, QVBoxLayout, QWidget,
 )

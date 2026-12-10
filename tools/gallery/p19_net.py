@@ -6,9 +6,9 @@ from pathlib import Path
 from time import monotonic
 
 from examples.network_fetch import FetchWindow, echo_server
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtGui import QImage, QPainter, QPalette, kiteDarkPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtGui import QImage, QPainter, QPalette, kestrelDarkPalette
+from kestrelui.test import QTest, offscreen
 
 
 def save(image, path):
@@ -45,8 +45,8 @@ def capture(url, theme, dpr):
     """Drive the fetcher through success, cancellation and error states."""
     with offscreen(dpr=dpr) as app:
         if theme == "dark":
-            app.setPalette(kiteDarkPalette())
-        window = FetchWindow(url + "/kite")
+            app.setPalette(kestrelDarkPalette())
+        window = FetchWindow(url + "/kestrel")
         window.show()
         window.address.setFocus()
         app.processEvents()
@@ -76,7 +76,7 @@ def capture(url, theme, dpr):
         until(lambda: 0 < window.progress.value() < 100)
         shot("Downloading")
         until(lambda: window.status.text().startswith("Downloaded"))
-        assert "X-Echo-Server: KiteUI" in window.headers.toPlainText()
+        assert "X-Echo-Server: KestrelUI" in window.headers.toPlainText()
         shot("Complete")
 
         QTest.mouseClick(window.fetch_button)

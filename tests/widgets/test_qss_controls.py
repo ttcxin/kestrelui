@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QPoint, QRect, QSize, Qt
-from kiteui.gui import QColor, QImage, QPalette
-from kiteui.test import QTest, offscreen_fixture  # noqa: F401
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QSize, Qt
+from kestrelui.gui import QColor, QImage, QPalette
+from kestrelui.test import QTest, offscreen_fixture  # noqa: F401
+from kestrelui.widgets import (
     QAbstractScrollArea, QCalendarWidget, QCheckBox, QComboBox, QDateEdit,
     QDateTimeEdit, QDockWidget, QDoubleSpinBox, QLabel, QListWidget, QMenu,
     QProgressBar, QPushButton, QRadioButton, QScrollBar, QSlider, QSpinBox,
@@ -17,7 +17,7 @@ from kiteui.widgets import (
     QStyleOptionViewItem, QTabBar, QTableWidget, QTabWidget, QToolBar,
     QToolButton, QTreeWidget, QTreeWidgetItem, QWidget,
 )
-from kiteui.widgets._qss.parser import parse
+from kestrelui.widgets._qss.parser import parse
 
 
 S = QStyle
@@ -541,7 +541,7 @@ def test_tool_button_split_menu_and_toolbar_geometry(offscreen):
     assert menu.isVisible()
 
 
-@pytest.mark.parametrize("theme", ["kite_midnight", "paper"])
+@pytest.mark.parametrize("theme", ["kestrel_midnight", "paper"])
 def test_theme_declarations_parse_without_drops(theme):
     path = Path(__file__).resolve().parents[2] / "examples" / "themes" / f"{theme}.qss"
     sheet = parse(path.read_text())
@@ -566,7 +566,7 @@ def test_focus_ring_uses_generic_style_option_safely(offscreen):
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
 def test_menu_scroller_and_tearoff_rectangles(offscreen):
-    from kiteui.widgets.style.kite._qss_menus import scroll_rects, tear_rect
+    from kestrelui.widgets.style.kestrel._qss_menus import scroll_rects, tear_rect
 
     menu = QMenu("Detached list")
     menu.setTearOffEnabled(True)
@@ -598,7 +598,7 @@ def test_menu_scroller_and_tearoff_rectangles(offscreen):
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
 def test_dock_float_button_returns_to_original_edge(offscreen, tmp_path):
-    from kiteui.widgets import QMainWindow
+    from kestrelui.widgets import QMainWindow
 
     image = art(tmp_path, "float", "#994288")
     window = QMainWindow()
@@ -683,7 +683,7 @@ def test_tab_scroller_and_tear_public_geometry(offscreen):
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
 def test_toolbox_tab_position_and_selection_style(offscreen):
-    from kiteui.widgets import QToolBox
+    from kestrelui.widgets import QToolBox
 
     box = QToolBox()
     box.addItem(QLabel("First"), "Page 1")

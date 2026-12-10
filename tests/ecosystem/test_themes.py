@@ -6,8 +6,8 @@ import re
 
 import pytest
 
-from kiteui.test import QTest, offscreen
-from kiteui.widgets._qss.parser import parse
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets._qss.parser import parse
 
 
 @pytest.mark.parametrize("palette", ["light", "dark"])

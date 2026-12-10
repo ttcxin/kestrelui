@@ -4,14 +4,14 @@
 from html import escape
 from pathlib import Path
 
-from kiteui.core import QMimeData, QPoint, QRect, QTimer, Qt, delete
-from kiteui.gui import QDrag, QPainter, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QLineEdit, QListWidget, QPlainTextEdit, QTextEdit, QWidget
+from kestrelui.core import QMimeData, QPoint, QRect, QTimer, Qt, delete
+from kestrelui.gui import QDrag, QPainter, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QLineEdit, QListWidget, QPlainTextEdit, QTextEdit, QWidget
 
 
-OUTPUT = Path(__file__).resolve().parents[4] / "gallery" / "p7_dnd"
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p7_dnd"
 WIDTH, HEIGHT = 292, 112
 COLUMNS = ("Above item", "On item", "Below item", "Caret under pointer", "Pixmap under pointer")
 CONTROLS = {
@@ -103,7 +103,7 @@ def _sheet(dark, dpr):
     sheet.fill(tokenColor("window", dark))
     links = []
     with offscreen(dpr) as app, QPainter(sheet) as painter:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         painter.setFont(app.font())
         painter.setPen(tokenColor("text", dark))
         for col, state in enumerate(COLUMNS):

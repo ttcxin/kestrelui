@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Browse local files and choose a sample font and colour with KiteUI."""
+"""Browse local files and choose a sample font and colour with KestrelUI."""
 
 from argparse import ArgumentParser
 from sys import argv
 
-from kiteui.core import QFileInfo, QSettings, QStandardPaths, QTimer, delete
-from kiteui.gui import QColor, QPalette
-from kiteui.widgets import (
+from kestrelui.core import QFileInfo, QSettings, QStandardPaths, QTimer, delete
+from kestrelui.gui import QColor, QPalette
+from kestrelui.widgets import (
     QApplication, QColorDialog, QFileDialog, QFileSystemModel, QFontDialog, QHBoxLayout,
     QLabel, QPushButton, QTreeView, QVBoxLayout, QWidget,
 )
@@ -84,7 +84,7 @@ def main(args=None):
         parser.error("--frames must be nonnegative")
     app = QApplication([argv[0]])
     try:
-        window = build_window(QSettings("KiteUI", "Desktop Dialogs"))
+        window = build_window(QSettings("KestrelUI", "Desktop Dialogs"))
         window.show()
         if options.frames:
             timer = QTimer(window)

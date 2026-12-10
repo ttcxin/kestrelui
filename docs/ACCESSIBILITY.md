@@ -7,7 +7,7 @@ that order. Windows also use their titles when needed. Accelerator information
 is exposed separately where the control has a shortcut.
 
 ```python
-from kiteui.QtWidgets import QLabel, QLineEdit, QWidget
+from kestrelui.QtWidgets import QLabel, QLineEdit, QWidget
 
 form = QWidget()
 email = QLineEdit(form)
@@ -20,13 +20,13 @@ email.setAccessibleDescription("Enter the address where you receive receipts.")
 
 | Platform | Status | Transport |
 |---|---|---|
-| Linux | Available with `kiteui[a11y]` | AT-SPI2 on the accessibility D-Bus using jeepney |
+| Linux | Available with `kestrelui[a11y]` | AT-SPI2 on the accessibility D-Bus using jeepney |
 | Windows | In-process model available | Planned UI Automation provider using comtypes |
 | macOS | In-process model available | Planned NSAccessibility element tree using PyObjC |
 
 On Linux the bridge activates when `org.a11y.Status.IsEnabled` is true.
-`KITEUI_ACCESSIBILITY=1` forces a connection attempt and
-`KITEUI_ACCESSIBILITY=0` disables platform activation. The bridge takes the bus
+`KESTRELUI_ACCESSIBILITY=1` forces a connection attempt and
+`KESTRELUI_ACCESSIBILITY=0` disables platform activation. The bridge takes the bus
 address from `AT_SPI_BUS_ADDRESS` when set, otherwise it calls
 `org.a11y.Bus.GetAddress` on the session bus. Failed bus discovery or a
 disconnected bus leaves the app usable. The AT-SPI registry and assistive
@@ -49,7 +49,7 @@ behavior. The `QAccessibleTextInterface`, `QAccessibleValueInterface`,
 operations. Publish changes with `QAccessible.updateAccessibility` and check
 `QAccessible.isActive()` before building events on hot paths.
 
-`kiteui.test.accessibility.AccessibilityObserver` activates the model in a
+`kestrelui.test.accessibility.AccessibilityObserver` activates the model in a
 context manager, records events in order and can walk the current tree.
 `examples/accessible_form.py` demonstrates labels, editing, actions and a table.
 

@@ -3,8 +3,8 @@
 from argparse import ArgumentParser
 from sys import argv
 
-from kiteui.core import QTimer, Qt, delete
-from kiteui.widgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QVBoxLayout, QWidget
+from kestrelui.core import QTimer, Qt, delete
+from kestrelui.widgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QVBoxLayout, QWidget
 
 
 class DropLog(QListWidget):

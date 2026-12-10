@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.QtCore import QResource, QTimer, Qt, delete
-from kiteui.QtGui import QAccessible, kiteLightPalette
-from kiteui.QtWidgets import QApplication, QDialogButtonBox
-from kiteui.test import QTest, grabWindow
+from kestrelui.QtCore import QResource, QTimer, Qt, delete
+from kestrelui.QtGui import QAccessible, kestrelLightPalette
+from kestrelui.QtWidgets import QApplication, QDialogButtonBox
+from kestrelui.test import QTest, grabWindow
 from tools.docs.markup import CodeBlock, blocks
 
 
@@ -43,8 +43,8 @@ def test_tutorial_has_stages_and_complete_listing(path):
 @pytest.mark.parametrize("path,prefix,block", tuple(tutorial_steps()))
 def test_tutorial_block(path, prefix, block, monkeypatch, tmp_path):
     assert block.language == "python", "Tutorial fences must be executable Python"
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
-    monkeypatch.setenv("KITEUI_ANIMATIONS", "0")
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
+    monkeypatch.setenv("KESTRELUI_ANIMATIONS", "0")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
@@ -79,7 +79,7 @@ def test_tutorial_block(path, prefix, block, monkeypatch, tmp_path):
             assert namespace["card"]._fraction == 0.25
         elif path.stem == "06-styling":
             namespace["dark"].setChecked(False)
-            assert app.palette() == kiteLightPalette()
+            assert app.palette() == kestrelLightPalette()
         elif path.stem == "08-designer-files":
             assert namespace["window"].message.text() == "Enter a notebook name to begin."
         elif path.stem == "09-style-sheets":

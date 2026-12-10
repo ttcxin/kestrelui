@@ -2,11 +2,11 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QDialog, QDialogButtonBox, QMenu, QMessageBox, QStatusBar, QVBoxLayout
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QDialog, QDialogButtonBox, QMenu, QMessageBox, QStatusBar, QVBoxLayout
 
 
 def _colors(image, x, y, width, height):
@@ -21,7 +21,7 @@ def _rgb(color):
 @pytest.mark.parametrize("dark", [False, True])
 def test_menu_highlight_and_shortcut_colors(dpr, dark):
     with offscreen(dpr=dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         menu = QMenu()
         action = menu.addAction("&Save")
         action.setShortcut("Ctrl+S")
@@ -39,7 +39,7 @@ def test_menu_highlight_and_shortcut_colors(dpr, dark):
 @pytest.mark.parametrize("dark", [False, True])
 def test_status_divider_and_default_button(dpr, dark):
     with offscreen(dpr=dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         status = QStatusBar()
         status.resize(250, 26)
         status.show()
@@ -65,7 +65,7 @@ def test_status_divider_and_default_button(dpr, dark):
                                       (QMessageBox.Warning, "warning"), (QMessageBox.Critical, "danger")])
 def test_message_box_icon_ink(dpr, dark, icon, token):
     with offscreen(dpr=dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         box = QMessageBox(icon, "Title", "Document status", QMessageBox.Ok)
         box.show()
         app.processEvents()

@@ -9,9 +9,9 @@ from weakref import ref
 
 import pytest
 
-from kiteui.QtCore import QIODevice, QProcess, QProcessEnvironment, QThread, delete
-from kiteui.QtWidgets import QApplication
-from kiteui.platform.offscreen import OffscreenPlatform
+from kestrelui.QtCore import QIODevice, QProcess, QProcessEnvironment, QThread, delete
+from kestrelui.QtWidgets import QApplication
+from kestrelui.platform.offscreen import OffscreenPlatform
 
 
 def _until(app, predicate, timeout=2):
@@ -153,11 +153,11 @@ def test_process_redirections_and_working_directory(tmp_path, append):
     process.setWorkingDirectory(tmp_path)
     process.setProgram(sys.executable)
     process.setArguments(["-c", "import os,sys; sys.stdout.buffer.write(sys.stdin.buffer.read()); "
-                               "print(os.getcwd(), file=sys.stderr); print(os.environ['KITE_P7_VALUE'], file=sys.stderr)"])
+                               "print(os.getcwd(), file=sys.stderr); print(os.environ['KESTREL_P7_VALUE'], file=sys.stderr)"])
     environment = QProcessEnvironment.systemEnvironment()
-    environment.insert("KITE_P7_VALUE", "child only")
+    environment.insert("KESTREL_P7_VALUE", "child only")
     process.setProcessEnvironment(environment)
-    environment.remove("KITE_P7_VALUE")
+    environment.remove("KESTREL_P7_VALUE")
     process.setStandardInputFile(input_file)
     process.setStandardOutputFile(output_file, QIODevice.Append if append else QIODevice.Truncate)
     process.setStandardErrorFile(error_file)
@@ -199,7 +199,7 @@ def test_detached_and_execute(tmp_path):
 
 
 def test_wait_for_written_and_ready_read_without_pumping_other_events(gui_app):
-    from kiteui.QtCore import QTimer
+    from kestrelui.QtCore import QTimer
 
     unrelated = []
     QTimer.singleShot(0, lambda: unrelated.append(True))

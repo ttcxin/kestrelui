@@ -4,9 +4,9 @@
 from argparse import ArgumentParser
 from sys import argv
 
-from kiteui.core import QRect, QTimer, Qt, delete
-from kiteui.gui import QFont, QPainter, QPalette, QPen
-from kiteui.widgets import (
+from kestrelui.core import QRect, QTimer, Qt, delete
+from kestrelui.gui import QFont, QPainter, QPalette, QPen
+from kestrelui.widgets import (
     QApplication, QFrame, QHBoxLayout, QShortcut, QStyle, QStyleOptionFocusRect,
     QVBoxLayout, QWidget,
 )
@@ -91,10 +91,10 @@ def main(args=None):
     app = QApplication([argv[0]])
     try:
         window = QWidget()
-        window.setWindowTitle("KiteUI kernel")
+        window.setWindowTitle("KestrelUI kernel")
         window.resize(496, 254)
         layout = QVBoxLayout(window)
-        layout.addWidget(Caption("KiteUI kernel", 25, window))
+        layout.addWidget(Caption("KestrelUI kernel", 25, window))
         layout.addWidget(Caption("Tab to focus a tile. Click or type to update it.", 13, window))
         row = QHBoxLayout()
         for title in ("Pointer", "Focus", "Keyboard"):

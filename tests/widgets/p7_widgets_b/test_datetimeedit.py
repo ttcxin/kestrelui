@@ -5,10 +5,10 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QDate, QDateTime, QLocale, QTime, Qt
-from kiteui.QtGui import QStandardItemModel
-from kiteui.QtWidgets import QCalendarWidget, QDataWidgetMapper, QDateEdit, QDateTimeEdit, QTimeEdit
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtCore import QDate, QDateTime, QLocale, QTime, Qt
+from kestrelui.QtGui import QStandardItemModel
+from kestrelui.QtWidgets import QCalendarWidget, QDataWidgetMapper, QDateEdit, QDateTimeEdit, QTimeEdit
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.mark.parametrize("year,expected", [(1900, 28), (1996, 29), (2000, 29), (2024, 29), (2100, 28)])

@@ -1,4 +1,4 @@
-"""Run deterministic KiteUI workloads and compare median and p95 timings."""
+"""Run deterministic KestrelUI workloads and compare median and p95 timings."""
 
 import argparse
 import cProfile
@@ -35,7 +35,7 @@ def _offscreen_env():
     return {
         key: value for key, value in os.environ.items()
         if key not in {"DISPLAY", "WAYLAND_DISPLAY"}
-    } | {"SDL_VIDEODRIVER": "offscreen", "KITEUI_PLATFORM": "offscreen", "KITEUI_ANIMATIONS": "0"}
+    } | {"SDL_VIDEODRIVER": "offscreen", "KESTRELUI_PLATFORM": "offscreen", "KESTRELUI_ANIMATIONS": "0"}
 
 
 def measure(operation, profile=None):
@@ -52,10 +52,10 @@ def measure(operation, profile=None):
 
 def _startup_child(name, dpr, profile):
     def operation():
-        import kiteui.QtWidgets as widgets
+        import kestrelui.QtWidgets as widgets
 
         if name != "startup.import":
-            from kiteui.platform.offscreen import OffscreenPlatform
+            from kestrelui.platform.offscreen import OffscreenPlatform
 
             if name == "startup.application":
                 # Exercise the normal platform selection through QApplication([]).
@@ -86,9 +86,9 @@ def _sample(name, dpr, profile=None):
         result = subprocess.check_output(command, env=_offscreen_env(), text=True, timeout=60)
         return float(result.strip())
 
-    from kiteui.core import delete
-    from kiteui.QtWidgets import QApplication
-    from kiteui.platform.offscreen import OffscreenPlatform
+    from kestrelui.core import delete
+    from kestrelui.QtWidgets import QApplication
+    from kestrelui.platform.offscreen import OffscreenPlatform
 
     gc.collect()
     app = QApplication([], platform=OffscreenPlatform(dpr=dpr))

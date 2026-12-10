@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.QtCore import QByteArray
+from kestrelui.QtCore import QByteArray
 
 
 @pytest.mark.parametrize("source", (

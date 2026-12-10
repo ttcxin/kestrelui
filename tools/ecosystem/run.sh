@@ -16,7 +16,7 @@ uv pip install --python "$venv/bin/python" --only-binary :all: -e '.[dev]' \
     pygments==2.21.0 typing-extensions==4.16.0 \
     colorspacious==1.1.2 qtconsole==5.7.2 ipykernel==7.4.0 pyzmq==27.3.0
 # The demo wheels declare native binding requirements. The test installs
-# KiteUI's PyQt5 alias before importing any demo and uses the existing QtPy.
+# KestrelUI's PyQt5 alias before importing any demo and uses the existing QtPy.
 uv pip install --python "$venv/bin/python" --only-binary :all: --no-deps \
     guietta==1.6.3 pyqt5-math-widget==1.2.0 qtpynodeeditor==0.3.3
 if ! audit=$(uv pip check --python "$venv/bin/python" 2>&1); then
@@ -29,6 +29,6 @@ if ! audit=$(uv pip check --python "$venv/bin/python" 2>&1); then
         esac
     done <<< "$audit"
 fi
-env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen KITEUI_ANIMATIONS=0 \
+env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen KESTRELUI_ANIMATIONS=0 \
     QT_API=pyqt5 MPLCONFIGDIR="$PWD/tmp/eco-matplotlib" \
     "$venv/bin/python" -m pytest tests/ecosystem "$@"

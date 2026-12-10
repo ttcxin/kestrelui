@@ -6,8 +6,8 @@ import pickle
 
 import pytest
 
-import kiteui.core
-from kiteui.core import QEvent, Qt
+import kestrelui.core
+from kestrelui.core import QEvent, Qt
 
 
 @pytest.mark.parametrize(("name", "value"), [
@@ -79,14 +79,14 @@ def test_brief_event_type_numbers(name, value):
 
 def test_wildcard_exports_are_documented():
     exported = {}
-    exec("from kiteui.core import *", exported)
-    for name in kiteui.core.__all__:
-        assert exported[name] is getattr(kiteui.core, name)
+    exec("from kestrelui.core import *", exported)
+    for name in kestrelui.core.__all__:
+        assert exported[name] is getattr(kestrelui.core, name)
         assert inspect.getdoc(exported[name])
 
 
 def test_modifier_and_mouse_event_enums():
-    from kiteui.core import Qt
+    from kestrelui.core import Qt
     assert Qt.CTRL == Qt.Modifier.CTRL == Qt.ControlModifier
     assert int(Qt.SHIFT | Qt.Key_A) == 0x02000041
     assert Qt.UNICODE_ACCEL == 0 and Qt.MODIFIER_MASK == -0x02000000
@@ -96,7 +96,7 @@ def test_modifier_and_mouse_event_enums():
 
 
 def test_qflags_aliases():
-    from kiteui.core import Qt
+    from kestrelui.core import Qt
     assert Qt.Alignment is Qt.AlignmentFlag
     assert Qt.Alignment(Qt.AlignLeft | Qt.AlignTop) == 33
     assert Qt.KeyboardModifiers(0) == Qt.NoModifier

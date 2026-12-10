@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBuffer, QByteArray, QIODevice, QXmlStreamAttribute, QXmlStreamAttributes,
     QXmlStreamEntityResolver, QXmlStreamReader as Reader, QXmlStreamWriter as Writer,
 )
@@ -182,7 +182,7 @@ def test_formatted_writer(indent, target_type):
 
 def test_writer_namespaces_attributes_entities_comments_and_cdata():
     writer = Writer("")
-    writer.writeDTD('<!DOCTYPE root [<!ENTITY product "Kite">]>')
+    writer.writeDTD('<!DOCTYPE root [<!ENTITY product "Kestrel">]>')
     writer.writeDefaultNamespace("urn:r")
     writer.writeStartElement("urn:r", "root")
     writer.writeNamespace("urn:attrs", "a")
@@ -192,7 +192,7 @@ def test_writer_namespaces_attributes_entities_comments_and_cdata():
     writer.writeAttributes(attrs)
     writer.writeAttribute("urn:attrs", "name", "det\rail")
     writer.writeComment("comment")
-    writer.writeProcessingInstruction("kite", "true")
+    writer.writeProcessingInstruction("kestrel", "true")
     writer.writeCDATA("x]]>y")
     writer.writeEntityReference("product")
     writer.writeEmptyElement("urn:child", "item")
@@ -200,7 +200,7 @@ def test_writer_namespaces_attributes_entities_comments_and_cdata():
     root = ET.fromstring(writer.string())
     assert root.tag == "{urn:r}root"
     assert root.attrib == {"class": "primary", "level": "2", "{urn:attrs}name": "det\rail"}
-    assert root.text == "x]]>yKite"
+    assert root.text == "x]]>yKestrel"
     assert root[0].tag == "{urn:child}item"
 
 

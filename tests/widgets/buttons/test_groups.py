@@ -2,9 +2,9 @@
 
 import pytest
 
-from kiteui.core import Qt, delete
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QAbstractButton, QButtonGroup, QRadioButton
+from kestrelui.core import Qt, delete
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QAbstractButton, QButtonGroup, QRadioButton
 
 
 def radios(host):

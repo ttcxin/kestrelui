@@ -6,12 +6,12 @@ from time import monotonic
 
 import pytest
 
-from kiteui.QtCore import QBuffer, QFile, QIODevice, QResource, QTimer, QUrl
-from kiteui.QtNetwork import (
+from kestrelui.QtCore import QBuffer, QFile, QIODevice, QResource, QTimer, QUrl
+from kestrelui.QtNetwork import (
     QHttpMultiPart, QHttpPart, QNetworkCacheMetaData, QNetworkDiskCache,
     QNetworkReply, QNetworkRequest, QSsl, QSslCertificate, QSslError, QSslSocket,
 )
-from kiteui.test import QSignalSpy
+from kestrelui.test import QSignalSpy
 
 
 def _request(server, path):
@@ -97,7 +97,7 @@ def test_upload_device(manager, http, wait, tmp_path, kind, offset):
 ])
 def test_multipart_upload(manager, http, wait, part_type, name):
     multipart = QHttpMultiPart(part_type)
-    multipart.setBoundary(b"kite-test-boundary")
+    multipart.setBoundary(b"kestrel-test-boundary")
     first, second = QHttpPart(), QHttpPart()
     first.setRawHeader(b"X-Part", b"first")
     first.setBody(b"alpha")
@@ -110,15 +110,15 @@ def test_multipart_upload(manager, http, wait, part_type, name):
     multipart.append(second)
     reply = manager.post(_request(http, "/echo"), multipart)
     received = _finish(wait, reply)
-    assert reply.rawHeader(b"X-Received-Content-Type") == b'multipart/' + name + b'; boundary="kite-test-boundary"'
-    assert received == (b"POST:--kite-test-boundary\r\nX-Part: first\r\n\r\nalpha\r\n"
-                        b"--kite-test-boundary\r\nContent-Type: text/plain\r\n\r\nbeta\r\n"
-                        b"--kite-test-boundary--\r\n")
+    assert reply.rawHeader(b"X-Received-Content-Type") == b'multipart/' + name + b'; boundary="kestrel-test-boundary"'
+    assert received == (b"POST:--kestrel-test-boundary\r\nX-Part: first\r\n\r\nalpha\r\n"
+                        b"--kestrel-test-boundary\r\nContent-Type: text/plain\r\n\r\nbeta\r\n"
+                        b"--kestrel-test-boundary--\r\n")
 
 
 def test_multipart_file_is_read_off_the_dispatcher(manager, http, wait, tmp_path, monkeypatch):
     from threading import get_ident
-    from kiteui.network import access
+    from kestrelui.network import access
 
     caller = get_ident()
     read_threads = []
@@ -202,10 +202,11 @@ def test_reject_redirect_to_another_scheme(manager, http, wait, debug_target):
 def test_automatic_content_decoding(manager, http, wait, kind, size):
     reply = manager.get(_request(http, f"/{kind}?{size}"))
     spy = QSignalSpy(reply.downloadProgress)
-    assert _finish(wait, reply) == b"KiteUI" * size
+    expected = b"KestrelUI" * size
+    assert _finish(wait, reply) == expected
     assert reply.attribute(QNetworkRequest.OriginalContentLengthAttribute) > 0
     assert reply.header(QNetworkRequest.ContentLengthHeader) is None
-    assert spy[-1] == [size * 6, size * 6]
+    assert spy[-1] == [len(expected), len(expected)]
 
 
 @pytest.mark.parametrize("path,body", [("/chunked", b"alphabetagamma"), ("/eof", b"close framed"), ("/close", b"closed")])

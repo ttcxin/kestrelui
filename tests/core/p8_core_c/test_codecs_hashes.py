@@ -6,7 +6,7 @@ from functools import partial
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBuffer, QByteArray, QCryptographicHash as Hash, QIODevice,
     QMessageAuthenticationCode as MAC, QTextCodec, QTextStream,
 )

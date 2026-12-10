@@ -2,12 +2,12 @@
 
 import pytest
 
-from kiteui.QtCore import QPoint, QSize, Qt
-from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
-from kiteui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrintPreviewDialog
-from kiteui.QtWidgets import QComboBox, QDoubleSpinBox, QSpinBox, QToolButton
-from kiteui.test import QTest, offscreen
-from kiteui.widgets.style.kite._print import PreviewSeparator
+from kestrelui.QtCore import QPoint, QSize, Qt
+from kestrelui.QtGui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrintPreviewDialog
+from kestrelui.QtWidgets import QComboBox, QDoubleSpinBox, QSpinBox, QToolButton
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets.style.kestrel._print import PreviewSeparator
 
 
 @pytest.mark.parametrize("dpr", [1, 2])
@@ -52,7 +52,7 @@ def test_margin_display_preserves_unedited_point_precision(dialog_class):
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_preview_toolbar_uses_five_groups_and_native_scale_glyphs(dpr, dark):
     with offscreen(dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         dialog = QPrintPreviewDialog(QPrinter())
         dialog.show()
         app.processEvents()

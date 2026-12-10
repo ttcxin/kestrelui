@@ -3,9 +3,9 @@
 from statistics import median
 from time import perf_counter
 
-from kiteui.QtSql import QSqlDatabase, QSqlQueryModel
-from kiteui.QtWidgets import QTableView
-from kiteui.test import offscreen
+from kestrelui.QtSql import QSqlDatabase, QSqlQueryModel
+from kestrelui.QtWidgets import QTableView
+from kestrelui.test import offscreen
 from tools.gallery.p19_sql import assert_cell_ink
 
 

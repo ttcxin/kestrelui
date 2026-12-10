@@ -4,13 +4,13 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QAbstractTableModel, QConcatenateTablesProxyModel, QModelIndex, QPersistentModelIndex,
     QTransposeProxyModel, Qt,
 )
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.core import delete
-from kiteui.test.signalspy import QSignalSpy
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.core import delete
+from kestrelui.test.signalspy import QSignalSpy
 
 
 def table(rows, columns, name):

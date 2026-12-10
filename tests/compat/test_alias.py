@@ -9,7 +9,7 @@ from types import ModuleType
 
 import pytest
 
-from kiteui import QtCore, __version__, compat
+from kestrelui import QtCore, __version__, compat
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def alias_cleanup():
 @pytest.mark.parametrize("module", ["Qt", "QtCore", "QtGui", "QtWidgets", "QtTest", "QtPrintSupport", "QtSvg", "QtNetwork", "QtSql", "sip"])
 @pytest.mark.parametrize("form", ["ordinary", "as", "from", "dynamic"])
 def test_module_identity_and_spec(root, module, form):
-    canonical = importlib.import_module(f"kiteui.{module}")
+    canonical = importlib.import_module(f"kestrelui.{module}")
     spec = canonical.__spec__
     compat.install(names=() if root == "qtpy" else (root,), qtpy=root == "qtpy")
     namespace = {}
@@ -41,7 +41,7 @@ def test_module_identity_and_spec(root, module, form):
     assert sys.modules[f"{root}.{module}"] is canonical
     assert getattr(sys.modules[root], module) is canonical
     assert canonical.__spec__ is spec
-    assert canonical.__name__ == f"kiteui.{module}"
+    assert canonical.__name__ == f"kestrelui.{module}"
 
 
 @pytest.mark.usefixtures("alias_cleanup")
@@ -59,7 +59,7 @@ def test_refuses_real_binding_atomically(blocked, monkeypatch):
 
 @pytest.mark.usefixtures("alias_cleanup")
 def test_restore_path_modules_attributes_and_versions():
-    from kiteui import Qt
+    from kestrelui import Qt
 
     original = list(sys.meta_path)
     original_version = QtCore.QT_VERSION
@@ -106,9 +106,9 @@ def test_uninstall_leaves_replacement_registration(monkeypatch):
 
 def test_alias_is_absent_in_plain_process():
     result = subprocess.run([sys.executable, "-c",
-                             "import kiteui, kiteui.compat, sys; "
+                             "import kestrelui, kestrelui.compat, sys; "
                              "assert all(x not in sys.modules for x in ('PyQt5','PySide2','qtpy')); "
-                             "assert not any(type(x).__module__ == 'kiteui.compat' for x in sys.meta_path)"],
+                             "assert not any(type(x).__module__ == 'kestrelui.compat' for x in sys.meta_path)"],
                             capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
 
@@ -120,7 +120,7 @@ def test_run_script_main_argv_sibling_and_exit(tmp_path, status, path_style):
     (tmp_path / "local_settings.py").write_text(f"EXIT_STATUS = {status}\n")
     script.write_text(
         "import sys\nfrom local_settings import EXIT_STATUS\n"
-        "from PyQt5.QtWidgets import QApplication\nfrom kiteui import QtWidgets\n"
+        "from PyQt5.QtWidgets import QApplication\nfrom kestrelui import QtWidgets\n"
         "assert QApplication is QtWidgets.QApplication\n"
         "assert __name__ == '__main__'\nassert __package__ == ''\n"
         "print(repr(sys.argv))\nraise SystemExit(EXIT_STATUS)\n"
@@ -129,7 +129,7 @@ def test_run_script_main_argv_sibling_and_exit(tmp_path, status, path_style):
     # Other tests pass PYTHONPATH relative to the checkout. This process changes cwd.
     env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[2] / "src")}
     result = subprocess.run(
-        [sys.executable, "-m", "kiteui.run", path, "--mode", "two words"],
+        [sys.executable, "-m", "kestrelui.run", path, "--mode", "two words"],
         cwd=tmp_path, env=env,
         capture_output=True, text=True, timeout=10,
     )
@@ -139,7 +139,7 @@ def test_run_script_main_argv_sibling_and_exit(tmp_path, status, path_style):
 
 @pytest.mark.usefixtures("alias_cleanup")
 def test_pyqt5_toolbar_module_for_backend_detection():
-    from kiteui.widgets import QToolBar
+    from kestrelui.widgets import QToolBar
 
     native_module = QToolBar.__module__
     compat.install(qtpy=False)

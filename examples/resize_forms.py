@@ -2,8 +2,8 @@
 
 from argparse import ArgumentParser
 
-from kiteui.QtCore import QTimer
-from kiteui.QtWidgets import QApplication, QCheckBox, QFormLayout, QGroupBox, QHBoxLayout, QLineEdit, QWidget
+from kestrelui.QtCore import QTimer
+from kestrelui.QtWidgets import QApplication, QCheckBox, QFormLayout, QGroupBox, QHBoxLayout, QLineEdit, QWidget
 
 
 def build_window():

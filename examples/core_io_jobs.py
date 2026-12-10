@@ -4,11 +4,11 @@ import argparse
 from pathlib import Path
 import sys
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QFile, QFileSystemWatcher, QProcess, QSaveFile, QTemporaryDir, QTextStream,
     QThreadPool, QTimer, QTranslator, endl,
 )
-from kiteui.QtWidgets import QApplication, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtWidgets import QApplication, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 
 class JobWindow(QWidget):

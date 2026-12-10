@@ -2,17 +2,17 @@
 
 import pytest
 
-from kiteui.core import QEvent, QPoint, QPointF, QRect, QSize, Qt
-from kiteui.gui import keysequence
-from kiteui.gui.cursor import QCursor
-from kiteui.gui.events import (
+from kestrelui.core import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from kestrelui.gui import keysequence
+from kestrelui.gui.cursor import QCursor
+from kestrelui.gui.events import (
     QActionEvent, QCloseEvent, QContextMenuEvent, QEnterEvent, QFocusEvent,
     QHideEvent, QHoverEvent, QInputEvent, QInputMethodEvent, QInputMethodQueryEvent,
     QKeyEvent, QMouseEvent, QMoveEvent, QPaintEvent, QResizeEvent, QShortcutEvent,
     QShowEvent, QStatusTipEvent, QWhatsThisClickedEvent, QWheelEvent,
     QWindowStateChangeEvent,
 )
-from kiteui.gui.keysequence import QKeySequence
+from kestrelui.gui.keysequence import QKeySequence
 
 
 @pytest.mark.parametrize(("factory", "args", "event_type"), [
@@ -312,7 +312,7 @@ def test_input_method_query_copies_geometry():
 
 
 def test_paint_region_uses_public_region_when_available(monkeypatch):
-    from kiteui import gui
+    from kestrelui import gui
 
     class Region:
         def __init__(self, value):

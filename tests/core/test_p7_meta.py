@@ -6,16 +6,16 @@ from time import monotonic, sleep
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     Q_ARG, Q_ENUM, Q_RETURN_ARG, QMetaMethod, QMetaObject, QObject, QObjectCleanupHandler,
     QSignalBlocker, QSignalMapper, QThread, Qt, delete, isDeleted,
     pyqtClassInfo, pyqtProperty, pyqtSignal, pyqtSlot,
 )
-from kiteui.QtWidgets import QApplication, QPushButton, QWidget
-from kiteui.platform.offscreen import OffscreenPlatform
+from kestrelui.QtWidgets import QApplication, QPushButton, QWidget
+from kestrelui.platform.offscreen import OffscreenPlatform
 
 
-@pyqtClassInfo("author", "Kite")
+@pyqtClassInfo("author", "Kestrel")
 class Receiver(QObject):
     changed = pyqtSignal(int, arguments=["newValue"])
     overloaded = pyqtSignal([int], [str])
@@ -75,7 +75,7 @@ def test_meta_object_declarations():
     assert prop.write(receiver, 3) and prop.read(receiver) == 3
     assert prop.reset(receiver) and prop.read(receiver) == 0
     assert meta.indexOfProperty("objectName") >= 0
-    assert meta.classInfo(meta.indexOfClassInfo("author")).value() == "Kite"
+    assert meta.classInfo(meta.indexOfClassInfo("author")).value() == "Kestrel"
     assert meta.classInfo(meta.indexOfClassInfo("purpose")).value() == "test"
 
 

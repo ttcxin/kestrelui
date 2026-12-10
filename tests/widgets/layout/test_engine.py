@@ -5,7 +5,7 @@ from itertools import product
 
 import pytest
 
-from kiteui.widgets._layoutengine import ItemSpec, distribute
+from kestrelui.widgets._layoutengine import ItemSpec, distribute
 
 
 def _sizes(items, space, spacing=0):

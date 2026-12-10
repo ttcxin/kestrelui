@@ -9,8 +9,8 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Declare signals on the class. Each instance gets a bound signal and its own counter value.
 
 ```python
-from kiteui.QtCore import QObject, pyqtSignal, pyqtSlot
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtCore import QObject, pyqtSignal, pyqtSlot
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
 class Counter(QObject):
@@ -44,7 +44,7 @@ layout.addWidget(button)
 
 ## Connect the button to the model
 
-The button can supply a checked-state argument. KiteUI calls the zero-argument slot without that value.
+The button can supply a checked-state argument. KestrelUI calls the zero-argument slot without that value.
 
 ```python
 button.clicked.connect(counter.add_one)
@@ -75,8 +75,8 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtCore import QObject, pyqtSignal, pyqtSlot
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtCore import QObject, pyqtSignal, pyqtSlot
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
 class Counter(QObject):

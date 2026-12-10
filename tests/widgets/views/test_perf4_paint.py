@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import Qt
-from kiteui.gui import (QBrush, QColor, QFont, QFontDatabase, QPalette, QStandardItemModel,
-                        kiteDarkPalette)
-from kiteui.gui.text import FontResolver, defaultLocale, setDefaultLocale
-from kiteui.test import offscreen
-from kiteui.widgets import KiteStyle, QTableView
-from kiteui.widgets.style.kite._item_text import _item_ink
+from kestrelui.core import Qt
+from kestrelui.gui import (QBrush, QColor, QFont, QFontDatabase, QPalette, QStandardItemModel,
+                        kestrelDarkPalette)
+from kestrelui.gui.text import FontResolver, defaultLocale, setDefaultLocale
+from kestrelui.test import offscreen
+from kestrelui.widgets import KestrelStyle, QTableView
+from kestrelui.widgets.style.kestrel._item_text import _item_ink
 
 
-class _ReferenceStyle(KiteStyle):
+class _ReferenceStyle(KestrelStyle):
     """Retain the inherited renderer and bypass the exact-style shortcuts."""
 
 
@@ -78,7 +78,7 @@ def test_item_pixels_match_general_path(dpr, change):
         elif change == "rtl":
             view.setLayoutDirection(Qt.RightToLeft)
         elif change == "palette":
-            palette = kiteDarkPalette()
+            palette = kestrelDarkPalette()
             palette.setColor(QPalette.Text, QColor("#f2aa47"))
             view.setPalette(palette)
         elif change == "sheet":
@@ -148,7 +148,7 @@ def test_running_table_uses_registered_face_and_reverts_on_removal(dpr):
             assert _pixels(view) == registered
         finally:
             assert QFontDatabase.removeApplicationFont(font_id)
-        app.setStyle(KiteStyle())
+        app.setStyle(KestrelStyle())
         assert resolver.primary(font._spec()).uniqueID() == old_id
         assert _pixels(view) == baseline
 

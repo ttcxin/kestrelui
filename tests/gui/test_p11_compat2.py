@@ -2,9 +2,9 @@
 
 import pytest
 
-from kiteui.QtCore import QSize
-from kiteui.QtGui import QIcon, QPixmap
-from kiteui.platform import createPlatform
+from kestrelui.QtCore import QSize
+from kestrelui.QtGui import QIcon, QPixmap
+from kestrelui.platform import createPlatform
 
 
 @pytest.mark.parametrize("density", [1.5, 2, 3])

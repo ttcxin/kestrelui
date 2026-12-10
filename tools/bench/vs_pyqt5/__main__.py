@@ -1,4 +1,4 @@
-"""Compare KiteUI and PyQt5 in isolated offscreen benchmark processes."""
+"""Compare KestrelUI and PyQt5 in isolated offscreen benchmark processes."""
 
 import argparse
 import gc
@@ -14,14 +14,14 @@ from ..__main__ import _offscreen_env, measure, summarize
 
 # Keep the controller free of GUI imports, including when requesting --help.
 STARTUP = ("startup.form", "startup.native")
-KITEUI_ONLY = {"startup.native"}
+KESTRELUI_ONLY = {"startup.native"}
 
 NAMES = (
     *STARTUP, "widgets.create", "view.list", "view.table", "view.tree_expand",
     "text.plain", "text.rich", "graphics.scene", "painter.image", "style.tree",
     "signals.direct", "signals.queued", "layout.resize", "layout.resize_paint",
 )
-BACKENDS = ("kiteui", "pyqt5")
+BACKENDS = ("kestrelui", "pyqt5")
 ROOT = Path(__file__).resolve().parents[3]
 SCRATCH = ROOT / "tmp" / "pyqt5-venv"
 REFERENCE = SCRATCH / "bin" / "python"
@@ -41,8 +41,8 @@ def child_env(backend):
 
 def _worker(backend, name, warmup, runs, profile, started_ns):
     def start():
-        if backend == "kiteui":
-            from kiteui.compat import install
+        if backend == "kestrelui":
+            from kestrelui.compat import install
             install(qtpy=False)
         from PyQt5 import QtCore, sip
         from PyQt5.QtWidgets import QApplication
@@ -59,7 +59,7 @@ def _worker(backend, name, warmup, runs, profile, started_ns):
             from ._startup import first_frame as show_form
 
             if name == "startup.native":
-                from kiteui import QtWidgets
+                from kestrelui import QtWidgets
 
                 app = QtWidgets.QApplication([])
                 return app, None, show_form(app, QtWidgets)
@@ -99,13 +99,13 @@ def _worker(backend, name, warmup, runs, profile, started_ns):
         "samples_ms": samples,
         "python": platform.python_version(),
         "binding": (qt.PYQT_VERSION_STR if backend == "pyqt5" else
-                    "KiteUI runtime alias" if qt is not None else "KiteUI native"),
+                    "KestrelUI runtime alias" if qt is not None else "KestrelUI native"),
         "qt": qt.qVersion() if backend == "pyqt5" else None,
     }
 
 
 def _invoke(backend, name, warmup, runs, profile=None):
-    python = sys.executable if backend == "kiteui" else str(REFERENCE)
+    python = sys.executable if backend == "kestrelui" else str(REFERENCE)
     command = [python, "-m", __package__, "--worker", backend, name, "--warmup",
                str(warmup), "--runs", str(runs)]
     if profile is not None:
@@ -118,7 +118,7 @@ def _invoke(backend, name, warmup, runs, profile=None):
 
 
 def run_backend(backend, name, warmup, runs, profile=None):
-    """Collect unprofiled samples plus an optional separate KiteUI profile."""
+    """Collect unprofiled samples plus an optional separate KestrelUI profile."""
     if name not in STARTUP:
         return _invoke(backend, name, warmup, runs, profile)
     results = [_invoke(backend, name, 0, 1) for _ in range(warmup + runs)]
@@ -136,13 +136,13 @@ def _checked_summary(samples, runs):
 
 
 def main(argv=None):
-    """Print median, nearest-rank p95 and KiteUI/PyQt5 median ratios."""
+    """Print median, nearest-rank p95 and KestrelUI/PyQt5 median ratios."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--scenario", choices=NAMES, action="append")
     parser.add_argument("--backend", choices=BACKENDS, help="collect only one toolkit")
-    parser.add_argument("--profile", type=Path, help="write one extra KiteUI cProfile sample per scenario")
+    parser.add_argument("--profile", type=Path, help="write one extra KestrelUI cProfile sample per scenario")
     parser.add_argument("--json", type=Path, help="write raw samples and summaries")
     parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
     parser.add_argument("--started-ns", type=int, help=argparse.SUPPRESS)
@@ -151,7 +151,7 @@ def main(argv=None):
         parser.error("--runs must be positive and --warmup must be nonnegative")
     if args.worker:
         backend, name = args.worker
-        if backend not in BACKENDS or name not in NAMES or backend == "pyqt5" and name in KITEUI_ONLY:
+        if backend not in BACKENDS or name not in NAMES or backend == "pyqt5" and name in KESTRELUI_ONLY:
             parser.error("invalid worker backend or workload")
         if name in STARTUP and args.started_ns is None:
             parser.error("startup worker requires a parent timestamp")
@@ -159,12 +159,12 @@ def main(argv=None):
         return 0
     names = tuple(dict.fromkeys(args.scenario or NAMES))
     backends = (args.backend,) if args.backend else BACKENDS
-    shared = any(name not in KITEUI_ONLY for name in names)
+    shared = any(name not in KESTRELUI_ONLY for name in names)
     if not shared and args.backend == "pyqt5":
-        parser.error("this workload is only available on KiteUI")
+        parser.error("this workload is only available on KestrelUI")
     if "pyqt5" in backends and shared and not REFERENCE.is_file():
         parser.error(f"create the benchmark-only PyQt5 environment at {SCRATCH}")
-    if args.profile and "kiteui" in backends:
+    if args.profile and "kestrelui" in backends:
         args.profile.mkdir(parents=True, exist_ok=True)
     report = {"schema_version": 1, "platform": platform.platform(), "dpr": 1,
               "warmup": args.warmup, "runs": args.runs, "toolkits": {}, "scenarios": []}
@@ -172,15 +172,15 @@ def main(argv=None):
         row = {"name": name}
         fields = [f"{name:19}"]
         for backend in backends:
-            if backend == "pyqt5" and name in KITEUI_ONLY:
+            if backend == "pyqt5" and name in KESTRELUI_ONLY:
                 continue
-            profile = args.profile.resolve() / f"{name}.prof" if args.profile and backend == "kiteui" else None
+            profile = args.profile.resolve() / f"{name}.prof" if args.profile and backend == "kestrelui" else None
             result = run_backend(backend, name, args.warmup, args.runs, profile)
             row[backend] = summary = _checked_summary(result.pop("samples_ms"), args.runs)
             report["toolkits"][backend] = result
             fields.append(f"{backend} {summary['median_ms']:9.3f} / {summary['p95_ms']:9.3f} ms")
-        if {"kiteui", "pyqt5"} <= row.keys():
-            row["median_ratio"] = row["kiteui"]["median_ms"] / row["pyqt5"]["median_ms"]
+        if {"kestrelui", "pyqt5"} <= row.keys():
+            row["median_ratio"] = row["kestrelui"]["median_ms"] / row["pyqt5"]["median_ms"]
             fields.append(f"{row['median_ratio']:6.2f}x")
         if len(fields) > 1:
             report["scenarios"].append(row)

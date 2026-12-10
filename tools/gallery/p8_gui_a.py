@@ -11,17 +11,17 @@ from runpy import run_path
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_NO_ANIMATIONS"] = "1"
+os.environ["KESTRELUI_NO_ANIMATIONS"] = "1"
 
-from kiteui.QtCore import QPoint, QRectF, QSize, Qt, delete
-from kiteui.QtGui import QMovie, QPainter, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.QtSvg import QGraphicsSvgItem, QSvgRenderer, QSvgWidget
-from kiteui.QtWidgets import QGraphicsScene, QGraphicsView, QLabel, QWidget
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, QRectF, QSize, Qt, delete
+from kestrelui.QtGui import QMovie, QPainter, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtSvg import QGraphicsSvgItem, QSvgRenderer, QSvgWidget
+from kestrelui.QtWidgets import QGraphicsScene, QGraphicsView, QLabel, QWidget
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
 
 
-OUTPUT = Path("tmp/gallery/p8_gui_a")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p8_gui_a"
 WIDTH, HEIGHT = 192, 128
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "media_viewer.py"
 STATES = {
@@ -126,7 +126,7 @@ def main():
             dark = theme == "dark"
             captures = {}
             with offscreen(dpr) as app:
-                app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+                app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
                 for control, states in STATES.items():
                     for state in states:
                         name = f"{tag}_{control.lower().replace(' ', '_')}_{state.lower()}.png"

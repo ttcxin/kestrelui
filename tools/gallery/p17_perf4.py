@@ -3,13 +3,13 @@
 from pathlib import Path
 
 from examples.dispatch_board import build_window
-from kiteui.core import QPoint, Qt, delete
-from kiteui.gui import (QImage, QPainter, kiteDarkPalette,
-                        kiteLightPalette)
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QListView
+from kestrelui.core import QPoint, Qt, delete
+from kestrelui.gui import (QImage, QPainter, kestrelDarkPalette,
+                        kestrelLightPalette)
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QListView
 
-ROOT = Path("tmp/gallery/p17_perf4")
+ROOT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p17_perf4"
 STATES = ("Rest", "Hover", "Pressed", "Keyboard focus", "Disabled", "RTL", "Model update")
 
 
@@ -50,7 +50,7 @@ def main():
     """Write labeled contact sheets and individual captures for each view."""
     ROOT.mkdir(parents=True, exist_ok=True)
     links = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             with offscreen(dpr) as app:
                 app.setPalette(palette())

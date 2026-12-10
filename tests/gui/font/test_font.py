@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.gui import QFont, QFontDatabase, QFontInfo, QFontMetrics, QPainter
-from kiteui.gui.text import FontResolver, TextLayout
+from kestrelui.gui import QFont, QFontDatabase, QFontInfo, QFontMetrics, QPainter
+from kestrelui.gui.text import FontResolver, TextLayout
 
 
 @pytest.mark.parametrize(
@@ -152,9 +152,9 @@ def test_system_fonts(role, pixels):
 @pytest.mark.parametrize("hint,family", [(QFont.SansSerif, "sans-serif"), (QFont.Serif, "serif"),
                                           (QFont.TypeWriter, "monospace"), (QFont.Monospace, "monospace")])
 def test_generic_style_fallback(hint, family):
-    font = QFont("No KiteUI Test Typeface")
+    font = QFont("No KestrelUI Test Typeface")
     font.setStyleHint(hint)
-    assert font._spec().families == ("No KiteUI Test Typeface", family)
+    assert font._spec().families == ("No KestrelUI Test Typeface", family)
     assert font.defaultFamily() == QFontInfo(font).family()
     assert not font.exactMatch()
 
@@ -173,8 +173,8 @@ def test_font_database_queries():
     db = QFontDatabase()
     assert db.families() and db.families() == sorted(db.families(), key=str.casefold)
     assert db.styles(QFont().defaultFamily())
-    assert db.styles("No KiteUI Test Typeface") == []
-    assert not db.isFixedPitch("No KiteUI Test Typeface")
+    assert db.styles("No KestrelUI Test Typeface") == []
+    assert not db.isFixedPitch("No KestrelUI Test Typeface")
 
 
 @pytest.mark.parametrize("from_file", [False, True])
@@ -226,7 +226,7 @@ def test_missing_font_path():
 
 
 def test_painter_font_state_copies():
-    from kiteui.gui import QImage
+    from kestrelui.gui import QImage
     with QPainter(QImage(40, 40, QImage.Format_ARGB32)) as painter:
         font = QFont("monospace", 20)
         painter.setFont(font)

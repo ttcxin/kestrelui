@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt, QTimer
-from kiteui.gui import keysequence
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt, QTimer
+from kestrelui.gui import keysequence
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QInputDialog, QLineEdit,
     QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )

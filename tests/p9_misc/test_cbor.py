@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBuffer, QByteArray, QCborArray, QCborError, QCborKnownTags, QCborMap, QCborNegativeInteger,
     QCborParserError, QCborSimpleType, QCborStreamReader, QCborStreamWriter, QCborTag,
     QCborValue, QIODevice, QJsonValue, QUrl,

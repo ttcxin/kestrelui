@@ -2,11 +2,11 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import QIcon, QIntValidator, QPixmap
-from kiteui.platform.base import WheelEvent
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QComboBox, QLineEdit, QWidget
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import QIcon, QIntValidator, QPixmap
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QComboBox, QLineEdit, QWidget
 
 
 def show(app, combo):

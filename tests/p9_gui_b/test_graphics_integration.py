@@ -4,13 +4,13 @@ from math import cos, radians, sin
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QTimer, Qt, delete
-from kiteui.QtGui import QDrag, QTransform, QVector3D
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QTimer, Qt, delete
+from kestrelui.QtGui import QDrag, QTransform, QVector3D
+from kestrelui.QtWidgets import (
     QGraphicsRectItem, QGraphicsRotation, QGraphicsScale, QGraphicsScene, QGraphicsSceneDragDropEvent,
     QGraphicsSceneHelpEvent, QGraphicsView, QLineEdit, QToolTip, QWidget,
 )
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.mark.parametrize("axis", (Qt.XAxis, Qt.YAxis, Qt.ZAxis))

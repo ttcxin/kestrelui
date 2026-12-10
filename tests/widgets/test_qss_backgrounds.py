@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import QDir, Qt
-from kiteui.gui import QColor, QImage, QPalette
-from kiteui.test import grabWindow, offscreen
-from kiteui.widgets import QFrame, QLabel, QPushButton, QSlider, QWidget
+from kestrelui.core import QDir, Qt
+from kestrelui.gui import QColor, QImage, QPalette
+from kestrelui.test import grabWindow, offscreen
+from kestrelui.widgets import QFrame, QLabel, QPushButton, QSlider, QWidget
 
 
 WINDOW = "#31465a"

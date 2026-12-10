@@ -1,10 +1,10 @@
 import pytest
 
-from kiteui.core import QEvent, QPoint, QPointF, Qt
-from kiteui.gui import QCursor
-from kiteui.platform.base import MouseMoveEvent, WheelEvent, WindowEvent, WindowEventKind
-from kiteui.test import QTest
-from kiteui.widgets import QWidget
+from kestrelui.core import QEvent, QPoint, QPointF, Qt
+from kestrelui.gui import QCursor
+from kestrelui.platform.base import MouseMoveEvent, WheelEvent, WindowEvent, WindowEventKind
+from kestrelui.test import QTest
+from kestrelui.widgets import QWidget
 
 
 class MouseRecorder(QWidget):

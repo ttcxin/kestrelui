@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.platform.sdl2.keymap import map_key, map_modifiers
+from kestrelui.platform.sdl2.keymap import map_key, map_modifiers
 
 
 _MASK = 0x40000000

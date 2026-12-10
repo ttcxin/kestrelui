@@ -4,9 +4,9 @@ import itertools
 
 import pytest
 
-from kiteui.core import QPoint, QSize, Qt
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QSize, Qt
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QAction, QDockWidget, QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QTabBar, QToolBar,
     QToolButton, QWidget, QWidgetAction,
 )

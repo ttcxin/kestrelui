@@ -5,8 +5,8 @@ import operator
 
 import pytest
 
-from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
-from kiteui.gui import QPainterPath, QPainterPathStroker, QPen, QPolygon, QPolygonF, QRegion, QTransform
+from kestrelui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.gui import QPainterPath, QPainterPathStroker, QPen, QPolygon, QPolygonF, QRegion, QTransform
 
 
 @pytest.mark.parametrize("transform,kind,det", [

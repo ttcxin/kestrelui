@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QRect, Qt, QTimer
-from kiteui.QtGui import QColor, QImage, QPainter, QPixmap
-from kiteui.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget
+from kestrelui.QtCore import QRect, Qt, QTimer
+from kestrelui.QtGui import QColor, QImage, QPainter, QPixmap
+from kestrelui.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget
 
 
 SWATCHES = (("Ink blue", "#2468b5"), ("Terracotta", "#bf4c26"), ("Spruce", "#23815c"))

@@ -3,12 +3,12 @@
 from pathlib import Path
 
 from examples.resize_forms import build_window
-from kiteui.core import Qt, delete
-from kiteui.gui import QImage, QPainter, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QLineEdit
+from kestrelui.core import Qt, delete
+from kestrelui.gui import QImage, QPainter, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QLineEdit
 
-ROOT = Path("tmp/gallery/p16_perf3")
+ROOT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p16_perf3"
 WIDTHS = (680, 800, 920)
 
 
@@ -16,7 +16,7 @@ def main():
     """Write form images, labeled contact sheets, and a gallery index."""
     ROOT.mkdir(parents=True, exist_ok=True)
     links = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             with offscreen(dpr=dpr) as app:
                 app.setPalette(palette())

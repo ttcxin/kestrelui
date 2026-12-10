@@ -1,9 +1,9 @@
 import pytest
 
-from kiteui.core import QEvent, QPoint, Qt, delete
-from kiteui.platform.base import KeyEvent, WindowEvent, WindowEventKind
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QApplication, QShortcut, QWidget
+from kestrelui.core import QEvent, QPoint, Qt, delete
+from kestrelui.platform.base import KeyEvent, WindowEvent, WindowEventKind
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QApplication, QShortcut, QWidget
 
 
 class Receiver(QWidget):

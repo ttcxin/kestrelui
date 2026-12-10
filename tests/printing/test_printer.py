@@ -7,10 +7,10 @@ import subprocess
 
 import pytest
 
-from kiteui.QtCore import QMarginsF, QRect, QRectF, QSizeF, Qt
-from kiteui.QtGui import QPageLayout, QPageSize, QPagedPaintDevice, QPainter, QTextDocument
-from kiteui.QtPrintSupport import QPrinter, QPrinterInfo
-from kiteui.gui import printer as backend
+from kestrelui.QtCore import QMarginsF, QRect, QRectF, QSizeF, Qt
+from kestrelui.QtGui import QPageLayout, QPageSize, QPagedPaintDevice, QPainter, QTextDocument
+from kestrelui.QtPrintSupport import QPrinter, QPrinterInfo
+from kestrelui.gui import printer as backend
 
 
 FORMATS = [
@@ -138,7 +138,7 @@ def test_paged_painter_state_and_atomic_destination(printer, tmp_path, dpi, op, 
     printer.setOutputFileName(path)
     printer.setResolution(dpi)
     printer.setDocName("Invoice")
-    printer.setCreator("Kite print test")
+    printer.setCreator("Kestrel print test")
     printer.setColorMode(color)
     assert not printer.newPage() and not printer.abort()
     with QPainter(printer) as paint:
@@ -175,7 +175,7 @@ def test_paged_painter_state_and_atomic_destination(printer, tmp_path, dpi, op, 
         assert printer.printerState() == printer.Idle
         assert media_boxes(path) == [(595, 842), (612, 792)]
         assert b"Invoice" in path.read_bytes()
-        assert b"Kite print test" in path.read_bytes()
+        assert b"Kestrel print test" in path.read_bytes()
 
 
 @pytest.mark.parametrize("with_path", [False, True])

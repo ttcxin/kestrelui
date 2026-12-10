@@ -2,15 +2,15 @@
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     QAbstractListModel, QAbstractTableModel, QModelIndex, QPoint, QRect, QSize,
     QStringListModel, Qt,
 )
-from kiteui.gui import QColor, QStandardItem, QStandardItemModel
-from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.gui import QColor, QStandardItem, QStandardItemModel
+from kestrelui.gui.palette import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QComboBox, QCompleter, QDoubleSpinBox, QHeaderView, QLineEdit, QListView, QListWidget, QListWidgetItem,
     QSpinBox, QStyleOptionViewItem, QStyledItemDelegate, QTableView, QTableWidget, QTableWidgetItem,
     QTreeView, QTreeWidget, QTreeWidgetItem,
@@ -256,7 +256,7 @@ def test_completion_modes_and_user_input(dpr, mode, prefix, expected):
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_selected_hover_grid_header_and_focus_colors(dark, dpr):
     with offscreen(dpr) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         model = QStandardItemModel(5, 3)
         view = QTableView()
         view.setModel(model)

@@ -27,17 +27,17 @@
   [
     "QtCore.QResource.children",
     0,
-    151
+    149
   ],
   [
     "QtCore.QXmlStreamAttributes.data",
     0,
-    146
+    145
   ],
   [
     "QtGui.QPolygon.data",
     0,
-    146
+    145
   ],
   [
     "QtCore.QXmlStreamAttributes.size",
@@ -72,7 +72,7 @@
   [
     "QtCore.QRandomGenerator.max",
     0,
-    63
+    62
   ],
   [
     "QtCore.QXmlStreamAttributes.replace",
@@ -82,12 +82,7 @@
   [
     "QtCore.QRandomGenerator.min",
     0,
-    60
-  ],
-  [
-    "QtCore.QMetaProperty.type",
-    0,
-    51
+    59
   ],
   [
     "QtNetwork.QSslKey.length",
@@ -130,9 +125,14 @@
     51
   ],
   [
+    "QtCore.QMetaProperty.type",
+    0,
+    50
+  ],
+  [
     "QtWidgets.QFileSystemModel.remove",
     0,
-    48
+    47
   ],
   [
     "QtGui.QScreen.model",
@@ -142,7 +142,7 @@
   [
     "QtGui.QFontDatabase.font",
     0,
-    41
+    40
   ],
   [
     "QtGui.QSessionManager.release",
@@ -182,7 +182,7 @@
   [
     "QtGui.QPictureIO.parameters",
     0,
-    20
+    22
   ],
   [
     "QtCore.QTextStream.read",
@@ -305,6 +305,11 @@
     12
   ],
   [
+    "QtGui.QPictureIO.description",
+    0,
+    12
+  ],
+  [
     "QtWidgets.QWizard.setPixmap",
     0,
     12
@@ -333,11 +338,6 @@
     "QtCore.QTextStream.Ok",
     0,
     10
-  ],
-  [
-    "QtGui.QPictureIO.description",
-    0,
-    9
   ],
   [
     "QtGui.QFontDatabase.bold",

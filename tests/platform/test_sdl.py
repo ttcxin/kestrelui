@@ -6,8 +6,8 @@ import sys
 import pytest
 import skia
 
-from kiteui.platform import createPlatform, qtvalues as qt
-from kiteui.platform.base import (
+from kestrelui.platform import createPlatform, qtvalues as qt
+from kestrelui.platform.base import (
     ClipboardChangedEvent,
     KeyEvent,
     MouseButtonEvent,
@@ -22,7 +22,7 @@ from kiteui.platform.base import (
     WindowFlags,
     WindowKind,
 )
-from kiteui.platform.sdl2 import _bindings as sdl
+from kestrelui.platform.sdl2 import _bindings as sdl
 
 
 @pytest.fixture
@@ -106,13 +106,13 @@ def test_key_down_repeat_and_key_up(platform, window):
 def test_utf8_input_and_inline_preedit(platform, window):
     platform.startTextInput()
     text = sdl.SDL_Event(text=sdl.SDL_TextInputEvent(
-        type=sdl.SDL_TEXTINPUT, windowID=window.id, text="KiteUI 你好".encode(),
+        type=sdl.SDL_TEXTINPUT, windowID=window.id, text="KestrelUI 你好".encode(),
     ))
     edit = sdl.SDL_Event(edit=sdl.SDL_TextEditingEvent(
         type=sdl.SDL_TEXTEDITING, windowID=window.id, text="中文拼音".encode(), start=1, length=2,
     ))
     assert _push(platform, text, edit) == [
-        TextInputEvent(window.id, "KiteUI 你好"), TextEditingEvent(window.id, "中文拼音", 1, 2),
+        TextInputEvent(window.id, "KestrelUI 你好"), TextEditingEvent(window.id, "中文拼音", 1, 2),
     ]
 
 
@@ -334,9 +334,9 @@ def test_texture_dirty_rects_and_bgra_bytes(platform, monkeypatch, selection):
     create_renderer = lib.SDL_CreateRenderer
     renderer_requests = []
     if selection == "software":
-        monkeypatch.setenv("KITEUI_SDL_RENDERER", "software")
+        monkeypatch.setenv("KESTRELUI_SDL_RENDERER", "software")
     else:
-        monkeypatch.delenv("KITEUI_SDL_RENDERER", raising=False)
+        monkeypatch.delenv("KESTRELUI_SDL_RENDERER", raising=False)
 
     def record_renderer(handle, index, flags):
         renderer_requests.append(flags)

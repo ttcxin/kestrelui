@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 legacy_source = (
     "from PyQt5.QtWidgets import QApplication, QLabel\n"
     "app = QApplication([])\n"
-    "message = QLabel('The status window now runs on KiteUI.')\n"
+    "message = QLabel('The status window now runs on KestrelUI.')\n"
     "message.setWindowTitle('Status')\n"
     "message.resize(300, 80)\n"
     "message.show()\n"
@@ -34,12 +34,12 @@ legacy.write_text(legacy_source, encoding="utf-8")
 The scanner parses Python imports without running the app. Review the proposed import changes and any unsupported names before continuing.
 
 ```python
-command = [sys.executable, "-m", "kiteui.port"]
+command = [sys.executable, "-m", "kestrelui.port"]
 preview = subprocess.run(
     [*command, "--diff", str(legacy)], check=True, capture_output=True, text=True,
 )
 print(preview.stdout, end="")
-assert "from kiteui.QtWidgets import QApplication, QLabel" in preview.stdout
+assert "from kestrelui.QtWidgets import QApplication, QLabel" in preview.stdout
 ```
 
 ## Apply the rewrite
@@ -48,7 +48,7 @@ Use --write for files you intend to change. Review the resulting diff in version
 
 ```python
 subprocess.run([*command, "--write", str(legacy)], check=True)
-assert legacy.read_text(encoding="utf-8").startswith("from kiteui.QtWidgets")
+assert legacy.read_text(encoding="utf-8").startswith("from kestrelui.QtWidgets")
 ```
 
 ## Check the migrated imports
@@ -82,7 +82,7 @@ from tempfile import TemporaryDirectory
 legacy_source = (
     "from PyQt5.QtWidgets import QApplication, QLabel\n"
     "app = QApplication([])\n"
-    "message = QLabel('The status window now runs on KiteUI.')\n"
+    "message = QLabel('The status window now runs on KestrelUI.')\n"
     "message.setWindowTitle('Status')\n"
     "message.resize(300, 80)\n"
     "message.show()\n"
@@ -92,15 +92,15 @@ scratch = TemporaryDirectory()
 legacy = Path(scratch.name) / "status.py"
 legacy.write_text(legacy_source, encoding="utf-8")
 
-command = [sys.executable, "-m", "kiteui.port"]
+command = [sys.executable, "-m", "kestrelui.port"]
 preview = subprocess.run(
     [*command, "--diff", str(legacy)], check=True, capture_output=True, text=True,
 )
 print(preview.stdout, end="")
-assert "from kiteui.QtWidgets import QApplication, QLabel" in preview.stdout
+assert "from kestrelui.QtWidgets import QApplication, QLabel" in preview.stdout
 
 subprocess.run([*command, "--write", str(legacy)], check=True)
-assert legacy.read_text(encoding="utf-8").startswith("from kiteui.QtWidgets")
+assert legacy.read_text(encoding="utf-8").startswith("from kestrelui.QtWidgets")
 
 subprocess.run([*command, "--check", str(legacy)], check=True)
 
@@ -110,4 +110,4 @@ finally:
     scratch.cleanup()
 ```
 
-For an unchanged script, use `python -m kiteui.run path/to/app.py` to install the runtime alias before its imports. See the [migration guide](../MIGRATING_FROM_PYQT5.md), then try [Qt Designer files](08-designer-files.md).
+For an unchanged script, use `python -m kestrelui.run path/to/app.py` to install the runtime alias before its imports. See the [migration guide](../MIGRATING_FROM_PYQT5.md), then try [Qt Designer files](08-designer-files.md).

@@ -6,9 +6,9 @@ from os.path import relpath
 from pathlib import Path
 
 from examples.depth_demo import build_demo
-from kiteui.core import QPoint, QRect, Qt
-from kiteui.gui import kiteDarkPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.core import QPoint, QRect, Qt
+from kestrelui.gui import kestrelDarkPalette
+from kestrelui.test import QTest, offscreen
 from tools.ecosystem.examples import ROOT, install_alias
 from tools.gallery import p14_eco2
 from tools.gallery.p14_eco2 import _sheet
@@ -43,7 +43,7 @@ def main():
             suffix = f"{theme}_{dpr}x"
             with offscreen(dpr) as app:
                 if theme == "dark":
-                    app.setPalette(kiteDarkPalette())
+                    app.setPalette(kestrelDarkPalette())
                 dialog, toggle = build_demo()
                 dialog.show()
                 app.processEvents()
@@ -88,8 +88,8 @@ def main():
     index = "\n".join(f'<li><a href="{escape(relpath(path, output))}">'
                       f'{escape(label)}</a></li>' for label, path in links)
     (output / "index.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>KiteUI layout and icon gallery</title>'
-        f'<h1>KiteUI layout and icon gallery</h1><ul>{index}</ul>\n', encoding="utf-8",
+        '<!doctype html><meta charset="utf-8"><title>KestrelUI layout and icon gallery</title>'
+        f'<h1>KestrelUI layout and icon gallery</h1><ul>{index}</ul>\n', encoding="utf-8",
     )
 
 

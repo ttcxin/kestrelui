@@ -1,7 +1,7 @@
 """Duck-typed widgets for tests that do not require a window system."""
 
-from kiteui.core import QRect, QSize
-from kiteui.widgets import QSizePolicy
+from kestrelui.core import QRect, QSize
+from kestrelui.widgets import QSizePolicy
 
 
 class FakeWidget:

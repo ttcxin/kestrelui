@@ -1,14 +1,14 @@
-"""Capture stylesheet panel, slider and dock states in Paper and Kite Midnight."""
+"""Capture stylesheet panel, slider and dock states in Paper and Kestrel Midnight."""
 
 import argparse
 from pathlib import Path
 
 from examples.stylesheet_polish import build_window
 from examples.theme_switcher import apply_theme
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QPainter, QPalette, QPixmap
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QStyle
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QPainter, QPalette, QPixmap
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QStyle
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,7 +125,7 @@ def main():
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", "Paper"), ("dark", "Kite Midnight")):
+    for theme, palette in (("light", "Paper"), ("dark", "Kestrel Midnight")):
         for dpr in (1, 2):
             with offscreen(dpr) as app:
                 apply_theme(app, palette)

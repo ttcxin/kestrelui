@@ -6,9 +6,9 @@ from pathlib import Path
 from time import perf_counter
 
 from examples.qss_backgrounds import build_window
-from kiteui.core import QPoint, QRect, Qt
-from kiteui.gui import QPainter, QPixmap
-from kiteui.test import QTest, offscreen
+from kestrelui.core import QPoint, QRect, Qt
+from kestrelui.gui import QPainter, QPixmap
+from kestrelui.test import QTest, offscreen
 
 
 def capture(output):
@@ -57,5 +57,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gallery", type=Path, default=Path("tmp/gallery/p19_qssbg"))
     args = parser.parse_args()
-    os.environ["KITEUI_ANIMATIONS"] = "0"
+    os.environ["KESTRELUI_ANIMATIONS"] = "0"
     capture(args.gallery)

@@ -9,10 +9,10 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Give the meter a stable accessible name. Announce a value change only after the rendered content and model value have been updated.
 
 ```python
-from kiteui.QtGui import QAccessible, QAccessibleValueChangeEvent
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
-from kiteui.test.accessibility import AccessibilityObserver
-from kiteui.widgets import QAccessibleWidget
+from kestrelui.QtGui import QAccessible, QAccessibleValueChangeEvent
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.test.accessibility import AccessibilityObserver
+from kestrelui.widgets import QAccessibleWidget
 
 
 class UploadMeter(QLabel):
@@ -98,10 +98,10 @@ finally:
 ## Complete listing
 
 ```python
-from kiteui.QtGui import QAccessible, QAccessibleValueChangeEvent
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
-from kiteui.test.accessibility import AccessibilityObserver
-from kiteui.widgets import QAccessibleWidget
+from kestrelui.QtGui import QAccessible, QAccessibleValueChangeEvent
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.test.accessibility import AccessibilityObserver
+from kestrelui.widgets import QAccessibleWidget
 
 
 class UploadMeter(QLabel):

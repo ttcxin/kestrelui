@@ -1,6 +1,6 @@
-# Kite style: visual specification
+# Kestrel style: visual specification
 
-Kite is KiteUI's built-in look. It is a quiet, contemporary desktop style. It does not copy any OS, nor Qt's Fusion style.
+Kestrel is KestrelUI's built-in look. It is a quiet, contemporary desktop style. It does not copy any OS, nor Qt's Fusion style.
 
 Principles:
 1. **Content first.** Chrome is low-contrast. Accent colour appears only where there is meaning: primary action, selection, focus, progress, and checked state.
@@ -8,7 +8,7 @@ Principles:
 3. **Calm motion.** Transitions are 120 ms and only change colour or opacity. There is no bounce, and nothing that slows down interaction. Turning animations off gives the same pixels at t = 1.
 4. **Crisp at every DPR.** Strokes are aligned to physical pixels, using a half-pixel offset at odd stroke widths after DPR scaling. Every icon is drawn as a vector path.
 
-All values are in logical px. All colours are sRGB. Implementations read them only through `kiteui.widgets.style.tokens`. Never hard-code them in widgets.
+All values are in logical px. All colours are sRGB. Implementations read them only through `kestrelui.widgets.style.tokens`. Never hard-code them in widgets.
 
 ---
 
@@ -87,7 +87,7 @@ The Disabled group uses `text-disabled` for every text role. A user-set palette 
 | Focus ring | 2 px, offset 1 px outside the control outline, following the control's radius + 1 |
 | Minimum hit target | 24 × 24 |
 
-**Where the focus ring is drawn.** Controls never reserve space for the ring: the control's outline fills its widget rect, so a 32-px control is 32 px tall on screen. The ring is drawn by the kernel as an overlay after the window's widgets are painted, outside the focus widget's rect (offset 1 px, 2 px wide), clipped only by the nearest ancestor that clips its children's visible area (a scroll-area viewport, a tab page, the window). The style supplies the ring's shape through `KiteStyle.focusRingPath(option, widget)` (default: the control's outline rounded rect grown by 1 px with radius + 1; checkboxes/radios: around the indicator only), and returns an empty path for widgets that draw no ring.
+**Where the focus ring is drawn.** Controls never reserve space for the ring: the control's outline fills its widget rect, so a 32-px control is 32 px tall on screen. The ring is drawn by the kernel as an overlay after the window's widgets are painted, outside the focus widget's rect (offset 1 px, 2 px wide), clipped only by the nearest ancestor that clips its children's visible area (a scroll-area viewport, a tab page, the window). The style supplies the ring's shape through `KestrelStyle.focusRingPath(option, widget)` (default: the control's outline rounded rect grown by 1 px with radius + 1; checkboxes/radios: around the indicator only), and returns an empty path for widgets that draw no ring.
 
 **When the focus ring shows (focus-visible).** A newly shown window starts in pointer mode unless the application's active window is in keyboard mode, which it inherits. The ring follows keyboard focus (`TabFocusReason`, `BacktabFocusReason`, `ShortcutFocusReason`) and programmatic focus in keyboard mode. A mouse press switches to pointer mode, and keyboard navigation (Tab, arrows in a group, or Alt+mnemonic) switches to keyboard mode. Focused text inputs always show their accent border and ring.
 
@@ -102,7 +102,7 @@ Popups (menus, combo drop-downs, completers and tooltips) are drawn with `surfac
 - Hover, press and checked colours cross-fade over **120 ms**, ease-out cubic.
 - The checkbox check mark is drawn on along its stroke over 150 ms. The radio dot scales 0.6→1 over 120 ms.
 - Menus and drop-downs fade in from opacity 0 to 1 with a 4-px vertical slide over 100 ms. They close instantly.
-- Turning animations off (`KITEUI_ANIMATIONS=0`, `QApplication.setEffectEnabled`) is honoured, and tests run with animations off.
+- Turning animations off (`KESTRELUI_ANIMATIONS=0`, `QApplication.setEffectEnabled`) is honoured, and tests run with animations off.
 
 ## 6. Controls
 
@@ -162,7 +162,7 @@ Square, 32 × 32 by default, radius 6. There is no border at rest. On hover it g
 
 ### Tabs (`QTabWidget` / `QTabBar`)
 - The tab bar sits on a 1-px `divider` baseline. Tabs are text-only, with 12-px padding and a height of 34.
-- A regular tab widget uses the bar's natural width up to the available space. Kite aligns the bar to the leading edge on Linux and Windows and centres it on macOS. The baseline continues across the page width. Document-mode tab widgets use the full available width.
+- A regular tab widget uses the bar's natural width up to the available space. Kestrel aligns the bar to the leading edge on Linux and Windows and centres it on macOS. The baseline continues across the page width. Document-mode tab widgets use the full available width.
 - Selected tab: `text`, semibold, with a 2-px `accent` indicator on the baseline that is 4 px shorter than the tab at each end and has a radius of 1.
 - Other tabs use `text-secondary`. On hover a tab turns `text` and gets an `accent-soft` pill behind it, radius 6, inset 4.
 - Close buttons are 16-px x icons that appear on hover or when the tab is selected.
@@ -234,7 +234,7 @@ transparent-to-current-colour gradient over an 8 px checkerboard. Both tracks
 mirror in RTL and use the standard slider knob.
 
 ### Progress dialog (`QProgressDialog`)
-The operation label wraps over a Kite progress bar. Cancel occupies the trailing
+The operation label wraps over a Kestrel progress bar. Cancel occupies the trailing
 footer, with the standard dialog margins and spacing.
 
 ### Splash screen (`QSplashScreen`)
@@ -275,14 +275,14 @@ The line shape uses a centered 1 px accent stroke.
 
 ### Desktop and tray (`QDesktopWidget` / `QSystemTrayIcon`)
 Desktop accessors provide screen geometry without visible chrome. SDL tray
-objects store requested state and have no Kite-rendered surface.
+objects store requested state and have no Kestrel-rendered surface.
 
 ### Context help (`QWhatsThis`)
 Use the tooltip palette and typography with rich text, 6 × 8 px padding, and
 a 320 px maximum width.
 
 ### Focus frame (`QFocusFrame`)
-Follow the target's Kite focus-ring path using the 2 px ring and 1 px exterior
+Follow the target's Kestrel focus-ring path using the 2 px ring and 1 px exterior
 offset. An already visible keyboard ring supplies the same outline.
 
 ### Graphics View
@@ -296,7 +296,7 @@ Framed graphics widgets use the scene palette and dock title typography.
 The title and frame margins use Window. A 1 px outline uses Dark when active
 and Midlight when inactive. A 1 px Midlight divider separates the title from
 the content. The active title uses semibold WindowText and the inactive title
-uses regular PlaceholderText. A trailing Kite close glyph follows the window
+uses regular PlaceholderText. A trailing Kestrel close glyph follows the window
 flags and mirrors in RTL. Drag the title to move the window and the frame edges
 to resize it. Graphics View stylesheet colors and font declarations can
 override the frame's palette and typography.
@@ -335,7 +335,7 @@ SVG widgets and movie labels use their artwork as the content. They add no
 control chrome and preserve the artwork's colors in light and dark themes.
 A movie label uses its normal content alignment or fits the available area
 when scaled contents are enabled. Media controls use the standard 32 px
-Kite buttons and inputs.
+Kestrel buttons and inputs.
 
 ### Printing
 
@@ -347,7 +347,7 @@ dashed accent line.
 
 Print preview uses 32 px auto-raise buttons with 20 px glyphs and 1 × 20 px
 `divider` lines between toolbar groups. The pressed and checked treatments match
-other Kite tool buttons. White paper has a
+other Kestrel tool buttons. White paper has a
 1 px `divider` outline and no shadow. The backdrop is `window` darkened
 by 8%, with 24 px gaps around and between sheets.
 
@@ -355,19 +355,19 @@ by 8%, with 24 px gaps around and between sheets.
 
 A GL widget or window presents the application's framebuffer colors and adds
 no control chrome. Widget backgrounds and overlapping controls use their
-normal Kite or stylesheet styling. Use standard control styles for any
+normal Kestrel or stylesheet styling. Use standard control styles for any
 controls that operate on the GL content.
 
 ## 7. Iconography
 Built-in glyphs (check, chevrons, close, arrows, message-box icons, spin up and down, clear) are `QPainterPath` definitions drawn at a 1.5-px stroke with round caps and joins on a 16-px grid, scaled for other sizes. Bitmap assets are not used.
 
-The geometry is fixed in `src/kiteui/gui/glyphs.py` (`GLYPHS`), which is the single source; the style builds `QPainterPath`s from it and caches them per size. Usage:
+The geometry is fixed in `src/kestrelui/gui/glyphs.py` (`GLYPHS`), which is the single source; the style builds `QPainterPath`s from it and caches them per size. Usage:
 
 - `check` / `indeterminate`: checkbox (on-accent inside the accent box), checked menu items, checkable list items.
 - `chevron-down`: combo box arrow, collapsed→expanded tree branch (`chevron-right` when collapsed), menu-button indicator. `chevron-right`: submenu indicator (mirrored to `chevron-left` in RTL). `chevron-up`/`-down` at 10 px: header sort indicators.
 - `spin-up` / `spin-down`: spin-box buttons (smaller on purpose, as each button is half the control height).
 - `close`: closable tabs, dialog-less close affordances. `clear`: line-edit clear button (`FG@45` disc with the X cut out in `BG`).
-- `arrow-*`: scroll-bar arrow buttons are not drawn (Kite scroll bars have none); arrows are for tool buttons (`Qt.UpArrow` etc.) and tab-bar scroll buttons.
+- `arrow-*`: scroll-bar arrow buttons are not drawn (Kestrel scroll bars have none); arrows are for tool buttons (`Qt.UpArrow` etc.) and tab-bar scroll buttons.
 - `info` / `warning` / `critical` / `question`: `QMessageBox` standard icons at 32 px, and `QStyle.SP_MessageBox*` pixmaps.
 - `grip`: `QSizeGrip`. `more`: overflow buttons (tool-bar extension).
 

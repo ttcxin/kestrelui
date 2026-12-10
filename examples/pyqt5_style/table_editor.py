@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QSortFilterProxyModel, QTimer, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import QApplication, QLineEdit, QMenu, QTableView, QVBoxLayout, QWidget
+from kestrelui.QtCore import QSortFilterProxyModel, QTimer, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import QApplication, QLineEdit, QMenu, QTableView, QVBoxLayout, QWidget
 
 
 class TableEditor(QWidget):

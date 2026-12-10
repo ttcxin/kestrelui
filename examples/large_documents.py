@@ -2,8 +2,8 @@
 
 from argparse import ArgumentParser
 
-from kiteui.QtCore import QStringListModel, QTimer, Qt
-from kiteui.QtWidgets import QApplication, QListView, QPlainTextEdit, QSplitter
+from kestrelui.QtCore import QStringListModel, QTimer, Qt
+from kestrelui.QtWidgets import QApplication, QListView, QPlainTextEdit, QSplitter
 
 
 def main():

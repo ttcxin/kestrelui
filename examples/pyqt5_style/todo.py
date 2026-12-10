@@ -3,8 +3,8 @@
 import argparse
 import json
 
-from kiteui.QtCore import QSettings, QTimer
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QSettings, QTimer
+from kestrelui.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton,
     QVBoxLayout, QWidget,
 )
@@ -71,7 +71,7 @@ def main():
         parser.error("--frames must be nonnegative")
 
     app = QApplication([])
-    window = TodoList(QSettings("KiteUI Examples", "To-do list"))
+    window = TodoList(QSettings("KestrelUI Examples", "To-do list"))
     window.show()
     timer = QTimer(window)
     remaining = options.frames

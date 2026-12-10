@@ -6,9 +6,9 @@ import re
 
 import pytest
 
-from kiteui import QtCore, QtGui, QtWidgets, __version__, sip
-from kiteui.core import Property, Signal, Slot
-from kiteui.test import offscreen
+from kestrelui import QtCore, QtGui, QtWidgets, __version__, sip
+from kestrelui.core import Property, Signal, Slot
+from kestrelui.test import offscreen
 
 
 def _coverage():
@@ -24,13 +24,13 @@ def _coverage():
 
 @pytest.mark.parametrize("module,name,status", list(_coverage()))
 def test_coverage_entry_matches_public_namespace(module, name, status):
-    namespace = import_module(f"kiteui.{module}")
+    namespace = import_module(f"kestrelui.{module}")
     if status == "missing":
         assert not hasattr(namespace, name)
         assert name not in namespace.__all__
     else:
         imported = {}
-        exec(f"from kiteui.{module} import {name}", imported)
+        exec(f"from kestrelui.{module} import {name}", imported)
         assert imported[name] is getattr(namespace, name)
         assert name in namespace.__all__
         for other in (QtCore, QtGui, QtWidgets):

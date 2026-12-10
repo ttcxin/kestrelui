@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import QColor, QPalette
-from kiteui.test import QTest, offscreen_fixture  # noqa: F401
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import QColor, QPalette
+from kestrelui.test import QTest, offscreen_fixture  # noqa: F401
+from kestrelui.widgets import (
     QComboBox, QDateEdit, QDateTimeEdit, QDockWidget, QDoubleSpinBox, QLineEdit,
     QSlider, QSpinBox, QStyle, QTableWidget, QTimeEdit,
 )
-from kiteui.widgets._qss.parser import parse
+from kestrelui.widgets._qss.parser import parse
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,7 +70,7 @@ def test_owner_paints_the_embedded_panel(offscreen, direction, cls, source):
 
 
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
-@pytest.mark.parametrize("theme", ["kite_midnight", "paper"])
+@pytest.mark.parametrize("theme", ["kestrel_midnight", "paper"])
 @pytest.mark.parametrize("cls", [QSpinBox, QDateEdit, QDateTimeEdit, QComboBox])
 def test_bundled_theme_editor_stays_flush(offscreen, theme, cls):
     owner = _owner(cls)
@@ -213,7 +213,7 @@ def test_space_after_subcontrol_stays_a_descendant_boundary():
 @pytest.mark.parametrize("offscreen", [1, 2], indirect=True)
 @pytest.mark.parametrize("direct_image", [False, True])
 def test_dock_art_respects_icon_size_inside_larger_button(offscreen, tmp_path, direct_image):
-    from kiteui.gui import QImage
+    from kestrelui.gui import QImage
 
     art = QImage(20, 20, QImage.Format_ARGB32)
     art.fill(QColor("#0ae3ab"))

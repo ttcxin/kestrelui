@@ -11,14 +11,14 @@ os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 
-from kiteui import compat
-from kiteui.QtCore import QRect, Qt
-from kiteui.QtGui import QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
+from kestrelui import compat
+from kestrelui.QtCore import QRect, Qt
+from kestrelui.QtGui import QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
 
 
 APPS = Path(__file__).resolve().parents[2] / "tests" / "compat" / "apps"
-OUTPUT = Path("tmp/gallery/p10_compat")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p10_compat"
 
 
 def _save(pixmap, path):
@@ -79,14 +79,14 @@ def main():
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    index = ["<!doctype html>", '<meta charset="utf-8"><title>KiteUI compatibility gallery</title>',
-             "<h1>KiteUI compatibility gallery</h1>"]
+    index = ["<!doctype html>", '<meta charset="utf-8"><title>KestrelUI compatibility gallery</title>',
+             "<h1>KestrelUI compatibility gallery</h1>"]
     compat.install(qtpy=False)
     argv = sys.argv
     try:
         # The preferences corpus uses an isolated INI file in scripted mode.
         sys.argv = [argv[0], "--frames", "1"]
-        for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+        for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
             for ratio in (1, 2):
                 index.extend(_render(args.output, theme, ratio, palette()))
     finally:

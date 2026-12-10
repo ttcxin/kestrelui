@@ -9,8 +9,8 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Start with the application default palette and build a small panel to preview changes.
 
 ```python
-from kiteui.QtGui import QColor, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QVBoxLayout, QWidget
+from kestrelui.QtGui import QColor, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()
@@ -45,11 +45,11 @@ layout.addWidget(dark)
 
 ## Switch the application palette
 
-Start from Kite's complete light or dark palette to keep background and foreground roles paired. Change the dark selection accent through the Highlight role.
+Start from Kestrel's complete light or dark palette to keep background and foreground roles paired. Change the dark selection accent through the Highlight role.
 
 ```python
 def apply_palette(enabled):
-    palette = kiteDarkPalette() if enabled else kiteLightPalette()
+    palette = kestrelDarkPalette() if enabled else kestrelLightPalette()
     if enabled:
         palette.setColor(QPalette.Highlight, QColor("#76A0FF"))
     app.setPalette(palette)
@@ -72,8 +72,8 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtGui import QColor, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QVBoxLayout, QWidget
+from kestrelui.QtGui import QColor, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QApplication, QCheckBox, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()
@@ -94,7 +94,7 @@ dark = QCheckBox("Dark palette")
 layout.addWidget(dark)
 
 def apply_palette(enabled):
-    palette = kiteDarkPalette() if enabled else kiteLightPalette()
+    palette = kestrelDarkPalette() if enabled else kestrelLightPalette()
     if enabled:
         palette.setColor(QPalette.Highlight, QColor("#76A0FF"))
     app.setPalette(palette)
@@ -108,4 +108,4 @@ window.show()
 app.exec()
 ```
 
-See the [Kite style guide](../STYLE.md) for roles and metrics. Continue with [Port a PyQt5 app](07-porting-pyqt5.md) or apply [style sheets](09-style-sheets.md) to individual controls.
+See the [Kestrel style guide](../STYLE.md) for roles and metrics. Continue with [Port a PyQt5 app](07-porting-pyqt5.md) or apply [style sheets](09-style-sheets.md) to individual controls.

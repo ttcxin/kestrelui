@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.core import QPoint, Qt
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.mark.parametrize("class_name", ["QRangeSlider", "QLabeledRangeSlider"])
 def test_range_handle_drag(library, class_name):
     sqt = library("superqt")
-    from kiteui.widgets import QStyle, QStyleOptionSlider
+    from kestrelui.widgets import QStyle, QStyleOptionSlider
 
     with offscreen(2) as app:
         slider = getattr(sqt, class_name)(Qt.Horizontal)
@@ -42,7 +42,7 @@ def test_superqt_controls(library):
     sqt = library("superqt")
     library("qtawesome")
     from examples.ecosystem_widgets import Interval, superqt_showcase
-    from kiteui.widgets import QPushButton, QStyle
+    from kestrelui.widgets import QPushButton, QStyle
 
     with offscreen(2) as app:
         window = superqt_showcase()
@@ -126,8 +126,8 @@ def test_magicgui_form(library, tmp_path):
 def test_qdarktheme_showcase(library):
     library("qdarktheme")
     from examples.ecosystem_widgets import build_scenario
-    from kiteui.gui import QPalette
-    from kiteui.widgets import QStyle
+    from kestrelui.gui import QPalette
+    from kestrelui.widgets import QStyle
 
     with offscreen(2) as app:
         window = build_scenario("qdarktheme", app, "dark")

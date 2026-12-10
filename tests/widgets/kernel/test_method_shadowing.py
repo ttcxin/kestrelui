@@ -2,13 +2,13 @@
 
 import pytest
 
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtGui import QColor, QFont, QPalette
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtGui import QColor, QFont, QPalette
+from kestrelui.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFrame, QLabel, QLineEdit, QProgressBar, QPushButton,
     QStyleOption, QTabWidget, QVBoxLayout, QWidget,
 )
-from kiteui.test import QTest, grabWindow
+from kestrelui.test import QTest, grabWindow
 
 
 @pytest.mark.parametrize("auto_fill", [True, False])
@@ -106,7 +106,7 @@ def test_control_update_method_is_not_replaced_by_app_attribute(offscreen, widge
 
 @pytest.mark.parametrize("delay", [-1, 1])
 def test_qttest_key_input_targets_the_supplied_widget(offscreen, delay):
-    from kiteui.QtTest import QTest as CompatibilityQTest
+    from kestrelui.QtTest import QTest as CompatibilityQTest
 
     window = QWidget()
     layout = QVBoxLayout(window)

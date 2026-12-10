@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.core import QTimer, Qt
-from kiteui.gui import kiteDarkPalette, kiteLightPalette
-from kiteui.widgets import (
+from kestrelui.core import QTimer, Qt
+from kestrelui.gui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.widgets import (
     QApplication, QCheckBox, QFrame, QGridLayout, QLabel, QSlider, QVBoxLayout, QWidget,
 )
 
@@ -15,7 +15,7 @@ class Inspector(QFrame):
 
 def build_window(app, dark=False):
     """Return the inspector window and the control that toggles emphasis."""
-    palette = (kiteDarkPalette if dark else kiteLightPalette)()
+    palette = (kestrelDarkPalette if dark else kestrelLightPalette)()
     app.setPalette(palette)
     window = QWidget()
     window.setWindowTitle("Adjustments")

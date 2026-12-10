@@ -1,9 +1,9 @@
-# KiteUI widget kernel: semantics spec
+# KestrelUI widget kernel: semantics spec
 
 This is the binding spec for `QGuiApplication`/`QApplication`, `QWidget`, input routing, focus, popups, modality, shortcuts, layouts and the test harness. Where it is silent, follow PyQt5's documented behaviour. Where it differs from Qt on purpose, it says so and gives the reason.
 
 ## 1. Application objects
-- `kiteui.gui.QGuiApplication(QCoreApplication)` owns the platform. It is created with `createPlatform()`; `KITEUI_PLATFORM=offscreen` selects the test platform. It installs a `PlatformEventDispatcher` for the main thread:
+- `kestrelui.gui.QGuiApplication(QCoreApplication)` owns the platform. It is created with `createPlatform()`; `KESTRELUI_PLATFORM=offscreen` selects the test platform. It installs a `PlatformEventDispatcher` for the main thread:
   - `processNative(t)` calls `platform.waitEvents(t)` and sends each raw event to `self._handleRawEvent`.
   - `wakeUp()` calls `platform.wakeUp()`.
 - `QGuiApplication` provides:
@@ -17,7 +17,7 @@ This is the binding spec for `QGuiApplication`/`QApplication`, `QWidget`, input 
   - **State:** `applicationState`/`applicationStateChanged`.
   - **Timings and thresholds:** `doubleClickInterval` = 400 ms, `startDragDistance` = 10 logical px, `startDragTime` = 500 ms, `cursorFlashTime` = 1060 ms, `wheelScrollLines` = 3, `keyboardInputInterval` = 400 ms.
   - **Other:** `setApplicationDisplayName` and `setDesktopSettingsAware`.
-- `kiteui.widgets.QApplication(QGuiApplication)` adds:
+- `kestrelui.widgets.QApplication(QGuiApplication)` adds:
   - `style`/`setStyle`, application-wide `styleSheet`/`setStyleSheet`
   - `focusWidget`, `activeWindow`/`setActiveWindow`, `activePopupWidget`, `activeModalWidget`
   - `topLevelWidgets`, `allWidgets`, `widgetAt(pos)`
@@ -96,9 +96,9 @@ The platform window id maps to its window widget. Events for unknown or destroye
   - If that widget is blocked by modality, the event is dropped, and a press calls `QApplication.beep()` and activates the modal window.
 - **Implicit grab.** The widget that accepts a press becomes the grabber until every button is released. Moves and releases go to it, in its coordinates. `grabMouse()` and `releaseMouse()` set an explicit grabber that takes precedence.
 - **Propagation.** If a widget ignores a mouse event (`isAccepted()` is False after `event()` returns), the event goes up the chain to each ancestor in turn, with coordinates remapped, stopping at the window or at a widget with `WA_NoMousePropagation`. A press that nobody accepts creates no grab.
-- **Double click.** A second press within `doubleClickInterval` and 8 logical px of the first, on the same widget with the same button, is delivered as `MouseButtonDblClick` instead of `MouseButtonPress`. The sequence is Press, Release, DblClick, Release. KiteUI decides this itself, ignoring the platform's `clicks` value, so behaviour is the same on every platform.
+- **Double click.** A second press within `doubleClickInterval` and 8 logical px of the first, on the same widget with the same button, is delivered as `MouseButtonDblClick` instead of `MouseButtonPress`. The sequence is Press, Release, DblClick, Release. KestrelUI decides this itself, ignoring the platform's `clicks` value, so behaviour is the same on every platform.
 - **Move events.** A move with no buttons held reaches only widgets that have mouse tracking. While a grab is active, moves go to the grabber whatever its tracking setting. `WA_Hover` widgets get `HoverEnter`, `HoverMove` and `HoverLeave`.
-- **Enter and leave.** KiteUI keeps the chain of widgets under the mouse. When it changes, `Leave` goes to the widgets that dropped out (deepest first) and `Enter` to the new ones (outermost first), each with `WA_UnderMouse` updated.
+- **Enter and leave.** KestrelUI keeps the chain of widgets under the mouse. When it changes, `Leave` goes to the widgets that dropped out (deepest first) and `Enter` to the new ones (outermost first), each with `WA_UnderMouse` updated.
   - While a grab is active, enter and leave are frozen and recomputed on release.
   - A platform `LEAVE` sends Leave to the whole chain.
   - The effective cursor is the nearest `cursor()` set in the chain, or the override cursor. The platform cursor is updated when that changes.
@@ -124,7 +124,7 @@ The platform window id maps to its window widget. Events for unknown or destroye
     - Control characters cover Return (`\r`), Tab, Backspace (`\x08`) and Escape.
     - With Ctrl, text is empty except for the Ctrl+letter control codes, as Qt does on X11.
     - **Documented limitation:** this text is layout-approximate.
-- **Cursor rectangle.** After any `QInputMethod.update(Qt.ImCursorRectangle)`, and after focus changes, KiteUI queries the focus widget's `inputMethodQuery(ImCursorRectangle)`, maps it to window coordinates and calls `platform.setTextInputRect`.
+- **Cursor rectangle.** After any `QInputMethod.update(Qt.ImCursorRectangle)`, and after focus changes, KestrelUI queries the focus widget's `inputMethodQuery(ImCursorRectangle)`, maps it to window coordinates and calls `platform.setTextInputRect`.
 
 ### 4.3 Window events
 - **Platform state.**
@@ -166,7 +166,7 @@ The platform window id maps to its window widget. Events for unknown or destroye
   - The window shown last wins.
   - `QDialog.exec()` (P5) runs a nested `QEventLoop`.
 
-## 8. Layouts (`kiteui.widgets.layout`)
+## 8. Layouts (`kestrelui.widgets.layout`)
 - `QSizePolicy` covers the policies (`Fixed`, `Minimum`, `Maximum`, `Preferred`, `Expanding`, `MinimumExpanding`, `Ignored`) built from the Grow/Expand/Shrink/Ignore flags, horizontal and vertical stretch, `setHeightForWidth`, `setRetainSizeWhenHidden` and `controlType`. The default is `Preferred`/`Preferred`.
 - **Item classes.** `QLayoutItem` provides `sizeHint`, `minimumSize`, `maximumSize`, `expandingDirections`, `setGeometry`, `geometry`, `isEmpty`, `hasHeightForWidth`, `heightForWidth`, `minimumHeightForWidth`, `alignment`/`setAlignment`, `widget`, `layout`, `spacerItem` and `invalidate`. Subclasses:
   - `QSpacerItem(w, h, hPolicy, vPolicy)`.
@@ -174,8 +174,8 @@ The platform window id maps to its window widget. Events for unknown or destroye
     - Its hints are the widget's own hints, combined Qt-style. With a minimum size set, the effective minimum is that size; otherwise it is `minimumSizeHint`, unless the policy ignores it (Ignored, or no Shrink flag means minimum = hint). The result is bounded by `maximumSize`.
     - It counts as empty when the widget is hidden and does not retain its size.
 - `QLayout(QObject, QLayoutItem)` provides:
-  - `contentsMargins`/`setContentsMargins`. A top-level layout defaults to the style's `PM_LayoutLeftMargin` and its siblings, which is 16 under Kite. A nested layout defaults to 0.
-  - `spacing`/`setSpacing`, defaulting to `PM_LayoutHorizontalSpacing`/`VerticalSpacing`, which is 8 under Kite.
+  - `contentsMargins`/`setContentsMargins`. A top-level layout defaults to the style's `PM_LayoutLeftMargin` and its siblings, which is 16 under Kestrel. A nested layout defaults to 0.
+  - `spacing`/`setSpacing`, defaulting to `PM_LayoutHorizontalSpacing`/`VerticalSpacing`, which is 8 under Kestrel.
   - `addWidget`, `addItem`, `addLayout`. These reparent the widget to the layout's parent widget and schedule its show if that parent is visible.
   - `removeWidget`, `removeItem`, `indexOf`, `count`, `itemAt`, `takeAt`, `replaceWidget`, `setAlignment(widget | layout, alignment)`, `setSizeConstraint`, `setEnabled`, `activate`, `update`, `invalidate`, `parentWidget`, `totalSizeHint`, and so on.
 - **Layout requests.** `QWidget.setLayout(layout)`.
@@ -208,10 +208,10 @@ The platform window id maps to its window widget. Events for unknown or destroye
   - `QStyleOptionFrame`, `QStyleOptionFocusRect`, `QStyleOptionTab`, `QStyleOptionTabWidgetFrame`, `QStyleOptionTabBarBase`, `QStyleOptionGroupBox`
   - `QStyleOptionMenuItem`, `QStyleOptionHeader`, `QStyleOptionViewItem`, `QStyleOptionToolBar`, `QStyleOptionDockWidget`, `QStyleOptionTitleBar`
   - `QStyleOptionComplex`, `QStyleOptionSizeGrip`, `QStyleOptionRubberBand`, `QStyleOptionGraphicsItem` (stub)
-- Other classes: `QCommonStyle` (shared geometry logic), `QProxyStyle` (forwards to a base style), `QStylePainter`, and `QStyleFactory` (`keys()` returns `["Kite"]`, `create(name)`).
-- `KiteStyle(QCommonStyle)` implements STYLE.md. It takes every metric and colour from `kiteui.gui.tokens` and the palette.
+- Other classes: `QCommonStyle` (shared geometry logic), `QProxyStyle` (forwards to a base style), `QStylePainter`, and `QStyleFactory` (`keys()` returns `["Kestrel"]`, `create(name)`).
+- `KestrelStyle(QCommonStyle)` implements STYLE.md. It takes every metric and colour from `kestrelui.gui.tokens` and the palette.
 
-## 10. Test harness (`kiteui.test`)
+## 10. Test harness (`kestrelui.test`)
 - `QTest` (all static):
   - Mouse: `mouseClick`, `mousePress`, `mouseRelease`, `mouseMove`, `mouseDClick(widget, button=LeftButton, modifier=NoModifier, pos=None (centre), delay=-1)`.
   - Keys: `keyClick`, `keyClicks(widget, text)`, `keyPress`, `keyRelease`, `keySequence`, `keyEvent`.
@@ -220,7 +220,7 @@ The platform window id maps to its window widget. Events for unknown or destroye
   
   **All of these inject *raw platform events* into the offscreen platform**, mapping widget coordinates to window coordinates, then process events. Tests therefore run through the real translation path. `keyClicks` sends KeyEvent and TextInputEvent pairs in one batch.
 - `QSignalSpy(signal)` is list-like: each item is the argument list of one emission. It also has `wait(timeout)` and `signal`.
-- `kiteui.test.offscreen()` is a context manager and pytest fixture that creates the `QApplication` on the offscreen platform (dpr is a parameter) and tears down every window after the test. `grabWindow(widget) -> QImage` reads the last flushed frame.
+- `kestrelui.test.offscreen()` is a context manager and pytest fixture that creates the `QApplication` on the offscreen platform (dpr is a parameter) and tears down every window after the test. `grabWindow(widget) -> QImage` reads the last flushed frame.
 - **Determinism:**
   - Tests run with animations off.
   - Double-click timing uses a clock injected into `QGuiApplication` (`_clock`), which tests can advance.

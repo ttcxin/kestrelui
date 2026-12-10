@@ -4,9 +4,9 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtWidgets import QMdiArea, QMdiSubWindow, QPlainTextEdit, QTabBar
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtWidgets import QMdiArea, QMdiSubWindow, QPlainTextEdit, QTabBar
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 def documents(area, count=3):

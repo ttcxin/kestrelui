@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QDir, QPoint, Qt, QTimer
-from kiteui.gui import QColor, kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QDir, QPoint, Qt, QTimer
+from kestrelui.gui import QColor, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow, offscreen
+from kestrelui.widgets import (
     QColorDialog, QDialog, QDockWidget, QFileDialog, QLabel, QLineEdit, QMainWindow,
     QMessageBox, QPushButton, QShortcut, QSlider, QStyle, QStyleOptionSlider, QTabBar,
     QTabWidget, QToolBar, QWidget,
@@ -29,7 +29,7 @@ def dark(request):
 def app(dpr, dark):
     """Run at the requested scale and theme with animations disabled."""
     with offscreen(dpr=dpr, screen_size=(1000, 760)) as app:
-        app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+        app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
         app.setQuitOnLastWindowClosed(False)
         yield app
 

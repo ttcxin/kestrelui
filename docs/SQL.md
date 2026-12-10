@@ -1,14 +1,14 @@
 # SQLite connections, queries and models
 
-Import SQL classes from `kiteui.QtSql` or `kiteui.sql`. Existing
-`PyQt5.QtSql` imports work with `python -m kiteui.run your_app.py`.
+Import SQL classes from `kestrelui.QtSql` or `kestrelui.sql`. Existing
+`PyQt5.QtSql` imports work with `python -m kestrelui.run your_app.py`.
 The port tool also rewrites these imports. The driver uses the Python
 standard library's `sqlite3` module.
 
 ## Open and query a database
 
 ```python
-from kiteui.QtSql import QSqlDatabase, QSqlQuery
+from kestrelui.QtSql import QSqlDatabase, QSqlQuery
 
 db = QSqlDatabase.addDatabase("QSQLITE")
 db.setDatabaseName(":memory:")
@@ -79,8 +79,8 @@ A `QSqlTableModel` selects a table and stages changes for submission.
 The following setup enables an explicit save action.
 
 ```python
-from kiteui.QtSql import QSqlTableModel
-from kiteui.QtWidgets import QTableView
+from kestrelui.QtSql import QSqlTableModel
+from kestrelui.QtWidgets import QTableView
 
 model = QSqlTableModel(db=db)
 model.setTable("notes")

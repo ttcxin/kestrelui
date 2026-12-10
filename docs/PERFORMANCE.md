@@ -1,8 +1,8 @@
-# KiteUI performance
+# KestrelUI performance
 
 ## Run and compare
 
-Run from the repository root with a Python environment that has KiteUI
+Run from the repository root with a Python environment that has KestrelUI
 installed. The benchmark runner uses the in-process offscreen backend at DPR 1
 and 2, and disables animations. It does not require an SDL window or a desktop
 session.
@@ -68,7 +68,7 @@ time also includes work on the receiver thread.
 
 - QtWidgets and the core, GUI and widget packages resolve exports on first
   access. Wildcard imports resolve the existing names, and `dir()` lists
-  deferred exports. KiteStyle loads the registered renderer for each requested
+  deferred exports. KestrelStyle loads the registered renderer for each requested
   control or metric. An alias install registers the finder before the first
   binding import. QApplication construction defers system font discovery,
   generated Unicode tables and inline HTML parsing.
@@ -102,7 +102,7 @@ time also includes work on the receiver thread.
 ## Test workers
 
 Install `.[dev]` to use pytest-xdist. Use `SDL_VIDEODRIVER=offscreen` with
-`KITEUI_PLATFORM` unset for the full suite so the SDL event tests exercise
+`KESTRELUI_PLATFORM` unset for the full suite so the SDL event tests exercise
 the native dispatcher. Run `python -m pytest -n 0` for a single process or
 `python -m pytest -n auto` for local workers.
 
@@ -111,7 +111,7 @@ Workers acquire a shared lock and consume the completed build after the
 readiness marker is published. Each worker caches its fixture result.
 Tests that assert timing budgets use the `perf` marker and shared
 `perf_budget` fixture. The serial suite uses the original thresholds.
-Within xdist workers or with `KITEUI_PERF_TESTS=0`, the fixture multiplies
+Within xdist workers or with `KESTRELUI_PERF_TESTS=0`, the fixture multiplies
 upper bounds by five to accommodate scheduling and cache contention. The
 workloads, minimum timer delays and functional assertions still run. The
 scrolling and hover tests measure wall time in serial and process CPU time
@@ -253,7 +253,7 @@ using Skia's existing rectangle bounds.
 
 The baseline combines two rounds of nine measured samples per scenario
 and DPR, with one warm-up per side in each round. Main at `f2e187e` and
-KiteUI at `72fa759` used the same benchmark harness, CPython 3.12.16,
+KestrelUI at `72fa759` used the same benchmark harness, CPython 3.12.16,
 Skia 144.1, offscreen presentation and fonts on a Ryzen 7 9700X. The two
 revisions alternated within each pair with CPU affinity 2–5 and
 `OPENBLAS_NUM_THREADS=1`.
@@ -270,13 +270,13 @@ revisions alternated within each pair with CPU affinity 2–5 and
 Across all 23 scenarios at both DPRs, the largest median increase was
 6.85% in `startup.import` at DPR 1.
 
-The five-sample KiteUI head-to-head confirmation on CPU 6 measured
+The five-sample KestrelUI head-to-head confirmation on CPU 6 measured
 3.67 ms per resize step and 14.80 ms per painted step. Two other
 batches measured 16.67 and 16.83 ms per painted step.
 
 ## Compared with PyQt5
 
-From the repository root, use an existing KiteUI environment and create a
+From the repository root, use an existing KestrelUI environment and create a
 separate reference environment from binary wheels. Use the same Python version
 in both environments.
 
@@ -288,10 +288,10 @@ PYTHONPATH=src python3 -m tools.bench.vs_pyqt5 --runs 5 \
   --json tmp/bench/vs-pyqt5.json
 ```
 
-The shared workloads run in fresh toolkit-specific subprocesses. KiteUI
+The shared workloads run in fresh toolkit-specific subprocesses. KestrelUI
 installs its runtime alias and uses its in-process offscreen backend. The
 reference runs only in `tmp/pyqt5-venv` with `QT_QPA_PLATFORM=offscreen`. PyQt5
-serves as an external black-box timing reference. The KiteUI runtime and test environments use the project’s normal
+serves as an external black-box timing reference. The KestrelUI runtime and test environments use the project’s normal
 dependencies. Timings cover calls through the public API and offscreen painting.
 
 Both toolkits run at DPR 1 with their default style, fonts and widget metrics.
@@ -300,11 +300,11 @@ policy as `tools.bench`. The table uses five measured samples. The p95 uses
 the nearest rank and equals the slowest sample with this count. Startup
 samples use a fresh interpreter each time. They start at process launch and
 end after the first paint of a 20-widget form. `startup.form` goes through
-the runtime alias and `startup.native` uses `kiteui.QtWidgets` directly.
-The native workload runs only on KiteUI. Other workloads prepare fresh
+the runtime alias and `startup.native` uses `kestrelui.QtWidgets` directly.
+The native workload runs only on KestrelUI. Other workloads prepare fresh
 objects in the toolkit's worker and time the operation and its event pumps.
 Verification and cleanup happen after timing. `--scenario` can be repeated
-to isolate workloads. `--profile DIR` adds a separate cProfile sample on KiteUI.
+to isolate workloads. `--profile DIR` adds a separate cProfile sample on KestrelUI.
 
 The list and table attach a virtual 100,000-row model, scroll 50 evenly spaced
 positions and select the last row. Tree timing covers expand-all on a prepared
@@ -323,7 +323,7 @@ an AMD Ryzen 7 9700X (8 cores, 16 threads), CPython 3.12.16, Skia 144.1,
 uharfbuzz 0.57.0 and the host fontconfig fonts. The reference wheel ran
 PyQt5 5.15.11 with Qt 5.15.18. All times are in milliseconds.
 
-| Scenario | KiteUI median | KiteUI p95 | PyQt5 median | PyQt5 p95 | KiteUI / PyQt5 |
+| Scenario | KestrelUI median | KestrelUI p95 | PyQt5 median | PyQt5 p95 | KestrelUI / PyQt5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `startup.form` | 249.793 | 255.722 | 36.797 | 38.357 | 6.79× |
 | `widgets.create` | 38.545 | 38.688 | 3.414 | 3.443 | 11.29× |
@@ -344,7 +344,7 @@ PyQt5 5.15.11 with Qt 5.15.18. All times are in milliseconds.
 - **Over 5×** — `startup.form`, `widgets.create`, `view.table`, `text.rich`, `graphics.scene`, `style.tree`, `layout.resize`.
 
 The ratios compare elapsed time for identical API calls. Qt implements
-core widget, layout and paint routines in C++. KiteUI performs that work in
+core widget, layout and paint routines in C++. KestrelUI performs that work in
 Python and delegates text shaping and rasterization to native libraries.
 Default sizing, clipping and painting differ between toolkits. The list
 result includes each toolkit's default sizing work for the virtual model.
@@ -392,13 +392,13 @@ Raster array operations now load NumPy when needed. Window backing-store
 paint uses Skia without NumPy. Widget reparenting compares unmaterialized
 system locale names until the locale API is used, and resolves a full
 locale when notifications can depend on its value. The final native
-import trace loads neither NumPy nor the Kite locale and calendar
+import trace loads neither NumPy nor the Kestrel locale and calendar
 modules through the first paint. The final cProfile sample took 207 ms,
 with 120 ms cumulative in import resolution. The native and aliased
 form captures matched the starting revision byte for byte.
 
 The regression pass covered all 50 standard scenario and DPR pairs and
-all 15 shared-API runner workloads on the KiteUI side. It compared
+all 15 shared-API runner workloads on the KestrelUI side. It compared
 `e8d5ec0` with P18 Finish and repeated candidates near or above the 10%
 threshold in alternating order. The maximum median increases after
 those repeats were 8.1% for standard `paint.tour_repaint` at DPR 1
@@ -415,7 +415,7 @@ same Ryzen 7 9700X and CPython 3.12.16. The runner used logical CPU 6,
 workload and scale. PyQt5 ran only in the scratch reference environment.
 Times are medians in milliseconds.
 
-| Scenario | DPR | Main | KiteUI | Change | PyQt5 |
+| Scenario | DPR | Main | KestrelUI | Change | PyQt5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `startup.form` | 1 | 211.107 | 143.553 | −32.0% | 40.308 |
 | `startup.native` | 1 | 230.296 | 154.619 | −32.9% | — |
@@ -469,7 +469,7 @@ startup sample launched a fresh interpreter. PyQt5 used the separate
 benchmark-only environment and was measured through the same public
 workload API. Times below are in milliseconds.
 
-| Scenario | Main median | KiteUI median | KiteUI p95 | Change from main | PyQt5 median | PyQt5 p95 |
+| Scenario | Main median | KestrelUI median | KestrelUI p95 | Change from main | PyQt5 median | PyQt5 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `startup.form` | 213.173 | 189.791 | 192.294 | -11.0% | 39.888 | 40.258 |
 | `widgets.create` | 42.913 | 23.793 | 25.172 | -44.6% | 3.556 | 3.992 |
@@ -491,7 +491,7 @@ The two resize medians are 3.58 ms per step with updates disabled and
 placement share width-independent measurements across resize steps.
 Width-dependent measurements stay within their synchronous pass, and
 layout invalidation clears measurements following child sizing changes.
-Kite's standard input and label rendering reuse native paths and paint
+Kestrel's standard input and label rendering reuse native paths and paint
 parameters. Event dispatch remains in the widget kernel.
 
 The graphics scene reuses local rectangle bounds during indexing, and
@@ -531,14 +531,14 @@ cmp tmp/bench/main-geometry.json tmp/bench/current-geometry.json
 Before is main at `b289a81`. After includes the P15 Depth merge and the
 performance changes at `b255957`. The earlier 13-scenario pass ranked nested resize,
 scene build and navigation, and table scrolling highest. Reproduce the
-KiteUI-only before measurements with the same harness and an archived source tree.
+KestrelUI-only before measurements with the same harness and an archived source tree.
 
 ```sh
 mkdir -p tmp/bench/merged-main
 git archive b289a81 src | tar -x -C tmp/bench/merged-main
 PYTHONPATH=tmp/bench/merged-main/src python3 -m tools.bench.vs_pyqt5 \
-  --backend kiteui --runs 5 --scenario view.table --scenario graphics.scene \
-  --scenario layout.resize --json tmp/bench/kiteui-before.json
+  --backend kestrelui --runs 5 --scenario view.table --scenario graphics.scene \
+  --scenario layout.resize --json tmp/bench/kestrelui-before.json
 ```
 
 | Scenario | Before median / p95 (ms) | After median / p95 (ms) | Median reduction |
@@ -572,7 +572,7 @@ centers its workstation.
 ### Existing benchmarks and repeatability
 
 A second head-to-head run kept all medians, p95 values and median ratios
-within 18% of the first run. The largest difference was the KiteUI scene
+within 18% of the first run. The largest difference was the KestrelUI scene
 p95. The table reports the second run on `b255957`.
 
 The standard benchmark suite at DPR 1 and 2 showed a maximum median

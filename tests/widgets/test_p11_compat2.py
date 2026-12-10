@@ -2,16 +2,16 @@
 
 import pytest
 
-from kiteui.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPoint, QTimer, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtTest import QTest
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QAbstractListModel, QMimeData, QModelIndex, QPoint, QTimer, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtTest import QTest
+from kestrelui.QtWidgets import (
     QAbstractItemView, QApplication, QCompleter, QFontDialog, QHeaderView,
     QInputDialog, QLayout, QListView, QPushButton,
     QSlider, QStyle, QStyleOptionHeader, QStyleOptionSlider, QTableView, QTextEdit,
     QTreeView, QWidget,
 )
-from kiteui.test import offscreen
+from kestrelui.test import offscreen
 
 
 class ExternalStorageLayout(QLayout):

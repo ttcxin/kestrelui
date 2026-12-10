@@ -2,9 +2,9 @@
 
 import pytest
 
-from kiteui.core import Qt
-from kiteui.gui import keysequence
-from kiteui.gui.keysequence import QKeySequence
+from kestrelui.core import Qt
+from kestrelui.gui import keysequence
+from kestrelui.gui.keysequence import QKeySequence
 
 
 @pytest.mark.parametrize(("text", "portable", "codes"), [

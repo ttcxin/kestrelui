@@ -9,21 +9,21 @@ from time import perf_counter
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from examples.style_sheets import FORM_SHEET, THEMES, build_form
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QColor, QIcon, QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QColor, QIcon, QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QAbstractScrollArea, QDialog, QDockWidget, QFrame, QGroupBox, QLabel, QLineEdit,
     QMainWindow, QMenu, QPlainTextEdit, QPushButton, QScrollArea, QSizeGrip, QSplitter,
     QStackedWidget, QStatusBar, QTextEdit, QToolButton, QToolTip, QVBoxLayout, QWidget,
 )
 
-OUTPUT = Path("tmp/gallery/p9_qss_core")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p9_qss_core"
 STATES = ("Rest", "Hover", "Pressed", "Focused", "Disabled", "Unchecked", "Checked",
           "Default", "Read-only", "Invalid", "Icon", "RTL", "Long text", "Placeholder", "Popup")
 ROWS = (
@@ -279,7 +279,7 @@ def main():
         grip = _art(theme, tokens)
         for dpr in (1, 2):
             with offscreen(dpr) as app:
-                app.setPalette((kiteDarkPalette if theme == "dark" else kiteLightPalette)())
+                app.setPalette((kestrelDarkPalette if theme == "dark" else kestrelLightPalette)())
                 form, mail, toggle = build_form(theme)
                 form.show()
                 app.processEvents()
@@ -298,10 +298,10 @@ def main():
                                 f'<table>{links}</table></section>')
     page = """<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Kite stylesheet gallery</title>
+<title>Kestrel stylesheet gallery</title>
 <style>body{margin:2rem;font:16px system-ui}.sheet{overflow:auto;border:1px solid #bbb}
 .sheet img{display:block}th{text-align:left;padding-right:1rem}section{margin-bottom:3rem}</style>
-<h1>Qt style sheets in Kite</h1>
+<h1>Qt style sheets in Kestrel</h1>
 """
     (OUTPUT / "index.html").write_text(page + "\n".join(sections), encoding="utf-8")
     print(f"Wrote {OUTPUT} in {perf_counter() - start:.2f} s")

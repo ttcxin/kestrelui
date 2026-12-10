@@ -3,9 +3,9 @@
 import argparse
 import sys
 
-from kiteui.QtCore import Qt, QTimer
-from kiteui.QtSql import QSql, QSqlDatabase, QSqlQueryModel, QSqlRelation, QSqlRelationalDelegate, QSqlRelationalTableModel
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import Qt, QTimer
+from kestrelui.QtSql import QSql, QSqlDatabase, QSqlQueryModel, QSqlRelation, QSqlRelationalDelegate, QSqlRelationalTableModel
+from kestrelui.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
     QPushButton, QTabWidget, QTableView, QVBoxLayout, QWidget,
 )

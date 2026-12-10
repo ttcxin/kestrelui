@@ -9,7 +9,7 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Use an ordinary widget layout. Give the primary action an object name so a selector can target it.
 
 ```python
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()
@@ -76,7 +76,7 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()

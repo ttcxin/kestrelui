@@ -7,11 +7,11 @@ from tempfile import TemporaryDirectory
 import p5_app
 import p5_extras
 
-from kiteui.core import QPoint
-from kiteui.gui import QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
+from kestrelui.core import QPoint
+from kestrelui.gui import QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
 
 
-DESTINATION = Path("tmp/gallery/p6_polish")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p6_polish"
 WORKTREE = Path(__file__).resolve().parents[2]
 
 
@@ -37,7 +37,7 @@ def main(destination=DESTINATION):
     sections = []
     with TemporaryDirectory(prefix="p6-", dir=scratch) as temporary:
         folder = p5_extras._fixture(Path(temporary).resolve() / "Documents")
-        for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+        for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
             for dpr in (1, 2):
                 sheet, app = p5_app._render(theme, dpr, palette, app_dir)
                 _, extras = p5_extras._render(theme, dpr, palette, folder, extras_dir)
@@ -51,8 +51,8 @@ def main(destination=DESTINATION):
                         for (control, state), path in captures.items()
                     )
                     sections.append(f'<h3>{title}</h3><a href="{prefix}/{sheet}">Contact sheet</a><ul>{links}</ul>')
-    index = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite design review</title>'
-             '<h1>Kite design review</h1>\n' + "\n".join(sections) + "\n</html>\n")
+    index = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel design review</title>'
+             '<h1>Kestrel design review</h1>\n' + "\n".join(sections) + "\n</html>\n")
     (destination / "index.html").write_text(index, encoding="utf-8")
     print(destination)
 

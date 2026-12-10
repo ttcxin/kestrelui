@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture Kite print dialogs and preview states at both themes and DPRs."""
+"""Capture Kestrel print dialogs and preview states at both themes and DPRs."""
 
 from argparse import ArgumentParser
 from html import escape
@@ -10,15 +10,15 @@ os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 
-from kiteui.QtCore import QPoint, QRect, QRectF, Qt, delete
-from kiteui.QtGui import QFont, QImage, QPainter, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrinterInfo, QPrintPreviewDialog
-from kiteui.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox, QDoubleSpinBox, QSpinBox, QToolButton
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, QRect, QRectF, Qt, delete
+from kestrelui.QtGui import QFont, QImage, QPainter, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrinterInfo, QPrintPreviewDialog
+from kestrelui.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox, QDoubleSpinBox, QSpinBox, QToolButton
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
 
 
-OUTPUT = Path("tmp/gallery/p8_print")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p8_print"
 COLUMNS = ("Rest", "Hover", "Pressed", "Focused", "Disabled", "Adjusted", "RTL", "Popup", "Invalid")
 ROWS = {
     "Print dialog": (QPrintDialog, COLUMNS),
@@ -194,7 +194,7 @@ def main(default_output=OUTPUT):
             folder.mkdir(exist_ok=True)
             captures, rows = {}, []
             with offscreen(dpr) as app:
-                app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+                app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
                 for name, (_, states) in ROWS.items():
                     links = []
                     for state in states:
@@ -209,8 +209,8 @@ def main(default_output=OUTPUT):
             sections.append(f'<h2>{theme.title()} {dpr}×</h2><p><a href="sheet_{variant}.png">'
                             f"Contact sheet</a></p><ul>{''.join(rows)}</ul>")
     (target / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite Print Support</title>'
-        '<h1>Kite Print Support</h1>' + "".join(sections) + "</html>\n", encoding="utf-8")
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel Print Support</title>'
+        '<h1>Kestrel Print Support</h1>' + "".join(sections) + "</html>\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

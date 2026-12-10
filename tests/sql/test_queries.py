@@ -5,8 +5,8 @@ from threading import Thread
 
 import pytest
 
-from kiteui.QtCore import QByteArray, QDate, QDateTime, QTime, Qt, QVariant
-from kiteui.QtSql import QSql, QSqlDatabase, QSqlDriver, QSqlError, QSqlField, QSqlIndex, QSqlQuery, QSqlRecord
+from kestrelui.QtCore import QByteArray, QDate, QDateTime, QTime, Qt, QVariant
+from kestrelui.QtSql import QSql, QSqlDatabase, QSqlDriver, QSqlError, QSqlField, QSqlIndex, QSqlQuery, QSqlRecord
 from tests.sql.conftest import command
 
 

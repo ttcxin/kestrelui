@@ -4,12 +4,12 @@ from random import Random
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     QAbstractTableModel, QIdentityProxyModel, QItemSelection, QItemSelectionModel, QModelIndex,
     QPersistentModelIndex, QSortFilterProxyModel, QStringListModel, Qt,
 )
-from kiteui.gui import QStandardItem, QStandardItemModel
-from kiteui.test import QSignalSpy
+from kestrelui.gui import QStandardItem, QStandardItemModel
+from kestrelui.test import QSignalSpy
 
 
 ROOT = QModelIndex()

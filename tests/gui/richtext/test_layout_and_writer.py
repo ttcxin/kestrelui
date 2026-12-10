@@ -5,12 +5,12 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtGui import (
+from kestrelui.QtGui import (
     QColor, QFont, QImage, QPainter, QPdfWriter, QTextCharFormat, QTextCursor, QTextDocument,
     QTextDocumentFragment, QTextDocumentWriter, QTextLayout, QTextLine, QTextOption,
 )
-from kiteui.QtWidgets import QPlainTextDocumentLayout
-from kiteui.core import QByteArray, QBuffer, QPointF, QRectF, Qt
+from kestrelui.QtWidgets import QPlainTextDocumentLayout
+from kestrelui.core import QByteArray, QBuffer, QPointF, QRectF, Qt
 
 
 _SAMPLES = (

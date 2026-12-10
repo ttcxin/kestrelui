@@ -67,7 +67,7 @@ class Preferences(QWidget):
 
 def build_window():
     if not any(arg == "--frames" or arg.startswith("--frames=") for arg in sys.argv[1:]):
-        return Preferences(QSettings("Kite Corpus", "Workspace"))
+        return Preferences(QSettings("Kestrel Corpus", "Workspace"))
     directory = TemporaryDirectory(prefix="workspace-preferences-")
     window = Preferences(QSettings(str(Path(directory.name) / "prefs.ini"), QSettings.IniFormat))
     window.test_directory = directory

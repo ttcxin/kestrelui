@@ -20,7 +20,7 @@ def _show(app, widget, size=ROOT_SIZE):
 
 def grid(app):
     """Resize and paint a grid containing 1,000 buttons."""
-    from kiteui.QtWidgets import QGridLayout, QPushButton, QWidget
+    from kestrelui.QtWidgets import QGridLayout, QPushButton, QWidget
 
     window = QWidget()
     layout = QGridLayout(window)
@@ -32,7 +32,7 @@ def grid(app):
 
 def boxes(app):
     """Resize eight levels of alternating box layouts."""
-    from kiteui.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+    from kestrelui.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
     window = QWidget()
     parent = window
@@ -48,7 +48,7 @@ def boxes(app):
 
 def form(app):
     """Resize a form with 200 label and editor pairs."""
-    from kiteui.QtWidgets import QFormLayout, QLineEdit, QWidget
+    from kestrelui.QtWidgets import QFormLayout, QLineEdit, QWidget
 
     window = QWidget()
     layout = QFormLayout(window)
@@ -67,9 +67,9 @@ def tour_repaint(app):
 
 def hover(app):
     """Dispatch a pointer move and frame for each of 200 buttons."""
-    from kiteui.QtCore import QPoint
-    from kiteui.QtWidgets import QGridLayout, QPushButton, QWidget
-    from kiteui.test import QTest
+    from kestrelui.QtCore import QPoint
+    from kestrelui.QtWidgets import QGridLayout, QPushButton, QWidget
+    from kestrelui.test import QTest
 
     window = QWidget()
     layout = QGridLayout(window)
@@ -87,8 +87,8 @@ def hover(app):
 
 def table(app):
     """Scroll a virtual 10,000-row table by twenty pages."""
-    from kiteui.QtCore import QAbstractTableModel, Qt
-    from kiteui.QtWidgets import QTableView
+    from kestrelui.QtCore import QAbstractTableModel, Qt
+    from kestrelui.QtWidgets import QTableView
 
     class Model(QAbstractTableModel):
         def rowCount(self, parent=None):
@@ -117,8 +117,8 @@ def table(app):
 
 def table_paint(app):
     """Paint 40 by 12 visible cells at a new vertical scroll position."""
-    from kiteui.QtCore import QAbstractTableModel, QEvent, QObject, Qt
-    from kiteui.QtWidgets import QTableView
+    from kestrelui.QtCore import QAbstractTableModel, QEvent, QObject, Qt
+    from kestrelui.QtWidgets import QTableView
 
     rows, columns = 40, 12
     cell_width, cell_height = 96, 28
@@ -175,8 +175,8 @@ def table_paint(app):
 
 def tree(app):
     """Expand and paint a tree containing 5,000 nodes."""
-    from kiteui.QtGui import QStandardItem, QStandardItemModel
-    from kiteui.QtWidgets import QTreeView
+    from kestrelui.QtGui import QStandardItem, QStandardItemModel
+    from kestrelui.QtWidgets import QTreeView
 
     view = QTreeView()
     model = QStandardItemModel(view)
@@ -192,9 +192,9 @@ def tree(app):
 
 def plain(app, action):
     """Open, scroll, or type in an editor with 100,000 lines."""
-    from kiteui.QtCore import Qt
-    from kiteui.QtWidgets import QPlainTextEdit
-    from kiteui.test import QTest
+    from kestrelui.QtCore import Qt
+    from kestrelui.QtWidgets import QPlainTextEdit
+    from kestrelui.test import QTest
 
     edit = _show(app, QPlainTextEdit())
     edit.setFocus()
@@ -217,12 +217,12 @@ def plain(app, action):
 
 def rich(app, action):
     """Load or scroll an HTML document with 200 printable pages."""
-    from kiteui.QtCore import QSizeF
-    from kiteui.QtWidgets import QTextEdit
+    from kestrelui.QtCore import QSizeF
+    from kestrelui.QtWidgets import QTextEdit
 
     intro = "<h2>Page 1</h2><p><b>Workshop</b> notes for review.</p>"
     html = intro + "".join(
-        f'<div data-kite-frame="1" style="page-break-before: always"><h2>Page {i}</h2>'
+        f'<div data-kestrel-frame="1" style="page-break-before: always"><h2>Page {i}</h2>'
         '<p><b>Workshop</b> notes for review. <i>Measurements and observations.</i></p></div>'
         for i in range(2, 201)
     )
@@ -250,7 +250,7 @@ def rich(app, action):
 
 def graphics(app):
     """Pan and zoom through a scene containing 10,000 rectangles."""
-    from kiteui.QtWidgets import QGraphicsScene, QGraphicsView
+    from kestrelui.QtWidgets import QGraphicsScene, QGraphicsView
 
     view = QGraphicsView()
     scene = QGraphicsScene(view)
@@ -271,7 +271,7 @@ def graphics(app):
 
 def mixed_text(app):
     """Shape and lay out one MiB of mixed-script UTF-8 paragraphs."""
-    from kiteui.gui.text import FontSpec, LayoutOptions, TextLayout, WrapMode
+    from kestrelui.gui.text import FontSpec, LayoutOptions, TextLayout, WrapMode
 
     # Whole paragraphs fill exactly one MiB of UTF-8, without cutting a sequence.
     paragraph = "Latin example text 中文日本語 العربية mixed writing 123.\n"
@@ -291,7 +291,7 @@ def mixed_text(app):
 
 def metrics(app):
     """Measure 100,000 distinct short strings with one font."""
-    from kiteui.QtGui import QFont, QFontMetrics
+    from kestrelui.QtGui import QFont, QFontMetrics
 
     advance = QFontMetrics(QFont()).horizontalAdvance
     text = [f"item {i:05d}" for i in range(100_000)]
@@ -324,7 +324,7 @@ def style(app, switch=False):
 
 def signals(app, slots, count):
     """Deliver signals to the requested number of direct callables."""
-    from kiteui.QtCore import QObject, Signal
+    from kestrelui.QtCore import QObject, Signal
 
     class Sender(QObject):
         tick = Signal(int)
@@ -347,7 +347,7 @@ def signals(app, slots, count):
 
 def queued(app):
     """Deliver 100,000 queued signals to a worker and await completion."""
-    from kiteui.QtCore import QObject, QThread, Qt, Signal
+    from kestrelui.QtCore import QObject, QThread, Qt, Signal
 
     class Sender(QObject):
         tick = Signal(int)

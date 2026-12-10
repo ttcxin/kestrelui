@@ -2,13 +2,13 @@
 
 import pytest
 
-from kiteui.QtCore import QPointF, QRectF, Qt
-from kiteui.QtGui import QColor, QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QGraphicsScene, QGraphicsView, QGraphicsWidget, QLCDNumber
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPointF, QRectF, Qt
+from kestrelui.QtGui import QColor, QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QGraphicsScene, QGraphicsView, QGraphicsWidget, QLCDNumber
+from kestrelui.test import QTest, offscreen
 
 
-PALETTES = (kiteLightPalette, kiteDarkPalette)
+PALETTES = (kestrelLightPalette, kestrelDarkPalette)
 
 
 def _window(flags=Qt.Window, widget_type=QGraphicsWidget):

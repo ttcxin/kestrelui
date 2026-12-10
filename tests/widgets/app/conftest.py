@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.test import offscreen
+from kestrelui.test import offscreen
 
 
 @pytest.fixture

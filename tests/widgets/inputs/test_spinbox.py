@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import Qt
-from kiteui.platform.base import WheelEvent
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QAbstractSpinBox, QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QStyleOptionSpinBox
+from kestrelui.core import Qt
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QAbstractSpinBox, QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QStyleOptionSpinBox
 
 
 def show(app, spin):

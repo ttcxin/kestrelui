@@ -1,9 +1,9 @@
 import pytest
 
-from kiteui.core import QMargins, QRect, QSize
-from kiteui.gui import QColor, QPalette, kiteDarkPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.widgets import QFrame, QStyle, QStyleOptionFrame, QVBoxLayout, QWidget
+from kestrelui.core import QMargins, QRect, QSize
+from kestrelui.gui import QColor, QPalette, kestrelDarkPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.widgets import QFrame, QStyle, QStyleOptionFrame, QVBoxLayout, QWidget
 
 
 def test_default_frame(offscreen):
@@ -45,7 +45,7 @@ def test_frame_properties(offscreen, shape, shadow):
 @pytest.mark.parametrize("dark", [True, False])
 def test_flat_frame_pixels(offscreen, shape, shadow, dark):
     if dark:
-        offscreen.setPalette(kiteDarkPalette())
+        offscreen.setPalette(kestrelDarkPalette())
     frame = QFrame()
     frame.resize(56, 40)
     frame.setFrameStyle(shape | shadow)
@@ -61,7 +61,7 @@ def test_flat_frame_pixels(offscreen, shape, shadow, dark):
 @pytest.mark.parametrize("dark", [True, False])
 def test_frame_separator(offscreen, shape, dark):
     if dark:
-        offscreen.setPalette(kiteDarkPalette())
+        offscreen.setPalette(kestrelDarkPalette())
     frame = QFrame()
     frame.setFrameShape(shape)
     assert frame.sizeHint() == (QSize(-1, 3) if shape == frame.HLine else QSize(3, -1))

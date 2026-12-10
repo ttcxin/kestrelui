@@ -3,8 +3,8 @@
 import pytest
 import skia
 
-from kiteui.platform import createPlatform, qtvalues as qt
-from kiteui.platform.base import (
+from kestrelui.platform import createPlatform, qtvalues as qt
+from kestrelui.platform.base import (
     ClipboardChangedEvent,
     MouseButtonEvent,
     ScreenInfo,
@@ -14,7 +14,7 @@ from kiteui.platform.base import (
     WindowFlags,
     WindowKind,
 )
-from kiteui.platform.offscreen import OffscreenPlatform
+from kestrelui.platform.offscreen import OffscreenPlatform
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def _window(platform):
 
 
 def test_factory_explicit_over_environment(monkeypatch):
-    monkeypatch.setenv("KITEUI_PLATFORM", "invalid")
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "invalid")
     platform = createPlatform("offscreen")
     try:
         assert platform.name == "offscreen"
@@ -40,7 +40,7 @@ def test_factory_explicit_over_environment(monkeypatch):
 
 
 def test_factory_environment(monkeypatch):
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
     platform = createPlatform()
     try:
         assert platform.name == "offscreen"
@@ -49,7 +49,7 @@ def test_factory_environment(monkeypatch):
 
 
 def test_factory_default(monkeypatch):
-    monkeypatch.delenv("KITEUI_PLATFORM", raising=False)
+    monkeypatch.delenv("KESTRELUI_PLATFORM", raising=False)
     platform = createPlatform()
     try:
         assert platform.name == "sdl2"
@@ -59,7 +59,7 @@ def test_factory_default(monkeypatch):
 
 @pytest.mark.parametrize("name", ["", "other"])
 def test_unknown_platform(name):
-    with pytest.raises(ValueError, match="Unknown KiteUI platform"):
+    with pytest.raises(ValueError, match="Unknown KestrelUI platform"):
         createPlatform(name)
 
 
@@ -122,8 +122,8 @@ def test_explicit_input_and_global_mouse(platform):
 
 
 def test_clipboard_change_event(platform):
-    platform.setClipboardText("KiteUI")
-    platform.setClipboardText("KiteUI")
+    platform.setClipboardText("KestrelUI")
+    platform.setClipboardText("KestrelUI")
     assert platform.waitEvents(0) == [ClipboardChangedEvent()]
 
 

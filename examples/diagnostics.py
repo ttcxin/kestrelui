@@ -4,9 +4,9 @@ import argparse
 from contextlib import redirect_stdout
 from io import StringIO
 
-import kiteui
-from kiteui.QtCore import QTimer
-from kiteui.QtWidgets import QApplication, QPlainTextEdit
+import kestrelui
+from kestrelui.QtCore import QTimer
+from kestrelui.QtWidgets import QApplication, QPlainTextEdit
 
 
 def main():
@@ -19,12 +19,12 @@ def main():
     app = QApplication([])
     report = StringIO()
     with redirect_stdout(report):
-        kiteui.about()
+        kestrelui.about()
 
     view = QPlainTextEdit(report.getvalue())
     view.setReadOnly(True)
-    view.setAccessibleName("KiteUI bug report")
-    view.setWindowTitle("KiteUI diagnostics")
+    view.setAccessibleName("KestrelUI bug report")
+    view.setWindowTitle("KestrelUI diagnostics")
     view.resize(830, 315)
     view.show()
 

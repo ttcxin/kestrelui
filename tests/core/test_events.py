@@ -6,7 +6,7 @@ import weakref
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     AbstractEventDispatcher, QChildEvent, QCoreApplication, QDynamicPropertyChangeEvent,
     QEvent, QEventLoop, QObject, QTimer, QTimerEvent, Qt, delete, isDeleted,
 )

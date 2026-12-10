@@ -9,8 +9,8 @@ from time import perf_counter
 import pytest
 import skia
 
-from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from kiteui.gui import (
+from kestrelui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, QSize, Qt
+from kestrelui.gui import (
     QBitmap, QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QIcon, QImage, QLinearGradient, QPaintDevice,
     QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion,
     QTransform, _SkiaCanvasDevice,

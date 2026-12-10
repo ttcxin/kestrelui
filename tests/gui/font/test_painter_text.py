@@ -2,12 +2,12 @@
 
 import pytest
 
-from kiteui.core import QPoint, QPointF, QRect, QRectF, Qt
-from kiteui.gui import (
+from kestrelui.core import QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.gui import (
     QColor, QFont, QFontMetricsF, QImage, QPainter, QStaticText, QTextDocumentLite, QTextOption,
     QTransform,
 )
-from kiteui.gui.text import LayoutOptions, WrapMode
+from kestrelui.gui.text import LayoutOptions, WrapMode
 
 
 def _image(width=200, height=40, dpr=1):
@@ -34,7 +34,7 @@ def test_centered_painter_glyphs_and_device_scale(dpr):
     image = _image(dpr=dpr)
     with QPainter(image) as painter:
         rect = QRect(0, 0, 200, 40)
-        assert painter.drawText(rect, Qt.AlignCenter, "Kite") == painter.boundingRect(rect, Qt.AlignCenter, "Kite")
+        assert painter.drawText(rect, Qt.AlignCenter, "Site") == painter.boundingRect(rect, Qt.AlignCenter, "Site")
     left, top, right, bottom = _extent(_ink(image))
     assert (left + right) / (2 * dpr) == pytest.approx(100, abs=1.5)
     assert (top + bottom) / (2 * dpr) == pytest.approx(20, abs=1.5)
@@ -61,14 +61,14 @@ def test_rectangle_overloads(kind, form):
     flags = Qt.AlignHCenter | Qt.AlignBottom
     with QPainter(image) as painter:
         if form == "keyword":
-            result = painter.drawText(rect, flags, "Kite", boundingRect=out)
+            result = painter.drawText(rect, flags, "Site", boundingRect=out)
         elif form == "coordinates":
-            result = painter.drawText(*rect.getRect(), flags, "Kite", out)
+            result = painter.drawText(*rect.getRect(), flags, "Site", out)
         elif form == "positional":
-            result = painter.drawText(rect, flags, "Kite", out)
+            result = painter.drawText(rect, flags, "Site", out)
         else:
-            result = painter.drawText(rect, flags, "Kite")
-        assert result == painter.boundingRect(rect, flags, "Kite")
+            result = painter.drawText(rect, flags, "Site")
+        assert result == painter.boundingRect(rect, flags, "Site")
     assert isinstance(result, kind)
     assert result == out or form == "return"
     assert _ink(image)
@@ -219,7 +219,7 @@ def test_rich_point_to_link_after_wrapping():
 
 
 def test_rich_style_contributes_to_ellipsis_fitting():
-    doc = QTextDocumentLite('<span style="font-size:34px">Kite UI label with wide glyphs</span>')
+    doc = QTextDocumentLite('<span style="font-size:34px">Kestrel UI label with wide glyphs</span>')
     layout = doc.layout(LayoutOptions(width=80, elide="right", max_lines=1))
     assert 0 < layout.width <= 80
     assert layout.lines[0].ascent > QFontMetricsF(QFont()).ascent()

@@ -4,8 +4,8 @@ from io import BytesIO
 
 import pytest
 
-from kiteui.test import QTest, offscreen
-from kiteui.platform.base import WheelEvent
+from kestrelui.test import QTest, offscreen
+from kestrelui.platform.base import WheelEvent
 
 
 @pytest.mark.parametrize("backend,dpr", [("QtAgg", 1), ("Qt5Agg", 2)])
@@ -14,7 +14,7 @@ def test_embedded_canvas(library, backend, dpr, tmp_path):
     mpl.use(backend)
     from matplotlib.animation import FuncAnimation
     from matplotlib.figure import Figure
-    from kiteui.gui import kiteDarkPalette
+    from kestrelui.gui import kestrelDarkPalette
     from PyQt5.QtCore import QPoint, Qt
     from PyQt5.QtWidgets import QApplication, QDialog, QMainWindow
 
@@ -23,7 +23,7 @@ def test_embedded_canvas(library, backend, dpr, tmp_path):
 
     with offscreen(dpr) as app:
         if dpr == 2:
-            app.setPalette(kiteDarkPalette())
+            app.setPalette(kestrelDarkPalette())
         figure = Figure()
         canvas = canvas_type(figure)
         axes = figure.subplots()

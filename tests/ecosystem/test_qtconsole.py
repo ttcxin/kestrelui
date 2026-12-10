@@ -1,8 +1,8 @@
 """Exercise the rich console with a real in-process IPython kernel."""
 
 from examples.ecosystem_console import COMMANDS, console_session, run_commands, wait_until
-from kiteui.core import Qt
-from kiteui.test import QTest, offscreen
+from kestrelui.core import Qt
+from kestrelui.test import QTest, offscreen
 
 
 def test_rich_console(library, monkeypatch, tmp_path):

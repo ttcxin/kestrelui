@@ -3,12 +3,12 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "kiteui"
+name = "kestrelui"
 version = "0.1.0rc2"
 description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-style API"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/kiteui/gui/text/_data/LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/kestrelui/gui/text/_data/LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "skia-python>=144",   # BSD-3-Clause; 2D drawing, fonts, images
@@ -27,17 +27,17 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://example.org/kiteui"
-Documentation = "https://example.org/kiteui/docs"
-Repository = "https://example.org/kiteui/source"
-Issues = "https://example.org/kiteui/issues"
+Homepage = "https://example.org/kestrelui"
+Documentation = "https://example.org/kestrelui/docs"
+Repository = "https://example.org/kestrelui/source"
+Issues = "https://example.org/kestrelui/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-xdist>=3.8"]
 a11y = ["jeepney>=0.9,<1; sys_platform == 'linux'"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/kiteui"]
+packages = ["src/kestrelui"]
 
 [tool.hatch.build.targets.sdist]
 include = [

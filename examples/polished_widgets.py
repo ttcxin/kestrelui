@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QTimer
-from kiteui.QtGui import QColor
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer
+from kestrelui.QtGui import QColor
+from kestrelui.QtWidgets import (
     QApplication, QColorDialog, QLabel, QMdiArea, QPlainTextEdit, QPushButton, QTabWidget, QToolBox, QVBoxLayout,
     QWidget,
 )

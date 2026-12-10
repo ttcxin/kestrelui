@@ -1,9 +1,9 @@
 """Drive table interactions through the offscreen input queue."""
 
-from kiteui.core import Qt
-from kiteui.gui import QStandardItem, QStandardItemModel
-from kiteui.test import QTest, offscreen
-from kiteui.widgets.tableview import QTableView
+from kestrelui.core import Qt
+from kestrelui.gui import QStandardItem, QStandardItemModel
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets.tableview import QTableView
 
 
 def test_double_click_editor_commits():

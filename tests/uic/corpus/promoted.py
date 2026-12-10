@@ -1,6 +1,6 @@
 """Application-specific widgets for the Designer corpus."""
 
-from kiteui import QtCore, QtWidgets
+from kestrelui import QtCore, QtWidgets
 
 
 class StatusBadge(QtWidgets.QLabel):

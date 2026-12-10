@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.QtGui import QTextCursor
-from kiteui.QtWidgets import QTextBrowser, QTextEdit
-from kiteui.core import QPoint, Qt
-from kiteui.test import QTest, offscreen
+from kestrelui.QtGui import QTextCursor
+from kestrelui.QtWidgets import QTextBrowser, QTextEdit
+from kestrelui.core import QPoint, Qt
+from kestrelui.test import QTest, offscreen
 
 
 @pytest.mark.parametrize("rows,columns", ((1, 1), (1, 3), (3, 1), (3, 3)))
@@ -73,8 +73,8 @@ def test_table_hit_testing_with_pointer_input(cls):
 def test_pdf_export_keeps_editor_viewport_width_and_uses_page_width():
     from io import BytesIO
 
-    from kiteui.QtGui import QPdfWriter
-    from kiteui.test import QSignalSpy
+    from kestrelui.QtGui import QPdfWriter
+    from kestrelui.test import QSignalSpy
 
     with offscreen() as app:
         edit = QTextEdit()

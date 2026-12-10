@@ -2,8 +2,8 @@
 
 import pytest
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.widgets import QLayoutItem, QSizePolicy, QSpacerItem, QWidgetItem
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.widgets import QLayoutItem, QSizePolicy, QSpacerItem, QWidgetItem
 
 from .conftest import FakeWidget
 

@@ -1,14 +1,14 @@
-"""Pixel and responsiveness regressions for the Kite input controls."""
+"""Pixel and responsiveness regressions for the Kestrel input controls."""
 
 from time import perf_counter
 
 import pytest
 
-from kiteui.core import QPoint, QRectF, Qt
-from kiteui.gui import QImage, QPainter, kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow
-from kiteui.widgets import QComboBox, QLineEdit, QSpinBox, QStyle, QWidget
+from kestrelui.core import QPoint, QRectF, Qt
+from kestrelui.gui import QImage, QPainter, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow
+from kestrelui.widgets import QComboBox, QLineEdit, QSpinBox, QStyle, QWidget
 
 
 def _field(stage, kind):
@@ -24,7 +24,7 @@ def _field(stage, kind):
 @pytest.mark.parametrize("dark", [False, True])
 @pytest.mark.parametrize("kind", ["line", "spin", "editable combo"])
 def test_read_only_fill_border_and_caret(offscreen, dark, kind):
-    offscreen.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+    offscreen.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
     stage = QWidget()
     sink = QLineEdit(stage)
     control = _field(stage, kind)
@@ -160,7 +160,7 @@ def test_spin_button_geometry_and_state_pixels(offscreen, direction, up):
 @pytest.mark.parametrize("dark", [False, True])
 @pytest.mark.parametrize("editable", [False, True])
 def test_combo_keyboard_focus_ring_and_pointer_fills(offscreen, dark, editable):
-    offscreen.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+    offscreen.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
     stage = QWidget()
     sink = QLineEdit(stage)
     combo = QComboBox(stage)
@@ -198,7 +198,7 @@ def test_combo_keyboard_focus_ring_and_pointer_fills(offscreen, dark, editable):
 @pytest.mark.parametrize("dark", [False, True])
 def test_focus_ring_border_placeholder_and_caret_pixels(offscreen, dark):
     dpr = int(offscreen.primaryScreen().devicePixelRatio())
-    offscreen.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+    offscreen.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
     stage = QWidget()
     edit = QLineEdit(stage)
     edit.setGeometry(12, 12, 160, 32)

@@ -4,16 +4,16 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QFileInfo, QPoint, Qt
-from kiteui.QtGui import QIcon, QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QFileInfo, QPoint, Qt
+from kestrelui.QtGui import QIcon, QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import (
     QCheckBox, QColumnView, QComboBox, QDataWidgetMapper, QDoubleSpinBox, QFileIconProvider,
     QFileSystemModel, QItemEditorFactory, QLabel, QLineEdit, QListView, QPlainTextEdit,
     QSpinBox, QStandardItemEditorCreator, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
     QTableWidgetSelectionRange, QTextEdit, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator,
     QWidget,
 )
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 Iterator = QTreeWidgetItemIterator

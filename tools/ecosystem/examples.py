@@ -38,8 +38,8 @@ def _is_gl_example(path):
 
 
 def install_alias():
-    """Select the original QtPy with KiteUI registered as its PyQt5 binding."""
-    from kiteui.compat import install
+    """Select the original QtPy with KestrelUI registered as its PyQt5 binding."""
+    from kestrelui.compat import install
 
     os.environ.update(QT_API="pyqt5", PYQTGRAPH_QT_LIB="PyQt5")
     install(qtpy=False)
@@ -235,12 +235,12 @@ def run_example(path, frames=4, capture=None, dpr=1, timeout=30):
     """Return the exit status and diagnostics for one unmodified example."""
     env = {key: value for key, value in os.environ.items()
            if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
-    env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
-               KITEUI_ANIMATIONS="0", OPENBLAS_NUM_THREADS="1", QT_SCALE_FACTOR=str(dpr),
+    env.update(SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen",
+               KESTRELUI_ANIMATIONS="0", OPENBLAS_NUM_THREADS="1", QT_SCALE_FACTOR=str(dpr),
                MPLBACKEND="QtAgg", MPLCONFIGDIR=str(ROOT / "tmp" / "eco-matplotlib"))
     gl_example = _is_gl_example(path)
     if sys.platform.startswith("linux") and gl_example:
-        env.update(PYOPENGL_PLATFORM="egl", KITEUI_OPENGL="egl", LP_NUM_THREADS="2",
+        env.update(PYOPENGL_PLATFORM="egl", KESTRELUI_OPENGL="egl", LP_NUM_THREADS="2",
                    MESA_DEBUG="1")
     bootstrap = str(ROOT / "tools" / "ecosystem" / "bootstrap")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (bootstrap, env.get("PYTHONPATH"))))

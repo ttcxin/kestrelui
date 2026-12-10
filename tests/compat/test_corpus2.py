@@ -21,10 +21,10 @@ def rewritten_corpus(tmp_path_factory):
     """Rewrite a fresh copy and validate its imports and idempotence."""
     directory = tmp_path_factory.mktemp("p11-corpus") / "apps2"
     shutil.copytree(APPS, directory, ignore=shutil.ignore_patterns("__pycache__"))
-    result = run("-m", "kiteui.port", "--write", directory)
+    result = run("-m", "kestrelui.port", "--write", directory)
     assert result.returncode == 0, result.stderr
     assert result.stderr.partition("Unsupported names:\n")[2] == "  (none found)\n"
-    assert run("-m", "kiteui.port", "--check", directory).returncode == 0
+    assert run("-m", "kestrelui.port", "--check", directory).returncode == 0
     return directory
 
 
@@ -34,13 +34,13 @@ def test_advanced_source_is_standalone_pyqt5(source):
     assert 100 <= len(text.splitlines()) <= 400
     modules = {node.module.split(".")[0] for node in ast.walk(ast.parse(text))
                if isinstance(node, ast.ImportFrom)}
-    assert "PyQt5" in modules and "kiteui" not in modules
+    assert "PyQt5" in modules and "kestrelui" not in modules
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda source: source.stem)
 @pytest.mark.parametrize("scale", SCALES)
 def test_advanced_original_with_runtime_alias(source, scale):
-    result = run("-m", "kiteui.run", source, "--frames", "3",
+    result = run("-m", "kestrelui.run", source, "--frames", "3",
                  overrides={"QT_SCALE_FACTOR": scale})
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
 

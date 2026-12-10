@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from kiteui import QtCore, QtWidgets, uic
+from kestrelui import QtCore, QtWidgets, uic
 
 from dialog_form import Ui_AboutDialog
 

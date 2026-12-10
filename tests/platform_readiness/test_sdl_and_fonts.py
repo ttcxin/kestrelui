@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.QtCore import QCoreApplication, Qt
-from kiteui.QtGui import QKeySequence
-from kiteui.gui import keysequence
-from kiteui.gui.text import fonts
-from kiteui.platform.base import WindowEventKind, WindowFlags, WindowKind
-from kiteui.platform.sdl2 import _bindings as sdl, _lib, backend, keymap
+from kestrelui.QtCore import QCoreApplication, Qt
+from kestrelui.QtGui import QKeySequence
+from kestrelui.gui import keysequence
+from kestrelui.gui.text import fonts
+from kestrelui.platform.base import WindowEventKind, WindowFlags, WindowKind
+from kestrelui.platform.sdl2 import _bindings as sdl, _lib, backend, keymap
 
 
 def _platform(monkeypatch, name="darwin", swap=True, lib=None, version=(2, 32, 10)):
@@ -242,13 +242,13 @@ def test_sdl_window_requests_hidpi(monkeypatch, kind):
     ("darwin", "libSDL2.dylib"),
     ("darwin", "/opt/homebrew/opt/sdl2-compat/lib/libSDL2.dylib"),
     ("darwin", "/usr/local/opt/sdl2/lib/libSDL2.dylib"),
-    ("darwin", "/Applications/Kite.app/Contents/Frameworks/SDL2.framework/SDL2"),
+    ("darwin", "/Applications/Kestrel.app/Contents/Frameworks/SDL2.framework/SDL2"),
     ("darwin", "/Library/Frameworks/SDL2.framework/SDL2"),
 ])
 def test_sdl_loader_search(monkeypatch, platform, target):
-    monkeypatch.delenv("KITEUI_SDL2_LIBRARY", raising=False)
+    monkeypatch.delenv("KESTRELUI_SDL2_LIBRARY", raising=False)
     monkeypatch.setattr(_lib, "sys", SimpleNamespace(platform=platform,
-                                                    executable="/Applications/Kite.app/Contents/MacOS/kite"))
+                                                    executable="/Applications/Kestrel.app/Contents/MacOS/kestrel"))
     monkeypatch.setattr(_lib, "find_library", lambda _: None)
 
     def version(pointer):

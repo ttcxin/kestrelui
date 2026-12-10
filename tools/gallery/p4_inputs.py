@@ -1,4 +1,4 @@
-"""Render the Kite input controls at both theme and scale settings."""
+"""Render the Kestrel input controls at both theme and scale settings."""
 
 from html import escape
 from pathlib import Path
@@ -7,14 +7,14 @@ import os
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, Qt
-from kiteui.gui import QIcon, QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QAbstractSpinBox, QComboBox, QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QWidget
+from kestrelui.core import QPoint, QRect, Qt
+from kestrelui.gui import QIcon, QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QAbstractSpinBox, QComboBox, QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QWidget
 
-DESTINATION = Path("tmp/gallery/p4_inputs")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p4_inputs"
 CONTROLS = (QLineEdit, QAbstractSpinBox, QSpinBox, QDoubleSpinBox, QComboBox)
 COMMON = ("rest", "hover", "pressed", "focused", "disabled", "rtl")
 SPIN = ("read-only", "invalid", "no-buttons")
@@ -37,7 +37,7 @@ def _icon(widget):
 
 def _populate(widget, state):
     if isinstance(widget, QLineEdit):
-        widget.setText("Kite editor")
+        widget.setText("Kestrel editor")
         if state in ("empty", "placeholder", "mask", "ime-preedit"):
             widget.clear()
         if state == "placeholder":
@@ -55,7 +55,7 @@ def _populate(widget, state):
             widget.setInputMask("000.000.000.000;_")
             widget.setText("192168")
         elif state in ("password", "no-echo", "password-on-edit"):
-            widget.setText("kite secret")
+            widget.setText("kestrel secret")
             widget.setEchoMode({
                 "password": widget.Password, "no-echo": widget.NoEcho,
                 "password-on-edit": widget.PasswordEchoOnEdit,
@@ -212,15 +212,15 @@ def main():
     """Write state captures, contact sheets and a linked HTML index."""
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, colors in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, colors in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, paths = _render(theme, dpr, colors)
             items = "\n".join(
                 f'<li><a href="{escape(path)}">{escape(path.removesuffix(".png"))}</a></li>' for path in paths
             )
             sections.append(f'<h2>{theme.title()} at {dpr}×</h2><p><a href="{sheet}">Contact sheet</a></p><ul>{items}</ul>')
-    index = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite input controls</title>'
-    index += "<h1>Kite input controls</h1>" + "\n".join(sections) + "</html>\n"
+    index = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel input controls</title>'
+    index += "<h1>Kestrel input controls</h1>" + "\n".join(sections) + "</html>\n"
     (DESTINATION / "index.html").write_text(index, encoding="utf-8")
     print(DESTINATION)
 

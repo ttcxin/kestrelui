@@ -9,9 +9,9 @@ import sys
 
 def capture(example, output, *, dpr=2, palette=None, theme=None):
     """Run the normal example entry point and record its largest presented window."""
-    from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
-    from kiteui.QtWidgets import QApplication
-    from kiteui.platform.offscreen import OffscreenPlatform, OffscreenWindow
+    from kestrelui.QtGui import kestrelDarkPalette, kestrelLightPalette
+    from kestrelui.QtWidgets import QApplication
+    from kestrelui.platform.offscreen import OffscreenPlatform, OffscreenWindow
 
     init, flush, destroy = OffscreenPlatform.__init__, OffscreenWindow.flush, OffscreenWindow.destroy
     app_init = QApplication.__init__
@@ -26,7 +26,7 @@ def capture(example, output, *, dpr=2, palette=None, theme=None):
     def configure_palette(app, *args, **kwargs):
         app_init(app, *args, **kwargs)
         if palette:
-            app.setPalette(kiteDarkPalette() if palette == "dark" else kiteLightPalette())
+            app.setPalette(kestrelDarkPalette() if palette == "dark" else kestrelLightPalette())
 
     def present(window, dirty):
         flush(window, dirty)
@@ -86,7 +86,7 @@ def main():
     """Set headless defaults before importing any toolkit modules."""
     os.environ.pop("DISPLAY", None)
     os.environ.pop("WAYLAND_DISPLAY", None)
-    os.environ.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen", KITEUI_ANIMATIONS="0")
+    os.environ.update(SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen", KESTRELUI_ANIMATIONS="0")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("example", type=Path)
     parser.add_argument("output", type=Path)

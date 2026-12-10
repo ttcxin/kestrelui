@@ -2,8 +2,8 @@
 
 import argparse
 
-from kiteui.QtCore import QTimer
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer
+from kestrelui.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFormLayout, QLineEdit, QMessageBox, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
 )

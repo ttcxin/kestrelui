@@ -1,16 +1,16 @@
 # PyQt5 member audit
 
-Each module file covers the exports shared by KiteUI and PyQt5 on Linux.
+Each module file covers the exports shared by KestrelUI and PyQt5 on Linux.
 `symbols` lists names by owning class, including inherited occurrences on
-each subclass. `missing` identifies PyQt5 members absent from the KiteUI
-class. `extensions` identifies public KiteUI names outside the shared
+each subclass. `missing` identifies PyQt5 members absent from the KestrelUI
+class. `extensions` identifies public KestrelUI names outside the shared
 surface. Arity pairs give the required and maximum positional argument
 counts for individual overloads. A null maximum means variadic. Missing
 arity data means the binding supplied no parseable signature. `enums`
 and `enum_aliases` give the reference values for scoped enums and their
 flat aliases.
 
-The audit compares public class-visible names and recognizes direct KiteUI
+The audit compares public class-visible names and recognizes direct KestrelUI
 constructor fields and declared style-option defaults. It cannot detect
 all dynamically assigned attributes or validate overload behavior from
 a name match. OpenGL widget and context helpers are in `QtWidgets`
@@ -22,7 +22,7 @@ inspection API classifies both as method descriptors. The audit still counts
 a missing inherited member on every affected subclass in the module table.
 Use `remaining_ranking.json` for the deduplicated member count.
 
-`ranking.json` uses the task's starting KiteUI tree. `remaining_ranking.json`
+`ranking.json` uses the task's starting KestrelUI tree. `remaining_ranking.json`
 uses the current tree. Each row contains the fully qualified missing name,
 the count attributed to an identifiable Qt receiver, and the count of the
 bare attribute name anywhere in the corpus. The first count drives ranking.

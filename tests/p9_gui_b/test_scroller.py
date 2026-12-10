@@ -4,10 +4,10 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRectF, QSizeF, QStringListModel, Qt
-from kiteui.QtWidgets import QListView, QScroller, QScrollerProperties, QWidget
-from kiteui.QtGui import QScrollEvent
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtCore import QEasingCurve, QEvent, QPoint, QPointF, QRectF, QSizeF, QStringListModel, Qt
+from kestrelui.QtWidgets import QListView, QScroller, QScrollerProperties, QWidget
+from kestrelui.QtGui import QScrollEvent
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 class Target(QWidget):

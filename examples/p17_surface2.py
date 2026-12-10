@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QMargins, QTimer
-from kiteui.QtGui import QBrush, QGradient, QImage, QPainter, QPixmap, QTransform
-from kiteui.QtWidgets import QApplication, QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget
+from kestrelui.QtCore import QMargins, QTimer
+from kestrelui.QtGui import QBrush, QGradient, QImage, QPainter, QPixmap, QTransform
+from kestrelui.QtWidgets import QApplication, QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget
 
 
 def build_demo():

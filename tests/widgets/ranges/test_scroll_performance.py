@@ -5,10 +5,10 @@ from time import perf_counter, process_time
 
 import pytest
 
-from kiteui.core import QPoint, QRect
-from kiteui.gui import QPainter, QPalette
-from kiteui.test import QTest
-from kiteui.widgets import QScrollArea, QVBoxLayout, QWidget
+from kestrelui.core import QPoint, QRect
+from kestrelui.gui import QPainter, QPalette
+from kestrelui.test import QTest
+from kestrelui.widgets import QScrollArea, QVBoxLayout, QWidget
 
 from ._input import wheel
 

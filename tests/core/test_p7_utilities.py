@@ -7,9 +7,9 @@ import uuid
 
 import pytest
 
-import kiteui
-import kiteui.QtCore as core
-from kiteui.QtCore import (
+import kestrelui
+import kestrelui.QtCore as core
+from kestrelui.QtCore import (
     QCommandLineOption, QCommandLineParser, QLibraryInfo, QLoggingCategory, QMessageLogContext,
     QOperatingSystemVersion, QRandomGenerator, QSysInfo, QT_VERSION, QtMsgType, QUuid, QVersionNumber,
     qCritical, qDebug, qFatal, qInfo, qInstallMessageHandler, qSetMessagePattern, qWarning,
@@ -111,32 +111,32 @@ def test_logging_handler(logging_state, log, type_):
     """Handlers receive typed context and unformatted text."""
     messages = []
     qInstallMessageHandler(lambda level, context, text: messages.append((level, context, text)))
-    log("message", QLoggingCategory("kite.test"))
+    log("message", QLoggingCategory("kestrel.test"))
     level, context, text = messages.pop()
     assert level is type_ and text == "message"
     assert isinstance(context, QMessageLogContext)
-    assert context.category == "kite.test"
+    assert context.category == "kestrel.test"
     assert context.function == "test_logging_handler" and context.line > 0
     assert context.file.endswith("test_p7_utilities.py")
 
 
 def test_logging_rules_and_pattern(logging_state, capsys):
     """Wildcard rules, per-level toggles and formatting apply to live categories."""
-    cat = QLoggingCategory("kite.net")
+    cat = QLoggingCategory("kestrel.net")
     qSetMessagePattern("[%{type}] %{category} %{message}")
-    QLoggingCategory.setFilterRules("*.debug=false\nkite.*.info=false\nkite.net.warning=true")
+    QLoggingCategory.setFilterRules("*.debug=false\nkestrel.*.info=false\nkestrel.net.warning=true")
     assert not cat.isDebugEnabled() and not cat.isInfoEnabled() and cat.isWarningEnabled()
     qDebug(cat, "hidden")
     qWarning(cat, "%{type}")
-    assert capsys.readouterr().err == "[warning] kite.net %{type}\n"
+    assert capsys.readouterr().err == "[warning] kestrel.net %{type}\n"
     cat.setEnabled(QtMsgType.QtDebugMsg, True)
     qDebug("shown", cat)
-    assert capsys.readouterr().err == "[debug] kite.net shown\n"
+    assert capsys.readouterr().err == "[debug] kestrel.net shown\n"
 
 
 def test_fatal_always_terminates(logging_state, monkeypatch):
     """Fatal messages reach the handler before triggering process termination."""
-    from kiteui.core import logging
+    from kestrelui.core import logging
 
     emitted = []
     qInstallMessageHandler(lambda level, context, text: emitted.append((level, context.category, text)))
@@ -147,8 +147,8 @@ def test_fatal_always_terminates(logging_state, monkeypatch):
 
     monkeypatch.setattr(logging.os, "abort", abort)
     with pytest.raises(SystemExit, match="^99$"):
-        qFatal("fatal", "kite.test")
-    assert emitted == [(QtMsgType.QtFatalMsg, "kite.test", "fatal")]
+        qFatal("fatal", "kestrel.test")
+    assert emitted == [(QtMsgType.QtFatalMsg, "kestrel.test", "fatal")]
 
 
 @pytest.mark.parametrize("source,variant,version", (
@@ -173,7 +173,7 @@ def test_uuid_layout(source, variant, version):
     assert value.variant() == variant and value.version() == version
 
 
-@pytest.mark.parametrize("name", ("python.org", "kite.example", "日本語", b"\x00", b""))
+@pytest.mark.parametrize("name", ("python.org", "kestrel.example", "日本語", b"\x00", b""))
 def test_name_based_uuid(name):
     """Text uses UTF-8 and binary names are used as supplied."""
     ns = QUuid(uuid.NAMESPACE_DNS)
@@ -253,7 +253,7 @@ def test_version_comparisons():
 
 
 def test_system_and_library_metadata():
-    """Machine metadata is sourced from the interpreter and KiteUI package."""
+    """Machine metadata is sourced from the interpreter and KestrelUI package."""
     assert QSysInfo.WordSize == struct.calcsize("P") * 8
     assert QSysInfo.ByteOrder == (QSysInfo.LittleEndian if sys.byteorder == "little" else QSysInfo.BigEndian)
     assert QSysInfo.machineHostName() == platform.node()
@@ -262,8 +262,8 @@ def test_system_and_library_metadata():
                    QSysInfo.buildCpuArchitecture):
         assert getter()
     version = QLibraryInfo.version()
-    assert version == QVersionNumber.fromString(kiteui.__version__)[0]
-    assert core.PYQT_VERSION_STR == kiteui.__version__
+    assert version == QVersionNumber.fromString(kestrelui.__version__)[0]
+    assert core.PYQT_VERSION_STR == kestrelui.__version__
     assert QT_VERSION == (version.majorVersion() << 16) + (version.minorVersion() << 8) + version.microVersion()
     assert core.QElapsedTimer().isMonotonic()
 

@@ -1,15 +1,15 @@
-"""Regressions from Qt-based scientific applications, using only KiteUI."""
+"""Regressions from Qt-based scientific applications, using only KestrelUI."""
 
 from threading import Event
 
 import pytest
 
-from kiteui import compat
-from kiteui.QtCore import QAbstractListModel, QByteArray, QDir, QEventLoop, QModelIndex, QSize, Qt, QThread, QTimer
-from kiteui.QtGui import QImage, QImageReader, QPixmap
-from kiteui.QtSvg import QSvgRenderer
-from kiteui.QtWidgets import QDockWidget, QLabel, QListView, QMainWindow, QMenu, QPushButton, QSplitter, QVBoxLayout, QWidget
-from kiteui.test import QTest, offscreen
+from kestrelui import compat
+from kestrelui.QtCore import QAbstractListModel, QByteArray, QDir, QEventLoop, QModelIndex, QSize, Qt, QThread, QTimer
+from kestrelui.QtGui import QImage, QImageReader, QPixmap
+from kestrelui.QtSvg import QSvgRenderer
+from kestrelui.QtWidgets import QDockWidget, QLabel, QListView, QMainWindow, QMenu, QPushButton, QSplitter, QVBoxLayout, QWidget
+from kestrelui.test import QTest, offscreen
 
 
 def test_legacy_gl_module_probe_keeps_modern_gl_imports():
@@ -17,8 +17,8 @@ def test_legacy_gl_module_probe_keeps_modern_gl_imports():
     try:
         from PyQt5 import QtOpenGL
         from PyQt5.QtWidgets import QOpenGLWidget
-        from kiteui import QtOpenGL as native
-        from kiteui.QtWidgets import QOpenGLWidget as Widget
+        from kestrelui import QtOpenGL as native
+        from kestrelui.QtWidgets import QOpenGLWidget as Widget
 
         assert QtOpenGL is native
         assert QOpenGLWidget is Widget
@@ -274,7 +274,7 @@ def test_splitter_reflows_on_pane_layout_request(orientation, minimum):
 
 
 def test_destroyed_splitter_child_clears_pane_and_handle():
-    from kiteui import sip
+    from kestrelui import sip
 
     with offscreen() as app:
         split = QSplitter()

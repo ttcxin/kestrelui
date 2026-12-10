@@ -4,8 +4,8 @@ from math import ceil
 
 import pytest
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.widgets import QBoxLayout, QHBoxLayout, QSizePolicy, QSpacerItem, QVBoxLayout
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.widgets import QBoxLayout, QHBoxLayout, QSizePolicy, QSpacerItem, QVBoxLayout
 
 from .conftest import FakeWidget
 

@@ -5,11 +5,11 @@ from math import floor, hypot
 from pathlib import Path
 from sys import argv
 
-from kiteui.QtCore import QPointF, QRectF, QTimer, Qt, delete
-from kiteui.QtGui import (
+from kestrelui.QtCore import QPointF, QRectF, QTimer, Qt, delete
+from kestrelui.QtGui import (
     QFont, QPageLayout, QPageSize, QPainter, QPainterPath, QPainterPathStroker, QPalette, QPdfWriter, QPen,
 )
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QApplication, QFileDialog, QGraphicsPathItem, QGraphicsScene,
     QGraphicsTextItem, QGraphicsView, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
@@ -210,7 +210,7 @@ def _export(parent, scene):
     writer.setPageOrientation(QPageLayout.Landscape)
     writer.setResolution(96)
     writer.setTitle("Diagram")
-    writer.setCreator("KiteUI Diagram Editor")
+    writer.setCreator("KestrelUI Diagram Editor")
     with QPainter(writer) as painter:
         painter.setRenderHint(QPainter.Antialiasing)
         scene.render(painter, QRectF(0, 0, writer.width(), writer.height()))

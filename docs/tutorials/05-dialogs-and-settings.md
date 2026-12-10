@@ -9,13 +9,13 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Use stable organization and application names. Together they identify the settings store on this machine.
 
 ```python
-from kiteui.QtCore import QSettings
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QSettings
+from kestrelui.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
 )
 
 app = QApplication([])
-settings = QSettings("KiteUI tutorials", "Notebook")
+settings = QSettings("KestrelUI tutorials", "Notebook")
 ```
 
 ## Load the current author
@@ -66,13 +66,13 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtCore import QSettings
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QSettings
+from kestrelui.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
 )
 
 app = QApplication([])
-settings = QSettings("KiteUI tutorials", "Notebook")
+settings = QSettings("KestrelUI tutorials", "Notebook")
 
 dialog = QDialog()
 dialog.setWindowTitle("Notebook preferences")

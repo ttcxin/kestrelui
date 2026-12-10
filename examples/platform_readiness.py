@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from kiteui.QtCore import QProcess, QSettings, QStandardPaths, QTimer, QUrl, delete
-from kiteui.QtWidgets import QApplication, QFileDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from kestrelui.QtCore import QProcess, QSettings, QStandardPaths, QTimer, QUrl, delete
+from kestrelui.QtWidgets import QApplication, QFileDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 
 def build_window(settings):
@@ -64,9 +64,9 @@ def main():
         parser.error("--frames must be nonnegative")
     app = QApplication(["platform-readiness"])
     try:
-        with TemporaryDirectory(prefix="kite-platform-") as storage:
+        with TemporaryDirectory(prefix="kestrel-platform-") as storage:
             settings = (QSettings(Path(storage) / "paths", QSettings.IniFormat) if args.frames else
-                        QSettings("kiteui.example", "PlatformPaths"))
+                        QSettings("kestrelui.example", "PlatformPaths"))
             window = build_window(settings)
             window.show()
             if args.frames:

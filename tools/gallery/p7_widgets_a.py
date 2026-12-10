@@ -8,21 +8,21 @@ import sys
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from examples.widgets_tour import build_wizard, splash_pixmap
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QIcon, QImage, QKeySequence, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QIcon, QImage, QKeySequence, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QApplication, QCheckBox, QCommandLinkButton, QErrorMessage, QFocusFrame, QFontComboBox,
     QKeySequenceEdit, QLabel, QLCDNumber, QLineEdit, QProgressDialog, QPushButton, QRubberBand,
     QSplashScreen, QSystemTrayIcon, QToolBox, QVBoxLayout, QWhatsThis, QWidget, QWizard,
 )
-from kiteui.widgets.style import QStyle
+from kestrelui.widgets.style import QStyle
 
-DESTINATION = Path("tmp/gallery/p7_widgets_a")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p7_widgets_a"
 INTERACTIVE = ("rest", "hover", "pressed", "focused", "disabled", "rtl")
 STATES = {
     "QToolBox": (*INTERACTIVE, "open", "icon", "long text"),
@@ -346,9 +346,9 @@ def _render(destination, theme, dpr, palette):
 def main(destination=DESTINATION):
     """Write capture grids, individual state PNGs, and a linked index."""
     destination.mkdir(parents=True, exist_ok=True)
-    index = ['<!doctype html><meta charset="utf-8"><title>Kite everyday widgets</title>',
-             '<h1>Kite everyday widgets</h1><p>Desktop and tray cells show the API results in example labels.</p>']
-    for theme, create_palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    index = ['<!doctype html><meta charset="utf-8"><title>Kestrel everyday widgets</title>',
+             '<h1>Kestrel everyday widgets</h1><p>Desktop and tray cells show the API results in example labels.</p>']
+    for theme, create_palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             contact, captures = _render(destination, theme, dpr, create_palette())
             index.append(f'<h2>{theme.title()} · DPR {dpr}</h2><p><a href="{contact}">Contact sheet</a></p><ul>')

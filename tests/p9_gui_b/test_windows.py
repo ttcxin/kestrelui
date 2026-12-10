@@ -4,14 +4,14 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QUrl, delete
-from kiteui.QtGui import (
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QUrl, delete
+from kestrelui.QtGui import (
     QBackingStore, QColor, QFileOpenEvent, QHelpEvent, QPainter, QPlatformSurfaceEvent,
     QRasterWindow, QRegion, QSurface, QSurfaceFormat, QWindow,
 )
-from kiteui.QtWidgets import QToolTip, QVBoxLayout, QWidget
-from kiteui.platform.base import FileDropEvent
-from kiteui.test import QSignalSpy, QTest, grabWindow, offscreen
+from kestrelui.QtWidgets import QToolTip, QVBoxLayout, QWidget
+from kestrelui.platform.base import FileDropEvent
+from kestrelui.test import QSignalSpy, QTest, grabWindow, offscreen
 
 
 class Raster(QRasterWindow):
@@ -264,7 +264,7 @@ def test_tooltip_dwell_delivers_public_help_event(default):
 @pytest.mark.parametrize("path", ("/tmp/example.txt", "/tmp/with space.txt", "/tmp/日本語.txt"))
 def test_file_open_path_url_and_dispatch(path):
     with offscreen() as app:
-        from kiteui.QtCore import QObject
+        from kestrelui.QtCore import QObject
 
         class Observer(QObject):
             def eventFilter(self, watched, event):
@@ -287,7 +287,7 @@ def test_file_open_path_url_and_dispatch(path):
 @pytest.mark.parametrize("widget_backed", (True, False))
 @pytest.mark.parametrize("before_show", (True, False))
 def test_window_icon_updates_platform_with_straight_rgba(widget_backed, before_show):
-    from kiteui.QtGui import QIcon, QPixmap
+    from kestrelui.QtGui import QIcon, QPixmap
 
     with offscreen() as app:
         widget = QWidget() if widget_backed else None
@@ -314,8 +314,8 @@ def test_window_icon_updates_platform_with_straight_rgba(widget_backed, before_s
 
 
 def test_sdl_shown_event_exposes_and_paints_native_raster_window():
-    from kiteui.QtGui import QGuiApplication, QIcon, QPixmap
-    from kiteui.platform import createPlatform
+    from kestrelui.QtGui import QGuiApplication, QIcon, QPixmap
+    from kestrelui.platform import createPlatform
 
     app = QGuiApplication([], platform=createPlatform("sdl2"))
     try:
@@ -334,8 +334,8 @@ def test_sdl_shown_event_exposes_and_paints_native_raster_window():
 
 
 def test_message_box_glyph_is_independent_of_its_qwindow_icon():
-    from kiteui.QtGui import QIcon, QPixmap
-    from kiteui.QtWidgets import QMessageBox
+    from kestrelui.QtGui import QIcon, QPixmap
+    from kestrelui.QtWidgets import QMessageBox
 
     with offscreen() as app:
         message = QMessageBox(QMessageBox.Warning, "Window", "Message")

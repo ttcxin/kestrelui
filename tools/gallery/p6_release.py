@@ -3,22 +3,22 @@
 from pathlib import Path
 import sys
 
-from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, grabWindow, offscreen
+from kestrelui.QtGui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, grabWindow, offscreen
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
-    """Render the table and preferences examples in both Kite palettes."""
+    """Render the table and preferences examples in both Kestrel palettes."""
     sys.path.insert(0, str(ROOT / "examples" / "pyqt5_style"))
     from settings_dialog import Preferences
     from table_editor import TableEditor
 
     output = ROOT / "docs" / "screenshots"
     output.mkdir(parents=True, exist_ok=True)
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for name, constructor in (("table_editor", TableEditor), ("settings_dialog", Preferences)):
             with offscreen(dpr=2) as app:
                 app.setPalette(palette())

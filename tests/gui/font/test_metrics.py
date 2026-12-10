@@ -4,9 +4,9 @@ from math import ceil
 
 import pytest
 
-from kiteui.core import QRect, QRectF, QSize, QSizeF, Qt
-from kiteui.gui import QFont, QFontMetrics, QFontMetricsF, QPainter, QTextOption
-from kiteui.gui.text import graphemes
+from kestrelui.core import QRect, QRectF, QSize, QSizeF, Qt
+from kestrelui.gui import QFont, QFontMetrics, QFontMetricsF, QPainter, QTextOption
+from kestrelui.gui.text import graphemes
 
 
 @pytest.fixture
@@ -15,7 +15,7 @@ def font():
 
 
 @pytest.mark.parametrize("cls", [QFontMetrics, QFontMetricsF])
-@pytest.mark.parametrize("text", ["A", "Kite", "To", "AV", "中文", "office", "مرحبا", "a\u0301", "👩‍💻", "hello world"])
+@pytest.mark.parametrize("text", ["A", "Kestrel", "To", "AV", "中文", "office", "مرحبا", "a\u0301", "👩‍💻", "hello world"])
 def test_bounds_and_advance(font, cls, text):
     metrics = cls(font)
     advance = metrics.horizontalAdvance(text)
@@ -157,8 +157,8 @@ def test_flags_control_tabs_lines_and_trailing_space(font):
 
 @pytest.mark.parametrize("mode", list(QFont.Capitalization))
 def test_capitalization_uses_transformed_text(font, mode):
-    sample = "hello kite Ö"
-    displayed = ("hello kite Ö", "HELLO KITE Ö", "hello kite ö", "HELLO KITE Ö", "Hello Kite Ö")
+    sample = "hello kestrel Ö"
+    displayed = ("hello kestrel Ö", "HELLO KESTREL Ö", "hello kestrel ö", "HELLO KESTREL Ö", "Hello Kestrel Ö")
     normal = QFontMetricsF(font)
     font.setCapitalization(mode)
     assert QFontMetricsF(font).horizontalAdvance(sample) == normal.horizontalAdvance(displayed[mode])

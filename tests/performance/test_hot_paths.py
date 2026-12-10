@@ -6,19 +6,19 @@ import sys
 
 import pytest
 
-from kiteui import QtWidgets
-from kiteui.core import QObject, QRect, Qt, Signal
-from kiteui.gui import QColor, QFont, QFontMetricsF, QPainter, QRegion
-from kiteui.gui.text import FontResolver, FontSpec, TextLayout, defaultLocale
-from kiteui.gui.text.bidi import resolve_bidi
-from kiteui.gui.text.graphemes import grapheme_boundaries
-from kiteui.gui.text import shaping
-from kiteui.test import QTest, offscreen
+from kestrelui import QtWidgets
+from kestrelui.core import QObject, QRect, Qt, Signal
+from kestrelui.gui import QColor, QFont, QFontMetricsF, QPainter, QRegion
+from kestrelui.gui.text import FontResolver, FontSpec, TextLayout, defaultLocale
+from kestrelui.gui.text.bidi import resolve_bidi
+from kestrelui.gui.text.graphemes import grapheme_boundaries
+from kestrelui.gui.text import shaping
+from kestrelui.test import QTest, offscreen
 
 
 @pytest.mark.parametrize("name", QtWidgets.__all__)
 def test_qtwidgets_export_identity(name):
-    from kiteui import widgets
+    from kestrelui import widgets
 
     assert name in dir(QtWidgets)
     assert getattr(QtWidgets, name) is getattr(widgets, name)
@@ -27,24 +27,24 @@ def test_qtwidgets_export_identity(name):
 def test_cold_import_defers_implementations_and_star_resolves_every_name():
     script = """
 import sys
-from kiteui import QtWidgets
+from kestrelui import QtWidgets
 deferred = {
-    'kiteui.widgets', 'kiteui.gui.printer', 'kiteui.widgets.printdialog',
-    'kiteui.gui.svg', 'kiteui.core.cbor', 'kiteui.uic', 'kiteui.rcc',
-    'kiteui.core._pcre', 'kiteui.core._regex_unicode', 'tools.docs.build',
+    'kestrelui.widgets', 'kestrelui.gui.printer', 'kestrelui.widgets.printdialog',
+    'kestrelui.gui.svg', 'kestrelui.core.cbor', 'kestrelui.uic', 'kestrelui.rcc',
+    'kestrelui.core._pcre', 'kestrelui.core._regex_unicode', 'tools.docs.build',
 }
 assert deferred.isdisjoint(sys.modules), deferred.intersection(sys.modules)
 assert set(QtWidgets.__all__) <= set(dir(QtWidgets))
 namespace = {}
-exec('from kiteui.QtWidgets import *', namespace)
+exec('from kestrelui.QtWidgets import *', namespace)
 assert set(namespace) - {'__builtins__'} == set(QtWidgets.__all__)
 assert deferred.intersection(sys.modules) == {
-    'kiteui.widgets', 'kiteui.gui.printer',
+    'kestrelui.widgets', 'kestrelui.gui.printer',
 }, deferred.intersection(sys.modules)
-from kiteui.QtPrintSupport import QPrintDialog
-assert 'kiteui.widgets.printdialog' in sys.modules
-from kiteui.core import QCborValue, QCborStreamWriter, QRegularExpression
-from kiteui.gui import QSvgRenderer
+from kestrelui.QtPrintSupport import QPrintDialog
+assert 'kestrelui.widgets.printdialog' in sys.modules
+from kestrelui.core import QCborValue, QCborStreamWriter, QRegularExpression
+from kestrelui.gui import QSvgRenderer
 assert QRegularExpression('word').match('word').hasMatch()
 assert QCborValue(3).toInteger() == 3
 assert QCborStreamWriter.__module__.endswith('.cborstream')
@@ -68,8 +68,8 @@ def test_itemization_matches_general_path(text, level, monkeypatch):
                                   "123 العربية", "e\u0301 office", "x " * 128])
 @pytest.mark.parametrize("capitalization", [QFont.MixedCase, QFont.AllUppercase, QFont.Capitalize])
 def test_advance_matches_full_layout(text, capitalization):
-    from kiteui.gui.font import _capitalize
-    from kiteui.gui.fontmetrics import _EOL
+    from kestrelui.gui.font import _capitalize
+    from kestrelui.gui.fontmetrics import _EOL
 
     font = QFont()
     font.setCapitalization(capitalization)
@@ -188,7 +188,7 @@ def test_plain_editor_end_typing_updates_live_cursors_and_can_undo(dpr):
 
 @pytest.mark.parametrize("values", [(2,), (1, 2), (2, 1, 3), tuple(range(1, 18))])
 def test_position_tail_tracks_changes_before_and_inside_last_block(values):
-    from kiteui.gui._textdoc_blocks import BlockRecord, Paragraph, Positions
+    from kestrelui.gui._textdoc_blocks import BlockRecord, Paragraph, Positions
 
     lengths = list(values)
     positions = Positions([BlockRecord(i, Paragraph("a" * length)) for i, length in enumerate(lengths)])
@@ -204,7 +204,7 @@ def test_position_tail_tracks_changes_before_and_inside_last_block(values):
 
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_table_page_repaint_keeps_delegate_and_live_model_roles(dpr):
-    from kiteui.QtCore import QAbstractTableModel
+    from kestrelui.QtCore import QAbstractTableModel
 
     class TableModel(QAbstractTableModel):
         def rowCount(self, parent=None):

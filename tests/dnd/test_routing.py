@@ -6,14 +6,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.core import QEvent, QMimeData, QPoint, QPointF, QRect, QTimer, Qt
-from kiteui.gui import QColor, QDrag, QDragEnterEvent, QDragMoveEvent, QDropEvent, QPixmap
-from kiteui.platform.base import FileDropEvent, MouseButtonEvent, MouseMoveEvent
-from kiteui.platform.sdl2 import _bindings as sdl
-from kiteui.platform.sdl2.backend import SdlPlatform
-from kiteui.test import QSignalSpy, QTest, grabWindow, offscreen_fixture as offscreen, simulateExternalDrop
-from kiteui.widgets import QWidget
-from kiteui.widgets import _dragdrop
+from kestrelui.core import QEvent, QMimeData, QPoint, QPointF, QRect, QTimer, Qt
+from kestrelui.gui import QColor, QDrag, QDragEnterEvent, QDragMoveEvent, QDropEvent, QPixmap
+from kestrelui.platform.base import FileDropEvent, MouseButtonEvent, MouseMoveEvent
+from kestrelui.platform.sdl2 import _bindings as sdl
+from kestrelui.platform.sdl2.backend import SdlPlatform
+from kestrelui.test import QSignalSpy, QTest, grabWindow, offscreen_fixture as offscreen, simulateExternalDrop
+from kestrelui.widgets import QWidget
+from kestrelui.widgets import _dragdrop
 
 
 class Receiver(QWidget):

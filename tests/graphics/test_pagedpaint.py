@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from kiteui.QtCore import QMarginsF, QRect, QRectF, QSize, QSizeF
-from kiteui.QtGui import QPageLayout, QPageSize, QPagedPaintDevice, QPainter, QPainterPath, QPdfWriter
+from kestrelui.QtCore import QMarginsF, QRect, QRectF, QSize, QSizeF
+from kestrelui.QtGui import QPageLayout, QPageSize, QPagedPaintDevice, QPainter, QPainterPath, QPdfWriter
 
 # Published page-size IDs and rounded PostScript dimensions.
 FORMATS = [
@@ -100,7 +100,7 @@ def test_pdf_pages_keep_font_resources_and_physical_size(tmp_path, resolution, a
     writer.setPageSize(QPageSize(QPageSize.A4))
     assert writer.setPageMargins(QMarginsF(10, 10, 10, 10), QPageLayout.Point)
     writer.setTitle("Two graphics pages")
-    writer.setCreator("KiteUI test")
+    writer.setCreator("KestrelUI test")
     assert not writer.newPage()
     path = QPainterPath()
     path.moveTo(2, 10)
@@ -120,7 +120,7 @@ def test_pdf_pages_keep_font_resources_and_physical_size(tmp_path, resolution, a
     assert re.search(rb"/Font\s*<<", result)
     assert b"/ToUnicode" in result
     assert b"Two graphics pages" in result
-    assert b"KiteUI test" in result
+    assert b"KestrelUI test" in result
 
 
 def test_new_pdf_page_accepts_another_layout_and_preserves_painter_state():

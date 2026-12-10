@@ -9,15 +9,15 @@ import p4_buttons as buttons
 import p4_inputs as inputs
 import p4_ranges as ranges
 
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QProgressBar,
     QPushButton, QRadioButton, QSlider, QSpinBox, QWidget,
 )
 
-OUTPUT = Path("tmp/gallery/p4")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p4"
 LABEL_WIDTH = 152
 HEADER_HEIGHT = 32
 
@@ -190,15 +190,15 @@ def main():
     started = perf_counter()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     sections = [_render(theme, palette, dpr)
-                for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette()))
+                for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette()))
                 for dpr in (1, 2)]
     page = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Kite P4 gallery</title>
+<title>Kestrel P4 gallery</title>
 <style>body{font:16px system-ui;margin:2rem;max-width:80rem;color:#1a1d21}
 section{margin:2rem 0}caption,th,td{text-align:left;padding:6px 12px 6px 0;vertical-align:top}
 caption{font-weight:bold}a{color:#2756c8}</style>
-<h1>Kite P4 gallery</h1>
+<h1>Kestrel P4 gallery</h1>
 """
     (OUTPUT / "index.html").write_text(page + "\n".join(sections) + "\n", encoding="utf-8")
     print(f"Wrote {OUTPUT} in {perf_counter() - started:.2f} s")

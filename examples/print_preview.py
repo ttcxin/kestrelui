@@ -4,9 +4,9 @@ from argparse import ArgumentParser
 from pathlib import Path
 from sys import argv
 
-from kiteui.QtCore import QMarginsF, QTimer, delete
-from kiteui.QtPrintSupport import QPrintDialog, QPrinter, QPrintPreviewDialog
-from kiteui.QtWidgets import QApplication, QFileDialog, QMainWindow, QPlainTextEdit
+from kestrelui.QtCore import QMarginsF, QTimer, delete
+from kestrelui.QtPrintSupport import QPrintDialog, QPrinter, QPrintPreviewDialog
+from kestrelui.QtWidgets import QApplication, QFileDialog, QMainWindow, QPlainTextEdit
 
 
 _SAMPLE = """Field notes
@@ -27,7 +27,7 @@ def _build_window():
     window.setCentralWidget(editor)
     printer = QPrinter()
     printer.setDocName("Field notes")
-    printer.setCreator("KiteUI Print Preview Example")
+    printer.setCreator("KestrelUI Print Preview Example")
     printer.setPageMargins(QMarginsF(15, 15, 15, 15), QPrinter.Millimeter)
 
     def preview():

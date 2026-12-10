@@ -9,18 +9,18 @@ os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 
-from kiteui.core import QPoint, QRect, QRectF, QSize, Qt, delete
-from kiteui.gui import QFont, QIcon, QImage, QPainter, QPixmap, QStandardItem, QStandardItemModel
-from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QRectF, QSize, Qt, delete
+from kestrelui.gui import QFont, QIcon, QImage, QPainter, QPixmap, QStandardItem, QStandardItemModel
+from kestrelui.gui.palette import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QCompleter, QHeaderView, QLineEdit, QListView, QListWidget, QListWidgetItem, QTableView,
     QTableWidget, QTableWidgetItem, QTreeView, QTreeWidget, QTreeWidgetItem, QWidget,
 )
 
 
-OUTPUT = Path("tmp/gallery/p5_views")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p5_views"
 COLUMNS = ("Rest", "Hover", "Pressed", "Keyboard focus", "Disabled", "Checks", "RTL",
            "Long text", "Alternate", "Editor / popup", "Empty", "Icon / no text",
            "Read-only", "Invalid")
@@ -272,7 +272,7 @@ def main():
             directory.mkdir(exist_ok=True)
             images, rows = {}, []
             with offscreen(dpr) as app:
-                app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+                app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
                 for name, states in STATES.items():
                     links = []
                     for state in states:
@@ -288,10 +288,10 @@ def main():
             sections.append(f'<section><h2>{theme.title()} {dpr}×</h2><a href="{sheet}">Contact sheet</a>'
                             f'<table>{"".join(rows)}</table></section>')
     (OUTPUT / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite item views</title>'
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel item views</title>'
         '<style>body{font:16px system-ui;max-width:75rem;margin:2rem auto;padding:0 1rem}'
         'th,td{text-align:left;padding:.3rem .75rem}section{margin-block:2rem}</style>'
-        '<h1>Kite item views</h1>' + "\n".join(sections) + "</html>\n", encoding="utf-8")
+        '<h1>Kestrel item views</h1>' + "\n".join(sections) + "</html>\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

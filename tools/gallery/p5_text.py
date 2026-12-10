@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Capture editor states under both Kite palettes and device scales."""
+"""Capture editor states under both Kestrel palettes and device scales."""
 
 from argparse import ArgumentParser
 from html import escape
 from pathlib import Path
 import sys
 
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QPlainTextEdit, QTextBrowser, QTextEdit, QWidget
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QPlainTextEdit, QTextBrowser, QTextEdit, QWidget
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from examples.code_editor import CodeEditor, SAMPLE
 
-DESTINATION = Path("tmp/gallery/p5_text")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p5_text"
 STATES = ("rest", "hover", "pressed", "focused", "disabled", "read-only", "invalid",
           "placeholder", "selection", "preedit", "wrapped")
 RTL = "مرحبًا بكم في محرر النصوص. 中文示例包含换行与标点。 כאן אפשר לערוך טקסט בכמה שפות。 " * 2
@@ -121,15 +121,15 @@ def main(args=None):
     output = parser.parse_args(args).output
     output.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, paths = _render(output, theme, dpr, palette)
             entries = "".join(f'<li><a href="{escape(path)}">{escape(path[:-4])}</a></li>' for path in paths)
             sections.append(f'<h2>{theme.title()} at {dpr}×</h2><p><a href="{sheet}">Contact sheet</a></p>'
                             f'<ul>{entries}</ul>')
     (output / "index.html").write_text(
-        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Kite text editors</title>"
-        "<h1>Kite text editors</h1>" + "".join(sections) + "</html>\n", encoding="utf-8")
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Kestrel text editors</title>"
+        "<h1>Kestrel text editors</h1>" + "".join(sections) + "</html>\n", encoding="utf-8")
     print(output)
 
 

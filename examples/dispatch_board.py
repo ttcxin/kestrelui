@@ -2,9 +2,9 @@
 
 from argparse import ArgumentParser
 
-from kiteui.QtCore import QTimer
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import (QApplication, QFormLayout, QHBoxLayout, QLineEdit,
+from kestrelui.QtCore import QTimer
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import (QApplication, QFormLayout, QHBoxLayout, QLineEdit,
                              QTableView, QTreeView, QVBoxLayout, QWidget)
 
 ROUTES = ("North", "East", "South", "West")

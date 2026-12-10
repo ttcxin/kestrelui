@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W, uic
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W, uic
 
 from .conftest import CORPUS, compiled
 
@@ -152,9 +152,9 @@ def test_generated_form_matches_direct_values_and_imports(source, app):
     tree = ast.parse(code, feature_version=(3, 11))
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
-            assert node.module.split(".")[0] == "kiteui"
+            assert node.module.split(".")[0] == "kestrelui"
         elif isinstance(node, ast.Import):
-            assert all(name.name.split(".")[0] == "kiteui" for name in node.names)
+            assert all(name.name.split(".")[0] == "kestrelui" for name in node.names)
     assert generated.__name__ == form_type.__name__
     root, owner = base(), generated()
     owner.setupUi(root)

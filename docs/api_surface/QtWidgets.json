@@ -16577,7 +16577,7 @@
     }
   },
   "extensions": {
-    "KiteStyle": {
+    "KestrelStyle": {
       "kind": "class"
     },
     "QAccessibleWidget": {

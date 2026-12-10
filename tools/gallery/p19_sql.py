@@ -5,10 +5,10 @@ from html import escape
 from pathlib import Path
 
 from examples.sql_browser import SqlBrowser
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtGui import QPainter, kiteDarkPalette
-from kiteui.QtWidgets import QComboBox
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtGui import QPainter, kestrelDarkPalette
+from kestrelui.QtWidgets import QComboBox
+from kestrelui.test import QTest, offscreen
 from tools.gallery.p17_surface3 import save
 from tools.gallery.p18_finish import contact_sheet
 
@@ -104,7 +104,7 @@ def main():
             suffix = f"{theme}_{dpr}x"
             with offscreen(dpr=dpr) as app:
                 if dark:
-                    app.setPalette(kiteDarkPalette())
+                    app.setPalette(kestrelDarkPalette())
                 rows = capture(app, dark)
                 for label, frame in (*rows[0], *rows[1]):
                     filename = f"{label.lower().replace(' ', '_')}_{suffix}.png"

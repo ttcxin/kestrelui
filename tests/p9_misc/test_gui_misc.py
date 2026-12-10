@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 import skia
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
-from kiteui.QtGui import (
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from kestrelui.QtGui import (
     QColor, QColorSpace, QColorTransform, QFont, QGlyphRun, QIcon, QIconDragEvent,
     QIconEngine, QImage, QNativeGestureEvent, QOffscreenSurface, QPaintDevice, QPaintEngine,
     QPainter, QPicture, QPictureIO, QPixelFormat, QPixmap, QRawFont, QSessionManager,
     QTabletEvent, QTextItem, QTextLayout,
 )
-from kiteui.QtPrintSupport import QPrinter
-from kiteui.QtSvg import QSvgGenerator
-from kiteui.test import offscreen
+from kestrelui.QtPrintSupport import QPrinter
+from kestrelui.QtSvg import QSvgGenerator
+from kestrelui.test import offscreen
 
 
 @pytest.mark.parametrize("space", list(QColorSpace.NamedColorSpace))
@@ -149,7 +149,7 @@ def _draw_sample(painter):
     painter.setBrush(QColor("#ffb040"))
     painter.setPen(QColor("#182936"))
     painter.drawEllipse(QRect(1, 1, 37, 26))
-    painter.drawText(QPoint(3, 22), "Kite")
+    painter.drawText(QPoint(3, 22), "Kestrel")
     painter.restore()
 
 
@@ -165,7 +165,7 @@ def test_picture_record_play_and_serialization_are_pixel_identical(dpr, with_loa
         assert picture.paintingActive() and painter.paintEngine().type() == QPaintEngine.User
         _draw_sample(painter)
     assert not picture.isNull() and picture.boundingRect().contains(QPoint(17, 17))
-    assert picture.size() == len(picture.data()) and picture.data().startswith(b"KITEPIC\x01")
+    assert picture.size() == len(picture.data()) and picture.data().startswith(b"KSTRPIC\x01")
     if with_load:
         stream = io.BytesIO()
         assert picture.save(stream)
@@ -182,7 +182,7 @@ def test_picture_record_play_and_serialization_are_pixel_identical(dpr, with_loa
 
 
 @pytest.mark.parametrize("dpr", [1, 2])
-@pytest.mark.parametrize("sample", ["Kite", "xyz 123", "office", "السّلام", "אבג", "ab é字"])
+@pytest.mark.parametrize("sample", ["Kestrel", "xyz 123", "office", "السّلام", "אבג", "ab é字"])
 def test_qtextlayout_glyph_runs_match_draw_text(sample, dpr):
     reference = QImage(180*dpr, 70*dpr, QImage.Format_ARGB32_Premultiplied)
     reference.setDevicePixelRatio(dpr)
@@ -319,7 +319,7 @@ def test_tablet_event_fields(kind, pointer):
 
 
 def test_optional_platform_placeholders(monkeypatch):
-    monkeypatch.setenv("KITEUI_OPENGL", "0")
+    monkeypatch.setenv("KESTRELUI_OPENGL", "0")
     event = QIconDragEvent()
     assert event.isAccepted() and event.type() == QEvent.IconDrag
     with offscreen() as app:
@@ -334,7 +334,7 @@ def test_optional_platform_placeholders(monkeypatch):
         QPictureIO()
 
 
-@pytest.mark.parametrize("text", ["AV", "To", "Kite", "Hello"])
+@pytest.mark.parametrize("text", ["AV", "To", "Kestrel", "Hello"])
 def test_kerned_raw_advances_match_nominal_shaping(text):
     font = QFont()
     raw = QRawFont.fromFont(font)
@@ -367,7 +367,7 @@ def test_raw_font_loads_font_data(use_file):
 
 
 def test_picture_load_failure_preserves_current_recording(tmp_path):
-    path = tmp_path / "test.kitepic"
+    path = tmp_path / "test.kestrelpic"
     picture = QPicture()
     with QPainter(picture) as painter:
         painter.fillRect(QRect(3, 5, 8, 9), QColor("red"))
@@ -375,6 +375,6 @@ def test_picture_load_failure_preserves_current_recording(tmp_path):
     copy = QPicture()
     assert copy.load(path) and copy.boundingRect() == picture.boundingRect()
     snapshot = copy.data()
-    path.write_bytes(b"KITEPIC\x01" + b"\x00" * 20)
+    path.write_bytes(b"KSTRPIC\x01" + b"\x00" * 20)
     assert not copy.load(path)
     assert copy.data() == snapshot

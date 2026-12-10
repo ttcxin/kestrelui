@@ -4,8 +4,8 @@ from time import perf_counter
 
 import pytest
 
-from kiteui.platform.base import WheelEvent
-from kiteui.test import QTest, offscreen
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test import QTest, offscreen
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +24,7 @@ def test_curve_and_interactions(plotting, tmp_path):
     from PyQt5.QtGui import QImage, QOpenGLContext
     from PyQt5.QtWidgets import QOpenGLWidget, QWidget
 
-    from kiteui.core import delete
+    from kestrelui.core import delete
 
     probe = QOpenGLContext()
     available = probe.create()

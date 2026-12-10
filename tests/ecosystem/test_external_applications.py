@@ -2,9 +2,9 @@
 
 import runpy
 
-from kiteui.core import QEventLoop, QPoint, Qt, QTimer
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QApplication, QLineEdit, QPushButton, QTextEdit, QTreeWidget
+from kestrelui.core import QEventLoop, QPoint, Qt, QTimer
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QApplication, QLineEdit, QPushButton, QTextEdit, QTreeWidget
 
 
 def _frames(window, count=4):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture document controls and item-view helpers with Kite at both scales."""
+"""Capture document controls and item-view helpers with Kestrel at both scales."""
 
 from html import escape
 import os
@@ -8,20 +8,20 @@ from pathlib import Path
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QDate, QDateTime, QLocale, QPoint, QRect, QRectF, QTime, Qt, delete
-from kiteui.gui import QFont, QImage, QPainter, QStandardItem, QStandardItemModel
-from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QDate, QDateTime, QLocale, QPoint, QRect, QRectF, QTime, Qt, delete
+from kestrelui.gui import QFont, QImage, QPainter, QStandardItem, QStandardItemModel
+from kestrelui.gui.palette import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QCalendarWidget, QColumnView, QDateEdit, QDateTimeEdit, QFileIconProvider, QLabel, QMdiArea,
     QPlainTextEdit, QTimeEdit, QUndoCommand, QUndoStack, QUndoView, QWidget,
 )
 
 
-OUTPUT = Path("tmp/gallery/p7_widgets_b")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p7_widgets_b"
 STATES = {
     "QUndoView": ("Rest", "Hover", "Pressed", "Focused", "Disabled", "Empty", "RTL", "Long title"),
     "QMdiArea": ("Rest", "Tabbed", "Maximized", "Minimized", "Empty", "RTL"),
@@ -107,7 +107,7 @@ def _columns(host, state):
     if state != "Empty":
         view.setCurrentIndex(design.index())
     if state == "Preview":
-        preview = QLabel("Palette.txt\n\nKite palette and type notes")
+        preview = QLabel("Palette.txt\n\nKestrel palette and type notes")
         preview.setAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         view.setPreviewWidget(preview)
         view.setCurrentIndex(design.child(0).index())
@@ -244,7 +244,7 @@ def main():
     """Write state captures, contact sheets, and a linked index."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             variant = f"{theme}_{dpr}x"
             directory = OUTPUT / variant
@@ -268,10 +268,10 @@ def main():
             sections.append(f'<section><h2>{theme.title()} {dpr}×</h2><a href="{sheet}">Contact sheet</a>'
                             f'<table>{"".join(rows)}</table></section>')
     (OUTPUT / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite document widgets</title>'
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel document widgets</title>'
         '<style>body{font:16px system-ui;max-width:75rem;margin:2rem auto;padding:0 1rem}'
         'th,td{text-align:left;padding:.3rem .75rem}section{margin-block:2rem}</style>'
-        '<h1>Kite document widgets</h1>' + "\n".join(sections) + "</html>\n", encoding="utf-8")
+        '<h1>Kestrel document widgets</h1>' + "\n".join(sections) + "</html>\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

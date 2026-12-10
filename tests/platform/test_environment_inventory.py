@@ -60,7 +60,7 @@ def test_environment_reads_are_listed_in_platform_guide():
     table = section.split("\n## ", 1)[0]
     documented = set(re.findall(r"^\| `([^`]+)` \|", table, re.MULTILINE))
 
-    source = ROOT / "src/kiteui"
+    source = ROOT / "src/kestrelui"
     problems = []
     for path in sorted(source.rglob("*.py")):
         relative = path.relative_to(source).as_posix()

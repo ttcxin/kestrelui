@@ -7,23 +7,23 @@ from html import escape
 from pathlib import Path
 import sys
 
-from kiteui.QtCore import QPoint, QRect, QSize, Qt
-from kiteui.QtGui import QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QScroller, QWidget
-from kiteui.test import QTest, grabWindow, offscreen
+from kestrelui.QtCore import QPoint, QRect, QSize, Qt
+from kestrelui.QtGui import QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QScroller, QWidget
+from kestrelui.test import QTest, grabWindow, offscreen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
 from touch_and_windows import ClockWindow, build_widgets
 
 
-OUTPUT = Path("tmp/gallery/p9_gui_b")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p9_gui_b"
 COLUMNS = ("Rest", "Hover", "Pressed", "Selected", "Pan / flick", "Pinch", "Disabled")
 ROWS = ("Raster clock", "Embedded window", "Route image", "Waypoint list")
 CELL_WIDTH, CELL_HEIGHT = 168, 126
 
 
 def _captures(app, clock):
-    import kiteui.core
+    import kestrelui.core
 
     window, image, view = build_widgets(app)
     app.setQuitOnLastWindowClosed(False)
@@ -81,7 +81,7 @@ def _captures(app, clock):
     view.setEnabled(False)
     output[2, 6] = image.grab().toImage()
     output[3, 6] = view.grab().toImage()
-    kiteui.core.delete(raster)
+    kestrelui.core.delete(raster)
     return output
 
 
@@ -124,7 +124,7 @@ def main():
         for dpr in (1, 2):
             theme = "dark" if dark else "light"
             name = f"{theme}_{dpr}x"
-            palette = kiteDarkPalette() if dark else kiteLightPalette()
+            palette = kestrelDarkPalette() if dark else kestrelLightPalette()
             clock = [0.]
             with offscreen(dpr=dpr, clock=lambda: clock[0]) as app:
                 app.setPalette(palette)

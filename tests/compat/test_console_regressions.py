@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import QObject, QSize, Qt, Signal
-from kiteui.gui import QColor, QFont, QKeySequence, QSyntaxHighlighter, QTextCursor, QTextDocument
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QAction, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QTextEdit, QWidget
+from kestrelui.core import QObject, QSize, Qt, Signal
+from kestrelui.gui import QColor, QFont, QKeySequence, QSyntaxHighlighter, QTextCursor, QTextDocument
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QAction, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QTextEdit, QWidget
 
 
 def test_qobject_supports_combined_metaclasses():

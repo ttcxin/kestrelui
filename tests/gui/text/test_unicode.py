@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core._sentencebreak import sentence_boundaries
-from kiteui.gui.text.bidi import mirrored_char, reorder_visual, resolve_bidi
-from kiteui.gui.text.graphemes import grapheme_boundaries
-from kiteui.gui.text.linebreak import line_breaks
-from kiteui.gui.text.words import word_boundaries
+from kestrelui.core._sentencebreak import sentence_boundaries
+from kestrelui.gui.text.bidi import mirrored_char, reorder_visual, resolve_bidi
+from kestrelui.gui.text.graphemes import grapheme_boundaries
+from kestrelui.gui.text.linebreak import line_breaks
+from kestrelui.gui.text.words import word_boundaries
 
 def _default_ucd():
     root = Path(__file__).resolve().parents[3]
@@ -20,7 +20,7 @@ def _default_ucd():
     return root / "tmp" / "text-ucd"
 
 
-_UCD = Path(os.environ.get("KITEUI_UCD_DIR", _default_ucd()))
+_UCD = Path(os.environ.get("KESTRELUI_UCD_DIR", _default_ucd()))
 
 
 def _vectors(relative_path):
