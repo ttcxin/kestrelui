@@ -45,10 +45,10 @@ CASES = [
     ("from PyQt5.Qt import Qt, QWidget", "from kiteui.Qt import Qt, QWidget"),
     ("from PyQt5.Qt import *  # combined",
      "from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *  # combined"),
+     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; from kiteui.QtSql import *  # combined"),
     ("if True: from PyQt5.Qt import *; print(QWidget)",
      "if True: from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; print(QWidget)"),
+     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; from kiteui.QtSql import *; print(QWidget)"),
     ("from PyQt5.\\\nQtCore import QTimer; from PyQt5.QtGui import QFont",
      "from kiteui.\\\nQtCore import QTimer; from kiteui.QtGui import QFont"),
     ('W = importlib.import_module("PyQt5.QtWidgets")',

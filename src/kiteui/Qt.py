@@ -1,8 +1,8 @@
 """Combined Qt namespace for applications using the legacy PyQt5.Qt module."""
 
-from . import QtCore, QtGui, QtNetwork, QtPrintSupport, QtSvg, QtWidgets
+from . import QtCore, QtGui, QtNetwork, QtPrintSupport, QtSql, QtSvg, QtWidgets
 
-_modules = (QtCore, QtGui, QtWidgets, QtPrintSupport, QtSvg, QtNetwork)
+_modules = (QtCore, QtGui, QtWidgets, QtPrintSupport, QtSvg, QtNetwork, QtSql)
 _exports = {name: module for module in _modules for name in module.__all__}
 __all__ = list(_exports)
 

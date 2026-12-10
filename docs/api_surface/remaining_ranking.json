@@ -27,17 +27,17 @@
   [
     "QtCore.QResource.children",
     0,
-    149
+    151
   ],
   [
     "QtCore.QXmlStreamAttributes.data",
     0,
-    145
+    146
   ],
   [
     "QtGui.QPolygon.data",
     0,
-    145
+    146
   ],
   [
     "QtCore.QXmlStreamAttributes.size",
@@ -72,7 +72,7 @@
   [
     "QtCore.QRandomGenerator.max",
     0,
-    62
+    63
   ],
   [
     "QtCore.QXmlStreamAttributes.replace",
@@ -82,7 +82,12 @@
   [
     "QtCore.QRandomGenerator.min",
     0,
-    59
+    60
+  ],
+  [
+    "QtCore.QMetaProperty.type",
+    0,
+    51
   ],
   [
     "QtNetwork.QSslKey.length",
@@ -125,14 +130,9 @@
     51
   ],
   [
-    "QtCore.QMetaProperty.type",
-    0,
-    50
-  ],
-  [
     "QtWidgets.QFileSystemModel.remove",
     0,
-    47
+    48
   ],
   [
     "QtGui.QScreen.model",
@@ -142,7 +142,7 @@
   [
     "QtGui.QFontDatabase.font",
     0,
-    40
+    41
   ],
   [
     "QtGui.QSessionManager.release",
@@ -182,7 +182,7 @@
   [
     "QtGui.QPictureIO.parameters",
     0,
-    22
+    20
   ],
   [
     "QtCore.QTextStream.read",
@@ -305,11 +305,6 @@
     12
   ],
   [
-    "QtGui.QPictureIO.description",
-    0,
-    12
-  ],
-  [
     "QtWidgets.QWizard.setPixmap",
     0,
     12
@@ -338,6 +333,11 @@
     "QtCore.QTextStream.Ok",
     0,
     10
+  ],
+  [
+    "QtGui.QPictureIO.description",
+    0,
+    9
   ],
   [
     "QtGui.QFontDatabase.bold",
@@ -4791,6 +4791,11 @@
   ],
   [
     "QtPrintSupport.QPrinterInfo.supportsCustomPageSizes",
+    0,
+    0
+  ],
+  [
+    "QtSql.QSqlDatabase.registerSqlDriver",
     0,
     0
   ],

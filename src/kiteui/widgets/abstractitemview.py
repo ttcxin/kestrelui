@@ -157,6 +157,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._dirty_offset = (0, 0)
         self._delayed_layout = None
         self._paging = False
+        self._fetching_rows = False
         self._page_frame_requested = False
         self._last_page_paint = float("-inf")
         self._page_timer = QTimer(self)
@@ -277,9 +278,25 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self.viewport().update(self._dirty_regions)
 
     def verticalScrollbarValueChanged(self, value):
-        """Invalidate translated dirty pixels after vertical scrolling."""
+        """Refresh damaged pixels and fetch another batch at the vertical end."""
         if self._dirty_regions:
             self.viewport().update(self._dirty_regions)
+        if value > 0 and value == self.verticalScrollBar().maximum() and not self._fetching_rows:
+            self._fetch_rows()
+
+    def _fetch_rows(self, *, all_rows=False):
+        model = self._model
+        if model is None or self._fetching_rows:
+            return
+        self._fetching_rows = True
+        try:
+            parent = type(self).rootIndex(self)
+            while type(model).canFetchMore(model, parent):
+                type(model).fetchMore(model, parent)
+                if not all_rows or model is not self._model:
+                    break
+        finally:
+            self._fetching_rows = False
 
     def resetHorizontalScrollMode(self):
         """Restore the style default horizontal scrolling mode."""
@@ -683,7 +700,8 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         bar.setValue(bar.minimum())
 
     def scrollToBottom(self):
-        """Scroll to the end of the vertical range."""
+        """Fetch pending rows and scroll to the end of the vertical range."""
+        self._fetch_rows(all_rows=True)
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum())
 

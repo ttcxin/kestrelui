@@ -22,7 +22,9 @@ def test_fresh_directory_matches_main(module_name):
     if module_name == "kiteui.Qt":
         audit = Path(__file__).resolve().parents[2] / "docs/api_surface/QtNetwork.json"
         networking = json.loads(audit.read_text(encoding="utf-8"))["shared_exports"]
-        expected = sorted([*expected, "QtNetwork", *networking])
+        from kiteui.QtSql import __all__ as sql_exports
+
+        expected = sorted({*expected, "QtNetwork", *networking, "QtSql", *sql_exports})
     result = subprocess.check_output(
         [sys.executable, "-c", dedent("""
             from importlib import import_module

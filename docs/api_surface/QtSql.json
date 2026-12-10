@@ -1,0 +1,501 @@
+{
+  "enum_aliases": {
+    "QtSql.QSql": {
+      "AfterLastRow": -2,
+      "AllTables": 255,
+      "BeforeFirstRow": -1,
+      "Binary": 4,
+      "HighPrecision": 0,
+      "In": 1,
+      "InOut": 3,
+      "LowPrecisionDouble": 4,
+      "LowPrecisionInt32": 1,
+      "LowPrecisionInt64": 2,
+      "Out": 2,
+      "SystemTables": 2,
+      "Tables": 1,
+      "Views": 4
+    },
+    "QtSql.QSqlDriver": {
+      "BLOB": 2,
+      "BatchOperations": 8,
+      "DB2": 8,
+      "DeleteStatement": 4,
+      "EventNotifications": 11,
+      "FieldName": 0,
+      "FinishQuery": 12,
+      "InsertStatement": 3,
+      "Interbase": 7,
+      "LastInsertId": 7,
+      "LowPrecisionNumbers": 10,
+      "MSSqlServer": 1,
+      "MultipleResultSets": 13,
+      "MySqlServer": 2,
+      "NamedPlaceholders": 5,
+      "Oracle": 4,
+      "OtherSource": 2,
+      "PositionalPlaceholders": 6,
+      "PostgreSQL": 3,
+      "PreparedQueries": 4,
+      "QuerySize": 1,
+      "SQLite": 6,
+      "SelectStatement": 1,
+      "SelfSource": 1,
+      "SimpleLocking": 9,
+      "Sybase": 5,
+      "TableName": 1,
+      "Transactions": 0,
+      "Unicode": 3,
+      "UnknownDbms": 0,
+      "UnknownSource": 0,
+      "UpdateStatement": 2,
+      "WhereStatement": 0
+    },
+    "QtSql.QSqlError": {
+      "ConnectionError": 1,
+      "NoError": 0,
+      "StatementError": 2,
+      "TransactionError": 3,
+      "UnknownError": 4
+    },
+    "QtSql.QSqlField": {
+      "Optional": 0,
+      "Required": 1,
+      "Unknown": -1
+    },
+    "QtSql.QSqlQuery": {
+      "ValuesAsColumns": 1,
+      "ValuesAsRows": 0
+    },
+    "QtSql.QSqlQueryModel": {
+      "HorizontalSortHint": 2,
+      "NoLayoutChangeHint": 0,
+      "VerticalSortHint": 1
+    },
+    "QtSql.QSqlRelationalDelegate": {
+      "EditNextItem": 1,
+      "EditPreviousItem": 2,
+      "NoHint": 0,
+      "RevertModelCache": 4,
+      "SubmitModelCache": 3
+    },
+    "QtSql.QSqlRelationalTableModel": {
+      "HorizontalSortHint": 2,
+      "InnerJoin": 0,
+      "LeftJoin": 1,
+      "NoLayoutChangeHint": 0,
+      "OnFieldChange": 0,
+      "OnManualSubmit": 2,
+      "OnRowChange": 1,
+      "VerticalSortHint": 1
+    },
+    "QtSql.QSqlResult": {
+      "NamedBinding": 1,
+      "PositionalBinding": 0
+    },
+    "QtSql.QSqlTableModel": {
+      "HorizontalSortHint": 2,
+      "NoLayoutChangeHint": 0,
+      "OnFieldChange": 0,
+      "OnManualSubmit": 2,
+      "OnRowChange": 1,
+      "VerticalSortHint": 1
+    }
+  },
+  "enums": {
+    "QtSql.QSql.Location": {
+      "AfterLastRow": -2,
+      "BeforeFirstRow": -1
+    },
+    "QtSql.QSql.NumericalPrecisionPolicy": {
+      "HighPrecision": 0,
+      "LowPrecisionDouble": 4,
+      "LowPrecisionInt32": 1,
+      "LowPrecisionInt64": 2
+    },
+    "QtSql.QSql.ParamTypeFlag": {
+      "Binary": 4,
+      "In": 1,
+      "InOut": 3,
+      "Out": 2
+    },
+    "QtSql.QSql.TableType": {
+      "AllTables": 255,
+      "SystemTables": 2,
+      "Tables": 1,
+      "Views": 4
+    },
+    "QtSql.QSqlDriver.DbmsType": {
+      "DB2": 8,
+      "Interbase": 7,
+      "MSSqlServer": 1,
+      "MySqlServer": 2,
+      "Oracle": 4,
+      "PostgreSQL": 3,
+      "SQLite": 6,
+      "Sybase": 5,
+      "UnknownDbms": 0
+    },
+    "QtSql.QSqlDriver.DriverFeature": {
+      "BLOB": 2,
+      "BatchOperations": 8,
+      "EventNotifications": 11,
+      "FinishQuery": 12,
+      "LastInsertId": 7,
+      "LowPrecisionNumbers": 10,
+      "MultipleResultSets": 13,
+      "NamedPlaceholders": 5,
+      "PositionalPlaceholders": 6,
+      "PreparedQueries": 4,
+      "QuerySize": 1,
+      "SimpleLocking": 9,
+      "Transactions": 0,
+      "Unicode": 3
+    },
+    "QtSql.QSqlDriver.IdentifierType": {
+      "FieldName": 0,
+      "TableName": 1
+    },
+    "QtSql.QSqlDriver.NotificationSource": {
+      "OtherSource": 2,
+      "SelfSource": 1,
+      "UnknownSource": 0
+    },
+    "QtSql.QSqlDriver.StatementType": {
+      "DeleteStatement": 4,
+      "InsertStatement": 3,
+      "SelectStatement": 1,
+      "UpdateStatement": 2,
+      "WhereStatement": 0
+    },
+    "QtSql.QSqlError.ErrorType": {
+      "ConnectionError": 1,
+      "NoError": 0,
+      "StatementError": 2,
+      "TransactionError": 3,
+      "UnknownError": 4
+    },
+    "QtSql.QSqlField.RequiredStatus": {
+      "Optional": 0,
+      "Required": 1,
+      "Unknown": -1
+    },
+    "QtSql.QSqlQuery.BatchExecutionMode": {
+      "ValuesAsColumns": 1,
+      "ValuesAsRows": 0
+    },
+    "QtSql.QSqlQueryModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
+    "QtSql.QSqlQueryModel.LayoutChangeHint": {
+      "HorizontalSortHint": 2,
+      "NoLayoutChangeHint": 0,
+      "VerticalSortHint": 1
+    },
+    "QtSql.QSqlRelationalDelegate.EndEditHint": {
+      "EditNextItem": 1,
+      "EditPreviousItem": 2,
+      "NoHint": 0,
+      "RevertModelCache": 4,
+      "SubmitModelCache": 3
+    },
+    "QtSql.QSqlRelationalTableModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
+    "QtSql.QSqlRelationalTableModel.EditStrategy": {
+      "OnFieldChange": 0,
+      "OnManualSubmit": 2,
+      "OnRowChange": 1
+    },
+    "QtSql.QSqlRelationalTableModel.JoinMode": {
+      "InnerJoin": 0,
+      "LeftJoin": 1
+    },
+    "QtSql.QSqlRelationalTableModel.LayoutChangeHint": {
+      "HorizontalSortHint": 2,
+      "NoLayoutChangeHint": 0,
+      "VerticalSortHint": 1
+    },
+    "QtSql.QSqlResult.BindingSyntax": {
+      "NamedBinding": 1,
+      "PositionalBinding": 0
+    },
+    "QtSql.QSqlTableModel.CheckIndexOption": {
+      "DoNotUseParent": 2,
+      "IndexIsValid": 1,
+      "NoOption": 0,
+      "ParentIsInvalid": 4
+    },
+    "QtSql.QSqlTableModel.EditStrategy": {
+      "OnFieldChange": 0,
+      "OnManualSubmit": 2,
+      "OnRowChange": 1
+    },
+    "QtSql.QSqlTableModel.LayoutChangeHint": {
+      "HorizontalSortHint": 2,
+      "NoLayoutChangeHint": 0,
+      "VerticalSortHint": 1
+    }
+  },
+  "extensions": {},
+  "shared_exports": [
+    "QSql",
+    "QSqlDatabase",
+    "QSqlDriver",
+    "QSqlError",
+    "QSqlField",
+    "QSqlIndex",
+    "QSqlQuery",
+    "QSqlQueryModel",
+    "QSqlRecord",
+    "QSqlRelation",
+    "QSqlRelationalDelegate",
+    "QSqlRelationalTableModel",
+    "QSqlResult",
+    "QSqlTableModel"
+  ],
+  "symbols": {
+    "QSql": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlDatabase": {
+      "extensions": {},
+      "missing": {
+        "registerSqlDriver": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSqlDatabase"
+        }
+      },
+      "shared": {}
+    },
+    "QSqlDriver": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlError": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlField": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlIndex": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlQuery": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlQueryModel": {
+      "extensions": {
+        "setMimeTypes": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        },
+        "setSupportedDropActions": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        }
+      },
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlRecord": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlRelation": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlRelationalDelegate": {
+      "extensions": {
+        "displayText": {
+          "arities": [
+            [
+              1,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QStyledItemDelegate"
+        },
+        "initStyleOption": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QStyledItemDelegate"
+        }
+      },
+      "missing": {
+        "drawBackground": {
+          "arities": [
+            [
+              3,
+              3
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "drawCheck": {
+          "arities": [
+            [
+              4,
+              4
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "drawDecoration": {
+          "arities": [
+            [
+              4,
+              4
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "drawDisplay": {
+          "arities": [
+            [
+              4,
+              4
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "drawFocus": {
+          "arities": [
+            [
+              3,
+              3
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "hasClipping": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        },
+        "setClipping": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QItemDelegate"
+        }
+      },
+      "shared": {}
+    },
+    "QSqlRelationalTableModel": {
+      "extensions": {
+        "setMimeTypes": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        },
+        "setSupportedDropActions": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        }
+      },
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlResult": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSqlTableModel": {
+      "extensions": {
+        "setMimeTypes": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        },
+        "setSupportedDropActions": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractItemModel"
+        }
+      },
+      "missing": {},
+      "shared": {}
+    }
+  }
+}

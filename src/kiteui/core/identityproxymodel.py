@@ -45,6 +45,17 @@ class _ProxyModel(QAbstractItemModel):
         self.endResetModel()
         self.sourceModelChanged.emit()
 
+    def submit(self):
+        """Submit pending edits on the source model."""
+        source = self._source
+        return source is None or type(source).submit(source)
+
+    def revert(self):
+        """Revert pending edits on the source model."""
+        source = self._source
+        if source is not None:
+            type(source).revert(source)
+
     def _source_destroyed(self, *args):
         self.setSourceModel(None)
 
