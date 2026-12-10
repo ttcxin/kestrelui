@@ -20,7 +20,7 @@ inherited by each shared export, including declared KiteUI instance fields. Coun
 class. The member lists include extension names and separate kind and value
 mismatches. The scoped enum tables record the integer values from PyQt5 5.15.11
 on Linux. Modern OpenGL helpers appear in QtGui and QtWidgets. The legacy
-QtOpenGL module has no shared exports.
+QtOpenGL import namespace supports availability probes. Its legacy classes are outside the implemented API.
 
 <!-- api-surface:start -->
 
@@ -183,7 +183,7 @@ QtOpenGL module has no shared exports.
 | `QTextDecoder` | partial | Incremental decoder with header handling and invalid-data flags. |
 | `QTextEncoder` | partial | Incremental encoder with header handling and invalid-data flags. |
 | `QTextStream` | partial | Device and byte-array text, codec names or QTextCodec objects, and output manipulators. |
-| `QThread` | partial | Python threading, callable factory and event loops with affinity. |
+| `QThread` | partial | Python threading, callable factory, nested loop levels and recorded scheduling preferences. |
 | `QThreadPool` | partial | Priority queue, worker limits, reservations and idle expiry. |
 | `QTime` | partial | Millisecond wall times, wrapping arithmetic and stopwatch methods. |
 | `QTimeLine` | partial | Timer-driven eased values, frames and traversal loops. |
@@ -296,7 +296,7 @@ QtOpenGL module has no shared exports.
 | `QIcon` | partial | Raster and SVG variants, mask hints, cache keys and filesystem theme inheritance. |
 | `QIconDragEvent` | partial | Constructible accepted event for application-supplied delivery. |
 | `QIconEngine` | partial | Subclassable icon painting and scaled pixmaps. |
-| `QImage` | partial | Raster masks, metadata, shared cache identity and Skia transforms for supported formats. |
+| `QImage` | partial | Raster masks, metadata, bounded SIP-style pixel views and Skia transforms for supported formats. |
 | `QImageIOHandler` | partial | Abstract handler interface without codec plugins. |
 | `QImageReader` | partial | Built-in codecs, animation, EXIF, scaling, clipping and PNG tEXt. |
 | `QImageWriter` | partial | PNG, JPEG and WebP via Skia, with PNG tEXt. |
@@ -561,7 +561,7 @@ QtOpenGL module has no shared exports.
 | `QListWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QListWidgetItem` | implemented |  |
 | `QMacCocoaViewContainer` | partial | Compatibility placeholder for unsupported native Cocoa views. |
-| `QMainWindow` | partial | Dock tabs, option flags, late restoration and versioned Kite state. |
+| `QMainWindow` | partial | Dock tabs, size-aware splits, internal layout size hints and versioned QByteArray state. |
 | `QMdiArea` | partial | Internal document activation, layout, scrolling and document tabs. |
 | `QMdiSubWindow` | partial | Internal title bar, move and resize, window states and system menu. |
 | `QMenu` | partial | Kite menus, sections, style options, nested popups and detachable command windows. |
