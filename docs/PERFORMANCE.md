@@ -351,6 +351,62 @@ result includes each toolkit's default sizing work for the virtual model.
 Queued signal times include the Python receiver and thread shutdown.
 Frame times and p95 can vary with host scheduling and font caches.
 
+### Cold first frame after P18 Finish
+
+The native and aliased form benchmarks measure from process launch through
+the first paint of the same 20-control form at DPR 1. The workers ran on
+logical CPU 6 of a Ryzen 7 9700X with CPython 3.12.16,
+`OPENBLAS_NUM_THREADS=1`, and the in-process offscreen backend. Each row
+uses five measured processes per revision and a discarded warm-up.
+Times are in milliseconds.
+
+| Scenario | Starting revision `e8d5ec0` median | P18 Finish median | P18 Finish p95 |
+| --- | ---: | ---: | ---: |
+| `startup.native` | 139.340 | 118.235 | 119.409 |
+| `startup.form` | 145.319 | 118.997 | 120.315 |
+
+In a separate rotating-order comparison on the same CPU, `startup.form`
+measured 224.041 ms on pre-PERF4 main (`f9c63e1`), 145.005 ms at
+`e8d5ec0`, and 123.321 ms with P18 Finish, a 45.0% reduction from
+pre-PERF4 main. Native startup measured 147.769 to 124.158 ms across
+the two P18 revisions in that comparison.
+
+The last five-sample rotating-order repeat measured 151.205 to 130.654 ms
+for native startup. Aliased startup measured 210.034 ms before PERF4
+and 128.862 ms after P18 Finish, a 38.6% reduction. Both medians are
+within the verifier tolerance. Additional passes during host contention
+recorded higher absolute startup times on all revisions.
+
+The initial native `-X importtime` trace showed 17.5 ms for NumPy,
+12.1 ms for Skia, 6.1 ms for the core Qt enums, and 4.6 ms for
+HarfBuzz, inclusive of their imported dependencies. The separate
+initial cProfile sample took 272 ms including profiler overhead.
+Import resolution accounted for 164 ms cumulative. The largest
+exclusive entries were Skia font construction (26 ms), font metrics
+(19 ms), system family lookup (18 ms), and bytecode unmarshalling and
+enum member installation (13 ms each). The entries measure different
+parts of the same startup path and profiled times differ from the
+unprofiled medians.
+
+Raster array operations now load NumPy when needed. Window backing-store
+paint uses Skia without NumPy. Widget reparenting compares unmaterialized
+system locale names until the locale API is used, and resolves a full
+locale when notifications can depend on its value. The final native
+import trace loads neither NumPy nor the Kite locale and calendar
+modules through the first paint. The final cProfile sample took 207 ms,
+with 120 ms cumulative in import resolution. The native and aliased
+form captures matched the starting revision byte for byte.
+
+The regression pass covered all 50 standard scenario and DPR pairs and
+all 15 shared-API runner workloads on the KiteUI side. It compared
+`e8d5ec0` with P18 Finish and repeated candidates near or above the 10%
+threshold in alternating order. The maximum median increases after
+those repeats were 8.1% for standard `paint.tour_repaint` at DPR 1
+and 7.6% for shared-API `widgets.create`. The DPR 1 hover sweep still
+varied in the five-sample repeat. Its 18-sample alternating follow-up on
+logical CPU 7 measured 115.885 to 113.945 ms in wall time and 115.886 to
+113.847 ms in process CPU time.
+
 ### Cold startup and item-view painting at a6708a3
 
 The paired workloads compared main at `f9c63e1` with this branch on the
