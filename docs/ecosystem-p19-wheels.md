@@ -122,7 +122,9 @@ KiteUI is imported from the checkout over PYTHONPATH.
 - The public x86-64 NumPy 2.5.5 wheel's notice lists a statically included
   libgfortran under GPL-3.0-or-later with GCC Runtime Library Exception 3.1.
   The public SciPy 1.18.1 wheel's license and metadata list the same terms
-  for its bundled shared libgfortran. Both wheels were excluded. The
+  for its bundled shared libgfortran. The runner used the wheel exclusions
+  in effect when the environment was built. Those GCC runtime terms are
+  covered by the [2026-12-09 owner decision](LICENSE_OPTIONS.md#decision). The
   scratch-built NumPy 2.4.6 wheel uses the upstream C LAPACK subset without
   an external BLAS. The scratch-built SciPy 1.15.3 wheel links dynamically to
   Ubuntu's OpenBLAS and GCC runtime libraries outside the Python

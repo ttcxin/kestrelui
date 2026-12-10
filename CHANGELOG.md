@@ -80,6 +80,7 @@
 - Documented the NumPy wheel contents by platform, GCC exception terms,
   and NumPy-free runtime experiments in the neutral
   [licence options memo](docs/LICENSE_OPTIONS.md).
+- Accepted upstream wheel GCC runtimes under `GPL-3.0-or-later WITH GCC-exception-3.1` in the [2026-12-09 owner decision (Option A)](docs/LICENSE_OPTIONS.md#decision).
 - Updated the [examples gallery](examples/README.md) and documentation site
   with the new examples, ecosystem, platform, OpenGL and audit guides.
 
@@ -169,8 +170,3 @@
   are outside this release.
 - Desktop use requires system-provided SDL2 2.24+ in the 2.x series. The
   in-process offscreen backend can run without SDL2.
-- The licence audit has an open release decision. The audited NumPy wheel
-  bundles libgfortran under `GPL-3.0-or-later WITH GCC-exception-3.1`.
-  The release is blocked on the project owner's decision.
-  [Third-party notices](THIRD_PARTY_NOTICES.md)
-  · [Options for the owner's pending decision](docs/LICENSE_OPTIONS.md)

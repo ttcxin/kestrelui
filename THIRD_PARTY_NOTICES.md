@@ -10,7 +10,7 @@ is included with the project.
 
 ## Runtime dependency audit
 
-**A6 blocked.** The NumPy wheel embeds libgfortran under the license shown below. The GCC Runtime Library Exception adds distribution permissions for eligible compiled combinations. The project's no-GPL/LGPL dependency rule remains in force.
+**Accepted (owner decision 2026-12-09, Option A).** The audited NumPy wheel includes parts of libgfortran in OpenBLAS. Option A covers GCC runtimes supplied by upstream wheels under `GPL-3.0-or-later WITH GCC-exception-3.1`. [Owner decision](docs/LICENSE_OPTIONS.md#decision) · [GCC Runtime Library Exception 3.1](https://www.gnu.org/licenses/gcc-exception-3.1.html)
 
 This inventory covers the installed CPython 3.12 Linux x86-64 wheels and Ubuntu system libraries. Other wheel builds and platforms can have different contents. `skia-python` requires NumPy and pybind11. SDL2 is supplied by the system or user. Run `env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen .venv/bin/python tools/license_audit.py` to reproduce the tables. The program uses wheel RECORD files, package notices, ELF `DT_NEEDED` entries, binary version probes, and the tagged Skia build inputs.
 
@@ -29,11 +29,11 @@ This inventory covers the installed CPython 3.12 Linux x86-64 wheels and Ubuntu 
 | --- | --- | --- | --- | --- |
 | libbz2-a1e77c99.so.1.0.6 | 1.0.6 | bzip2-1.0.6 | No | skia-python shared library |
 | libfontconfig-dcb2ce6c.so.1.12.0 | 2.13.1 | MIT-style (Fontconfig) | No | skia-python shared library |
-| libfreetype-2f3b32b6.so.6.16.1 | 2.9.1 | FTL OR GPL-2.0-or-later | Dual (FTL available) | skia-python shared library |
+| libfreetype-2f3b32b6.so.6.16.1 | 2.9.1 | FTL OR GPL-2.0-or-later | Dual (FTL used) | skia-python shared library |
 | libpng16-ebd1fa42.so.16.34.0 | 1.6.34 | Libpng | No | skia-python shared library |
 | libuuid-52ee839c.so.1.3.0 | ABI 1.3.0; util-linux release undisclosed | BSD-3-Clause | No | skia-python shared library |
 | Skia and skcms | m144 / 2708a1b | BSD-3-Clause | No | skia.cpython-312-x86_64-linux-gnu.so |
-| FreeType | 2.13.3 | FTL OR GPL-2.0-or-later | Dual (FTL available) | Static in skia.cpython-312-x86_64-linux-gnu.so |
+| FreeType | 2.13.3 | FTL OR GPL-2.0-or-later | Dual (FTL used) | Static in skia.cpython-312-x86_64-linux-gnu.so |
 | HarfBuzz (Skia) | 08b52ae | MIT-style (Old MIT) | No | Static in Skia 144.1 |
 | ICU4C + ICU data (Skia) | 74 / 364118a | Unicode-3.0 and upstream ICU component notices | No | Static in Skia 144.1 |
 | libjpeg-turbo (Skia) | 3.1.0 | IJG AND BSD-3-Clause AND Zlib | No | Static in Skia 144.1 |
@@ -44,7 +44,7 @@ This inventory covers the installed CPython 3.12 Linux x86-64 wheels and Ubuntu 
 | HarfBuzz (uharfbuzz) | 15.0.0 | MIT-style (Old MIT) | No | Compiled into _harfbuzz.abi3.so |
 | OpenBLAS | 0.3.34.237.2 | BSD-3-Clause | No | libscipy_openblas64_-4b78795a.so |
 | LAPACK | OpenBLAS 0.3.34.237.2 build; upstream LAPACK release undisclosed | BSD-3-Clause-Open-MPI | No | Static in libscipy_openblas64_-4b78795a.so |
-| NumPy / libgfortran | GCC 14.2.1 build evidence; runtime release undisclosed | GPL-3.0-or-later WITH GCC-exception-3.1 | GPL with exception. **OPEN — awaiting owner decision** | Static in libscipy_openblas64_-4b78795a.so |
+| NumPy / libgfortran | GCC 14.2.1 build evidence; runtime release undisclosed | GPL-3.0-or-later WITH GCC-exception-3.1 | Accepted (owner decision 2026-12-09, Option A) | Static in libscipy_openblas64_-4b78795a.so |
 
 NumPy also supplies notices for in-tree code and headers. The notices identify the NumPy package release for this inventory. They do not generally identify upstream component releases. The pybind11 Python distribution has no shared library.
 
