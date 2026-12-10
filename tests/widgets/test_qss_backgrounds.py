@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import Qt
+from kiteui.core import QDir, Qt
 from kiteui.gui import QColor, QImage, QPalette
 from kiteui.test import grabWindow, offscreen
-from kiteui.widgets import QFrame, QLabel, QSlider, QWidget
+from kiteui.widgets import QFrame, QLabel, QPushButton, QSlider, QWidget
 
 
 WINDOW = "#31465a"
@@ -31,6 +31,10 @@ class Caption(QLabel):
 
 
 class Track(QSlider):
+    pass
+
+
+class ProjectionButton(QPushButton):
     pass
 
 
@@ -64,6 +68,108 @@ def pixels(scene, *points, presented=False):
     image = grabWindow(host) if presented else host.grab().toImage()
     assert image.devicePixelRatio() == dpr
     return tuple(image.pixelColor(x * dpr, y * dpr).name() for x, y in points)
+
+
+@pytest.fixture
+def projection_button(scene, tmp_path, monkeypatch):
+    app, host, _ = scene
+    monkeypatch.setitem(QDir._search_paths, "projectionart", [str(tmp_path)])
+    art = {
+        tmp_path / "flat.svg": '<rect x="25" y="25" width="40" height="50" fill="#f83a62"/>',
+        tmp_path / "space.svg": '<path d="M105 20 L150 50 L105 80 Z" fill="#53ed91"/>',
+    }
+    button = ProjectionButton(host)
+    button.setProperty("mode", "projection")
+    button.setCheckable(True)
+    button.setFocusPolicy(Qt.NoFocus)
+    button.setGeometry(10, 10, 49, 28)
+    return button, art
+
+
+def projection_sheet(declaration):
+    return f"""
+        #host {{ background: {WINDOW}; }}
+        QPushButton {{ background-color: #465064; border: 0; border-radius: 2px; padding: 4px; }}
+        QPushButton:checked {{ background-color: #3c4854; }}
+        ProjectionButton {{ padding: 0; }}
+        ProjectionButton[mode="projection"]:checked {{
+            image: url("projectionart:/space.svg");
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #334455, stop:1 #778899);
+        }}
+        ProjectionButton[mode="projection"] {{
+            image: url("projectionart:/flat.svg");
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #778899, stop:1 #334455);
+        }}
+        ProjectionButton[mode="projection"]:checked,
+        ProjectionButton[mode="projection"]:!checked {{ {declaration} }}
+    """
+
+
+def write_projection_art(art, description=""):
+    for path, shape in art.items():
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="175" height="100" '
+                        f'viewBox="0 0 175 100"><desc>{description}</desc>{shape}</svg>', encoding="utf-8")
+
+
+@pytest.mark.parametrize("override,left,right", (
+    ("", "#728394", "#38495a"),
+    ("background-image: none;", "#728394", "#38495a"),
+    ("background-color: none;", WINDOW, WINDOW),
+    ("background: none;", WINDOW, WINDOW),
+    ("background-color: #43576b;", "#43576b", "#43576b"),
+    ("image: none;", "#728394", "#38495a"),
+))
+@pytest.mark.parametrize("checked", (False, True))
+def test_button_state_image_and_background_cascade(scene, projection_button, override, left, right, checked):
+    _, host, _ = scene
+    button, art = projection_button
+    write_projection_art(art)
+    host.setStyleSheet(projection_sheet(override))
+    button.setChecked(checked)
+
+    if override == "image: none;":
+        ink = ("#445566", "#607182") if checked else ("#667788", "#4a5b6c")
+    elif checked:
+        ink = ("#445566" if left != right else left, "#53ed91")
+    else:
+        ink = ("#f83a62", "#4a5b6c" if left != right else right)
+    gradient = (right, left) if checked else (left, right)
+    assert pixels(scene, (22, 24), (42, 24), (13, 14), (55, 14)) == (*ink, *gradient)
+
+
+@pytest.mark.parametrize("incomplete", ("", "<svg"))
+@pytest.mark.parametrize("checked,point,background,ink", (
+    (False, (22, 24), "#667788", "#f83a62"),
+    (True, (42, 24), "#607182", "#53ed91"),
+))
+def test_button_state_image_recovers_after_incomplete_svg(
+        scene, projection_button, incomplete, checked, point, background, ink):
+    _, host, _ = scene
+    button, art = projection_button
+    for path in art:
+        path.write_text(incomplete, encoding="utf-8")
+    host.setStyleSheet(projection_sheet(""))
+    button.setChecked(checked)
+    assert pixels(scene, point) == (background,)
+
+    write_projection_art(art)
+    button.update()
+    assert pixels(scene, point) == (ink,)
+
+
+@pytest.mark.parametrize("checked,point,ink", (
+    (False, (22, 24), "#f83a62"),
+    (True, (42, 24), "#53ed91"),
+))
+def test_button_state_image_from_larger_svg(scene, projection_button, checked, point, ink):
+    _, host, _ = scene
+    button, art = projection_button
+    button.setChecked(checked)
+    # Vary the serialized size to exercise allocations beyond small inline images.
+    for length in range(800, 4600, 67):
+        write_projection_art(art, "x" * length)
+        host.setStyleSheet(projection_sheet("") + f"/* asset description size {length} */")
+        assert pixels(scene, point) == (ink,), length
 
 
 @pytest.mark.parametrize("cls", (QWidget, Bare, QFrame, Frame, QLabel, Caption, QSlider, Track))

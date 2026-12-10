@@ -69,6 +69,22 @@ def _control_backgrounds(capture, window, panel, dpr):
     return {"rgb": expected, **counts}
 
 
+def _toggle_art(capture, window, toggle, dpr):
+    """Check for foreground artwork over the ndisplay button's horizontal gradient."""
+    import numpy as np
+    from qtpy.QtCore import QPoint
+
+    origin = toggle.mapTo(window, QPoint())
+    x, y = origin.x() * dpr, origin.y() * dpr
+    width, height = toggle.width() * dpr, toggle.height() * dpr
+    rgb = capture[y:y + height, x + 4 * dpr:x + width - 4 * dpr, :3].astype("int16")
+    # Compare the button interior to the gradient at its top edge, column by column.
+    difference = abs(rgb[4 * dpr:-4 * dpr] - rgb[2 * dpr])
+    pixels = int(np.count_nonzero(difference.max(axis=2) > 24) / dpr ** 2)
+    assert pixels >= 40, ("missing ndisplay button artwork", toggle.isChecked(), pixels)
+    return pixels
+
+
 def run(output, dpr):
     """Exercise the viewer with only built-in readers and save checked images."""
     import numpy as np
@@ -114,6 +130,8 @@ def run(output, dpr):
         rendered = _pixels(capture)
         results[f"{name}/control_background"] = _control_backgrounds(
             rendered, win, qt_viewer.controls.currentWidget(), dpr)
+        results[f"{name}/ndisplay_art_pixels"] = _toggle_art(
+            rendered, win, qt_viewer.viewerButtons.ndisplayButton, dpr)
         origin = native.mapTo(win, QPoint())
         x, y = round(origin.x() * dpr), round(origin.y() * dpr)
         height, width = saved.shape[:2]

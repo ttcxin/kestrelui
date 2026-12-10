@@ -268,7 +268,11 @@ def draw_box(painter, widget, rule, rect, palette=None):
 def _load_svg(path, mounts):
     from kiteui.gui.svg import QSvgRenderer
 
-    return QSvgRenderer(path)
+    renderer = QSvgRenderer(path)
+    if not renderer.isValid():
+        # A themed asset may still be loading or being written. Cache only valid art.
+        raise ValueError(path)
+    return renderer
 
 
 def draw_image(painter, rule, rect, *, fit=False):
@@ -280,8 +284,9 @@ def draw_image(painter, rule, rect, *, fit=False):
     if path.lower().endswith(".svg"):
         resource = path.startswith(":")
         resolved = path if resource else os.path.abspath(_QDir._resolve_search_path(path))
-        renderer = _load_svg(resolved, tuple(QResource._mounts) if resource else ())
-        if not renderer.isValid():
+        try:
+            renderer = _load_svg(resolved, tuple(QResource._mounts) if resource else ())
+        except ValueError:
             return False
         size = renderer.defaultSize().scaled(rect.size(), Qt.KeepAspectRatio)
         target = QStyle.alignedRect(Qt.LeftToRight, alignment, size, rect)
