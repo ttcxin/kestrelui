@@ -194,8 +194,10 @@ class _MouseRouter:
             new = []
         else:
             new = [target]
-            while not _class_method(new[-1], "isWindow")():
-                new.append(_class_method(new[-1], "parentWidget")())
+            widget = target
+            while not type(widget).isWindow(widget):
+                widget = type(widget).parentWidget(widget)
+                new.append(widget)
             new.reverse()
         self._hover_chain = new
         if tooltips is not None:
