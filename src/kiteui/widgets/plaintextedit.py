@@ -3,7 +3,7 @@
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QEvent, QMimeData, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
+from kiteui.core import QEvent, QMimeData, QPoint, QRect, QRectF as _QRectF, QSize, Qt, QTimer, Signal
 from kiteui.gui import QDrag, QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
 from kiteui.gui.accessible import QAccessible as _Accessible
 from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
@@ -1072,7 +1072,7 @@ class QPlainTextEdit(_TextEditor):
         layout = self._doc.documentLayout()
         caret = self._cursor.position() if self.hasFocus() and not self.isReadOnly() else -1
         context = layout.PaintContext(palette=type(self).palette(self), cursorPosition=caret,
-                                      clip=QRectF(self.viewport().rect()))
+                                      clip=_QRectF(self.viewport().rect()))
         context.selections = list(self._extra)
         return context
 

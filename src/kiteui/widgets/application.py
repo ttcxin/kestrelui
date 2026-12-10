@@ -2,8 +2,8 @@
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEvent, QSize, Qt, Signal, delete
-from kiteui.gui import QAccessible, QFontMetrics, QGuiApplication
+from kiteui.core import QEvent, QSize as _QSize, Qt, Signal, delete
+from kiteui.gui import QAccessible, QFontMetrics as _QFontMetrics, QGuiApplication
 from kiteui.platform.a11y import _start_bridge
 from kiteui.gui.window import QWindow
 from kiteui.platform.base import (
@@ -29,7 +29,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     CustomColor = 1
     ManyColor = 2
     _color_spec = NormalColor
-    _global_strut = QSize(0, 0)
+    _global_strut = _QSize(0, 0)
     _auto_sip_enabled = True
 
     @staticmethod
@@ -61,12 +61,12 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     @staticmethod
     def globalStrut():
         """Return the application-wide minimum control size."""
-        return QSize(QApplication._global_strut)
+        return _QSize(QApplication._global_strut)
 
     @staticmethod
     def setGlobalStrut(size):
         """Set the minimum space reserved for controls by managed layouts."""
-        QApplication._global_strut = QSize(size)
+        QApplication._global_strut = _QSize(size)
         if QApplication.instance() is not None:
             for widget in QApplication.allWidgets():
                 type(widget).updateGeometry(widget)
@@ -74,7 +74,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     @staticmethod
     def fontMetrics():
         """Return metrics for the current application font."""
-        return QFontMetrics(QApplication.font())
+        return _QFontMetrics(QApplication.font())
 
     def autoSipEnabled(self):
         """Return whether touch focus can request the input panel."""

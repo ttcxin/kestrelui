@@ -8,7 +8,7 @@ from weakref import ref
 
 import skia
 
-from kiteui.core import QObject, QMarginsF, QRect, QRectF, QSize, QSizeF
+from kiteui.core import QObject as _QObject, QMarginsF, QRect, QRectF, QSize, QSizeF
 
 from .font import QFont
 from .paintdevice import QPaintDevice
@@ -713,11 +713,11 @@ class _SkiaPagedDevice(QPagedPaintDevice):
         return True
 
 
-class QPdfWriter(_SkiaPagedDevice, QObject):
+class QPdfWriter(_SkiaPagedDevice, _QObject):
     """Write a vector PDF to a path or an open binary output device."""
 
     def __init__(self, destination):
-        QObject.__init__(self)
+        _QObject.__init__(self)
         super().__init__()
         self._destination = destination
         self._title = self._creator = ""

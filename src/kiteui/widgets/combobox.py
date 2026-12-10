@@ -5,7 +5,7 @@ from enum import IntEnum
 from fnmatch import fnmatchcase
 import re
 
-from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex, QSize, Qt, Signal
+from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex as _QPersistentModelIndex, QSize, Qt, Signal
 from kiteui.gui import QIcon, QPainter, QStandardItem
 from kiteui.gui.accessible import QAccessible as _Accessible
 
@@ -155,8 +155,8 @@ class QComboBox(QWidget):
         self._combo_model = None
         self._external_model = None
         self._external_links = []
-        self._external_root = QPersistentModelIndex()
-        self._external_current = QPersistentModelIndex()
+        self._external_root = _QPersistentModelIndex()
+        self._external_current = _QPersistentModelIndex()
         self._model_column = 0
         self._placeholder_text = ""
         self._item_view = None
@@ -197,8 +197,8 @@ class QComboBox(QWidget):
             signal.disconnect(connection)
         self._external_links.clear()
         self._external_model = model
-        self._external_root = QPersistentModelIndex()
-        self._external_current = QPersistentModelIndex()
+        self._external_root = _QPersistentModelIndex()
+        self._external_current = _QPersistentModelIndex()
         for name in ("dataChanged", "layoutChanged", "modelReset", "rowsInserted", "rowsRemoved",
                      "rowsMoved", "columnsInserted", "columnsRemoved"):
             signal = getattr(model, name)
@@ -231,7 +231,7 @@ class QComboBox(QWidget):
         if index == self._external_root:
             return
         old = self._snapshot()
-        self._external_root = QPersistentModelIndex(index)
+        self._external_root = _QPersistentModelIndex(index)
         if self._item_view is not None:
             self._item_view.setRootIndex(index)
         self._refresh_model_items(old, initial=True)
@@ -525,7 +525,7 @@ class QComboBox(QWidget):
     def _select(self, index):
         self._current = index
         if self._external_model is not None:
-            self._external_current = QPersistentModelIndex(self._model_index(index))
+            self._external_current = _QPersistentModelIndex(self._model_index(index))
         if self._editor is not None:
             self._editor_sync = True
             try:

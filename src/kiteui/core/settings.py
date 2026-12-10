@@ -16,8 +16,8 @@ from xml.parsers.expat import ExpatError
 
 from ._settings_storage import RegistrySettings, decode, encode
 from .application import QCoreApplication
-from .events import QEvent
-from .object import QObject
+from .events import QEvent as _QEvent
+from .object import QObject as _QObject
 from .paths import QDir
 from .variant import _unwrap_variant
 
@@ -96,7 +96,7 @@ def _registry_name(name):
     return None
 
 
-class QSettings(QObject):
+class QSettings(_QObject):
     """Store typed settings under slash-delimited keys.
 
     NativeFormat selects the Windows registry, macOS property lists, or Unix
@@ -132,7 +132,7 @@ class QSettings(QObject):
     _lock = RLock()
 
     def __init__(self, *args, parent=None, **kwargs):
-        if args and (args[-1] is None or isinstance(args[-1], QObject)):
+        if args and (args[-1] is None or isinstance(args[-1], _QObject)):
             args, parent = args[:-1], args[-1]
         super().__init__()
         if kwargs:
@@ -229,7 +229,7 @@ class QSettings(QObject):
 
     def event(self, event):
         """Flush pending settings for an update request."""
-        if event.type() == QEvent.UpdateRequest:
+        if event.type() == _QEvent.UpdateRequest:
             self.sync()
             return True
         return super().event(event)

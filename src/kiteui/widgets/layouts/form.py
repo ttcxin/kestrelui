@@ -15,10 +15,10 @@ def _as_item(widget_or_layout):
 
 
 
-from collections import namedtuple
+from collections import namedtuple as _namedtuple
 
 
-_TakeRowResult = namedtuple("TakeRowResult", "labelItem fieldItem")
+_TakeRowResult = _namedtuple("TakeRowResult", "labelItem fieldItem")
 
 class QFormLayout(_AxisSpacedLayout):
     """Arrange labels beside fields, with support for full-width and wrapped rows."""

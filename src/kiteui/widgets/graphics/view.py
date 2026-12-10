@@ -4,7 +4,7 @@ from enum import IntEnum, IntFlag
 from math import ceil, floor
 
 from kiteui.core import QEvent, QPoint, QPointF, QRect, QRectF, Qt, Signal
-from kiteui.gui.events import QFocusEvent
+from kiteui.gui.events import QFocusEvent as _QFocusEvent
 from kiteui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QPrinter, QRegion, QTransform
 
 from ..abstractscrollarea import QAbstractScrollArea
@@ -1121,7 +1121,7 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.add(self)
-            self._app.sendEvent(scene, QFocusEvent(QEvent.FocusIn, event.reason()))
+            self._app.sendEvent(scene, _QFocusEvent(QEvent.FocusIn, event.reason()))
 
     def focusOutEvent(self, event):
         """Dispatch scene focus exit when the view loses keyboard focus."""
@@ -1129,7 +1129,7 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.discard(self)
-            self._app.sendEvent(scene, QFocusEvent(QEvent.FocusOut, event.reason()))
+            self._app.sendEvent(scene, _QFocusEvent(QEvent.FocusOut, event.reason()))
 
     def _sync_input_method(self):
         item = self._key_target()

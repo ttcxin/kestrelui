@@ -2,8 +2,7 @@
 
 from threading import Event
 
-from .eventloop import _current_data, _report_exception, _routing_lock
-from .localeventloop import QEventLoop
+from .eventloop import QEventLoop, _current_data, _report_exception, _routing_lock
 from .object import QObject
 from .signals import Signal
 

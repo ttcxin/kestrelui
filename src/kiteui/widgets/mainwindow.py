@@ -1,7 +1,7 @@
 """Application windows with menu, toolbar, dock, central, and status regions."""
 
 import json
-from enum import IntFlag
+from enum import IntFlag as _IntFlag
 
 from kiteui.core import QEvent, QRect, QSize, Qt, Signal
 
@@ -27,7 +27,7 @@ class QMainWindow(QWidget):
     _qss_background_mode = "auto"
 
 
-    class DockOption(IntFlag):
+    class DockOption(_IntFlag):
         """Choose interaction and grouping policies for dock panels."""
 
         AnimatedDocks = 1

@@ -15,7 +15,7 @@ from ._textdoc_markup import _MD_GITHUB, _MD_NO_HTML, document_css_rules, parse_
 from .font import QFont
 from .textblock import QTextBlock
 from .textdocumentlayout import QTextDocumentLayout
-from .textformat import QTextFormat, QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextListFormat
+from .textformat import QTextFormat as _QTextFormat, QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextListFormat
 from .textobjects import QTextFrame, QTextList, QTextTable, _Cell
 from .textoption import QTextOption
 from .validator import QRegularExpression
@@ -191,7 +191,7 @@ class QTextDocument(QObject):
         key = getattr(self, "_creating_text_object", None)
         if format.isListFormat():
             return QTextList(self, key)
-        if format.objectType() == QTextFormat.TableObject:
+        if format.objectType() == _QTextFormat.TableObject:
             return QTextTable(self, key)
         if format.isFrameFormat():
             return QTextFrame(self, key)

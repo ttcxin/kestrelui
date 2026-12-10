@@ -3,7 +3,7 @@
 from bisect import bisect_left, bisect_right
 from enum import IntEnum
 
-from kiteui.core import QEvent, QModelIndex, QPersistentModelIndex, QPoint, QRect, QSize, Qt, Signal
+from kiteui.core import QEvent as _QEvent, QModelIndex, QPersistentModelIndex, QPoint as _QPoint, QRect as _QRect, QSize, Qt, Signal as _Signal
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
@@ -41,7 +41,7 @@ class QListView(QAbstractItemView):
     locals().update(Movement.__members__)
     locals().update(ResizeMode.__members__)
     locals().update(LayoutMode.__members__)
-    indexesMoved = Signal(list)
+    indexesMoved = _Signal(list)
 
     ListMode, IconMode = ViewMode
     LeftToRight, TopToBottom = Flow
@@ -93,17 +93,17 @@ class QListView(QAbstractItemView):
     def rectForIndex(self, index):
         """Return the item's rectangle in unscrolled content coordinates."""
         if not index.isValid():
-            return QRect()
+            return _QRect()
         return self._logical_cell_rect(self._slot(index), index.column(), self.viewport().width())
 
     def setPositionForIndex(self, position, index):
         """Set an item's position in content coordinates."""
         if not index.isValid() or self._slot(index) < 0:
             return
-        point = QPoint(position)
+        point = _QPoint(position)
         if self._movement == self.Snap:
             w, h = self._tile(self.viewport().width())
-            point = QPoint(round(point.x() / (w + self.spacing())) * (w + self.spacing()),
+            point = _QPoint(round(point.x() / (w + self.spacing())) * (w + self.spacing()),
                            round(point.y() / (h + self.spacing())) * (h + self.spacing()))
         self._item_positions[QPersistentModelIndex(index)] = point
         self._invalidate_items()
@@ -140,10 +140,10 @@ class QListView(QAbstractItemView):
         """Move an item after an unmodified icon drag in a movable list."""
         kind = event.type()
         if self._movement != self.Static and not self.dragEnabled():
-            if kind == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
+            if kind == _QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
                 self._item_move_index = self.indexAt(event.pos())
                 self._item_move_origin = event.pos()
-            elif kind == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
+            elif kind == _QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
                 origin, self._item_move_origin = self._item_move_origin, None
                 index = self._item_move_index
                 if origin is not None and index.isValid():

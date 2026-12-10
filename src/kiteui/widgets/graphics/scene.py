@@ -10,7 +10,7 @@ from weakref import WeakSet
 import skia
 
 from kiteui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
-from kiteui.gui import QBrush, QFont, QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
+from kiteui.gui import QBrush, QFont as _QFont, QPalette as _QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
 from kiteui.gui.events import QFocusEvent
 
 from ..application import QApplication
@@ -223,20 +223,20 @@ class QGraphicsScene(QObject):
 
     def font(self):
         """Return the scene's explicit font or the current application font."""
-        return QFont(self._scene_font or (QApplication.font() if QApplication.instance() else QFont()))
+        return _QFont(self._scene_font or (QApplication.font() if QApplication.instance() else _QFont()))
 
     def setFont(self, font):
         """Set the inherited graphics-widget font and notify affected items."""
-        self._scene_font = QFont(font)
+        self._scene_font = _QFont(font)
         self._notify_widgets(QEvent.FontChange)
 
     def palette(self):
         """Return the scene's explicit palette or the current application palette."""
-        return QPalette(self._scene_palette or (QApplication.palette() if QApplication.instance() else QPalette()))
+        return _QPalette(self._scene_palette or (QApplication.palette() if QApplication.instance() else _QPalette()))
 
     def setPalette(self, palette):
         """Set the inherited graphics-widget palette and request repainting."""
-        self._scene_palette = QPalette(palette)
+        self._scene_palette = _QPalette(palette)
         self._notify_widgets(QEvent.PaletteChange)
 
     def style(self):

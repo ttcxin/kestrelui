@@ -1,10 +1,10 @@
 """Icon variants with size, state and device-pixel-ratio selection."""
 
-from configparser import ConfigParser, Error as ConfigError
-from itertools import count
+from configparser import ConfigParser as _ConfigParser, Error as _ConfigError
+from itertools import count as _count
 import os
-from pathlib import Path
-from weakref import WeakSet
+from pathlib import Path as _Path
+from weakref import WeakSet as _WeakSet
 import re
 from enum import IntEnum
 
@@ -39,7 +39,7 @@ class QIcon:
     _fallback_theme = ""
     _theme_paths = None
     _fallback_paths = None
-    _keys = count(1)
+    _keys = _count(1)
 
     def __init__(self, source=None):
         from .iconengine import QIconEngine
@@ -69,7 +69,7 @@ class QIcon:
     def _modified(self):
         if self._identity is not None:
             self._identity[1].discard(self)
-        self._identity = next(self._keys), WeakSet((self,))
+        self._identity = next(self._keys), _WeakSet((self,))
 
     def cacheKey(self):
         """Return the key shared by unmodified copies of this icon."""
@@ -332,9 +332,9 @@ class QIcon:
         """Return search roots for icon themes."""
         if cls._theme_paths is not None:
             return cls._theme_paths.copy()
-        home = os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))
+        home = os.environ.get("XDG_DATA_HOME", str(_Path.home() / ".local/share"))
         sources = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(os.pathsep)
-        return [*(str(Path(root) / "icons") for root in (home, *sources)), ":/icons"]
+        return [*(str(_Path(root) / "icons") for root in (home, *sources)), ":/icons"]
 
     @classmethod
     def setThemeSearchPaths(cls, paths):
@@ -347,7 +347,7 @@ class QIcon:
         if cls._fallback_paths is not None:
             return cls._fallback_paths.copy()
         sources = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(os.pathsep)
-        return [str(Path(root) / "pixmaps") for root in sources if (Path(root) / "pixmaps").is_dir()]
+        return [str(_Path(root) / "pixmaps") for root in sources if (_Path(root) / "pixmaps").is_dir()]
 
     @classmethod
     def setFallbackSearchPaths(cls, paths):
@@ -364,7 +364,7 @@ class QIcon:
         seen_sizes = set()
         for root in cls.themeSearchPaths():
             directory = f"{root}/{theme}"
-            config = ConfigParser(interpolation=None)
+            config = _ConfigParser(interpolation=None)
             try:
                 if directory.startswith(":/"):
                     from kiteui.core import QFile
@@ -397,7 +397,7 @@ class QIcon:
                         if not icon.isNull():
                             seen_sizes.add(key)
                             break
-            except (KeyError, ValueError, OSError, ConfigError):
+            except (KeyError, ValueError, OSError, _ConfigError):
                 continue
         if not icon.isNull():
             return icon

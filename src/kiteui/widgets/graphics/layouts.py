@@ -1,11 +1,11 @@
 """Graphics widgets, embedded widgets, and floating-point scene layouts."""
 
 from dataclasses import dataclass
-from itertools import count
+from itertools import count as _count
 
-from kiteui.core import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSizeF, Qt, Signal
-from kiteui.gui import QFont, QKeySequence, QPalette
-from kiteui.gui.events import QActionEvent, QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
+from kiteui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
+from kiteui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
+from kiteui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
 
 from .._layoutengine import ItemSpec, distribute
 from ..sizepolicy import QSizePolicy
@@ -933,7 +933,7 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
 
 
 
-_GRAPHICS_SHORTCUT_IDS = count(1)
+_GRAPHICS_SHORTCUT_IDS = _count(1)
 _GRAPHICS_CHANGE_EVENTS = {
     QEvent.ActivationChange, QEvent.EnabledChange, QEvent.FontChange, QEvent.LayoutDirectionChange,
     QEvent.PaletteChange, QEvent.StyleChange, QEvent.ContentsRectChange, QEvent.WindowTitleChange,
@@ -1104,11 +1104,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         try:
             if top:
                 title_rect = QRectF(frame.x(), frame.y(), frame.width(), top)
-                painter.fillRect(title_rect, palette.brush(QPalette.Highlight if self.isActiveWindow() else QPalette.Window))
+                painter.fillRect(title_rect, palette.brush(_QPalette.Highlight if self.isActiveWindow() else _QPalette.Window))
                 painter.setFont(type(self).font(self))
-                painter.setPen(palette.color(QPalette.HighlightedText if self.isActiveWindow() else QPalette.WindowText))
+                painter.setPen(palette.color(_QPalette.HighlightedText if self.isActiveWindow() else _QPalette.WindowText))
                 painter.drawText(title_rect.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, self._window_title)
-            brush = palette.brush(QPalette.Mid)
+            brush = palette.brush(_QPalette.Mid)
             painter.fillRect(QRectF(frame.x(), 0, left, rect.height()), brush)
             painter.fillRect(QRectF(rect.right(), 0, right, rect.height()), brush)
             painter.fillRect(QRectF(frame.x(), rect.bottom(), frame.width(), bottom), brush)
@@ -1186,11 +1186,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         parent = self.parentWidget()
         inherited = (type(parent).font(parent) if parent is not None else
                      self._scene.font() if self._scene is not None else QApplication.font())
-        return QFont(self._widget_font or inherited)
+        return _QFont(self._widget_font or inherited)
 
     def setFont(self, font):
         """Set this widget's font and notify descendants that inherit it."""
-        self._widget_font = QFont(font)
+        self._widget_font = _QFont(font)
         self._graphics_change(QEvent.FontChange)
 
     def palette(self):
@@ -1200,11 +1200,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         parent = self.parentWidget()
         inherited = (type(parent).palette(parent) if parent is not None else
                      self._scene.palette() if self._scene is not None else QApplication.palette())
-        return QPalette(self._widget_palette or inherited)
+        return _QPalette(self._widget_palette or inherited)
 
     def setPalette(self, palette):
         """Set this widget's palette and notify descendants that inherit it."""
-        self._widget_palette = QPalette(palette)
+        self._widget_palette = _QPalette(palette)
         self._graphics_change(QEvent.PaletteChange)
 
     def style(self):
@@ -1298,7 +1298,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         if self._scene is not None:
             self._scene._action_widgets[self] = None
         action._graphics_widgets[self] = None
-        type(self).event(self, QActionEvent(QEvent.ActionAdded, action, before))
+        type(self).event(self, _QActionEvent(QEvent.ActionAdded, action, before))
 
     def insertActions(self, before, actions):
         """Insert several actions in order at the given position."""
@@ -1312,7 +1312,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             if not self._graphics_actions and self._scene is not None:
                 self._scene._action_widgets.pop(self, None)
             action._graphics_widgets.pop(self, None)
-            type(self).event(self, QActionEvent(QEvent.ActionRemoved, action))
+            type(self).event(self, _QActionEvent(QEvent.ActionRemoved, action))
 
     def _matches_shortcut_context(self, context):
         focus = self._scene.focusItem()
@@ -1327,7 +1327,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def grabShortcut(self, sequence, context=Qt.WindowShortcut):
         """Register a shortcut and return its identifier."""
-        key = QKeySequence(sequence)
+        key = _QKeySequence(sequence)
         if key.isEmpty():
             return 0
         shortcut_id = next(_GRAPHICS_SHORTCUT_IDS)
@@ -1356,7 +1356,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def close(self):
         """Send a close event and hide or delete the widget if accepted."""
-        event = QCloseEvent()
+        event = _QCloseEvent()
         self.sceneEvent(event)
         if event.isAccepted():
             self.hide()
@@ -1534,7 +1534,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             type(self).showEvent(self, QEvent(QEvent.Show))
             self._ensure_graphics_polished()
         if type(self).autoFillBackground(self):
-            painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
+            painter.fillRect(self.rect(), type(self).palette(self).brush(_QPalette.Window))
         if self._graphics_layout is not None:
             self._graphics_layout.activate()
 
@@ -1624,7 +1624,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         if target is None:
             return super().inputMethodQuery(query)
         result = type(target).inputMethodQuery(target, query)
-        if isinstance(result, (QRect, QRectF)) and target is not self._widget:
+        if isinstance(result, (_QRect, QRectF)) and target is not self._widget:
             return QRectF(result).translated(QPointF(target.mapTo(self._widget, QPoint())))
         return result
 

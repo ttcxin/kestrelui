@@ -4,8 +4,8 @@ import math
 import os
 import struct
 import sys
-from itertools import count
-from weakref import WeakSet
+from itertools import count as _count
+from weakref import WeakSet as _WeakSet
 from enum import IntEnum
 
 import numpy as np
@@ -106,7 +106,7 @@ class QImage(QPaintDevice):
     __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
                  "_surface", "_staged", "_color_space", "_density", "_offset", "_text", "_identity", "__dict__", "__weakref__")
 
-    _serials = count(1)
+    _serials = _count(1)
 
     Format = _ImageFormat
     locals().update(Format.__members__)
@@ -201,7 +201,7 @@ class QImage(QPaintDevice):
 
     def _cache_identity(self):
         if self._identity is None:
-            self._identity = next(self._serials), WeakSet((self,))
+            self._identity = next(self._serials), _WeakSet((self,))
         return self._identity
 
     def _changed(self):

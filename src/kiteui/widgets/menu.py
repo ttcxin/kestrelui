@@ -2,12 +2,12 @@
 
 from bisect import bisect_right
 
-from kiteui.core import QEvent, QEventLoop, QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
+from kiteui.core import QEvent, QEventLoop, QPoint as _QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
 from kiteui.gui import QFont, QFontMetrics, QKeySequence, QPainter
 
 from ._app_support import action_args, mnemonic, status_tip
 from .action import QAction
-from .style import QStyle, QStyleOption, QStyleOptionMenuItem
+from .style import QStyle, QStyleOption, QStyleOptionMenuItem as _QStyleOptionMenuItem
 from .style.kite._menus import MENU_PANEL, discard_item_feedback
 from .widget import QWidget
 from .widgetaction import QWidgetAction
@@ -137,13 +137,13 @@ class QMenu(QWidget):
         option.font = self._font_for(action)
         option.menuRect = self.rect()
         option.checked = action.isChecked()
-        option.checkType = (QStyleOptionMenuItem.Exclusive if action.actionGroup() is not None
-                            and action.actionGroup().isExclusive() else QStyleOptionMenuItem.NonExclusive
-                            ) if action.isCheckable() else QStyleOptionMenuItem.NotCheckable
-        option.menuItemType = (QStyleOptionMenuItem.Separator if action.isSeparator()
-                               else QStyleOptionMenuItem.SubMenu if action.menu() is not None
-                               else QStyleOptionMenuItem.DefaultItem if action is self._default
-                               else QStyleOptionMenuItem.Normal)
+        option.checkType = (_QStyleOptionMenuItem.Exclusive if action.actionGroup() is not None
+                            and action.actionGroup().isExclusive() else _QStyleOptionMenuItem.NonExclusive
+                            ) if action.isCheckable() else _QStyleOptionMenuItem.NotCheckable
+        option.menuItemType = (_QStyleOptionMenuItem.Separator if action.isSeparator()
+                               else _QStyleOptionMenuItem.SubMenu if action.menu() is not None
+                               else _QStyleOptionMenuItem.DefaultItem if action is self._default
+                               else _QStyleOptionMenuItem.Normal)
         if not action.isEnabled():
             option.state &= ~QStyle.State_Enabled
         if action is self._active:
@@ -224,7 +224,7 @@ class QMenu(QWidget):
 
     def showTearOffMenu(self, pos=None):
         """Open a detached copy of the menu at the chosen screen point."""
-        self._detach_menu(self._app._cursor_pos if pos is None else QPoint(pos))
+        self._detach_menu(self._app._cursor_pos if pos is None else _QPoint(pos))
 
     def _detach_menu(self, position=None):
         if self._torn_menu is None:
@@ -720,7 +720,7 @@ class QMenu(QWidget):
         option._menu_style_options = {}
         if type(self).initStyleOption is not QMenu.initStyleOption:
             for action, _, _, _ in self._visible_rows():
-                item = QStyleOptionMenuItem()
+                item = _QStyleOptionMenuItem()
                 type(self).initStyleOption(self, item, action)
                 option._menu_style_options[action] = item
         with QPainter(self) as painter:

@@ -10449,13 +10449,13 @@
     "QEventLoop": {
       "extensions": {
         "DialogExec": {
-          "enum": "_ProcessEventsFlag",
+          "enum": "ProcessEventsFlag",
           "kind": "enum_member",
           "owner": "QEventLoop",
           "value": 64
         },
         "EventLoopExec": {
-          "enum": "_ProcessEventsFlag",
+          "enum": "ProcessEventsFlag",
           "kind": "enum_member",
           "owner": "QEventLoop",
           "value": 32

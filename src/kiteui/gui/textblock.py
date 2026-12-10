@@ -1,8 +1,8 @@
 """Handles to document paragraphs, their formatted fragments and visual lines."""
 
-from unicodedata import bidirectional
+from unicodedata import bidirectional as _bidirectional
 
-from kiteui.core import Qt
+from kiteui.core import Qt as _Qt
 
 from ._textdoc_blocks import full_runs
 from .textformat import QTextBlockFormat, QTextCharFormat
@@ -157,14 +157,14 @@ class QTextBlock:
     def textDirection(self):
         """Determine paragraph direction from explicit format or its first strong character."""
         direction = self.blockFormat().layoutDirection()
-        if direction != Qt.LayoutDirectionAuto:
+        if direction != _Qt.LayoutDirectionAuto:
             return direction
         for character in self.text():
-            kind = bidirectional(character)
+            kind = _bidirectional(character)
             if kind in ("L", "R", "AL"):
-                return Qt.LeftToRight if kind == "L" else Qt.RightToLeft
-        direction = self._document.defaultTextOption().textDirection() if self.isValid() else Qt.LeftToRight
-        return Qt.RightToLeft if direction == Qt.RightToLeft else Qt.LeftToRight
+                return _Qt.LeftToRight if kind == "L" else _Qt.RightToLeft
+        direction = self._document.defaultTextOption().textDirection() if self.isValid() else _Qt.LeftToRight
+        return _Qt.RightToLeft if direction == _Qt.RightToLeft else _Qt.LeftToRight
 
     def blockFormatIndex(self):
         """Return the document index of the paragraph format."""

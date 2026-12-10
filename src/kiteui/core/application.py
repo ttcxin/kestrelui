@@ -5,8 +5,7 @@ from threading import RLock
 import weakref
 
 from .qt import Qt
-from .eventloop import _current_data, _routing_lock
-from .localeventloop import QEventLoop
+from .eventloop import QEventLoop, _current_data, _routing_lock
 from .events import QEvent
 from .object import QObject
 from .signals import Signal

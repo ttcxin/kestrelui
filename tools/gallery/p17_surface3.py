@@ -74,8 +74,12 @@ def main():
                 QTest.keyClick(view, Qt.Key_Tab)
                 shot("Keyboard focus")
                 panel.setEnabled(False)
+                for widget in (title, status, body):
+                    widget.setEnabled(False)
                 shot("Disabled")
                 panel.setEnabled(True)
+                for widget in (title, status, body):
+                    widget.setEnabled(True)
                 body.setReadOnly(True)
                 shot("Read only")
                 title.clear()

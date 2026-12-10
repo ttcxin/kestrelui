@@ -1,7 +1,7 @@
 """The object tree, ownership, event handling, and thread affinity."""
 
 from inspect import signature
-import sys
+import sys as _sys
 import re
 import weakref
 
@@ -10,7 +10,7 @@ from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, _DeferredD
 from .qt import Qt
 from .regularexpression import QRegularExpression
 from .signals import (
-    Connection, Property, Signal, _BoundSignal, _connection_lock, _notify_connection,
+    Connection as _Connection, Property, Signal, _BoundSignal, _connection_lock, _notify_connection,
     _sender_for, _sender_signal_index,
 )
 
@@ -189,9 +189,9 @@ class QObject(metaclass=_QObjectType):
 
     def disconnect(self, *args):
         """Disconnect all outgoing signals or disconnect a connection handle."""
-        if isinstance(self, Connection) and not args:
+        if isinstance(self, _Connection) and not args:
             connection = self
-        elif len(args) == 1 and isinstance(args[0], Connection):
+        elif len(args) == 1 and isinstance(args[0], _Connection):
             connection = args[0]
         elif isinstance(self, QObject) and not args:
             self._check_alive()
@@ -218,25 +218,25 @@ class QObject(metaclass=_QObjectType):
         pending = [(self, 0)]
         while pending:
             obj, depth = pending.pop()
-            print(f"{'    ' * depth}{type(obj).__name__}::{obj._object_name}", file=sys.stderr)
+            print(f"{'    ' * depth}{type(obj).__name__}::{obj._object_name}", file=_sys.stderr)
             pending.extend((child, depth + 1) for child in reversed(obj._children))
 
     def dumpObjectInfo(self):
         """Print this object's active incoming and outgoing signal links."""
         self._check_alive()
-        print(f"OBJECT {type(self).__name__}::{self._object_name}", file=sys.stderr)
+        print(f"OBJECT {type(self).__name__}::{self._object_name}", file=_sys.stderr)
         for label, entries in (
             ("SIGNALS OUT", [entry for group in self._signal_connections.values() for entry in group]),
             ("SIGNALS IN", list(self._incoming_connections)),
         ):
-            print(f"  {label}", file=sys.stderr)
+            print(f"  {label}", file=_sys.stderr)
             for entry in entries:
                 source = entry._source()
                 if entry._active and source is not None:
                     signal, _ = entry._key
                     receiver = entry._receiver() if entry._receiver is not None else None
                     target = type(receiver).__name__ if receiver is not None else repr(entry._slot)
-                    print(f"    {type(source).__name__}::{signal.name} -> {target}", file=sys.stderr)
+                    print(f"    {type(source).__name__}::{signal.name} -> {target}", file=_sys.stderr)
 
     @classmethod
     def tr(cls, sourceText, disambiguation=None, n=-1):

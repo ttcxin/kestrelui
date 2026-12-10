@@ -2,7 +2,7 @@
 
 import ctypes
 from datetime import date, datetime, time
-from enum import IntEnum, IntFlag
+from enum import IntEnum, IntFlag as _IntFlag
 import math
 import re
 
@@ -63,7 +63,7 @@ class QMetaType:
     locals().update(Type.__members__)
 
 
-    class TypeFlag(IntFlag):
+    class TypeFlag(_IntFlag):
         """Describe how a built-in value is stored and reflected."""
 
         NeedsConstruction = 1

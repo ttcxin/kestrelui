@@ -3,7 +3,7 @@
 from enum import IntEnum, IntFlag
 
 from kiteui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
-from kiteui.gui import QCursor, QPainterPath, QPolygonF, QRegion, QTransform
+from kiteui.gui import QCursor, QPainterPath, QPolygonF, QRegion as _QRegion, QTransform
 
 
 _ZERO_POINT = QPointF()
@@ -328,10 +328,10 @@ class QGraphicsItem:
         bounds = itemToDeviceTransform.mapRect(self.boundingRect()).toAlignedRect()
         scale = self._region_granularity
         if not scale or bounds.isEmpty():
-            return QRegion(bounds)
+            return _QRegion(bounds)
         width, height = ceil(bounds.width() * scale), ceil(bounds.height() * scale)
         if width * height > 4_000_000:
-            return QRegion(bounds)
+            return _QRegion(bounds)
         image = QPixmap(width, height)
         image.fill(Qt.transparent)
         with QPainter(image) as painter:
@@ -351,7 +351,7 @@ class QGraphicsItem:
                 elif not opaque and start is not None:
                     rects.append(QRect(start, y, x - start, 1))
                     start = None
-        region = QRegion()
+        region = _QRegion()
         region.setRects(rects)
         if scale != 1:
             region = QTransform.fromScale(1 / scale, 1 / scale).map(region)
