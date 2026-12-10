@@ -29,6 +29,15 @@ def _pixels(image, rect, dpr=1):
     return bytes(image.copy(crop).constBits())
 
 
+def _assert_outline_axes_unchanged(before, after, outline, dpr=1):
+    center = outline.center()
+    # The bounding-box corners can contain the outside of a rounded outline.
+    horizontal = QRect(outline.x(), center.y(), outline.width(), 1)
+    vertical = QRect(center.x(), outline.y(), 1, outline.height())
+    for axis in (horizontal, vertical):
+        assert _pixels(before, axis, dpr) == _pixels(after, axis, dpr)
+
+
 def _group_indicator(group):
     option = QStyleOptionGroupBox()
     group.initStyleOption(option)
@@ -64,7 +73,7 @@ def test_full_height_chrome_and_external_overlay(offscreen, kind):
     assert focused.pixelColor(x, 31 * dpr) == tokenColor("window")
     text_input = isinstance(field, (QLineEdit, QAbstractSpinBox)) or kind == "editable combo"
     if not text_input and kind is not QComboBox:
-        assert _pixels(focused, field.geometry(), dpr) == _pixels(before, field.geometry(), dpr)
+        _assert_outline_axes_unchanged(focused, before, field.geometry(), dpr)
     QTest.mouseClick(field, pos=QPoint(56, 16))
     assert field.hasFocus()
     pointer = grabWindow(host)
@@ -139,7 +148,7 @@ def test_tab_and_click_focus_ring_shapes(offscreen, kind):
     QTest.mouseClick(target, Qt.RightButton)
     pointer = grabWindow(host)
     outline.translate(target.mapTo(host, QPoint()))
-    assert _pixels(keyboard, outline) == _pixels(pointer, outline)
+    _assert_outline_axes_unchanged(keyboard, pointer, outline)
     ring_bounds = outline.adjusted(-3, -3, 3, 3)
     assert _pixels(keyboard, ring_bounds) != _pixels(pointer, ring_bounds)
 

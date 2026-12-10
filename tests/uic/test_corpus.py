@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from kestrelui import QtCore as C, QtGui as G, QtWidgets as W, uic
+from kestrelui.test import QTest, grabWindow
 
 from .conftest import CORPUS, compiled
 
@@ -111,6 +112,25 @@ def _value(value):
     if isinstance(value, C.QObject):
         return value.objectName()
     return value
+
+
+def test_button_groups_form_paints_with_metric_child(app):
+    root = uic.loadUi(CORPUS / "19_button_groups.ui")
+    root.resize(430, 250)
+    root.show()
+    app.processEvents()
+    assert app.focusWidget() is root.metric
+    before = grabWindow(root)
+    QTest.keyClick(root, C.Qt.Key_Tab)
+    assert app.focusWidget() is root.imperial
+    radio = root.imperial
+    option = W.QStyleOptionButton()
+    radio.initStyleOption(option)
+    indicator = radio.style().subElementRect(W.QStyle.SE_RadioButtonIndicator, option, radio)
+    point = radio.mapTo(root, C.QPoint(indicator.left() - 2, indicator.center().y()))
+    after = grabWindow(root)
+    assert after.pixelColor(point) != before.pixelColor(point)
+    assert after.pixelColor(point) == root.grab().toImage().pixelColor(point)
 
 
 def _snapshot(source, owner):
