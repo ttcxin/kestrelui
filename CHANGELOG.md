@@ -46,9 +46,15 @@
 - Lazy imports and deferred font discovery cut aliased first-frame startup
   from **204.47 to 141.74 ms** and native startup from **203.17 to 142.64 ms**
   in the pinned follow-up. Application-only startup fell from **160.56 to
-  93.22 ms** at DPR 1. First-frame startup missed the 40% alias improvement
-  and 120 ms native targets. The lazy modules preserve the prior public
-  `dir()` listings without forcing imports.
+  93.22 ms** at DPR 1. The lazy modules preserve the prior public `dir()`
+  listings without forcing imports.
+- Deferring NumPy array operations and default locale construction until they
+  are used brings the pinned first frame to **118.24 ms** native and
+  **119.00 ms** through the runtime alias (from 139.34 and 145.32 ms).
+  [Cold first frame measurements](docs/PERFORMANCE.md#cold-first-frame-after-p18-finish)
+- Graphics windows (`QGraphicsWidget` with a window frame) use Kite title-bar
+  chrome that follows the palette and style sheets, and the LCD "1" uses the
+  right-hand segments.
 - Cached item glyphs cut median table load/scroll/select from **506.11 to
   326.08 ms** (**35.6%**) and full 40×12 grid repaint to **8.98 ms** at DPR 1
   and **15.12 ms** at DPR 2. Virtual-list scrolling is faster than PyQt5 in
