@@ -10,7 +10,7 @@ import argparse
 import ctypes as C
 import importlib.metadata as metadata
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
@@ -34,8 +34,19 @@ PACKAGE_LICENSE_FIELDS = {
 GCC = "GPL-3.0-or-later WITH GCC-exception-3.1"
 GFORTRAN_NOTICE = "GCC runtime library libgfortran"
 GFORTRAN_COMPONENT = "NumPy / libgfortran"
-GCC_RUNTIMES = {GFORTRAN_COMPONENT, "libgfortran", "libgcc_s", "libstdc++", "libquadmath"}
 FREETYPE = "FTL OR GPL-2.0-or-later"
+# Match license names without depending on how the notice writes the version.
+GPL_NAME = (r"\b(?:(?:GNU[\s-]+)?(?:(?:Lesser|Library|Affero)[\s-]+)?"
+            r"General[\s-]+Public[\s-]+Licen[cs]e\b"
+            r"|(?:GPL|LGPL|AGPL)(?=\b|v(?:ersion)?\.?\s*\d|\d))")
+GPL_REFERENCE = re.compile(
+    rf"(?<=[\s(;,])(?:"
+    rf"(?:compatib(?:le|ility)\s+with|see|mentions?|with\s+(?:a\s+)?reference to)\s+(?:the\s+)?{GPL_NAME}"
+    rf"|{GPL_NAME}(?:[-\s]*(?:v(?:ersion)?\.?\s*)?\d+(?:\.\d+)*(?:-only|-or-later|\+)?)?"
+    r"[-\s]+compatib(?:le|ility)\b)",
+    re.IGNORECASE,
+)
+DISALLOWED_LICENSE = re.compile(rf"{GPL_NAME}|\bWITH\b", re.IGNORECASE)
 GLIBC = ("libc6", "LGPL-2.1-or-later")
 SYSTEM = {
     "libc.so.6": GLIBC,
@@ -138,32 +149,46 @@ def _version_code(number, base):
 
 
 def _shipped_license(component, license_id):
-    if license_id == GCC and component in GCC_RUNTIMES:
-        return ACCEPTED
     if license_id == FREETYPE and (component == "FreeType" or component.startswith("libfreetype-")):
         return "Dual (FTL used)"
-    if re.search(r"\b(?:GPL|LGPL|AGPL|WITH)\b", license_id, re.IGNORECASE):
+    # Only skip explicit references after a declared license. The rest of the
+    # field can still contain a GPL-family declaration or an SPDX exception.
+    license_id = license_id.strip()
+    if DISALLOWED_LICENSE.match(license_id) or DISALLOWED_LICENSE.search(GPL_REFERENCE.sub("", license_id)):
         raise RuntimeError(f"Disallowed license for shipped component {component}: {license_id}")
     return "No"
 
 
-def _numpy_bundled_licenses(notice):
-    licenses = {}
+def _numpy_bundled_rows(notice, binaries):
+    entries = {}
     for entry in re.split(r"^Name: ", notice, flags=re.MULTILINE)[1:]:
         name, _, details = entry.partition("\n")
+        files_field = re.match(r"Files: (.+)", details)
         license_field = re.search(r"^License: (.+)$", details, re.MULTILINE)
-        if name in licenses or license_field is None or not details.startswith("Files: "):
+        if name in entries or license_field is None or files_field is None:
             raise RuntimeError(f"Review the NumPy wheel's notice for {name}")
-        licenses[name] = license_field[1]
-    if licenses.get(GFORTRAN_NOTICE) != GCC:
+        entries[name] = (files_field[1], license_field[1])
+    files, runtime_license = entries.pop(GFORTRAN_NOTICE, ("", ""))
+    if runtime_license != GCC:
         raise RuntimeError("The NumPy wheel's libgfortran license differs from the audited wheel")
-    for name, license_id in licenses.items():
-        component = GFORTRAN_COMPONENT if name == GFORTRAN_NOTICE else name
-        _shipped_license(component, license_id)
+    for name, (_, license_id) in entries.items():
+        _shipped_license(name, license_id)
     for name, expected in (("OpenBLAS", "BSD-3-Clause"), ("LAPACK", "BSD-3-Clause-Open-MPI")):
-        if licenses.get(name) != expected:
+        if entries.get(name, ("", ""))[1] != expected:
             raise RuntimeError(f"The NumPy wheel's {name} license differs from the audited wheel")
-    return licenses
+
+    matches = [path for file, path in binaries.items() if PurePosixPath(f"/{file}").match(f"/{files}")]
+    if len(matches) != 1 or not matches[0].is_file():
+        raise RuntimeError(f"Review the NumPy wheel's libgfortran file attribution: {files}")
+    blas, = matches
+    openblas, gcc_build = _openblas_evidence(blas)
+    return [
+        ("OpenBLAS", openblas, entries["OpenBLAS"][1], "No", blas.name),
+        ("LAPACK", f"OpenBLAS {openblas} build; upstream LAPACK release undisclosed",
+         entries["LAPACK"][1], "No", f"Static in {blas.name}"),
+        (GFORTRAN_COMPONENT, f"GCC {gcc_build} build evidence; runtime release undisclosed",
+         runtime_license, ACCEPTED, f"Static in {blas.name}"),
+    ]
 
 
 def _openblas_evidence(blas):
@@ -177,12 +202,11 @@ def _openblas_evidence(blas):
     return openblas, gcc_build
 
 
-def _bundled_rows(binaries, package_versions):
+def _bundled_rows(binaries, package_versions, numpy_dist, numpy_binaries):
     by_name = {path.name: path for path in binaries.values()}
-    bzip, fontconf, freetype, png, uuid, skia, blas = (
+    bzip, fontconf, freetype, png, uuid, skia = (
         next(path for name, path in by_name.items() if name.startswith(prefix))
-        for prefix in ("libbz2-", "libfontconfig-", "libfreetype-", "libpng16-", "libuuid-",
-                       "skia.cpython-", "libscipy_openblas")
+        for prefix in ("libbz2-", "libfontconfig-", "libfreetype-", "libpng16-", "libuuid-", "skia.cpython-")
     )
     # Load the shared FreeType before the Skia extension, which exports its own copy.
     shared_ft = _freetype(freetype)
@@ -194,14 +218,11 @@ def _bundled_rows(binaries, package_versions):
         raise RuntimeError("Loaded Skia does not match the audited Skia wheel")
     webp = _version_code(_native_version(C.CDLL(str(skia)), "WebPGetDecoderVersion"), 256)
     skia_strings = _command("strings", "-a", str(skia))
-    numpy_dist = metadata.distribution("numpy")
     numpy_notice_path = next(
         file for file in numpy_dist.files
         if str(file).endswith(".dist-info/licenses/LICENSE.txt")
     )
     numpy_notice = Path(numpy_dist.locate_file(numpy_notice_path)).read_text(encoding="utf-8")
-    numpy_bundled = _numpy_bundled_licenses(numpy_notice)
-    openblas, gcc_build = _openblas_evidence(blas)
     skia_version = package_versions["skia-python"]
     components = [
         (bzip.name, bzip.name.split(".so.", 1)[1], "bzip2-1.0.6", "skia-python shared library"),
@@ -224,15 +245,10 @@ def _bundled_rows(binaries, package_versions):
         ("Vulkan headers and Vulkan Memory Allocator (Skia)", "2fa2034 / a6bfc23",
          "Apache-2.0 / MIT", "Skia's Vulkan build inputs"),
         ("HarfBuzz (uharfbuzz)", uharfbuzz.version_string(), "MIT-style (Old MIT)", "Compiled into _harfbuzz.abi3.so"),
-        ("OpenBLAS", openblas, numpy_bundled["OpenBLAS"], blas.name),
-        ("LAPACK", f"OpenBLAS {openblas} build; upstream LAPACK release undisclosed",
-         numpy_bundled["LAPACK"], f"Static in {blas.name}"),
-        (GFORTRAN_COMPONENT, f"GCC {gcc_build} build evidence; runtime release undisclosed",
-         numpy_bundled[GFORTRAN_NOTICE],
-         f"Static in {blas.name}"),
     ]
-    return [(name, version, license_id, _shipped_license(name, license_id), location)
+    rows = [(name, version, license_id, _shipped_license(name, license_id), location)
             for name, version, license_id, location in components]
+    return rows + _numpy_bundled_rows(numpy_notice, numpy_binaries)
 
 
 def _table(headers, rows):
@@ -262,7 +278,7 @@ def _report():
     versions = {name: dist.version for name, dist in distributions.items()}
     wheel_bins = {name: _wheel_binaries(dist) for name, dist in distributions.items()}
     all_bins = {file: path for bins in wheel_bins.values() for file, path in bins.items()}
-    bundled = _bundled_rows(all_bins, versions)
+    bundled = _bundled_rows(all_bins, versions, distributions["numpy"], wheel_bins["numpy"])
 
     # Bind SDL's symbols without initializing video.
     from kiteui.platform.sdl2._lib import load_sdl
