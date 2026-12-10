@@ -156,6 +156,15 @@ Without the [runtime alias](#runtime-alias),
 
 ### Windows, focus, and widgets
 
+- `QMainWindow.layout().sizeHint()` exposes the content-based window
+  size. The built-in dock arrangement owns the window regions.
+- `QMainWindow.saveState()` returns a `QByteArray` with KiteUI's
+  versioned state format. Convert it with `bytes(state)` when required
+  by a Python API. `restoreState()` accepts both representations.
+- `QThread.start(priority)` and `setPriority()` record requested
+  priorities. Python's thread scheduler continues to determine execution
+  priority.
+
 - `QWidget.find()` looks up IDs in the live Kite-managed widget registry and
   returns `None` for other IDs. `effectiveWinId()` returns zero before a native
   surface exists. Window roles and icon captions are stored on the widget,
@@ -789,11 +798,13 @@ window, a compiled dialog, and packed resources in the same application.
 ### Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
-QtWebEngineWidgets), QtQml, QtQuick, or the legacy QtOpenGL module.
-Native Qt ABI integrations require a Qt runtime.
+QtWebEngineWidgets), QtQml or QtQuick. Native Qt ABI integrations require a Qt runtime.
 
 ### OpenGL
 
+- `PyQt5.QtOpenGL` is available for import probes. Legacy `QGLWidget` and
+  `QGLFormat` applications can migrate to `QOpenGLWidget` and
+  `QSurfaceFormat`.
 - Import `QOpenGLWidget` from `QtWidgets` and context and helper
   classes from `QtGui`. GL renders into a physical-pixel offscreen
   framebuffer. `resizeGL()` receives logical dimensions and the

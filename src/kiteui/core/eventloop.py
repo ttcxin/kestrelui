@@ -93,6 +93,7 @@ class ThreadData:
         self.dispatcher = SimpleEventDispatcher()
         self._public_dispatcher = None
         self.depth = 0
+        self.loop_level = 0
         self.thread = None
         self.python_thread = None
         self._lock = _routing_lock
@@ -398,6 +399,7 @@ class QEventLoop(_QObject):
             self._running = True
             self._executing = True
         self._data.depth += 1
+        self._data.loop_level += 1
         try:
             while self._running:
                 self._data._iterate(flags, True, self)
@@ -408,6 +410,7 @@ class QEventLoop(_QObject):
                 self._running = False
                 self._executing = False
             self._data.depth -= 1
+            self._data.loop_level -= 1
 
     exec_ = exec
 

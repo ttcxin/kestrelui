@@ -221,7 +221,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
         self._repeat_interval = max(1, int(interval))
 
     def _now_ms(self):
-        return round(self._app._clock() * 1000)
+        return round(self._kite_app._clock() * 1000)
 
     def _begin_repeat(self):
         if not self.isEnabled():

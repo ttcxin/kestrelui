@@ -501,16 +501,16 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def copy(self):
         """Copy selected text to the application clipboard."""
         if self._cursor.hasSelection():
-            self._app.clipboard().setMimeData(self.createMimeDataFromSelection())
+            self._kite_app.clipboard().setMimeData(self.createMimeDataFromSelection())
 
     def canPaste(self):
         """Return whether clipboard text can be inserted."""
-        return not self._read_only and self.canInsertFromMimeData(self._app.clipboard().mimeData())
+        return not self._read_only and self.canInsertFromMimeData(self._kite_app.clipboard().mimeData())
 
     def paste(self):
         """Insert clipboard content in an editable document."""
         if not self._read_only:
-            self.insertFromMimeData(self._app.clipboard().mimeData())
+            self.insertFromMimeData(self._kite_app.clipboard().mimeData())
 
     def createMimeDataFromSelection(self):
         """Return the selected plain text as a MIME payload."""
@@ -606,7 +606,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def _update_ime(self):
         self._ime_pending = False
         if not self._destroying and self.hasFocus():
-            self._app.inputMethod().update(Qt.ImCursorRectangle)
+            self._kite_app.inputMethod().update(Qt.ImCursorRectangle)
 
     def _blink_caret(self):
         self._caret_on = not self._caret_on
@@ -799,8 +799,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         point = event.pos()
         cursor = self.cursorForPosition(point)
         previous, self._double_click = self._double_click, None
-        if (previous is not None and self._app._clock() - previous[0] <= self._app.doubleClickInterval() / 1000
-                and (point - previous[1]).manhattanLength() <= self._app._double_click_distance):
+        if (previous is not None and self._kite_app._clock() - previous[0] <= self._kite_app.doubleClickInterval() / 1000
+                and (point - previous[1]).manhattanLength() <= self._kite_app._double_click_distance):
             cursor.select(cursor.BlockUnderCursor)
             self._dragged = True
         elif (not event.modifiers() & Qt.ShiftModifier and self._cursor.hasSelection()
@@ -825,14 +825,14 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         cursor = self.cursorForPosition(event.pos())
         cursor.select(cursor.WordUnderCursor)
         self.setTextCursor(cursor)
-        self._double_click = self._app._clock(), event.pos()
+        self._double_click = self._kite_app._clock(), event.pos()
         self._dragged = True
         self._drag_point = None
         event.accept()
 
     def _mouse_move(self, event):
         if event.buttons() & Qt.LeftButton and self._text_drag_press is not None:
-            if (event.pos() - self._text_drag_press).manhattanLength() >= self._app.startDragDistance():
+            if (event.pos() - self._text_drag_press).manhattanLength() >= self._kite_app.startDragDistance():
                 self._text_drag_press = self._drag_point = None
                 self._drag_timer.stop()
                 self._start_text_drag()

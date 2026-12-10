@@ -149,7 +149,7 @@ class StyleSheetStyle(QProxyStyle):
             return ranges.progress_draw(self._base_style, option, painter, widget)
         if element == self.CE_ShapedFrame and rule.box:
             return
-        if element == self.CE_PushButton and (rule.box or rule.get("text-align") is not None
+        if element == self.CE_PushButton and (rule.box or rule.get("image") or rule.get("text-align") is not None
                                               or rule.get("icon-size") is not None
                                               or _rule(widget, "menu-indicator").values):
             return controls.button(self._base_style, option, painter, widget, rule)

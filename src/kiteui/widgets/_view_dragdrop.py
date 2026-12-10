@@ -78,7 +78,7 @@ class _ViewDragDrop:
 
     def _maybe_start_drag(self, event):
         if (not self.dragEnabled() or self._press_drag is None
-                or (event.pos() - self._press_drag).manhattanLength() < self._app.startDragDistance()
+                or (event.pos() - self._press_drag).manhattanLength() < self._kite_app.startDragDistance()
                 or not self._pressed.flags() & Qt.ItemIsDragEnabled):
             return False
         self._press_drag = None
@@ -159,7 +159,7 @@ class _ViewDragDrop:
         if model is None or not self.acceptDrops() or not self.viewport().rect().contains(point):
             return None
         action = event.proposedAction()
-        drag_session = self._app._drag_session
+        drag_session = self._kite_app._drag_session
         drag = drag_session.drag if drag_session is not None and event.source() is not None else None
         move_rows = (drag is not None and getattr(drag, "_item_model", None) is model
                      and action == Qt.MoveAction)
@@ -268,7 +268,7 @@ class _ViewDragDrop:
 
     def _scroll_for_drop(self):
         point = self._drop_pointer
-        session = self._app._drag_session
+        session = self._kite_app._drag_session
         if point is None or session is None or not self.hasAutoScroll():
             self._drop_scroll.stop()
             return

@@ -20,7 +20,10 @@ _WRITE_FORMATS = (b"jpeg", b"jpg", b"png", b"webp")
 
 
 def _file_bytes(filename):
-    if os.fsdecode(filename).startswith(":"):
+    from kiteui.core import QDir
+
+    filename = QDir._resolve_search_path(os.fsdecode(filename))
+    if filename.startswith(":"):
         from kiteui.core.resource import QResource
 
         data = QResource._read(filename)

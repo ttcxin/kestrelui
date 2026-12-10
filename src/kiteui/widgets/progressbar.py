@@ -182,7 +182,7 @@ class QProgressBar(QWidget):
         return self._range_minimum == self._range_maximum == 0
 
     def _sync_animation(self):
-        if self._busy() and self.isVisible() and self._app.isEffectEnabled(Qt.UI_General):
+        if self._busy() and self.isVisible() and self._kite_app.isEffectEnabled(Qt.UI_General):
             self._animation.start()
         else:
             self._animation.stop()
@@ -209,7 +209,7 @@ class QProgressBar(QWidget):
         option.bottomToTop = self._direction == self.BottomToTop
         option.reset = self._reset
         option.busyPhase = self._animation.currentValue() if (
-            self._animation.state() == self._animation.Running and self._app.isEffectEnabled(Qt.UI_General)) else 0.0
+            self._animation.state() == self._animation.Running and self._kite_app.isEffectEnabled(Qt.UI_General)) else 0.0
 
     def _hint(self, track):
         metrics = self.fontMetrics()

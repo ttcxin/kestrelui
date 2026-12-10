@@ -24,6 +24,20 @@ def _thread_for_data(data):
 class QThread(QObject):
     """Run Python work and an optional event loop in a separate thread."""
 
+    class Priority(IntEnum):
+        """Scheduling preference requested by the caller."""
+
+        IdlePriority = 0
+        LowestPriority = 1
+        LowPriority = 2
+        NormalPriority = 3
+        HighPriority = 4
+        HighestPriority = 5
+        TimeCriticalPriority = 6
+        InheritPriority = 7
+
+    locals().update(Priority.__members__)
+
     started = Signal()
     finished = Signal()
 
@@ -49,10 +63,12 @@ class QThread(QObject):
         self._finished = False
         self._interrupt = False
         self._adopted = adopted is not None
+        self._priority = self.InheritPriority
 
-    def start(self):
-        """Start the worker if it is not already running."""
+    def start(self, priority=Priority.InheritPriority):
+        """Start the worker and record its requested scheduling priority."""
         self._check_alive()
+        priority = self.Priority(priority)
         with self._state:
             if self._running or self._adopted:
                 return
@@ -60,6 +76,7 @@ class QThread(QObject):
             self._finished = False
             self._interrupt = False
             self._exit_code = None
+            self._priority = priority
             # Qt workers do not participate in Python's interpreter shutdown join.
             thread = threading.Thread(target=self._bootstrap, name=self.objectName() or None,
                                       daemon=True)
@@ -70,6 +87,20 @@ class QThread(QObject):
                 self._running = False
                 self._python_thread = None
                 raise
+
+    def priority(self):
+        """Return the running worker's requested priority."""
+        self._check_alive()
+        with self._state:
+            return self._priority if self._running else self.InheritPriority
+
+    def setPriority(self, priority):
+        """Record a scheduling preference on a running worker."""
+        self._check_alive()
+        priority = self.Priority(priority)
+        with self._state:
+            if self._running and priority != self.InheritPriority:
+                self._priority = priority
 
     def _bootstrap(self):
         _local.data = self._worker_data
@@ -149,6 +180,11 @@ class QThread(QObject):
         if self._adopted:
             return self._python_thread.is_alive()
         return self._running
+
+    def loopLevel(self):
+        """Return the number of active event loops in this thread."""
+        self._check_alive()
+        return self._worker_data.loop_level
 
     def isFinished(self):
         """Return whether the worker run has finished."""

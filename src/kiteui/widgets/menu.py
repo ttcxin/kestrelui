@@ -188,7 +188,7 @@ class QMenu(QWidget):
             status_tip(self, action.statusTip())
             if self._tips and self.underMouse() and action.toolTip():
                 from .tooltip import QToolTip
-                QToolTip.showText(self._app._cursor_pos, action.toolTip(), self)
+                QToolTip.showText(self._kite_app._cursor_pos, action.toolTip(), self)
         elif old is not None:
             status_tip(self, "")
         self._request_update()
@@ -224,7 +224,7 @@ class QMenu(QWidget):
 
     def showTearOffMenu(self, pos=None):
         """Open a detached copy of the menu at the chosen screen point."""
-        self._detach_menu(self._app._cursor_pos if pos is None else _QPoint(pos))
+        self._detach_menu(self._kite_app._cursor_pos if pos is None else _QPoint(pos))
 
     def _detach_menu(self, position=None):
         if self._torn_menu is None:
@@ -495,7 +495,7 @@ class QMenu(QWidget):
         self._offset = 0
         self.aboutToShow.emit()
         hint = self.sizeHint()
-        screen = next((screen for screen in self._app.screens() if screen.geometry().contains(pos)),
+        screen = next((screen for screen in self._kite_app.screens() if screen.geometry().contains(pos)),
                       self.screen()).availableGeometry()
         width = min(hint.width(), screen.width())
         height = min(hint.height(), screen.height())
@@ -518,7 +518,7 @@ class QMenu(QWidget):
         self.setGeometry(x, y, width, height)
         self._layout_embeds()
         self.setActiveAction(action)
-        animate = self._app.isEffectEnabled(Qt.UI_General) and self._app.isEffectEnabled(Qt.UI_AnimateMenu)
+        animate = self._kite_app.isEffectEnabled(Qt.UI_General) and self._kite_app.isEffectEnabled(Qt.UI_AnimateMenu)
         if animate:
             self._animate(0.0)
         type(self).show(self)
@@ -545,7 +545,7 @@ class QMenu(QWidget):
                 menu.deleteLater()
         if self._loop is not None:
             return None
-        pos = args[0] if args else kwargs.pop("pos", self._app._cursor_pos)
+        pos = args[0] if args else kwargs.pop("pos", self._kite_app._cursor_pos)
         action = args[1] if len(args) > 1 else kwargs.pop("action", None)
         loop = self._loop = QEventLoop()
         try:

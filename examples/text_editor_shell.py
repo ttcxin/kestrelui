@@ -52,7 +52,7 @@ class TextEditorWindow(QMainWindow):
 
         edit.aboutToShow.connect(update_actions)
         self._editor.textChanged.connect(update_actions)
-        self._app.clipboard().dataChanged.connect(update_actions)
+        self._kite_app.clipboard().dataChanged.connect(update_actions)
         update_actions()
 
         view = self.menuBar().addMenu("&View")

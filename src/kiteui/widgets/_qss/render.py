@@ -6,6 +6,7 @@ import os
 
 import skia
 
+from kiteui.core import QDir as _QDir
 from kiteui.core import QPoint, QRect, QRectF, QResource, QSize, Qt
 from kiteui.gui import QPainterPath, QPen, QPixmap
 
@@ -33,7 +34,7 @@ def pixmap(path):
         mounts = tuple(QResource._mounts)
     else:
         mounts = ()
-        path = os.path.abspath(path)
+        path = os.path.abspath(_QDir._resolve_search_path(path))
     try:
         return _load_pixmap(path, mounts)
     except FileNotFoundError:
@@ -278,7 +279,8 @@ def draw_image(painter, rule, rect, *, fit=False):
     alignment = rule.get("image-position", Qt.AlignCenter)
     if path.lower().endswith(".svg"):
         resource = path.startswith(":")
-        renderer = _load_svg(path if resource else os.path.abspath(path), tuple(QResource._mounts) if resource else ())
+        resolved = path if resource else os.path.abspath(_QDir._resolve_search_path(path))
+        renderer = _load_svg(resolved, tuple(QResource._mounts) if resource else ())
         if not renderer.isValid():
             return False
         size = renderer.defaultSize().scaled(rect.size(), Qt.KeepAspectRatio)

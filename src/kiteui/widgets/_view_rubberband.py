@@ -18,7 +18,7 @@ class _ViewRubberBand:
     def move(self, point):
         view = self.view
         if self.band is None:
-            if (point - self.origin).manhattanLength() < view._app.startDragDistance():
+            if (point - self.origin).manhattanLength() < view._kite_app.startDragDistance():
                 return
             self.band = QRubberBand(QRubberBand.Rectangle, view.viewport())
             # Commit the current selection once. Drag updates replace the active range.

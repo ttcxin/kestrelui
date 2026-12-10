@@ -3,11 +3,13 @@
 import json
 from enum import IntFlag as _IntFlag
 
+from kiteui.core import QByteArray as _QByteArray
 from kiteui.core import QEvent, QRect, QSize, Qt, Signal
 
 from . import _app_docks
 from ._app_docks import DockDivider, DockSplit, DockTabBar, DockTabs
 from .dockwidget import QDockWidget
+from .layouts.base import QLayout as _QLayout
 from .menu import QMenu
 from .menubar import QMenuBar
 from .statusbar import QStatusBar
@@ -19,6 +21,19 @@ from .widget import QWidget
 _EDGES = (1, 2, 4, 8)
 _HORIZONTAL = (4, 8)
 _STATE_HEADER = b"KMW\x01"
+
+
+class _MainWindowLayout(_QLayout):
+    """Expose the main window's preferred size through its owned layout."""
+
+    def __init__(self, window):
+        super().__init__()
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSizeConstraint(self.SetNoConstraint)
+        QWidget.setLayout(window, self)
+
+    def sizeHint(self):
+        return QMainWindow.sizeHint(self.parentWidget())
 
 
 class QMainWindow(QWidget):
@@ -67,6 +82,7 @@ class QMainWindow(QWidget):
         self._tab_shape = QTabWidget.Rounded
         self._pending_dock_state = None
         self._arranging = False
+        _MainWindowLayout(self)
 
     def centralWidget(self):
         """Return the central content widget."""
@@ -238,11 +254,12 @@ class QMainWindow(QWidget):
 
     def _adopt_dock(self, dock, area, existing):
         was_floating = dock.isFloating()
+        explicitly_hidden = dock.isHidden() and dock.testAttribute(Qt.WA_WState_ExplicitShowHide)
         dock.setParent(self)
         dock._floating_area = Qt.NoDockWidgetArea
         self._dock_areas[dock] = area
         self._key_for(dock, self._dock_keys)
-        if not existing:
+        if not existing and not explicitly_hidden:
             dock._requested_visible = True
             dock.toggleViewAction().setChecked(True)
         if was_floating:
@@ -657,7 +674,7 @@ class QMainWindow(QWidget):
             "visible": {key(dock, self._dock_keys): dock._requested_visible for dock in self._dock_areas},
             "sizes": self._dock_sizes,
         }
-        return _STATE_HEADER + json.dumps(state, separators=(",", ":")).encode()
+        return _QByteArray(_STATE_HEADER + json.dumps(state, separators=(",", ":")).encode())
 
     def restoreState(self, state, version=0):
         """Restore a saved layout, returning False for incompatible state data."""

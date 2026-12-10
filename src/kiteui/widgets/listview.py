@@ -148,7 +148,7 @@ class QListView(QAbstractItemView):
                 index = self._item_move_index
                 if origin is not None and index.isValid():
                     delta = event.pos() - origin
-                    if delta.manhattanLength() >= self._app.startDragDistance():
+                    if delta.manhattanLength() >= self._kite_app.startDragDistance():
                         self.setPositionForIndex(self.rectForIndex(index).topLeft() + delta, index)
                         self.indexesMoved.emit([index])
         return super().viewportEvent(event)

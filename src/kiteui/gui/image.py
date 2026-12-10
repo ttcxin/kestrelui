@@ -438,8 +438,10 @@ class QImage(QPaintDevice):
 
     def constBits(self):
         """Return a read-only view of the full pixel buffer."""
+        from kiteui._pointer import _ConstImageBytes
+
         self._sync_staged()
-        return memoryview(self._data).toreadonly()
+        return _ConstImageBytes(memoryview(self._data).toreadonly())
 
     def scanLine(self, y):
         """Return a writable view of one row, including its padding."""
@@ -1028,12 +1030,15 @@ class QImage(QPaintDevice):
 
     def load(self, filename, format=None, *, size=None, devicePixelRatio=1.):
         """Read a file, optionally choosing an SVG raster size and device-pixel ratio."""
+        from kiteui.core import QDir
+
         if self.paintingActive():
             return False
-        if not format and os.fsdecode(filename).lower().endswith(".svg"):
+        filename = QDir._resolve_search_path(os.fsdecode(filename))
+        if not format and filename.lower().endswith(".svg"):
             format = b"svg"
         try:
-            if os.fsdecode(filename).startswith(":"):
+            if filename.startswith(":"):
                 from kiteui.core.resource import QResource
 
                 return self.loadFromData(QResource._read(filename), format, size=size,

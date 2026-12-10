@@ -19,8 +19,8 @@ class _ActionShortcut(QObject):
         super().__init__(action)
         self._key = key
         self._id = next(QShortcut._ids)
-        self._app = action._app
-        self._app._shortcuts[self] = None
+        self._kite_app = action._kite_app
+        self._kite_app._shortcuts[self] = None
 
     def id(self):
         return self._id
@@ -49,7 +49,7 @@ class _ActionShortcut(QObject):
         return super().event(event)
 
     def _destroy(self):
-        self._app._shortcuts.pop(self, None)
+        self._kite_app._shortcuts.pop(self, None)
         super()._destroy()
 
 
@@ -132,7 +132,7 @@ class QAction(QObject):
         self._shortcutContext = Qt.WindowShortcut
         self._sequences = []
         self._registrations = []
-        self._app = None
+        self._kite_app = None
         self._widgets = WeakKeyDictionary()
         self._graphics_widgets = WeakKeyDictionary()
         self._checkable = self._checked = self._separator = False
@@ -226,8 +226,8 @@ class QAction(QObject):
         for registration in self._registrations:
             registration._destroy()
         self._registrations.clear()
-        if self._app is not None:
-            self._app._cancel_shortcut_sequence()
+        if self._kite_app is not None:
+            self._kite_app._cancel_shortcut_sequence()
             if self._widgets:
                 self._registrations = [_ActionShortcut(self, key) for key in self._sequences]
 
@@ -235,14 +235,14 @@ class QAction(QObject):
         first = not self._widgets
         self._widgets[widget] = None
         if first:
-            self._app = widget._app
+            self._kite_app = widget._kite_app
             self._register()
 
     def _dissociate(self, widget):
         self._widgets.pop(widget, None)
         if not self._widgets:
             self._register()
-            self._app = None
+            self._kite_app = None
 
 
     def associatedGraphicsWidgets(self):

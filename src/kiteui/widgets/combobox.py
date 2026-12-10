@@ -851,9 +851,9 @@ class QComboBox(QWidget):
         self._search_time = float("-inf")
 
     def _type_ahead(self, characters, index):
-        stamp = self._app._clock()
+        stamp = self._kite_app._clock()
         characters = characters.casefold()
-        if stamp - self._search_time > self._app.keyboardInputInterval() / 1000:
+        if stamp - self._search_time > self._kite_app.keyboardInputInterval() / 1000:
             self._search = ""
         self._search_time = stamp
         search = self._search + characters

@@ -9,7 +9,7 @@ from . import __version__
 
 
 QT_COMPAT_VERSION = "5.15.2"
-_MODULES = {"Qt", "QtCore", "QtGui", "QtWidgets", "QtPrintSupport", "QtSvg", "QtTest", "sip", "uic"}
+_MODULES = {"Qt", "QtCore", "QtGui", "QtWidgets", "QtOpenGL", "QtPrintSupport", "QtSvg", "QtTest", "sip", "uic"}
 _SUPPORTED = {"PyQt5", "PySide2"}
 _lock = RLock()
 

@@ -10,7 +10,7 @@ def status_tip(widget, text):
     while widget is not None and not widget._deleted:
         event = QStatusTipEvent(text)
         event.ignore()
-        widget._app.sendEvent(widget, event)
+        widget._kite_app.sendEvent(widget, event)
         if event.isAccepted():
             break
         widget = widget.parentWidget()

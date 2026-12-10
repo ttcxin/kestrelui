@@ -744,7 +744,7 @@ class QTabBar(QWidget):
             drag = pos.x() - self._press_pos.x()
             center = self.tabRect(index).center().x()
             forward = (index > pressed) ^ (self.layoutDirection() == Qt.RightToLeft)
-            if abs(drag) >= self._app.startDragDistance() and (pos.x() >= center if forward else pos.x() <= center):
+            if abs(drag) >= self._kite_app.startDragDistance() and (pos.x() >= center if forward else pos.x() <= center):
                 self.moveTab(pressed, index)
         event.accept()
 
@@ -775,7 +775,7 @@ class QTabBar(QWidget):
         self._fade_start = self._hover_amount(self._hovered) if self._hovered is not None else 0.0
         self._fading_tab, self._hovered = self._hovered, tab
         self._hover_animation.stop()
-        if self._app.isEffectEnabled(Qt.UI_General):
+        if self._kite_app.isEffectEnabled(Qt.UI_General):
             self._hover_animation.start()
         self.setToolTip(tab.tooltip if tab is not None else "")
         self._layout_tab_buttons()

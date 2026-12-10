@@ -703,7 +703,7 @@ class QGraphicsView(QAbstractScrollArea):
             event_help.setScreenPos(event.globalPos())
             event_help.setScenePos(self.mapToScene(QPointF(event.pos())))
             event_help.ignore()
-            self._app.sendEvent(self._graphics_scene, event_help)
+            self._kite_app.sendEvent(self._graphics_scene, event_help)
             if event_help.isAccepted():
                 event.accept()
                 return True
@@ -783,7 +783,7 @@ class QGraphicsView(QAbstractScrollArea):
 
         event._view_dispatch = dispatch
         try:
-            self._app.sendEvent(scene, event)
+            self._kite_app.sendEvent(scene, event)
             raw.setAccepted(event.isAccepted())
         finally:
             event._view_dispatch = None
@@ -1019,7 +1019,7 @@ class QGraphicsView(QAbstractScrollArea):
 
         translated._view_dispatch = dispatch
         try:
-            self._app.sendEvent(scene, translated)
+            self._kite_app.sendEvent(scene, translated)
             event.setAccepted(translated.isAccepted())
             if translated.isAccepted() and kind != QEvent.GraphicsSceneDragLeave:
                 event.setDropAction(translated.dropAction())
@@ -1054,7 +1054,7 @@ class QGraphicsView(QAbstractScrollArea):
             translated.setDelta(delta.x() if horizontal else delta.y())
             translated.setButtons(event.buttons())
             translated.ignore()
-            self._app.sendEvent(scene, translated)
+            self._kite_app.sendEvent(scene, translated)
             if translated.isAccepted():
                 event.accept()
                 return
@@ -1069,7 +1069,7 @@ class QGraphicsView(QAbstractScrollArea):
             self._position_event(translated, QPointF(event.pos()), event.globalPos(), event.modifiers())
             translated.setReason(event.reason())
             translated.ignore()
-            self._app.sendEvent(scene, translated)
+            self._kite_app.sendEvent(scene, translated)
             event.setAccepted(translated.isAccepted())
 
     def _key_target(self):
@@ -1082,7 +1082,7 @@ class QGraphicsView(QAbstractScrollArea):
             event.ignore()
             return False
         event.accept()
-        self._app.sendEvent(scene, event)
+        self._kite_app.sendEvent(scene, event)
         return event.isAccepted()
 
     def keyPressEvent(self, event):
@@ -1123,7 +1123,7 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.add(self)
-            self._app.sendEvent(scene, _QFocusEvent(QEvent.FocusIn, event.reason()))
+            self._kite_app.sendEvent(scene, _QFocusEvent(QEvent.FocusIn, event.reason()))
 
     def focusOutEvent(self, event):
         """Dispatch scene focus exit when the view loses keyboard focus."""
@@ -1131,13 +1131,13 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.discard(self)
-            self._app.sendEvent(scene, _QFocusEvent(QEvent.FocusOut, event.reason()))
+            self._kite_app.sendEvent(scene, _QFocusEvent(QEvent.FocusOut, event.reason()))
 
     def _sync_input_method(self):
         item = self._key_target()
         self.setAttribute(Qt.WA_InputMethodEnabled, bool(item is not None and item._flags & item.ItemAcceptsInputMethod))
         if self.hasFocus():
-            self._app.inputMethod().update(Qt.ImEnabled)
+            self._kite_app.inputMethod().update(Qt.ImEnabled)
 
 
 def _set_hints(painter, hints):

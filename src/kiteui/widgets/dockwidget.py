@@ -185,7 +185,8 @@ class QDockWidget(QWidget):
 
     def minimumSizeHint(self):
         """Return the minimum size of a usable dock panel."""
-        return QSize(48, self._title_height() + 24)
+        minimum = self._content.minimumSizeHint().expandedTo(self._content.minimumSize()) if self._content else QSize()
+        return QSize(max(48, minimum.width()), self._title_height() + max(24, minimum.height()))
 
     def _arrange(self):
         frame = self.contentsRect()

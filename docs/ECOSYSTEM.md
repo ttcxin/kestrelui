@@ -378,3 +378,96 @@ the console example.
 
 The [standalone depth demo](../examples/depth_demo.py) runs without ecosystem
 wheels. It accepts `--frames 4` under SDL offscreen or the in-process backend.
+
+## VisPy and napari on the PyQt5 alias
+
+The VisPy 0.16.1 and napari 0.7.0 checks use QtPy's PyQt5 path through the
+KiteUI alias. The host uses Linux EGL with Mesa software rendering. The
+versions, wheel exclusions and native links are in the
+[P19 scientific GUI wheel inventory](ecosystem-p19-wheels.md).
+
+### VisPy gallery
+
+Eleven upstream VisPy examples cover the requested scene and plot APIs
+and an explicit PyQt5-embedded canvas. Each runs unmodified in a fresh
+process for four presented GL frames. The runner crops the canvas from
+the composed window grab and checks the example's expected content. It
+rejects printed Python tracebacks, GL errors and absent frame output.
+[VisPy 0.16.1 examples](https://github.com/vispy/vispy/tree/v0.16.1/examples)
+
+| Upstream example | Expected feature | Minimum logical pixels | DPR 1 | DPR 2 |
+| --- | --- | ---: | --- | --- |
+| `scene/marker_spheres.py` | Colored spherical markers | 600 | Pass | Pass |
+| `scene/point_cloud.py` | White points in the cloud | 400 | Pass | Pass |
+| `scene/line.py` | Colored gradient traces | 150 | Pass | Pass |
+| `scene/colored_line.py` | Red and yellow strokes | 150 | Pass | Pass |
+| `scene/image.py` | Warm midtones in the portrait | 3,000 | Pass | Pass |
+| `scene/volume.py` | Grayscale volume detail | 2,000 | Pass | Pass |
+| `scene/sphere.py` | Colored faces across the wireframe meshes | 3,000 | Pass | Pass |
+| `scene/mesh_shading.py` | Green shaded triceratops | 3,000 | Pass | Pass |
+| `scene/isosurface.py` | Blue isosurface | 3,000 | Pass | Pass |
+| `demo/plot/plot.py` | Plot strokes and markers | 400 | Pass | Pass |
+| `scene/realtime_data/ex01_embedded_vispy.py` | Colored image content against the cyan view | 4,000 | Pass | Pass |
+
+All **11 of 11** passed at DPR 1 and DPR 2. The output directory holds each capture,
+log and measured pixel count. The image, volume and isosurface PNGs
+are the three high-DPI captures for review.
+
+### napari session
+
+A fresh `Viewer(show=False)` opens on the offscreen platform and shows a
+synthetic grayscale image. QTest drags a dimension scrollbar, toggles the
+3D button, and returns to 2D after an angled MIP volume capture. The 2D
+stage contains a red segmentation label, green point markers, a cyan
+shape and a shaded triangular surface on the grayscale image. QTest
+selects the points in the layer list, drags the opacity handle, changes
+a combo selection, and accepts an edited hex color in the picker.
+The console toggles open and closed. The File menu opens Preferences
+and then the file chooser, where QTest types an absolute PNG filename.
+Napari's built-in image reader loads the file and its pixel array matches
+the input. The viewer closes cleanly.
+
+Both stages use `viewer.screenshot()` and KiteUI's `grab()`. The
+captured canvas dimensions match the native canvas multiplied by DPR.
+The same color checks run against the corresponding region of each
+window screenshot. The window frames include the rendered layer list
+and controls. No Python traceback or GL error was printed during the
+scripted session.
+
+The informational upstream widget check selected the color swatch, dims,
+dims sorter, scrollbar, range-slider popup and tooltip files. **15
+passed, 10 failed and one lacked a fixture**. The failures involve
+events synthesized on unshown widgets and axis-label focus or commit
+behavior. The interactive shown-widget session uses QTest through the
+offscreen platform queue. The selected tests exclude napari's top-level
+test configuration, which requires the full upstream testing extras.
+The missing fixture was `mock_qt_method_ctx`.
+
+### Reproduce the isolated run
+
+Prepare the audited binary wheels before installing into the test venv.
+The NumPy wheel was built from upstream 2.4.6 outside the venv with
+`uv build --wheel` and Meson settings `-Dblas=none`, `-Dlapack=none`
+and `-Dcpu-dispatch=none`. SciPy 1.15.3 was built in a separate build
+environment with OpenBLAS available through pkg-config and with
+`-Dblas=openblas` and `-Dlapack=openblas`. Leave its native libraries
+external to the wheel and on the host loader's search path. The runner
+requires both prepared wheel files explicitly and checks their metadata
+and bundled library paths before installing. The test venv installs only
+wheels.
+
+Extract the [VisPy 0.16.1 source archive](https://pypi.org/project/vispy/0.16.1/#files)
+into a scratch directory and point the runner at its `examples`
+subdirectory. VisPy fetches its examples' [input data](https://github.com/vispy/demo-data)
+into `tmp/vispy-data` if needed.
+
+```sh
+ECO_NUMPY_WHEEL=/path/to/numpy-2.4.6-cp312-cp312-linux_x86_64.whl \
+ECO_SCIPY_WHEEL=/path/to/scipy-1.15.3-cp312-cp312-linux_x86_64.whl \
+ECO_VISPY_EXAMPLES=/path/to/vispy-0.16.1/examples \
+    tools/ecosystem/run_p19.sh
+```
+
+The runner writes `tmp/gallery/p19_eco3/index.html` inside the worktree.
+Its contact sheets show the standalone [OpenGL viewpoints
+example](../examples/gl_layers.py) in both themes at DPR 1 and DPR 2.

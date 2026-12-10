@@ -526,7 +526,7 @@ class QMdiArea(QAbstractScrollArea):
         self._tabs.hide()
         self._tabs.currentChanged.connect(self._tab_selected)
         self._tabs.tabCloseRequested.connect(self._tab_close)
-        self._app.focusChanged.connect(self._focus_changed)
+        self._kite_app.focusChanged.connect(self._focus_changed)
         for sequence, callback in (("Ctrl+F6", self.activateNextSubWindow),
                                    ("Ctrl+Shift+F6", self.activatePreviousSubWindow)):
             shortcut = QShortcut(sequence, self, context=Qt.WidgetWithChildrenShortcut)
@@ -644,7 +644,7 @@ class QMdiArea(QAbstractScrollArea):
                 self._restack()
             self._sync_tabs()
             self._layout_viewport()
-            focus = self._app.focusWidget()
+            focus = self._kite_app.focusWidget()
             if (window is not None and window.isVisible()
                     and (focus is None or (focus is not window and not window.isAncestorOf(focus)))):
                 child = window.widget()

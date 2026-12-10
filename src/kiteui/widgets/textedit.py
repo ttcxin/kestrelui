@@ -133,7 +133,7 @@ class QTextEdit(_TextEditor):
         if not self._cursor.hasSelection():
             return
         mime = self.createMimeDataFromSelection()
-        self._app.clipboard().setMimeData(mime)
+        self._kite_app.clipboard().setMimeData(mime)
 
     def canInsertFromMimeData(self, source):
         """Return whether the payload contains an accepted representation."""

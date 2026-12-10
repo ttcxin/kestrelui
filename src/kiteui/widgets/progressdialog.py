@@ -268,7 +268,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
         if self.isVisible() and self.isModal() and not self._pumping:
             self._pumping = True
             try:
-                self._app.processEvents()
+                self._kite_app.processEvents()
             finally:
                 self._pumping = False
         if complete and not self._deleted and not self._canceled and self.value() == progress:

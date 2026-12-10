@@ -3,7 +3,7 @@
 from kiteui.core import QRect, QSize, Qt
 from kiteui.gui import QPalette
 from kiteui.widgets._qss.computed import resolve_brush
-from kiteui.widgets._qss.render import draw_box
+from kiteui.widgets._qss.render import draw_box, draw_image as _draw_image
 
 from ..base import QStyle
 from . import _buttons
@@ -81,6 +81,7 @@ def button(base, option, painter, widget, rule, *, tool=False):
                 content.setRight(slot.left() - 4)
     painter.save()
     painter.setClipRect(content, Qt.IntersectClip)
+    _draw_image(painter, rule, content)
     if (align := rule.get("text-align")) is not None and icon.isEmpty():
         _buttons._label(base, option, painter, widget, content, color, text, align=align)
     else:

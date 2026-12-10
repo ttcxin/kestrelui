@@ -15,7 +15,7 @@ from kiteui.widgets import QApplication
 
 
 def _inject(widget, make_events, delay=-1, *, key_target=None):
-    app = widget._app
+    app = widget._kite_app
     if not isinstance(app._platform, OffscreenPlatform):
         raise RuntimeError(
             "QTest input requires the offscreen platform. "
@@ -37,7 +37,7 @@ def _inject(widget, make_events, delay=-1, *, key_target=None):
 
 
 def _mouse(widget, button, modifier, pos, delay, sequence):
-    modifier |= getattr(widget._app, "_test_held_modifiers", Qt.NoModifier)
+    modifier |= getattr(widget._kite_app, "_test_held_modifiers", Qt.NoModifier)
     if hasattr(widget, "window"):
         local = widget.rect().center() if pos is None else QPoint(pos)
         point = widget.mapTo(widget.window(), local)
@@ -45,7 +45,7 @@ def _mouse(widget, button, modifier, pos, delay, sequence):
         point = QPoint(widget.width() // 2, widget.height() // 2) if pos is None else QPoint(pos)
 
     def make_events(window_id):
-        held = widget._app.mouseButtons()
+        held = widget._kite_app.mouseButtons()
         for pressed in sequence:
             if pressed is None:
                 yield MouseMoveEvent(window_id, point.x(), point.y(), held, modifier)
@@ -110,7 +110,7 @@ class QTest:
     @staticmethod
     def mouseMove(widget, pos=None, delay=-1, *, modifier=None):
         """Move the pointer to the given local point."""
-        _mouse(widget, Qt.NoButton, widget._app.keyboardModifiers() if modifier is None else modifier,
+        _mouse(widget, Qt.NoButton, widget._kite_app.keyboardModifiers() if modifier is None else modifier,
                pos, delay, (None,))
 
     @staticmethod
@@ -164,13 +164,13 @@ class QTest:
         """Inject a key press, release, or press-and-release pair."""
         action = QTest.KeyAction(action)
         key, modifier, text = _test_key(key, modifier)
-        held = getattr(widget._app, "_test_held_modifiers", Qt.NoModifier)
+        held = getattr(widget._kite_app, "_test_held_modifiers", Qt.NoModifier)
         bit = _MODIFIER_KEYS.get(key, Qt.NoModifier)
         if action == QTest.Press:
             held |= bit
         elif action == QTest.Release:
             held &= ~bit
-        widget._app._test_held_modifiers = held
+        widget._kite_app._test_held_modifiers = held
         cls._inject_keys(widget, lambda wid: _key_events(wid, action, key, modifier | held, text), delay)
 
     @classmethod
@@ -280,7 +280,7 @@ class _TouchSequence:
     def commit(self, processEvents=True):
         """Inject the batched contacts and optionally process queued events."""
         widget, device = self._widget, self._device
-        app = widget._app
+        app = widget._kite_app
         if not isinstance(app._platform, OffscreenPlatform):
             raise RuntimeError("QTest touch input requires the offscreen platform")
         app._touch_devices[id(device)] = device

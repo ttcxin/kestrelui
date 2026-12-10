@@ -145,7 +145,7 @@ class QTextBrowser(QTextEdit):
         href = self.anchorAt(position) if position is not None else ""
         if href:
             location = urljoin(self._source, href)
-            menu.addAction("Copy Link &Location", lambda: self._app.clipboard().setText(location))
+            menu.addAction("Copy Link &Location", lambda: self._kite_app.clipboard().setText(location))
         return menu
 
     def _activate_link(self, href):

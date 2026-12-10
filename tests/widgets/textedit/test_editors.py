@@ -20,7 +20,7 @@ def _open(cls=QPlainTextEdit, text="", width=320, height=180, parent=None):
     editor.setPlainText(text)
     editor.show()
     editor.setFocus()
-    editor._app.processEvents()
+    editor._kite_app.processEvents()
     return editor
 
 
@@ -29,7 +29,7 @@ def _pixel(image, x, y, dpr):
 
 
 def _wheel(editor, direction, count=1):
-    app = editor._app
+    app = editor._kite_app
     point = editor.viewport().mapTo(editor.window(), QPoint(30, 30))
     for _ in range(count):
         app._platform.inject(WheelEvent(editor.window().winId(), point.x(), point.y(),
@@ -107,7 +107,7 @@ def test_tab_overwrite_and_read_only_shortcuts(cls):
         assert edit.toPlainText() == "\tTne two\nthree"
         assert edit.textCursor().hasSelection()
         QTest.keyClick(edit, Qt.Key_C, Qt.ControlModifier)
-        assert edit._app.clipboard().text() == edit.toPlainText()
+        assert edit._kite_app.clipboard().text() == edit.toPlainText()
 
 
 @pytest.mark.parametrize("method", ("drag", "double", "triple"))

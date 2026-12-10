@@ -329,7 +329,8 @@ class QDir:
     @classmethod
     def addSearchPath(cls, prefix, path):
         """Append one search directory to the lookup prefix."""
-        cls.setSearchPaths(prefix, [*cls.searchPaths(prefix), path])
+        if isinstance(prefix, str) and len(prefix) >= 2 and not any(c in prefix for c in ":/\\"):
+            cls._search_paths.setdefault(prefix, []).append(os.fspath(path))
 
     @classmethod
     def searchPaths(cls, prefix):

@@ -159,7 +159,7 @@ class _WidgetPaint:
     def _schedule_paint(self):
         if self._visible and not self._paint_posted:
             self._paint_posted = True
-            self._app.postEvent(self, QEvent(QEvent.UpdateRequest))
+            self._kite_app.postEvent(self, QEvent(QEvent.UpdateRequest))
 
     def _schedule_focus_ring_update(self):
         self._focus_ring_pending = True
@@ -180,7 +180,7 @@ class _WidgetPaint:
                 self._schedule_focus_ring_update()
             else:
                 self.parentWidget()._request_update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
-                focus = self._app._focus
+                focus = self._kite_app._focus
                 if focus is self or (focus is not None and self.isAncestorOf(focus)):
                     self.window()._schedule_focus_ring_update()
 
@@ -245,7 +245,7 @@ class _WidgetPaint:
         ring = self._presented_focus_ring
         if self._focus_ring_pending or dirty.intersects(self._focus_ring_owner_rect):
             self._focus_ring_pending = False
-            focus = self._app._focus
+            focus = self._kite_app._focus
             target = focus._focus_ring_target() if focus is not None and focus.window() is self else None
             self._focus_ring_owner_rect = (target.rect().translated(target.mapTo(self, QPoint()))
                                            if target is not None else QRect())
@@ -442,7 +442,7 @@ class _WidgetPaint:
             canvas.translate(offset.x() - origin.x(), offset.y() - origin.y())
             self._draw_subtree(canvas, damage, painter._dpr, flags, onscreen=False)
             proxy = self._graphics_proxy
-            focus = self._app._focus if proxy is None else proxy._widget_focus
+            focus = self._kite_app._focus if proxy is None else proxy._widget_focus
             target = focus._focus_ring_target() if focus is not None else None
             if flags & self.DrawChildren or target is self:
                 ring = self._focus_ring(target, onscreen=False)
@@ -453,7 +453,7 @@ class _WidgetPaint:
             canvas.restoreToCount(save)
 
     def _paint_drag_overlay(self, canvas, damage):
-        session = self._app._drag_session
+        session = self._kite_app._drag_session
         if session is not None and self is session.window:
             session.paint(canvas, damage)
 

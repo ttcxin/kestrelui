@@ -158,7 +158,7 @@ class _WidgetItem:
 
 
 def _items_from_mime(view, data, item_type):
-    session = view._app._drag_session
+    session = view._kite_app._drag_session
     if session is None or session.drag.mimeData() is not data:
         return []
     payload = getattr(data, "_kite_standard_cells", None)
