@@ -1,12 +1,11 @@
-"""Edit a field note inside a Graphics View window."""
+"""Edit a field note and display its record number."""
 
 import argparse
 
 from kiteui.QtCore import Qt, QTimer
-from kiteui.QtGui import QColor, QPalette
 from kiteui.QtWidgets import (
     QAction, QApplication, QComboBox, QGraphicsProxyWidget, QGraphicsScene,
-    QGraphicsView, QGraphicsWidget, QLineEdit, QMainWindow, QPlainTextEdit,
+    QGraphicsView, QGraphicsWidget, QLCDNumber, QLineEdit, QMainWindow, QPlainTextEdit,
 )
 
 
@@ -20,12 +19,9 @@ def build_demo():
 
     panel = QGraphicsWidget(None, Qt.Window)
     panel.setWindowTitle("Field note")
-    panel.setWindowFrameMargins(3, 26, 3, 3)
+    panel.setWindowFrameMargins(3, 28, 3, 3)
     panel.setGeometry(66, 78, 368, 208)
     panel.setAutoFillBackground(True)
-    palette = panel.palette()
-    palette.setColor(QPalette.Mid, QColor("#147b87"))
-    panel.setPalette(palette)
     scene.addItem(panel)
 
     title = QLineEdit("Marsh survey")
@@ -61,8 +57,13 @@ def build_demo():
     rename.triggered.connect(panel.setFocus)
     panel.addAction(rename)
     window.statusBar().showMessage("Ctrl+L  Edit note title")
+    display = QLCDNumber(3)
+    display.display("181")
+    display.setAccessibleName("Record number")
+    display.setFixedSize(display.sizeHint())
+    window.statusBar().addPermanentWidget(display)
     window.resize(532, 390)
-    return window, view, panel, title, status, body
+    return window, view, panel, title, status, body, display
 
 
 def main():

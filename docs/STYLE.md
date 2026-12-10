@@ -244,7 +244,8 @@ message with an 8 px inset in the requested alignment and color.
 ### LCD number (`QLCDNumber`)
 Rounded vector segments use WindowText by default and accept the foreground
 palette role. Digits align at the trailing edge of the numeric display. The
-point may occupy a cell or sit between digits.
+point may occupy a cell or sit between digits. The digit 1 uses the right-hand
+segments at the standard cell width, with a narrow break between them.
 
 ### Command link (`QCommandLinkButton`)
 A 16 px accent arrow sits at the leading edge. A semibold title and secondary
@@ -291,10 +292,14 @@ offset. An already visible keyboard ring supplies the same outline.
 - The rubber band has a 1-px accent outline and a 12% accent fill in both
   themes. Embedded widgets keep their own control style and focus treatment.
 
-Framed graphics widgets use the scene palette. The active title strip uses
-the highlight color and highlighted text, inactive titles use the window
-palette, and frame edges use the mid color. The frame participates in scene
-hit testing so users can move a window by its title and resize it at the edges.
+Framed graphics widgets use the scene palette and dock title typography.
+The title and frame margins use Window. A 1 px outline uses Dark when active
+and Midlight when inactive. A 1 px Midlight divider separates the title from
+the content. The active title uses semibold WindowText and the inactive title
+uses regular PlaceholderText. A trailing Kite close glyph follows the window
+flags and mirrors in RTL. Drag the title to move the window and the frame edges
+to resize it. Graphics View stylesheet colors and font declarations can
+override the frame's palette and typography.
 
 ### Document windows (`QMdiArea` / `QMdiSubWindow`)
 The workspace tints `window` by 4%, darker in the light theme and lighter in the dark theme.

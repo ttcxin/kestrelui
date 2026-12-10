@@ -959,6 +959,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         self._window_title = ""
         self._frame_margins = None
         self._frame_drag = None
+        self._frame_close_pressed = False
         self._widget_attributes = set()
         self._graphics_actions = []
         self._pending_shortcuts = {}
@@ -1094,26 +1095,18 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def paintWindowFrame(self, painter, option, widget=None):
         """Paint the title and frame around a decorated graphics window."""
-        left, top, right, bottom = self.getWindowFrameMargins()
-        if not any((left, top, right, bottom)):
-            return
+        from ..style.kite._graphics import _draw_window_frame
+
+        _draw_window_frame(painter, option, self, getattr(option, "_frame_style_widget", None) or widget)
+
+    def _frame_close_rect(self, direction):
         frame = self.windowFrameRect()
-        rect = self.rect()
-        palette = type(self).palette(self)
-        painter.save()
-        try:
-            if top:
-                title_rect = QRectF(frame.x(), frame.y(), frame.width(), top)
-                painter.fillRect(title_rect, palette.brush(_QPalette.Highlight if self.isActiveWindow() else _QPalette.Window))
-                painter.setFont(type(self).font(self))
-                painter.setPen(palette.color(_QPalette.HighlightedText if self.isActiveWindow() else _QPalette.WindowText))
-                painter.drawText(title_rect.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, self._window_title)
-            brush = palette.brush(_QPalette.Mid)
-            painter.fillRect(QRectF(frame.x(), 0, left, rect.height()), brush)
-            painter.fillRect(QRectF(rect.right(), 0, right, rect.height()), brush)
-            painter.fillRect(QRectF(frame.x(), rect.bottom(), frame.width(), bottom), brush)
-        finally:
-            painter.restore()
+        title_height = -frame.top()
+        if not self._window_flags & Qt.WindowCloseButtonHint or title_height < 8 or frame.width() < 24:
+            return QRectF()
+        side = min(24., title_height - 2, frame.width() - 8)
+        x = frame.left() + 4 if direction == Qt.RightToLeft else frame.right() - side - 4
+        return QRectF(x, frame.top() + (title_height - side) / 2, side, side)
 
     def windowFrameEvent(self, event):
         """Move a window from the title area or resize it from a frame edge."""
@@ -1122,9 +1115,21 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             section = type(self).windowFrameSectionAt(self, event.pos())
             if section == Qt.NoSection or self.rect().contains(event.pos()):
                 return False
-            self._frame_drag = section, event.scenePos(), self.geometry()
+            if self._frame_close_rect(type(self).layoutDirection(self)).contains(event.pos()):
+                self._frame_close_pressed = True
+                self.update()
+            else:
+                self._frame_drag = section, event.scenePos(), self.geometry()
             if self._scene is not None:
                 self._scene.setActiveWindow(self)
+            event.accept()
+            return True
+        if self._frame_close_pressed:
+            if kind == QEvent.GraphicsSceneMouseRelease and event.button() == Qt.LeftButton:
+                self._frame_close_pressed = False
+                self.update()
+                if self._frame_close_rect(type(self).layoutDirection(self)).contains(event.pos()):
+                    type(self).close(self)
             event.accept()
             return True
         if self._frame_drag is None:
@@ -1386,6 +1391,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def hideEvent(self, event):
         """Cancel any frame interaction when hidden."""
         self._frame_drag = None
+        self._frame_close_pressed = False
         event.accept()
 
     def grabMouseEvent(self, event):
@@ -1395,6 +1401,9 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def ungrabMouseEvent(self, event):
         """Reset frame dragging after losing the mouse grab."""
         self._frame_drag = None
+        if self._frame_close_pressed:
+            self._frame_close_pressed = False
+            self.update()
         event.accept()
 
     def grabKeyboardEvent(self, event):

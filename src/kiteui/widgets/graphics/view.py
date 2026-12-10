@@ -639,7 +639,8 @@ class QGraphicsView(QAbstractScrollArea):
                         background(painter, exposed)
                         self.drawForeground(painter, exposed)
                     else:
-                        scene._draw(painter, mapping, exposed, viewport, background, self.drawForeground, QRectF(rect))
+                        scene._draw(painter, mapping, exposed, viewport, background, self.drawForeground,
+                                    QRectF(rect), frame_style_widget=self)
                 finally:
                     painter.restore()
             if self._rubber.isValid():
@@ -669,7 +670,8 @@ class QGraphicsView(QAbstractScrollArea):
             painter.setClipRect(target.intersected(mapping.mapRect(exposed)), Qt.IntersectClip)
             _set_hints(painter, self._hints)
             if self._graphics_scene is not None:
-                self._graphics_scene._draw(painter, mapping, exposed, None, self.drawBackground, self.drawForeground)
+                self._graphics_scene._draw(painter, mapping, exposed, None, self.drawBackground, self.drawForeground,
+                                           frame_style_widget=self)
             else:
                 painter.setWorldTransform(mapping, True)
                 self.drawBackground(painter, exposed)

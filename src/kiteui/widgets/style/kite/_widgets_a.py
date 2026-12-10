@@ -27,6 +27,17 @@ _DIGITS = dict(zip("0123456789abcdefhilorusty-",
                     "2456", "12", "345", "2346", "46", "234", "02356", "3456", "12356", "6")))
 
 
+def _one_segments():
+    # Keep b and c on the same right-hand rail as the other digits. With no
+    # middle bar, only a narrow break is needed to distinguish the two.
+    x, top, width, _ = _SEGMENTS[1]
+    _, lower_top, _, height = _SEGMENTS[2]
+    return (x, top, width, .49 - top), (x, .51, width, lower_top + height - .51)
+
+
+_ONE_SEGMENTS = _one_segments()
+
+
 def _button_surface(style, option, painter, widget):
     background = type(option)(option)
     background.text = ""
@@ -143,7 +154,7 @@ def _lcd(style, option, painter, widget):
         x -= width
         pattern = {"H": "12456", "O": "012345", "P": "01456", "g": "012356"}.get(
             char, _DIGITS.get(char.lower(), ""))
-        marks = [_SEGMENTS[int(index)] for index in pattern]
+        marks = list(_ONE_SEGMENTS) if char == "1" else [_SEGMENTS[int(index)] for index in pattern]
         if char == "'":
             marks.extend(((.30, .04, .34, .09), (.57, .11, .13, .16),
                           (.30, .25, .34, .09), (.23, .11, .13, .16)))
