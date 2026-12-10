@@ -4,6 +4,25 @@ KiteUI is an MIT-licensed Python desktop GUI toolkit with a PyQt5-style API.
 It draws its own widgets with Skia, uses SDL2 for windows and input, and
 shapes text with HarfBuzz.
 
+## Why this project exists
+
+PyQt5 is licensed under the GPL (or a paid commercial licence), so an
+application that ships with it has to be GPL as well. For many projects that
+is simply inconvenient.
+
+Switching to PySide avoids the GPL, but it brought a different headache. I
+write a lot of code with AI coding agents, and every so often an agent slips
+a `from PyQt5 import ...` into a PySide codebase, because most of the Qt
+examples it has seen use PyQt5. One stray import quietly pulls GPL code back
+into the project, and catching it by hand again and again was genuinely
+painful.
+
+So I built KiteUI: the PyQt5-style API, implemented from scratch under the MIT
+licence, with no Qt underneath. Code written against PyQt5, by you or by an
+agent, can run unchanged through `python -m kiteui.run`, where `PyQt5` imports
+resolve to KiteUI itself, or be rewritten once with `python -m kiteui.port`.
+There is no GPL or LGPL code in the toolkit for a stray import to drag in.
+
 ## Status: 0.1.0 release candidate
 
 The candidate is version `0.1.0rc2`. See the [changelog and known
