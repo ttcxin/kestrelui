@@ -1,13 +1,17 @@
 """Kite item, branch and header drawing."""
 
+import skia as _skia
+
 from kiteui.core import QRect, Qt
 from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
 from kiteui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from ..option import QStyleOptionButton, QStyleOptionViewItem
+from . import KiteStyle as _KiteStyle
 from . import register_control, register_primitive, register_sub_element
 from ._base import _dark_palette
+from ._item_text import draw_item_text as _draw_item_text
 
 ITEM_VIEWPORT = QStyle.PE_CustomBase + 12
 ITEM_GRID = QStyle.PE_CustomBase + 13
@@ -200,8 +204,16 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
     if previous_font is not font and previous_font != font:
         painter.setFont(font)
         option._paint_font = font
-    text_rect = style.visualRect(option.direction, area, text_rect)
-    align = Qt.AlignHCenter if stacked else style.visualAlignment(option.direction, option.displayAlignment)
+    builtin_style = type(style) is _KiteStyle
+    if option.direction == Qt.RightToLeft or not builtin_style or "visualRect" in vars(style):
+        text_rect = style.visualRect(option.direction, area, text_rect)
+    if stacked:
+        align = Qt.AlignHCenter
+    elif (builtin_style and option.direction == Qt.LeftToRight and option.displayAlignment == Qt.AlignLeft
+          and "visualAlignment" not in vars(style)):
+        align = int(Qt.AlignLeft) | int(Qt.AlignAbsolute)
+    else:
+        align = style.visualAlignment(option.direction, option.displayAlignment)
     if part is not None:
         align = part.get("text-align", align)
     flags = int(align)
@@ -213,6 +225,9 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
     else:
         flags |= int(Qt.TextSingleLine)
         metrics = option.fontMetrics if font is option.font else QFontMetrics(font)
+        if (type(painter) is QPainter and part is None and builtin_style
+                and _draw_item_text(painter, text_rect, flags, text, metrics, foreground._skia(), option.textElideMode)):
+            return
         text = metrics.elidedText(text, option.textElideMode, text_rect.width())
     if type(painter) is QPainter:
         painter._paint_text_rect(text_rect, flags, text)
@@ -257,11 +272,17 @@ def _header(style, option, painter, widget):
         font = widget.font()
         font.setWeight(QFont.DemiBold)
         painter.setFont(font)
-        painter.setPen(palette.color(QPalette.WindowText))
-        text = QFontMetrics(font).elidedText(option.text, Qt.ElideRight, content.width())
+        foreground = palette.color(QPalette.WindowText)
+        painter.setPen(foreground)
+        metrics = QFontMetrics(font)
         alignment = style.visualAlignment(option.direction, option.textAlignment)
-        painter.drawText(style.visualRect(option.direction, rect, content),
-                         int(alignment | Qt.AlignVCenter) | int(Qt.TextSingleLine), text)
+        flags = int(alignment | Qt.AlignVCenter) | int(Qt.TextSingleLine)
+        content = style.visualRect(option.direction, rect, content)
+        if (type(painter) is QPainter and type(style) is _KiteStyle
+                and _draw_item_text(painter, content, flags, option.text, metrics, foreground._skia(), Qt.ElideRight)):
+            return
+        text = metrics.elidedText(option.text, Qt.ElideRight, content.width())
+        painter.drawText(content, flags, text)
 
 
 @register_primitive(ITEM_GRID)
@@ -283,21 +304,31 @@ def _table_grid(style, option, painter, widget):
     rtl = widget.layoutDirection() == Qt.RightToLeft
     extent = max((x + cw for _, x, cw in columns), default=0)
     if not widget._spans:
+        batch = (_skia.Path() if solid and type(painter) is QPainter
+                 and painter._canvas is not None and painter._state.opacity == 1.
+                 and painter.compositionMode() == QPainter.CompositionMode_SourceOver
+                 and not painter._is_aa() and divider.alpha() == 255 else None)
         start, end = (width - extent + xoffset, width + xoffset) if rtl else (-xoffset, extent - xoffset)
         bottom = widget._row_y(last + 1, width) - yoffset
         for _, x, cw in columns:
             line = width - x - cw + xoffset if rtl else x + cw - xoffset - 1
             if damage.left() <= line <= damage.right():
-                if solid:
+                if batch is not None:
+                    batch.addRect(_skia.Rect.MakeXYWH(line, damage.top(), 1, max(0, bottom - damage.top())))
+                elif solid:
                     painter.fillRect(line, damage.top(), 1, max(0, bottom - damage.top()), divider)
                 else:
                     painter.drawLine(line, damage.top(), line, bottom)
         for row in range(first, last + 1):
             line = widget._row_y(row + 1, width) - yoffset - 1
-            if solid:
+            if batch is not None:
+                batch.addRect(_skia.Rect.MakeXYWH(start, line, end - start, 1))
+            elif solid:
                 painter.fillRect(start, line, end - start, 1, divider)
             else:
                 painter.drawLine(start, line, end, line)
+        if batch is not None:
+            painter._canvas.drawPath(batch, painter._solid_fill_paint(divider._skia()))
         return
     for slot in range(first, last + 1):
         row, _, _ = widget._row_info(slot)

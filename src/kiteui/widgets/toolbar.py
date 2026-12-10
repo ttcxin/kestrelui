@@ -393,3 +393,14 @@ class QToolBar(QWidget):
         option.initFrom(self)
         with QPainter(self) as painter:
             self.style().drawControl(QStyle.CE_ToolBar, option, painter, self)
+
+
+def _register_alias():
+    from sys import modules
+
+    compat = modules.get("kiteui.compat")
+    if compat is not None:
+        compat._mark_toolbar(QToolBar)
+
+
+_register_alias()

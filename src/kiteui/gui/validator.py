@@ -5,9 +5,14 @@ import re
 from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
+from kiteui._lazy import exports as _exports
 from kiteui.core.regularexpression import QRegularExpression, QRegularExpressionMatch
-from kiteui.core import QLocale, QObject, Signal
+from kiteui.core import QObject, Signal
 from kiteui.core.regexp import QRegExp
+
+__getattr__, __dir__ = _exports(
+    globals(), {"kiteui.core.locale": ("QLocale",)}, wildcard=True,
+)
 
 
 class QValidator(QObject):
@@ -28,10 +33,14 @@ class QValidator(QObject):
 
     def locale(self):
         """Return a copy of the locale used to validate numbers."""
+        from kiteui.core import QLocale
+
         return QLocale(self.__dict__.get("_validator_locale", "C"))
 
     def setLocale(self, locale):
         """Set the locale used to validate numbers and notify attached editors."""
+        from kiteui.core import QLocale
+
         locale = QLocale(locale)
         if locale != self.locale():
             self._validator_locale = locale

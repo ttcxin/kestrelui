@@ -1,7 +1,6 @@
 """Opt-in imports under PyQt5, PySide2 and qtpy names."""
 
 import importlib
-import importlib.abc
 import importlib.util
 import sys
 from threading import RLock
@@ -15,10 +14,13 @@ _SUPPORTED = {"PyQt5", "PySide2"}
 _lock = RLock()
 
 
-class _AliasLoader(importlib.abc.Loader):
+class _AliasLoader:
     def __init__(self, finder, target):
         self.finder = finder
         self.target = target
+
+    def create_module(self, spec):
+        return None
 
     def exec_module(self, module):
         name = module.__name__
@@ -27,12 +29,12 @@ class _AliasLoader(importlib.abc.Loader):
             # importlib to overwrite its __spec__ with the alias spec.
             module = importlib.import_module(self.target)
             sys.modules[name] = module
-            if name == "PyQt5.QtWidgets" and self.finder.toolbar_origin is None:
-                # Backend dispatchers inspect the first binding class in a
-                # toolbar subclass's MRO. Preserve class and module identity.
-                toolbar = module.QToolBar
-                self.finder.toolbar_origin = toolbar, toolbar.__module__
-                toolbar.__module__ = name
+            if name == "PyQt5.QtWidgets":
+                toolbar_module = sys.modules.get("kiteui.widgets.toolbar")
+                if toolbar_module is not None:
+                    toolbar = vars(toolbar_module).get("QToolBar")
+                    if toolbar is not None:
+                        _mark_toolbar(toolbar)
         else:
             module.__version__ = __version__
             if name == "qtpy":
@@ -43,7 +45,7 @@ class _AliasLoader(importlib.abc.Loader):
         self.finder.loaded[name] = module
 
 
-class _AliasFinder(importlib.abc.MetaPathFinder):
+class _AliasFinder:
     def __init__(self):
         self.roots = set()
         self.loaded = {}
@@ -73,6 +75,23 @@ class _AliasFinder(importlib.abc.MetaPathFinder):
 _finder = _AliasFinder()
 
 
+def _mark_toolbar(toolbar):
+    # Backend dispatchers inspect the first binding class in the MRO.
+    aliased = sys.modules.get("PyQt5.QtWidgets")
+    if (aliased is not None and aliased is sys.modules.get("kiteui.QtWidgets")
+            and "PyQt5" in _finder.roots and _finder.toolbar_origin is None):
+        _finder.toolbar_origin = toolbar, toolbar.__module__
+        toolbar.__module__ = "PyQt5.QtWidgets"
+
+
+def _update_versions(enabled):
+    # An alias install alone must not initialize QtCore or the core package.
+    module = sys.modules.get("kiteui.QtCore")
+    setter = getattr(module, "_set_compat_versions", None)
+    if setter is not None:
+        setter(QT_COMPAT_VERSION if enabled else None)
+
+
 def install(names=("PyQt5",), qtpy=True):
     """Register compatibility imports before importing the original bindings.
 
@@ -99,18 +118,11 @@ def install(names=("PyQt5",), qtpy=True):
                     f"Cannot install KiteUI compatibility imports: {name} is already imported. "
                     "Enable the alias before importing the original package."
                 )
-        if not _finder.roots:
-            from . import QtCore
-
-            QtCore.QLibraryInfo._compat_version = QT_COMPAT_VERSION
-            QtCore.QT_VERSION_STR = QT_COMPAT_VERSION
-            QtCore.QT_VERSION = (5 << 16) | (15 << 8) | 2
-            # Feature checks for SIP's buffer-backed primitive arrays use the
-            # numeric binding version independently of the Qt runtime version.
-            if sys.version_info >= (3, 12):
-                QtCore.PYQT_VERSION = (5 << 16) | (15 << 8) | 7
-            sys.meta_path.insert(0, _finder)
+        first_install = not _finder.roots
         _finder.roots.update(roots)
+        if first_install:
+            sys.meta_path.insert(0, _finder)
+            _update_versions(True)
 
 
 def uninstall():
@@ -118,9 +130,6 @@ def uninstall():
     with _lock:
         if not _finder.roots:
             return
-        from . import QtCore
-        from .core import QT_VERSION
-
         if _finder in sys.meta_path:
             sys.meta_path.remove(_finder)
         if _finder.toolbar_origin is not None:
@@ -136,6 +145,4 @@ def uninstall():
                 delattr(package, child)
         _finder.loaded.clear()
         _finder.roots.clear()
-        QtCore.QLibraryInfo._compat_version = None
-        QtCore.QT_VERSION_STR = __version__
-        QtCore.QT_VERSION = QtCore.PYQT_VERSION = QT_VERSION
+        _update_versions(False)

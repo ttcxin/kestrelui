@@ -3,7 +3,6 @@
 from io import BytesIO
 
 from .object import QObject
-from .url import QUrl as _QUrl
 
 
 TEXT = "text/plain"
@@ -14,11 +13,15 @@ COLOR = "application/x-color"
 
 
 def _url(value):
+    from .url import QUrl as _QUrl
+
     return value if isinstance(value, _QUrl) else _QUrl(str(value))
 
 
 def _url_text(value):
     # text/uri-list carries encoded URLs (RFC 2483).
+    from .url import QUrl as _QUrl
+
     return value.toString(_QUrl.FullyEncoded) if isinstance(value, _QUrl) else str(value)
 
 

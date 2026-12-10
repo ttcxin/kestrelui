@@ -115,6 +115,64 @@ def table(app):
     return scroll
 
 
+def table_paint(app):
+    """Paint 40 by 12 visible cells at a new vertical scroll position."""
+    from kiteui.QtCore import QAbstractTableModel, QEvent, QObject, Qt
+    from kiteui.QtWidgets import QTableView
+
+    rows, columns = 40, 12
+    cell_width, cell_height = 96, 28
+
+    class Model(QAbstractTableModel):
+        def rowCount(self, parent=None):
+            return 1000
+
+        def columnCount(self, parent=None):
+            return columns
+
+        def data(self, index, role=Qt.DisplayRole):
+            if role == Qt.DisplayRole:
+                return f"Item {index.row()}:{index.column()}"
+            return None
+
+    class Recorder(QObject):
+        full_frame = False
+
+        def eventFilter(self, watched, event):
+            if event.type() == QEvent.Paint and event.rect() == watched.rect():
+                self.full_frame = True
+            return False
+
+    view = QTableView()
+    view.setFrameStyle(view.NoFrame)
+    view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    view.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    view.setModel(Model(view))
+    view.horizontalHeader().setDefaultSectionSize(cell_width)
+    view.verticalHeader().setDefaultSectionSize(cell_height)
+    view.horizontalHeader().hide()
+    view.verticalHeader().hide()
+    view.setViewportMargins(0, 0, 0, 0)
+    view.setVerticalScrollMode(view.ScrollPerItem)
+    width, height = cell_width * columns, cell_height * rows
+    _show(app, view, (width, height))
+    viewport = view.viewport()
+    if (viewport.width(), viewport.height()) != (width, height):
+        raise RuntimeError("40 by 12 cells do not fit the benchmark viewport")
+    recorder = Recorder(view)
+    viewport.installEventFilter(recorder)
+    scroll = view.verticalScrollBar()
+
+    def paint():
+        recorder.full_frame = False
+        scroll.setValue(rows)
+        app.processEvents()
+        if not recorder.full_frame or view.rowAt(0) != rows:
+            raise RuntimeError("scroll did not paint the full grid at the requested offset")
+
+    return paint
+
+
 def tree(app):
     """Expand and paint a tree containing 5,000 nodes."""
     from kiteui.QtGui import QStandardItem, QStandardItemModel
@@ -332,6 +390,7 @@ SCENARIOS = {
     "paint.tour_repaint": tour_repaint,
     "paint.hover_sweep": hover,
     "paint.table_scroll": table,
+    "view.table_paint": table_paint,
     "paint.tree_expand": tree,
     "paint.plain_open": partial(plain, action="open"),
     "paint.plain_scroll": partial(plain, action="scroll"),

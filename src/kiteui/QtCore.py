@@ -1,11 +1,25 @@
 """PyQt5-style QtCore imports for KiteUI."""
 
+import sys as _sys
+
 from . import __version__
-from .core import QT_VERSION
+from ._version import QT_VERSION
 
 
-QT_VERSION_STR = PYQT_VERSION_STR = __version__
-PYQT_VERSION = QT_VERSION
+_NATIVE_VERSION = QT_VERSION
+PYQT_VERSION_STR = __version__
+
+
+def _set_compat_versions(version):
+    global QT_VERSION_STR, QT_VERSION, PYQT_VERSION
+    QT_VERSION_STR = version or __version__
+    QT_VERSION = 0x050F02 if version else _NATIVE_VERSION
+    PYQT_VERSION = 0x050F07 if version and _sys.version_info >= (3, 12) else _NATIVE_VERSION
+
+
+_compat = _sys.modules.get("kiteui.compat")
+_set_compat_versions(_compat.QT_COMPAT_VERSION if _compat and _compat._finder.roots else None)
+del _compat
 
 
 def qVersion():

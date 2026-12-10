@@ -1,9 +1,21 @@
 """Object lifetime helpers for PyQt5 migrations."""
 
-from ._pointer import voidptr
 from .core import delete, isDeleted as isdeleted
 
 __all__ = ["SIP_VERSION", "array", "delete", "isdeleted", "unwrapinstance", "voidptr", "wrapinstance"]
+
+
+def __getattr__(name):
+    if name == "voidptr":
+        from ._pointer import voidptr
+
+        globals()[name] = voidptr
+        return voidptr
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(set(globals()) | {"voidptr"})
 
 
 def wrapinstance(address, type):

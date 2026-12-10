@@ -1111,6 +1111,9 @@ class QPainter:
             raise TypeError("boundingRect output must be a QRect or QRectF")
         return rect, flags, text, option, out
 
+    def _text_blend_mode(self):
+        return _BLEND[self._state.blend]
+
     def _draw_text_box(self, box, x, y, clip=None):
         state = self._state
         if self._canvas is not None and state.pen._style != Qt.NoPen:
