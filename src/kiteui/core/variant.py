@@ -2,7 +2,7 @@
 
 import ctypes
 from datetime import date, datetime, time
-from enum import IntEnum
+from enum import IntEnum, IntFlag as _IntFlag
 import math
 import re
 
@@ -62,6 +62,25 @@ class QMetaType:
     Type = _Type
     locals().update(Type.__members__)
 
+
+    class TypeFlag(_IntFlag):
+        """Describe how a built-in value is stored and reflected."""
+
+        NeedsConstruction = 1
+        NeedsDestruction = 2
+        MovableType = 4
+        PointerToQObject = 8
+        IsEnumeration = 16
+        SharedPointerToQObject = 32
+        WeakPointerToQObject = 64
+        TrackingPointerToQObject = 128
+        WasDeclaredAsMetaType = 256
+        IsGadget = 512
+        PointerToGadget = 1024
+
+    TypeFlags = TypeFlag
+    locals().update(TypeFlag.__members__)
+
     def __init__(self, typeId=UnknownType):
         self._id = int(typeId)
 
@@ -76,6 +95,45 @@ class QMetaType:
             typeName = typeName.decode("ascii", errors="replace")
         name = re.sub(r"\s*([*,<>])\s*", r"\1", str(typeName).strip())
         return _Type(_IDS.get(name, 0))
+
+
+    def name(self):
+        """Return the identifier's registered name as a byte array."""
+        name = QMetaType.typeName(self) if self._id != self.User else "PyQt_PyObject"
+        return QByteArray(name.encode() if name else b"")
+
+    def flags(self):
+        """Return storage and reflection flags for this identifier."""
+        return self.typeFlags(self._id)
+
+    @classmethod
+    def typeFlags(cls, type):
+        """Return flags describing the supplied identifier's representation."""
+        type = int(type)
+        if type == cls.QObjectStar:
+            return cls.PointerToQObject | cls.MovableType
+        if type == cls.User:
+            return cls.NeedsConstruction | cls.NeedsDestruction | cls.WasDeclaredAsMetaType
+        if type not in _NAMES or type == cls.Void:
+            return cls.TypeFlags(0)
+        if type in _NUMERIC or type in (cls.VoidStar, cls.Nullptr):
+            return cls.MovableType
+        flags = cls.NeedsConstruction | cls.NeedsDestruction | cls.MovableType
+        return flags | cls.IsGadget if type == cls.QFont else flags
+
+    @classmethod
+    def metaObjectForType(cls, type):
+        """Return metadata for built-in types with a reflection object."""
+        from .object import QObject
+
+        if type == cls.QObjectStar:
+            return QObject.staticMetaObject
+        if type == cls.QFont:
+            from kiteui.gui.font import QFont
+            from .metaobject import _meta_for_class
+
+            return _meta_for_class(QFont)
+        return None
 
     def typeName(self):
         """Return the registered name for an ID, or None."""
@@ -273,6 +331,26 @@ class QVariant:
     def typeName(self):
         """Return the registered type name."""
         return QMetaType.typeName(self._id) if self._id != _T.User else "PyQt_PyObject"
+
+
+    @staticmethod
+    def nameToType(name):
+        """Resolve a registered type name to a QVariant type."""
+        return QVariant.Type(QMetaType.type(name))
+
+    @staticmethod
+    def typeToName(type):
+        """Return the legacy name for a QVariant type."""
+        return "PyQt_PyObject" if type == QMetaType.User else QMetaType.typeName(type)
+
+    def save(self, stream):
+        """Write this variant with the stream's configured Qt format."""
+        stream.writeQVariant(self)
+
+    def load(self, stream):
+        """Replace this variant with a value read from the stream."""
+        result = QVariant(stream.readQVariant())
+        self._id, self._value = result._id, result._value
 
     def clear(self):
         """Restore an invalid, null variant."""

@@ -742,6 +742,51 @@ window, a compiled dialog, and packed resources in the same application.
 | `QWidget.effectiveWinId()`, `find()` | A widget without an existing native surface yields ID zero. Lookups return `None` for IDs outside the live KiteUI widget registry. |
 | `QOpenGLTexture.Feature` and associated texture enums | Constants are available for native GL calls. Texture storage and upload through KiteUI's wrapper remain limited to 2D textures. |
 
+### Graphics View and widget members
+
+- Scene events from a graphics view pass through the corresponding Python scene
+  handlers. A scene can also receive synthetic input through
+  `QCoreApplication.sendEvent()`. Focus proxies resolve within a scene, and
+  modal panels restrict pointer and focus delivery within that scene.
+- Graphics windows use Kite-drawn frames and item-local resize hit areas.
+  Decoration metrics can differ from other styles. A custom frame can override
+  `paintWindowFrame()` and `windowFrameSectionAt()`.
+- Graphics-widget shortcut registration supports single chords in the active
+  scene. A graphics proxy forwards input through the embedded widget tree.
+  Embedded native surfaces need a platform window and cannot be drawn as items.
+- `boundingRegion()` samples the item's alpha at the requested granularity.
+  Very large samples use transformed bounds. `scroll()` queues a repaint of the
+  affected item area. Scene update coalescing applies to that repaint.
+- `QObject.connectNotify()` and `disconnectNotify()` report explicit Python
+  connection changes. The metadata index belongs to Kite's meta-object.
+  Garbage collection prunes weak connections without running Python callbacks.
+  The default hooks carry no additional policy.
+- File dialogs accept local file URLs. Scheme allowlists are stored for API
+  compatibility. Remote schemes need an application-provided chooser.
+  MIME filters use Kite's catalog, and dialog state uses a versioned Kite
+  encoding. `saveFileContent()` opens the desktop chooser and writes with
+  `QSaveFile` after acceptance.
+- `QIcon` can resolve explicitly configured theme directories, theme inheritance
+  and fallback paths. Theme lookups use the available codecs. A previously
+  returned icon keeps its loaded artwork when the selected theme changes.
+- The main window applies tab position and shape to Kite's existing dock
+  layout. Extra dock interaction flags can be queried. The SDL frame has no
+  unified macOS title bar and toolbar.
+- The combo popup uses model rows, the chosen root and column, and the
+  installed view's delegates. The popup continues to use Kite's list
+  presentation. The supplied view remains available for delegate and
+  selection-model configuration.
+- The plain text editor retains the supported HTML subset through its document.
+  Text block positions count Unicode code points. History step counts
+  describe Kite's reversible edit records. Model MIME drag data retains
+  Kite's existing versioned format. The explicit model stream methods
+  use the supported `QDataStream` QVariant subset.
+- Painter native-paint brackets synchronize the current Skia device and
+  restore painter state. Raw GL drawing requires a GL context supplied by
+  the application. Legacy raw X11 names report the unavailable font value.
+- Application platform names identify Kite backends. Desktop session
+  IDs, window attention and color allocation depend on platform support.
+
 ## Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including

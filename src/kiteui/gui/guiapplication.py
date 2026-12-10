@@ -124,6 +124,28 @@ class QGuiApplication(QCoreApplication):
             raise
 
     @staticmethod
+    def platformName():
+        """Return the active GUI backend identifier."""
+        app = QGuiApplication.instance()
+        return app._platform.name if isinstance(app, QGuiApplication) else ""
+
+    def isSavingSession(self):
+        """Return whether a session save callback is being processed."""
+        return bool(getattr(self, "_saving_session", False))
+
+    def isSessionRestored(self):
+        """Return whether this application has restored session data."""
+        return bool(self.sessionId())
+
+    def sessionId(self):
+        """Return the desktop session ID if the backend supplies one."""
+        return str(getattr(self._platform, "session_id", ""))
+
+    def sessionKey(self):
+        """Return the desktop session key if the backend supplies one."""
+        return str(getattr(self._platform, "session_key", ""))
+
+    @staticmethod
     def setHighDpiScaleFactorRoundingPolicy(policy):
         """Store the requested policy; the backend supplies its native scale."""
         QGuiApplication._dpi_rounding_policy = Qt.HighDpiScaleFactorRoundingPolicy(policy)

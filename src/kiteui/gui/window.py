@@ -87,6 +87,8 @@ class QWindow(QObject, QSurface):
     opacityChanged = Signal(float)
     transientParentChanged = Signal(object)
 
+    _qobject_window_type = True
+
     def __init__(self, parent=None, *, _widget=None):
         from .guiapplication import QGuiApplication
         from .screen import QScreen

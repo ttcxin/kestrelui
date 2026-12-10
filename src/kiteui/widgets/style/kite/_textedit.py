@@ -43,12 +43,12 @@ def _panel(style, option, painter, editor):
     painter.drawRoundedRect(QRectF(option.rect).adjusted(.5, .5, -.5, -.5), CONTROL_RADIUS, CONTROL_RADIUS)
 
 
-def _selection_rects(editor, record, geometry, x, y, palette):
+def _selection_rects(editor, record, geometry, x, y, palette, extras):
     start = editor._doc._positions.start(record.number)
     end = start + len(record.data.text)
     xoff, yoff = x + geometry.left, y + geometry.top
     selections = [(extra.cursor, extra.format.background(), bool(extra.format.property(QTextFormat.FullWidthSelection)))
-                  for extra in editor._extra if extra.cursor.document() is editor._doc]
+                  for extra in extras if extra.cursor.document() is editor._doc]
     if (geometry.engine.preeditCursor is None and editor._cursor.hasSelection()
             and not editor._cursor.hasComplexSelection()):
         color = palette.color(QPalette.Highlight)
@@ -112,9 +112,11 @@ def _contents(style, option, painter, editor):
         placeholder = TextLayout(editor.placeholderText(), document.defaultFont()._spec(), options)
         placeholder.draw(painter._canvas, x, document.documentMargin(), palette.color(QPalette.PlaceholderText).rgba())
     editor._draw_structure(painter, palette, x)
+    context = getattr(option, "_editor_paint_context", None)
+    extras = context.selections if context is not None else editor._extra
     for record, geom, y in editor._visible_rows(composing=True):
         editor._layout_blocks_last_paint += 1
-        overlays = _selection_rects(editor, record, geom, x, y, palette)
+        overlays = _selection_rects(editor, record, geom, x, y, palette, extras)
         underline = ()
         if geom.engine.preeditCursor is not None:
             first = editor._cursor.positionInBlock()
@@ -130,10 +132,10 @@ def _contents(style, option, painter, editor):
             high = min(stop, editor._cursor.selectionEnd())
             if high > low:
                 foregrounds.append(Selection(low - start, high - start, 0, palette.color(QPalette.HighlightedText).rgba()))
-        if editor._extra:
+        if extras:
             start = document._positions.start(record.number)
             stop = start + len(record.data.text)
-            for selection in editor._extra:
+            for selection in extras:
                 cursor, fmt = selection.cursor, selection.format
                 if cursor.document() is not document or not fmt.hasProperty(QTextFormat.ForegroundBrush):
                     continue
@@ -142,7 +144,13 @@ def _contents(style, option, painter, editor):
                     foregrounds.append(Selection(low - start, high - start, 0, fmt.foreground().color().rgba()))
         geom.draw(painter, x, y, ink.rgba(), underlines=underline, overlays=overlays, foregrounds=foregrounds)
     if editor._cursor_width and editor._caret_on and (not editor._preedit or editor._preedit_caret):
-        caret = editor._caret_geometry(editor._cursor)
+        cursor = editor._cursor
+        if context is not None and context.cursorPosition < 0:
+            return
+        if context is not None and context.cursorPosition != cursor.position():
+            cursor = type(cursor)(editor._doc)
+            cursor.setPosition(min(context.cursorPosition, editor._doc.characterCount() - 1))
+        caret = editor._caret_geometry(cursor)
         dpr = editor.devicePixelRatioF()
         left = min(area.right() + 1 - 1., max(0., round(caret.x() * dpr) / dpr))
         top = round(caret.y() * dpr) / dpr

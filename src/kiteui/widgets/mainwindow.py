@@ -1,6 +1,7 @@
 """Application windows with menu, toolbar, dock, central, and status regions."""
 
 import json
+from enum import IntFlag as _IntFlag
 
 from kiteui.core import QEvent, QRect, QSize, Qt, Signal
 
@@ -25,6 +26,20 @@ class QMainWindow(QWidget):
 
     _qss_background_mode = "auto"
 
+
+    class DockOption(_IntFlag):
+        """Choose interaction and grouping policies for dock panels."""
+
+        AnimatedDocks = 1
+        AllowNestedDocks = 2
+        AllowTabbedDocks = 4
+        ForceTabbedDocks = 8
+        VerticalTabs = 16
+        GroupedDragging = 32
+
+    DockOptions = DockOption
+    locals().update(DockOption.__members__)
+
     iconSizeChanged = Signal(QSize)
     toolButtonStyleChanged = Signal(Qt.ToolButtonStyle)
     tabifiedDockWidgetActivated = Signal(QDockWidget)
@@ -47,7 +62,10 @@ class QMainWindow(QWidget):
                          Qt.BottomRightCorner: Qt.BottomDockWidgetArea}
         self._icon_size = QSize(20, 20)
         self._button_style = Qt.ToolButtonIconOnly
-        self._animated = True
+        self._dock_options = self.AnimatedDocks | self.AllowTabbedDocks
+        self._document_mode = None
+        self._tab_shape = QTabWidget.Rounded
+        self._pending_dock_state = None
         self._arranging = False
 
     def centralWidget(self):
@@ -301,6 +319,11 @@ class QMainWindow(QWidget):
 
     def tabPosition(self, area):
         """Return the tab strip's edge for a dock area."""
+        if self._dock_options & self.VerticalTabs:
+            if area == Qt.LeftDockWidgetArea:
+                return QTabWidget.West
+            if area == Qt.RightDockWidgetArea:
+                return QTabWidget.East
         return self._dock_tab_positions.get(area, QTabWidget.South)
 
     def setTabPosition(self, areas, position):
@@ -323,7 +346,7 @@ class QMainWindow(QWidget):
     def _dock_tab_bar(self, leaf, visible):
         if leaf.bar is None:
             leaf.bar = DockTabBar(self)
-            leaf.bar.setDocumentMode(True)
+
             leaf.bar.setUsesScrollButtons(False)
             leaf.bar.setElideMode(Qt.ElideRight)
 
@@ -337,6 +360,7 @@ class QMainWindow(QWidget):
 
             leaf.bar.currentChanged.connect(changed)
         bar = leaf.bar
+        bar.setDocumentMode(self._document_mode is not False)
         if [bar.tabData(index) for index in range(bar.count())] != visible:
             while bar.count():
                 bar.removeTab(0)
@@ -390,11 +414,78 @@ class QMainWindow(QWidget):
 
     def isAnimated(self):
         """Return the stored dock animation preference."""
-        return self._animated
+        return bool(self._dock_options & self.AnimatedDocks)
 
     def setAnimated(self, enabled):
         """Store the preference for animated dock movement."""
-        self._animated = bool(enabled)
+        self.setDockOptions(self._dock_options | self.AnimatedDocks if enabled else self._dock_options & ~self.AnimatedDocks)
+
+
+    def dockOptions(self):
+        """Return the configured dock options."""
+        return self._dock_options
+
+    def setDockOptions(self, options):
+        """Set dock options and update the placement of visible tab strips."""
+        options = self.DockOptions(options)
+        if options != self._dock_options:
+            self._dock_options = options
+            self._arrange()
+
+    def isDockNestingEnabled(self):
+        """Return whether nested dock rearrangement is enabled."""
+        return bool(self._dock_options & self.AllowNestedDocks)
+
+    def setDockNestingEnabled(self, enabled):
+        """Change the nested dock rearrangement option."""
+        nested = self.AllowNestedDocks
+        self.setDockOptions(self._dock_options | nested if enabled else self._dock_options & ~nested)
+
+    def documentMode(self):
+        """Return whether dock tabs use document mode."""
+        return bool(self._document_mode)
+
+    def setDocumentMode(self, enabled):
+        """Use document mode for dock tab bars."""
+        self._document_mode = bool(enabled)
+        self._arrange()
+
+    def tabShape(self):
+        """Return the configured dock tab shape."""
+        return self._tab_shape
+
+    def setTabShape(self, tabShape):
+        """Set the requested shape of dock tab bars."""
+        self._tab_shape = QTabWidget.TabShape(tabShape)
+        self._arrange()
+
+    def isSeparator(self, pos):
+        """Return whether the point hits a currently visible dock divider."""
+        return any(divider.isVisibleTo(self) and divider.geometry().contains(pos)
+                   for divider in self._dock_dividers.values())
+
+    def unifiedTitleAndToolBarOnMac(self):
+        """Report unified frame availability on the current platform."""
+        return bool(getattr(self, "_unified_mac_title", False))
+
+    def setUnifiedTitleAndToolBarOnMac(self, set):
+        """Apply the unified title preference where native toolbars are available."""
+        # The SDL-backed toolbar always occupies the toolkit client area.
+        window = self._platform_window
+        update = getattr(window, "setUnifiedToolbar", None)
+        self._unified_mac_title = bool(update and update(bool(set)) and set)
+
+    def restoreDockWidget(self, dock):
+        """Place a late-created, named dock using the last restored state."""
+        if self._pending_dock_state is None or not dock.objectName():
+            return False
+        raw, version, names = self._pending_dock_state
+        if dock.objectName() not in names or dock in self._dock_areas:
+            return False
+        if dock.parentWidget() is not self:
+            dock.setParent(self)
+        self._key_for(dock, self._dock_keys)
+        return self.restoreState(raw, version) and dock in self._dock_areas
 
     def _managed_toolbars(self):
         return [bar for strip in self._toolbars.values() for bar in strip if bar is not None]
@@ -573,6 +664,7 @@ class QMainWindow(QWidget):
         bars = {bar.objectName() or f"#{key}": bar for bar, key in self._bar_keys.items() if not bar._deleted and bar.parentWidget() is self}
         docks = {dock.objectName() or f"#{key}": dock for dock, key in self._dock_keys.items() if not dock._deleted and dock.parentWidget() is self}
         assigned, bar_visibility = {}, {}
+        named_docks = set()
 
         def decode(node, area):
             if node is None:
@@ -580,6 +672,7 @@ class QMainWindow(QWidget):
             if node[0] == "tabs" and len(node) == 3:
                 panels = []
                 for name in node[1]:
+                    named_docks.add(name)
                     dock = docks.get(name)
                     if dock is not None:
                         if dock in assigned:
@@ -656,6 +749,7 @@ class QMainWindow(QWidget):
         finally:
             self._arranging = False
         self._arrange()
+        self._pending_dock_state = raw, version, named_docks.difference(docks)
         return True
 
 

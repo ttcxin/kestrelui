@@ -106,7 +106,7 @@ class DockTabs:
         if len(visible) > 1:
             bar = owner._dock_tab_bar(self, visible)
             position = owner.tabPosition(owner.dockWidgetArea(self.current))
-            bar.setShape(QTabBar.Shape(position))
+            bar.setShape(QTabBar.Shape(int(position) + 4 * int(owner.tabShape())))
             if position in (QTabWidget.North, QTabWidget.South):
                 height = min(bar.sizeHint().height(), rect.height())
                 y = rect.y() if position == QTabWidget.North else rect.bottom() + 1 - height

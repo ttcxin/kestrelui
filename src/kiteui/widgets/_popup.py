@@ -100,20 +100,27 @@ class _WindowRouting:
         popup = self.activePopupWidget()
         if popup is not None:
             if press and not any(_contains(item, item.mapFromGlobal(global_pos)) for item in self._popups):
+                # Explicit menu replay policy opts in to targeting another widget.
+                policy = getattr(popup, "_no_replay_for", None)
+                target = self.widgetAt(global_pos.toPoint()) if policy is not None else None
+                replay = target is not None and all(item is not policy() for item in target._ancestors())
                 for item in reversed(self._popups.copy()):
                     if not item._deleted and item._visible:
-                        item._set_attr(Qt.WA_NoMouseReplay, True)
+                        item._set_attr(Qt.WA_NoMouseReplay, not replay)
                         if not type(item).close(item):
-                            break
-                return None
+                            return None
+                if not replay or target._deleted:
+                    return None
+                window = type(target).window(target)
             # Nested menus may return pointer control to a parent popup.
-            parent_menu = getattr(popup, "_parent_menu", None)
-            window = popup
-            while parent_menu is not None and not _contains(window, window.mapFromGlobal(global_pos)):
-                if _contains(parent_menu, parent_menu.mapFromGlobal(global_pos)):
-                    window = parent_menu
-                    break
-                parent_menu = parent_menu._parent_menu
+            else:
+                parent_menu = getattr(popup, "_parent_menu", None)
+                window = popup
+                while parent_menu is not None and not _contains(window, window.mapFromGlobal(global_pos)):
+                    if _contains(parent_menu, parent_menu.mapFromGlobal(global_pos)):
+                        window = parent_menu
+                        break
+                    parent_menu = parent_menu._parent_menu
         blocked = self._blocking_window(window)
         if blocked is not None:
             if press:

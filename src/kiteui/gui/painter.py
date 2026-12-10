@@ -127,12 +127,13 @@ class _PainterState:
     view_enabled: bool = False
     clip: skia.Path | None = None
     clipping: bool = False
+    direction: Qt.LayoutDirection = Qt.LayoutDirectionAuto
 
     def __copy__(self):
         # Public setters replace these members, so a shallow snapshot suffices.
         return _PainterState(self.pen, self.font, self.brush, self.background, self.background_mode,
                              self.origin, self.opacity, self.hints, self.blend, self.world, self.world_enabled,
-                             self.viewport, self.window, self.view_enabled, self.clip, self.clipping)
+                             self.viewport, self.window, self.view_enabled, self.clip, self.clipping, self.direction)
 
 
 def _from_sk_matrix(matrix):
@@ -289,6 +290,28 @@ class QPainter:
     def isActive(self):
         """Return whether this painter currently has a device."""
         return self._canvas is not None
+
+
+    def layoutDirection(self):
+        """Return the layout direction used for painter text."""
+        return self._state.direction
+
+    def setLayoutDirection(self, direction):
+        """Choose the base direction used in text drawing."""
+        self._state.direction = Qt.LayoutDirection(direction)
+
+    def beginNativePainting(self):
+        """Flush pending raster drawing before entering a native paint section."""
+        if self._canvas is not None:
+            context = self._canvas.recordingContext()
+            if context is not None and hasattr(context, "flush"):
+                context.flush()
+
+    def endNativePainting(self):
+        """Reapply the painter transform and clip after native painting."""
+        if self._canvas is not None:
+            self._update_matrix()
+            self._update_clip()
 
     def paintEngine(self):
         """Return the engine currently targeted by this painter."""
@@ -1047,6 +1070,11 @@ class QPainter:
         self._draw_text_box(box, x, baseline - box.ascent)
 
     def _paint_text_rect(self, rect, flags, text, option=None):
+        if option is None and not flags & (Qt.TextForceLeftToRight | Qt.TextForceRightToLeft):
+            if self._state.direction == Qt.RightToLeft:
+                flags |= Qt.TextForceRightToLeft
+            elif self._state.direction == Qt.LeftToRight:
+                flags |= Qt.TextForceLeftToRight
         box = _box(text, self._state.font, max(0., rect.width()), flags, option=option)
         flags = int(flags)
         if not flags & int(Qt.TextDontPrint):

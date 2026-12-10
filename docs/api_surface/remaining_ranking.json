@@ -1,10 +1,5 @@
 [
   [
-    "QtWidgets.QGraphicsScene.keyPressEvent",
-    1,
-    14
-  ],
-  [
     "QtCore.QThread.loopLevel",
     1,
     1
@@ -30,29 +25,9 @@
     1
   ],
   [
-    "QtCore.QMetaType.name",
-    0,
-    204
-  ],
-  [
     "QtPrintSupport.QPrinterInfo.state",
     0,
     192
-  ],
-  [
-    "QtWidgets.QAbstractItemView.state",
-    0,
-    192
-  ],
-  [
-    "QtCore.QEventLoop.setObjectName",
-    0,
-    169
-  ],
-  [
-    "QtCore.QEventLoop.children",
-    0,
-    149
   ],
   [
     "QtCore.QResource.children",
@@ -75,21 +50,6 @@
     125
   ],
   [
-    "QtWidgets.QGraphicsWidget.setWindowTitle",
-    0,
-    114
-  ],
-  [
-    "QtWidgets.QGraphicsScene.style",
-    0,
-    105
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.style",
-    0,
-    105
-  ],
-  [
     "QtCore.QFileDevice.map",
     0,
     80
@@ -108,21 +68,6 @@
     "QtGui.QScreen.orientation",
     0,
     77
-  ],
-  [
-    "QtCore.QObject.disconnect",
-    0,
-    75
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.addAction",
-    0,
-    75
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.close",
-    0,
-    69
   ],
   [
     "QtGui.QInputMethod.setVisible",
@@ -145,16 +90,6 @@
     59
   ],
   [
-    "QtWidgets.QGraphicsScene.setFont",
-    0,
-    52
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setFont",
-    0,
-    52
-  ],
-  [
     "QtCore.pyqtProperty.write",
     0,
     51
@@ -171,11 +106,6 @@
   ],
   [
     "QtGui.QTouchEvent.TouchPoint.rect",
-    0,
-    51
-  ],
-  [
-    "QtWidgets.QFileDialog.saveState",
     0,
     51
   ],
@@ -205,17 +135,7 @@
     47
   ],
   [
-    "QtCore.QEventLoop.parent",
-    0,
-    45
-  ],
-  [
     "QtGui.QScreen.model",
-    0,
-    45
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.actions",
     0,
     45
   ],
@@ -225,69 +145,9 @@
     40
   ],
   [
-    "QtWidgets.QGraphicsScene.font",
-    0,
-    40
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.font",
-    0,
-    40
-  ],
-  [
-    "QtWidgets.QFileDialog.restoreState",
-    0,
-    38
-  ],
-  [
     "QtGui.QSessionManager.release",
     0,
     36
-  ],
-  [
-    "QtCore.QEventLoop.blockSignals",
-    0,
-    34
-  ],
-  [
-    "QtWidgets.QAbstractItemView.State",
-    0,
-    34
-  ],
-  [
-    "QtCore.QEventLoop.setProperty",
-    0,
-    31
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setFocus",
-    0,
-    29
-  ],
-  [
-    "QtWidgets.QGraphicsScene.palette",
-    0,
-    28
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.palette",
-    0,
-    28
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setAttribute",
-    0,
-    28
-  ],
-  [
-    "QtCore.QEventLoop.setParent",
-    0,
-    27
-  ],
-  [
-    "QtCore.QVariant.save",
-    0,
-    25
   ],
   [
     "QtGui.QPaintEngine.drawPath",
@@ -305,11 +165,6 @@
     24
   ],
   [
-    "QtCore.QMetaType.flags",
-    0,
-    23
-  ],
-  [
     "QtGui.QTouchEvent.TouchPoint.flags",
     0,
     23
@@ -323,11 +178,6 @@
     "QtGui.QPictureIO.parameters",
     0,
     22
-  ],
-  [
-    "QtCore.QEventLoop.installEventFilter",
-    0,
-    18
   ],
   [
     "QtCore.QTextStream.read",
@@ -385,11 +235,6 @@
     18
   ],
   [
-    "QtCore.QEventLoop.thread",
-    0,
-    17
-  ],
-  [
     "QtCore.QThreadPool.contains",
     0,
     17
@@ -401,11 +246,6 @@
   ],
   [
     "QtGui.QPictureIO.setFormat",
-    0,
-    17
-  ],
-  [
-    "QtGui.QTextBlock.contains",
     0,
     17
   ],
@@ -430,37 +270,12 @@
     15
   ],
   [
-    "QtWidgets.QGraphicsScene.setStyle",
-    0,
-    15
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setStyle",
-    0,
-    15
-  ],
-  [
-    "QtWidgets.QMenu.columnCount",
-    0,
-    15
-  ],
-  [
     "QtCore.QTextStream.reset",
     0,
     14
   ],
   [
     "QtCore.pyqtProperty.reset",
-    0,
-    14
-  ],
-  [
-    "QtWidgets.QAbstractItemView.setState",
-    0,
-    14
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setFocusPolicy",
     0,
     14
   ],
@@ -500,16 +315,6 @@
     12
   ],
   [
-    "QtCore.QEventLoop.eventFilter",
-    0,
-    11
-  ],
-  [
-    "QtCore.QEventLoop.property",
-    0,
-    11
-  ],
-  [
     "QtGui.QPaintEngine.drawEllipse",
     0,
     11
@@ -525,59 +330,9 @@
     11
   ],
   [
-    "QtCore.QEventLoop.sender",
-    0,
-    10
-  ],
-  [
     "QtCore.QTextStream.Ok",
     0,
     10
-  ],
-  [
-    "QtWidgets.QFileDialog.filter",
-    0,
-    10
-  ],
-  [
-    "QtWidgets.QFileDialog.history",
-    0,
-    10
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isActive",
-    0,
-    10
-  ],
-  [
-    "QtWidgets.QGraphicsScene.isActive",
-    0,
-    10
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setPalette",
-    0,
-    10
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setPalette",
-    0,
-    10
-  ],
-  [
-    "QtCore.QEventLoop.deleteLater",
-    0,
-    9
-  ],
-  [
-    "QtWidgets.QLayout.menuBar",
-    0,
-    9
-  ],
-  [
-    "QtGui.QFont.cleanup",
-    0,
-    8
   ],
   [
     "QtGui.QFontDatabase.bold",
@@ -591,16 +346,6 @@
   ],
   [
     "QtGui.QPaintEngine.drawImage",
-    0,
-    8
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowTitle",
-    0,
-    8
-  ],
-  [
-    "QtWidgets.QListView.Fixed",
     0,
     8
   ],
@@ -625,16 +370,6 @@
     7
   ],
   [
-    "QtCore.QVariant.load",
-    0,
-    7
-  ],
-  [
-    "QtWidgets.QComboBox.setModel",
-    0,
-    7
-  ],
-  [
     "QtWidgets.QDockWidget.initStyleOption",
     0,
     7
@@ -645,22 +380,7 @@
     7
   ],
   [
-    "QtWidgets.QGraphicsWidget.initStyleOption",
-    0,
-    7
-  ],
-  [
     "QtWidgets.QListWidgetItem.setHidden",
-    0,
-    7
-  ],
-  [
-    "QtWidgets.QMenu.initStyleOption",
-    0,
-    7
-  ],
-  [
-    "QtWidgets.QMenuBar.initStyleOption",
     0,
     7
   ],
@@ -690,36 +410,6 @@
     6
   ],
   [
-    "QtWidgets.QFileDialog.setItemDelegate",
-    0,
-    6
-  ],
-  [
-    "QtWidgets.QGraphicsItem.topLevelItem",
-    0,
-    6
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.showEvent",
-    0,
-    6
-  ],
-  [
-    "QtWidgets.QGraphicsScene.hasFocus",
-    0,
-    6
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setTabOrder",
-    0,
-    6
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.showEvent",
-    0,
-    6
-  ],
-  [
     "QtWidgets.QTableWidget.findItems",
     0,
     6
@@ -735,42 +425,7 @@
     5
   ],
   [
-    "QtCore.QEventLoop.event",
-    0,
-    5
-  ],
-  [
-    "QtCore.QSettings.event",
-    0,
-    5
-  ],
-  [
-    "QtGui.QFont.initialize",
-    0,
-    5
-  ],
-  [
     "QtGui.QImageIOHandler.setOption",
-    0,
-    5
-  ],
-  [
-    "QtGui.QPdfWriter.event",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QApplication.fontMetrics",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QComboBox.setPlaceholderText",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QFileDialog.setHistory",
     0,
     5
   ],
@@ -780,32 +435,7 @@
     5
   ],
   [
-    "QtWidgets.QGraphicsScene.focusOutEvent",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QGraphicsScene.wheelEvent",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QHeaderView.initialize",
-    0,
-    5
-  ],
-  [
     "QtWidgets.QInputDialog.setOption",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.setTextInteractionFlags",
-    0,
-    5
-  ],
-  [
-    "QtWidgets.QTextEdit.setTextInteractionFlags",
     0,
     5
   ],
@@ -815,32 +445,7 @@
     4
   ],
   [
-    "QtCore.QEventLoop.destroyed",
-    0,
-    4
-  ],
-  [
-    "QtCore.QEventLoop.moveToThread",
-    0,
-    4
-  ],
-  [
     "QtWidgets.QFileSystemModel.Option",
-    0,
-    4
-  ],
-  [
-    "QtWidgets.QGraphicsScene.dropEvent",
-    0,
-    4
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.closeEvent",
-    0,
-    4
-  ],
-  [
-    "QtWidgets.QListView.ResizeMode",
     0,
     4
   ],
@@ -856,16 +461,6 @@
   ],
   [
     "QtCore.QCommandLineOption.isHidden",
-    0,
-    3
-  ],
-  [
-    "QtCore.QEventLoop.objectName",
-    0,
-    3
-  ],
-  [
-    "QtCore.QEventLoop.removeEventFilter",
     0,
     3
   ],
@@ -905,17 +500,7 @@
     3
   ],
   [
-    "QtWidgets.QGraphicsScene.keyReleaseEvent",
-    0,
-    3
-  ],
-  [
     "QtWidgets.QInputDialog.NoButtons",
-    0,
-    3
-  ],
-  [
-    "QtWidgets.QListView.setWordWrap",
     0,
     3
   ],
@@ -933,26 +518,6 @@
     "QtWidgets.QTreeView.setWordWrap",
     0,
     3
-  ],
-  [
-    "QtCore.QEventLoop.childEvent",
-    0,
-    2
-  ],
-  [
-    "QtCore.QEventLoop.findChildren",
-    0,
-    2
-  ],
-  [
-    "QtCore.QEventLoop.tr",
-    0,
-    2
-  ],
-  [
-    "QtCore.QObject.receivers",
-    0,
-    2
   ],
   [
     "QtCore.QRandomGenerator.discard",
@@ -985,16 +550,6 @@
     2
   ],
   [
-    "QtGui.QPainter.beginNativePainting",
-    0,
-    2
-  ],
-  [
-    "QtGui.QPainter.endNativePainting",
-    0,
-    2
-  ],
-  [
     "QtGui.QPictureIO.fileName",
     0,
     2
@@ -1015,16 +570,6 @@
     2
   ],
   [
-    "QtWidgets.QComboBox.setView",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QFileDialog.setLabelText",
-    0,
-    2
-  ],
-  [
     "QtWidgets.QFileSystemModel.isReadOnly",
     0,
     2
@@ -1035,97 +580,7 @@
     2
   ],
   [
-    "QtWidgets.QGraphicsItem.setFocusProxy",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.hideEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.clearFocus",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.contextMenuEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.dragEnterEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.dragLeaveEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.dragMoveEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsScene.focusInEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.addActions",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.hideEvent",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setAutoFillBackground",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.testAttribute",
-    0,
-    2
-  ],
-  [
     "QtWidgets.QInputDialog.testOption",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QLayout.contentsRect",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QListView.wordWrap",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.anchorAt",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.setCurrentCharFormat",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.textInteractionFlags",
-    0,
-    2
-  ],
-  [
-    "QtWidgets.QTextEdit.textInteractionFlags",
     0,
     2
   ],
@@ -1150,16 +605,6 @@
     1
   ],
   [
-    "QtCore.QEventLoop.signalsBlocked",
-    0,
-    1
-  ],
-  [
-    "QtCore.QEventLoop.startTimer",
-    0,
-    1
-  ],
-  [
     "QtCore.QLocale.exponential",
     0,
     1
@@ -1180,32 +625,12 @@
     1
   ],
   [
-    "QtGui.QGuiApplication.platformName",
-    0,
-    1
-  ],
-  [
-    "QtGui.QIcon.cacheKey",
-    0,
-    1
-  ],
-  [
-    "QtGui.QImage.cacheKey",
-    0,
-    1
-  ],
-  [
     "QtGui.QImageReader.setBackgroundColor",
     0,
     1
   ],
   [
     "QtGui.QPalette.cacheKey",
-    0,
-    1
-  ],
-  [
-    "QtGui.QPixmap.cacheKey",
     0,
     1
   ],
@@ -1235,47 +660,7 @@
     1
   ],
   [
-    "QtWidgets.QAction.parentWidget",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QFileDialog.itemDelegate",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QFileDialog.labelText",
-    0,
-    1
-  ],
-  [
     "QtWidgets.QFileSystemModel.mkdir",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QGraphicsItem.parentWidget",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QGraphicsScene.activeWindow",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.focusPolicy",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.insertAction",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.removeAction",
     0,
     1
   ],
@@ -1286,11 +671,6 @@
   ],
   [
     "QtWidgets.QListWidget.editItem",
-    0,
-    1
-  ],
-  [
-    "QtWidgets.QMainWindow.setDocumentMode",
     0,
     1
   ],
@@ -1375,52 +755,12 @@
     0
   ],
   [
-    "QtCore.QAbstractItemModel.decodeData",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.encodeData",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.resetInternalData",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.revert",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractItemModel.submit",
-    0,
-    0
-  ],
-  [
     "QtCore.QAbstractProxyModel.mapFromSource",
     0,
     0
   ],
   [
     "QtCore.QAbstractProxyModel.mapToSource",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractProxyModel.resetInternalData",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractProxyModel.revert",
-    0,
-    0
-  ],
-  [
-    "QtCore.QAbstractProxyModel.submit",
     0,
     0
   ],
@@ -1441,16 +781,6 @@
   ],
   [
     "QtCore.QBitArray.isDetached",
-    0,
-    0
-  ],
-  [
-    "QtCore.QBuffer.connectNotify",
-    0,
-    0
-  ],
-  [
-    "QtCore.QBuffer.disconnectNotify",
     0,
     0
   ],
@@ -1580,16 +910,6 @@
     0
   ],
   [
-    "QtCore.QCoreApplication.isSetuidAllowed",
-    0,
-    0
-  ],
-  [
-    "QtCore.QCoreApplication.setSetuidAllowed",
-    0,
-    0
-  ],
-  [
     "QtCore.QDataStream.abortTransaction",
     0,
     0
@@ -1691,41 +1011,6 @@
   ],
   [
     "QtCore.QEasingCurve.swap",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.customEvent",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.dynamicPropertyNames",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.findChild",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.killTimer",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.metaObject",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.objectNameChanged",
-    0,
-    0
-  ],
-  [
-    "QtCore.QEventLoop.timerEvent",
     0,
     0
   ],
@@ -2375,112 +1660,12 @@
     0
   ],
   [
-    "QtCore.QMetaType.IsEnumeration",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.MovableType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.NeedsConstruction",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.NeedsDestruction",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.PointerToQObject",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.TypeFlag",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.TypeFlags",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.metaObjectForType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QMetaType.typeFlags",
-    0,
-    0
-  ],
-  [
     "QtCore.QMimeType.swap",
     0,
     0
   ],
   [
     "QtCore.QMutex.isRecursive",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.connectNotify",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.disconnectNotify",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.dumpObjectInfo",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.dumpObjectTree",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.inherits",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.isSignalConnected",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.isWidgetType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.isWindowType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.pyqtConfigure",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.senderSignalIndex",
-    0,
-    0
-  ],
-  [
-    "QtCore.QObject.staticMetaObject",
     0,
     0
   ],
@@ -3165,16 +2350,6 @@
     0
   ],
   [
-    "QtCore.QVariant.nameToType",
-    0,
-    0
-  ],
-  [
-    "QtCore.QVariant.typeToName",
-    0,
-    0
-  ],
-  [
     "QtCore.QXmlStreamAttributes.at",
     0,
     0
@@ -3320,46 +2495,6 @@
     0
   ],
   [
-    "QtGui.QFont.cacheStatistics",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.isCopyOf",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.lastResortFamily",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.lastResortFont",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.rawMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.rawName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.setRawMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QFont.setRawName",
-    0,
-    0
-  ],
-  [
     "QtGui.QFontDatabase.isBitmapScalable",
     0,
     0
@@ -3410,91 +2545,6 @@
     0
   ],
   [
-    "QtGui.QFontInfo.rawMode",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.isSavingSession",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.isSessionRestored",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.sessionId",
-    0,
-    0
-  ],
-  [
-    "QtGui.QGuiApplication.sessionKey",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.fallbackSearchPaths",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.fallbackThemeName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.isDetached",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.isMask",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.setFallbackSearchPaths",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.setFallbackThemeName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.setIsMask",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.setThemeName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.setThemeSearchPaths",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.swap",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.themeName",
-    0,
-    0
-  ],
-  [
-    "QtGui.QIcon.themeSearchPaths",
-    0,
-    0
-  ],
-  [
     "QtGui.QIconEngine.AvailableSizesArgument",
     0,
     0
@@ -3526,16 +2576,6 @@
   ],
   [
     "QtGui.QIconEngine.ScaledPixmapHook",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.detach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QImage.isDetached",
     0,
     0
   ],
@@ -4405,16 +3445,6 @@
     0
   ],
   [
-    "QtGui.QPainter.layoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPainter.setLayoutDirection",
-    0,
-    0
-  ],
-  [
     "QtGui.QPalette.swap",
     0,
     0
@@ -4531,16 +3561,6 @@
   ],
   [
     "QtGui.QPictureIO.status",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.detach",
-    0,
-    0
-  ],
-  [
-    "QtGui.QPixmap.hasAlpha",
     0,
     0
   ],
@@ -4870,97 +3890,7 @@
     0
   ],
   [
-    "QtGui.QTextBlock.blockFormatIndex",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.charFormatIndex",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.clearLayout",
-    0,
-    0
-  ],
-  [
     "QtGui.QTextBlock.iterator",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.revision",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.setLineCount",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.setRevision",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.textDirection",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlock.textFormats",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockGroup.blockFormatChanged",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockGroup.blockInserted",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextBlockGroup.blockRemoved",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.isCopyOf",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.setVisualNavigation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextCursor.visualNavigation",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.availableRedoSteps",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.availableUndoSteps",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.createObject",
-    0,
-    0
-  ],
-  [
-    "QtGui.QTextDocument.revision",
     0,
     0
   ],
@@ -5460,126 +4390,6 @@
     0
   ],
   [
-    "QtWidgets.QAbstractItemView.AnimatingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.CollapsingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.DragSelectingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.DraggingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.EditingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.ExpandingState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.NoState",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.dirtyRegionOffset",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.editorDestroyed",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.executeDelayedItemsLayout",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.horizontalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.horizontalScrollbarValueChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.resetHorizontalScrollMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.resetVerticalScrollMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.rowsAboutToBeRemoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.scheduleDelayedItemsLayout",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.scrollDirtyRegion",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.selectionCommand",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.setDirtyRegion",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.updateEditorData",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.updateEditorGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.updateGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.verticalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QAbstractItemView.verticalScrollbarValueChanged",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QAbstractScrollArea.setHorizontalScrollBar",
     0,
     0
@@ -5590,67 +4400,7 @@
     0
   ],
   [
-    "QtWidgets.QAction.associatedGraphicsWidgets",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QApplication.ColorSpec",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.CustomColor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.ManyColor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.NormalColor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.aboutQt",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.alert",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.autoSipEnabled",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.colorSpec",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.globalStrut",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.setAutoSipEnabled",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.setColorSpec",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QApplication.setGlobalStrut",
     0,
     0
   ],
@@ -5706,31 +4456,6 @@
   ],
   [
     "QtWidgets.QColorDialog.standardColor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QComboBox.modelColumn",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QComboBox.placeholderText",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QComboBox.rootModelIndex",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QComboBox.setModelColumn",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QComboBox.setRootModelIndex",
     0,
     0
   ],
@@ -5800,136 +4525,6 @@
     0
   ],
   [
-    "QtWidgets.QFileDialog.currentUrlChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.directoryUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.directoryUrlEntered",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.getExistingDirectoryUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.getOpenFileUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.getOpenFileUrls",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.getSaveFileUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.iconProvider",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.mimeTypeFilters",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.proxyModel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.saveFileContent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.selectMimeTypeFilter",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.selectUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.selectedMimeTypeFilter",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.selectedUrls",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setDirectoryUrl",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setFilter",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setIconProvider",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setMimeTypeFilters",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setProxyModel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setSidebarUrls",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.setSupportedSchemes",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.sidebarUrls",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.supportedSchemes",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.urlSelected",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFileDialog.urlsSelected",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QFileSystemModel.DontResolveSymlinks",
     0,
     0
@@ -5990,16 +4585,6 @@
     0
   ],
   [
-    "QtWidgets.QFormLayout.TakeRowResult",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QFormLayout.takeRow",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QGraphicsEffect.NoPad",
     0,
     0
@@ -6025,482 +4610,7 @@
     0
   ],
   [
-    "QtWidgets.QGraphicsItem.NonModal",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.PanelModal",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.PanelModality",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.SceneModal",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.advance",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.boundingRegion",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.boundingRegionGranularity",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.clipPath",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.commonAncestorItem",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.ensureVisible",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.focusItem",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.focusProxy",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.inputMethodHints",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.inputMethodQuery",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isBlockedByModalPanel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isClipped",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isObscured",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isPanel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isUnderMouse",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.isWindow",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.panel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.panelModality",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.parentObject",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.scroll",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.setActive",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.setBoundingRegionGranularity",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.setInputMethodHints",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.setPanelModality",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.toGraphicsObject",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.topLevelWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsItem.updateMicroFocus",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QGraphicsLayout.widgetEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsObject.updateMicroFocus",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.createProxyForChildWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.focusNextPrevChild",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.grabMouseEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.inputMethodQuery",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.newProxyWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsProxyWidget.ungrabMouseEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.activePanel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.advance",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.focusNextPrevChild",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.focusOnTouch",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.inputMethodEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.inputMethodQuery",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.minimumRenderSize",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setActivePanel",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setActiveWindow",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setFocusOnTouch",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setMinimumRenderSize",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsTextItem.inputMethodQuery",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsTextItem.setTabChangesFocus",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsTextItem.tabChangesFocus",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.autoFillBackground",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.changeEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.focusNextPrevChild",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.focusWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.getWindowFrameMargins",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.grabKeyboardEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.grabMouseEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.grabShortcut",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.insertActions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.isActiveWindow",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.layoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.paintWindowFrame",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.polishEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.releaseShortcut",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setLayoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setShortcutAutoRepeat",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setShortcutEnabled",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.setWindowFrameMargins",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.ungrabKeyboardEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.ungrabMouseEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.unsetLayoutDirection",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.unsetWindowFrameMargins",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowFrameEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowFrameGeometry",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowFrameRect",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowFrameSectionAt",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.windowType",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGridLayout.originCorner",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGridLayout.setDefaultPositioning",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QGridLayout.setOriginCorner",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.cascadingSectionResizes",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.headerDataChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.initializeSections",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.maximumSectionSize",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.resizeContentsPrecision",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.resizeSections",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.sectionsAboutToBeRemoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.sectionsInserted",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.setCascadingSectionResizes",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.setMaximumSectionSize",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.setResizeContentsPrecision",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QHeaderView.updateGeometries",
     0,
     0
   ],
@@ -6645,151 +4755,6 @@
     0
   ],
   [
-    "QtWidgets.QLayout.addChildLayout",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLayout.alignmentRect",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLayout.closestAcceptableSize",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLayout.setMenuBar",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QLayout.widgetEvent",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Adjust",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Batched",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Free",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.LayoutMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Movement",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.SinglePass",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Snap",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.Static",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.clearPropertyFlags",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.indexesMoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.isSelectionRectVisible",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.itemAlignment",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.layoutMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.movement",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.rectForIndex",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.resizeMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.rowsAboutToBeRemoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setItemAlignment",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setLayoutMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setMovement",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setPositionForIndex",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setResizeMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.setSelectionRectVisible",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QListView.updateGeometries",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QListWidget.dropMimeData",
     0,
     0
@@ -6810,167 +4775,12 @@
     0
   ],
   [
-    "QtWidgets.QMainWindow.AllowNestedDocks",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.AllowTabbedDocks",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.AnimatedDocks",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.DockOption",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.DockOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.ForceTabbedDocks",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.GroupedDragging",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.VerticalTabs",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.dockOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.documentMode",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.isDockNestingEnabled",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.isSeparator",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.restoreDockWidget",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.setDockNestingEnabled",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.setDockOptions",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.setTabShape",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.setUnifiedTitleAndToolBarOnMac",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.tabShape",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMainWindow.unifiedTitleAndToolBarOnMac",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QMdiSubWindow.showSystemMenu",
     0,
     0
   ],
   [
-    "QtWidgets.QMenu.insertSection",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMenu.setNoReplayFor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMenu.showTearOffMenu",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMenuBar.isDefaultUp",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QMenuBar.setDefaultUp",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QPlainTextDocumentLayout.ensureBlockLayout",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.appendHtml",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.currentCharFormat",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.documentTitle",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.getPaintContext",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.loadResource",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.mergeCurrentCharFormat",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QPlainTextEdit.setDocumentTitle",
     0,
     0
   ],
@@ -7405,51 +5215,6 @@
     0
   ],
   [
-    "QtWidgets.QTableView.columnCountChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.columnMoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.columnResized",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.horizontalScrollbarAction",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.rowCountChanged",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.rowMoved",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.rowResized",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.updateGeometries",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTableView.verticalScrollbarAction",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTableWidget.dropMimeData",
     0,
     0
@@ -7520,21 +5285,6 @@
     0
   ],
   [
-    "QtWidgets.QTextEdit.documentTitle",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTextEdit.scrollToAnchor",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTextEdit.setDocumentTitle",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTreeView.autoExpandDelay",
     0,
     0
@@ -7570,17 +5320,7 @@
     0
   ],
   [
-    "QtWidgets.QTreeView.horizontalScrollbarAction",
-    0,
-    0
-  ],
-  [
     "QtWidgets.QTreeView.reexpand",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.rowsAboutToBeRemoved",
     0,
     0
   ],
@@ -7596,11 +5336,6 @@
   ],
   [
     "QtWidgets.QTreeView.treePosition",
-    0,
-    0
-  ],
-  [
-    "QtWidgets.QTreeView.updateGeometries",
     0,
     0
   ],

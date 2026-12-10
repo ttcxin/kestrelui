@@ -45,6 +45,7 @@ class QLayout(QObject, QLayoutItem):
         QObject.__init__(self)
         QLayoutItem.__init__(self)
         self._entries = []
+        self._menu_bar = None
         self._widget_ref = None
         self._margins = (-1, -1, -1, -1)
         self._spacing = -1
@@ -88,6 +89,8 @@ class QLayout(QObject, QLayoutItem):
                 except TypeError:
                     self._widget_ref = lambda: widget
         self._clear_measurements()
+        if self._menu_bar is not None and widget is not None:
+            widget._layoutAddedChild(self._menu_bar)
         for item in tuple(self._items()):
             if self.indexOf(item) >= 0:
                 self._register_item(item, widget)
@@ -174,6 +177,79 @@ class QLayout(QObject, QLayoutItem):
 
     def _entry_removed(self, index, entry):
         pass
+
+
+    def addChildLayout(self, layout):
+        """Adopt a child layout for use by a custom layout implementation."""
+        self._check_child_layout(layout)
+        layout.setParent(self)
+        host = self.parentWidget()
+        if host is not None:
+            layout._reparentChildWidgets(host)
+
+    def contentsRect(self):
+        """Return assigned geometry excluding the layout's contents margins."""
+        return self._inner_rect(self.geometry())
+
+    def alignmentRect(self, rect):
+        """Fit the layout's size hints and alignment into the given rectangle."""
+        alignment = self.alignment()
+        preferred = self.sizeHint()
+        limit = self.maximumSize()
+        width = min(rect.width(), limit.width(), preferred.width() if alignment & ALIGN_MASKS[0] else rect.width())
+        height = preferred.height()
+        if self.hasHeightForWidth():
+            height = self.heightForWidth(width)
+        height = min(rect.height(), limit.height(), height if alignment & ALIGN_MASKS[1] else rect.height())
+        return QRect(rect.x() + _offset(rect.width() - width, alignment, 0),
+                     rect.y() + _offset(rect.height() - height, alignment, 1), width, height)
+
+    @staticmethod
+    def closestAcceptableSize(widget, size):
+        """Clamp a candidate size to widget bounds and height-for-width requirements."""
+        from ..widget import QWidget
+
+        size = QSize(size).expandedTo(QWidget.minimumSize(widget)).boundedTo(QWidget.maximumSize(widget))
+        layout = QWidget.layout(widget)
+        if type(widget).hasHeightForWidth(widget):
+            height = (layout.totalHeightForWidth(size.width()) if layout is not None
+                      else type(widget).heightForWidth(widget, size.width()))
+            if height > size.height():
+                size.setHeight(min(QWidget.maximumHeight(widget), height))
+        return size
+
+    def menuBar(self):
+        """Return the menu bar reserved above the layout."""
+        return self._menu_bar
+
+    def setMenuBar(self, widget):
+        """Reserve an optional menu widget above the managed content."""
+        if widget is self._menu_bar:
+            return
+        if self._menu_bar is not None:
+            self._menu_bar.hide()
+        self._menu_bar = widget
+        host = self.parentWidget()
+        if widget is not None and host is not None:
+            self.addChildWidget(widget)
+        self.invalidate()
+
+    def widgetEvent(self, event):
+        """Update top-level layout geometry in response to host widget events."""
+        from kiteui.core import QEvent
+
+        if event.type() in (QEvent.Resize, QEvent.LayoutRequest, QEvent.Show):
+            self.activate()
+        elif event.type() == QEvent.ChildRemoved and event.child() is self._menu_bar:
+            self._menu_bar = None
+            self.invalidate()
+
+    def _menu_extent(self, width):
+        bar = self._menu_bar
+        if bar is None or bar.isHidden():
+            return 0
+        height = type(bar).heightForWidth(bar, width) if type(bar).hasHeightForWidth(bar) else -1
+        return max(0, height if height >= 0 else type(bar).sizeHint(bar).height())
 
     def addItem(self, item):
         """Append a layout item and adopt its widget or layout."""
@@ -400,7 +476,7 @@ class QLayout(QObject, QLayoutItem):
         host = self.parentWidget()
         if not self._enabled or host is None or self._activating:
             return False
-        rect = host.contentsRect()
+        rect = type(host).contentsRect(host)
         if not self._dirty and rect == self.geometry():
             return False
         self._activating = True
@@ -417,6 +493,11 @@ class QLayout(QObject, QLayoutItem):
             return
         QLayoutItem.setGeometry(self, rect)
         self._dirty = False
+        if self._menu_bar is not None:
+            height = self._menu_extent(rect.width())
+            if height:
+                type(self._menu_bar).setGeometry(self._menu_bar, rect.x(), rect.y(), rect.width(), height)
+                rect = rect.adjusted(0, height, 0, 0)
         if isinstance(self.parent(), QLayout) and self.alignment():
             width = self._aligned_width(rect.width())
             height = rect.height()

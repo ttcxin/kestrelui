@@ -39,7 +39,7 @@ class Paragraph:
 
 
 class BlockRecord:
-    __slots__ = ("number", "data", "state", "user_data", "visible", "highlight")
+    __slots__ = ("number", "data", "state", "user_data", "visible", "highlight", "revision", "line_count")
 
     def __init__(self, number, data):
         self.number = number
@@ -48,6 +48,8 @@ class BlockRecord:
         self.user_data = None
         self.visible = True
         self.highlight = ()
+        self.revision = 0
+        self.line_count = None
 
 
 class Positions:
