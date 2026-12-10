@@ -251,3 +251,18 @@ def dec(stream):
 
 
 _MANIPULATORS = (endl, flush, fixed, scientific, hex, dec)
+
+
+class QTextStreamManipulator:
+    """Apply a text-stream formatting operation with a stored argument."""
+
+    def __init__(self, operation, value):
+        self._operation = operation
+        self._value = value
+
+    def exec(self, stream):
+        """Apply the operation to a stream and return the stream."""
+        self._operation(stream, self._value)
+        return stream
+
+    __call__ = exec

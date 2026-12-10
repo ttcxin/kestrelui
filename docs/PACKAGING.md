@@ -2,7 +2,7 @@
 
 Port your project's Python imports first, then freeze the ported script. Use
 alias mode for an unchanged entry point or for dependencies that still import
-`PyQt5`, `PySide2`, or `qtpy`. Both paths include KestrelUI's lazy imports and
+`PyQt5`, `PySide2`, `PyQt6`, `PySide6`, or `qtpy`. Both paths include KestrelUI's lazy imports and
 package data.
 
 ## PyInstaller with ported imports
@@ -29,10 +29,10 @@ python -m kestrelui.freeze app.py --onedir
 python -m kestrelui.freeze app.py --onefile --name my-app --distpath release
 ```
 
-`freeze` installs the same aliases as `kestrelui.run` (`PyQt5`, its `sip`
-alias, and `qtpy`) before application imports, including imports from a
-user-supplied runtime hook. Select a different set with a comma-separated
-argument such as `--aliases PySide2,qtpy`. The wrapper forwards PyInstaller
+`freeze` defaults to `PyQt5`, its `sip` alias, and `qtpy`. Select
+additional bindings with a comma-separated argument such as
+`--aliases PyQt6,PySide6,qtpy`. PySide6 alias mode includes `shiboken6`.
+The aliases initialize before application and user runtime hook imports. The wrapper forwards PyInstaller
 options, excludes the real Qt bindings and their helper packages during
 analysis, and checks the generated output. An unsuccessful build or bundle
 check produces a nonzero exit status. Direct PyInstaller builds that do

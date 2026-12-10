@@ -18,9 +18,10 @@ into the project, and catching it by hand again and again was genuinely
 painful.
 
 So I built KestrelUI: the PyQt5-style API, implemented from scratch under the MIT
-licence, with no Qt underneath. Code written against PyQt5, by you or by an
-agent, can run unchanged through `python -m kestrelui.run`, where `PyQt5` imports
-resolve to KestrelUI itself, or be rewritten once with `python -m kestrelui.port`.
+licence, with no Qt underneath. KestrelUI runs PyQt5, PyQt6, PySide2 and PySide6
+code on the same toolkit. Compatible scripts can run unchanged through
+`python -m kestrelui.run` or have their imports rewritten with
+`python -m kestrelui.port`.
 There is no GPL or LGPL code in the toolkit for a stray import to drag in.
 
 ## How it was built
@@ -78,7 +79,7 @@ label.show()
 raise SystemExit(app.exec_())
 ```
 
-## Moving from PyQt5
+## Moving from PyQt or PySide
 
 **Rewrite imports.** Preview changes, apply them to your checkout, then check
 for remaining compatibility imports and unsupported names.
@@ -96,9 +97,10 @@ launcher passes through the remaining arguments.
 python -m kestrelui.run path/to/app.py --profile studio
 ```
 
-The [migration guide](docs/MIGRATING_FROM_PYQT5.md),
-[API coverage](docs/API_COVERAGE.md) and
-[compatibility report](docs/COMPAT_REPORT.md) describe the supported subset.
+The [PyQt5 migration guide](docs/MIGRATING_FROM_PYQT5.md) and
+[Qt6 migration guide](docs/MIGRATING_FROM_PYQT6_PYSIDE6.md) describe how to
+port code. The [Qt5 API coverage](docs/API_COVERAGE.md) and
+[Qt6 API coverage](docs/API_COVERAGE_QT6.md) list the supported APIs.
 See the [packaging guide](docs/PACKAGING.md) to freeze an application with
 PyInstaller or Nuitka.
 

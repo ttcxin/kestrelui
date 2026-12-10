@@ -29,6 +29,8 @@ from tools.docs.markup import code_html, inline, markdown
 
 
 DOCUMENTS = {
+    "docs/MIGRATING_FROM_PYQT6_PYSIDE6.md": "migrating-from-qt6.html",
+    "docs/API_COVERAGE_QT6.md": "api-coverage-qt6.html",
     "docs/MIGRATING_FROM_PYQT5.md": "migrating-from-pyqt5.html",
     "docs/COMPAT_REPORT.md": "compatibility-report.html",
     "docs/ECOSYSTEM.md": "ecosystem.html",
@@ -51,11 +53,13 @@ NAVIGATION = {
         "Getting started": "getting-started.html",
         "Tutorials": "tutorials/index.html",
         "Examples": "examples/index.html",
+        "Migrating from Qt6": "migrating-from-qt6.html",
         "Migrating from PyQt5": "migrating-from-pyqt5.html",
         "Ecosystem": "ecosystem.html",
     },
     "Reference": {
         "API reference": "api/index.html",
+        "Qt6 API coverage": "api-coverage-qt6.html",
         "API coverage": "api-coverage.html",
         "PyQt5 member audit": "api-surface.html",
         "OpenGL": "opengl.html",
@@ -368,10 +372,16 @@ def _examples(site, examples):
                 f'{markdown(description)}</article>'
             )
             original = site.asset(file, f"examples/{slug}.py")
+            assets = ""
+            if file.parent.name == "qt6_style":
+                for companion in (file.with_name("_demo.py"), file.with_suffix(".ui")):
+                    if companion.is_file():
+                        path = site.asset(companion, f"examples/qt6_style/{companion.name}")
+                        assets += f'<p><a href="{relative(route, path)}" download>{companion.name}</a></p>'
             site.page(
                 route, title, markdown(description) + screenshot(route)
                 + f'<h2 id="source">Source</h2><p><a href="{relative(route, original)}" download>'
-                f'Download {escape(file.name)}</a></p>' + code_html(source, "python"),
+                f'Download {escape(file.name)}</a></p>' + assets + code_html(source, "python"),
                 kind="Example",
             )
     site.page(gallery_route, "Examples gallery", f'<div class="examples">{"".join(cards)}</div>', wide=True)
@@ -394,7 +404,7 @@ def _capture_example(site, file, slug, demo, variables, image):
 def example_sources(*, include_ecosystem=False):
     """Discover runnable example sources, optionally including extra dependencies."""
     for file in sorted((ROOT / "examples").rglob("*.py")):
-        if file.name == "__init__.py":
+        if file.name.startswith("_"):
             continue
         if not include_ecosystem and file.parent == ROOT / "examples" and file.stem in ECOSYSTEM_EXAMPLES:
             continue

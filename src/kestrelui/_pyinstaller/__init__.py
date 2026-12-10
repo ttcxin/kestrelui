@@ -3,6 +3,8 @@
 from pathlib import Path
 import sys
 
+from kestrelui.compat import BINDINGS
+
 QT_BINDINGS = ("PyQt5", "PyQt6", "PySide2", "PySide6", "sip", "shiboken2", "shiboken6")
 DEFAULT_ALIASES = ("PyQt5", "qtpy")
 
@@ -28,9 +30,9 @@ def parse_config(hooksconfig):
     aliases = config.get("aliases")
     if "aliases" in config:
         if not isinstance(aliases, (tuple, list)) or any(
-            name not in ("PyQt5", "PySide2", "qtpy") for name in aliases
+            name not in (*BINDINGS, "qtpy") for name in aliases
         ):
-            raise ValueError("KestrelUI aliases must be a list of PyQt5, PySide2, or qtpy names")
+            raise ValueError("KestrelUI aliases must be a list of PyQt5, PyQt6, PySide2, PySide6, or qtpy names")
         aliases = tuple(dict.fromkeys(aliases))
     return sdl2, aliases
 

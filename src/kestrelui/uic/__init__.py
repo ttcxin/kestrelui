@@ -208,9 +208,16 @@ def loadUi(uifile, baseinstance=None, package="", resource_suffix="_rc"):
     instance must inherit the form's root widget class. The optional package
     qualifies imports of compiled resource modules.
     """
+    return _load_ui(uifile, baseinstance, package, resource_suffix)
+
+
+def _load_ui(uifile, baseinstance=None, package="", resource_suffix="_rc", parent=None):
     xml, directory = _read(uifile)
     form = _Form(xml, directory, package, resource_suffix)
-    base = baseinstance if baseinstance is not None else form.base_class()()
+    base = baseinstance
+    if base is None:
+        cls = form.base_class()
+        base = cls() if parent is None else cls(parent=parent)
     form.load_resources()
     form.setup(base, base)
     return base

@@ -138,7 +138,8 @@ class _MouseRouter:
         pixels = QPoint(round(raw.dx), round(raw.dy)) if raw.precise else QPoint()
         while _available(widget):
             event = QWheelEvent(type(widget).mapFromGlobal(widget, global_pos), global_pos, pixels, delta,
-                                self._mouse_buttons, raw.modifiers, Qt.NoScrollPhase, raw.inverted)
+                                self._mouse_buttons, raw.modifiers, Qt.NoScrollPhase, raw.inverted,
+                                scenePos=_class_method(type(widget).window(widget), "mapFromGlobal")(global_pos))
             event.setTimestamp(round(self._clock() * 1000))
             event._spontaneous = True
             type(self).sendEvent(widget, event)
@@ -212,7 +213,8 @@ class _MouseRouter:
             widget._send(QEvent.Leave)
             if _available(widget) and type(widget).testAttribute(widget, Qt.WA_Hover):
                 widget._send(QHoverEvent(QEvent.HoverLeave, QPointF(-1, -1),
-                                         type(widget).mapFromGlobal(widget, self._hover_pos or global_pos), self._modifiers))
+                                         type(widget).mapFromGlobal(widget, self._hover_pos or global_pos),
+                                         self._modifiers, globalPos=global_pos, scenePos=window_pos))
         for widget in new[shared:]:
             if widget._deleted or not widget._visible:
                 continue
@@ -220,7 +222,8 @@ class _MouseRouter:
             local = type(widget).mapFromGlobal(widget, global_pos)
             widget._send(QEnterEvent(local, window_pos, global_pos))
             if _available(widget) and type(widget).testAttribute(widget, Qt.WA_Hover):
-                widget._send(QHoverEvent(QEvent.HoverEnter, local, QPointF(-1, -1), self._modifiers))
+                widget._send(QHoverEvent(QEvent.HoverEnter, local, QPointF(-1, -1), self._modifiers,
+                                         globalPos=global_pos, scenePos=window_pos))
         if moving:
             self._hover_move(new[:shared], global_pos)
         self._hover_pos = global_pos
@@ -239,7 +242,9 @@ class _MouseRouter:
         for widget in chain:
             if Qt.WA_Hover in widget._attrs and _available(widget):
                 widget._send(QHoverEvent(QEvent.HoverMove, type(widget).mapFromGlobal(widget, pos),
-                                         type(widget).mapFromGlobal(widget, self._hover_pos or pos), self._modifiers))
+                                         type(widget).mapFromGlobal(widget, self._hover_pos or pos), self._modifiers,
+                                         globalPos=pos,
+                                         scenePos=_class_method(type(widget).window(widget), "mapFromGlobal")(pos)))
 
     def _mouse_widget_lost(self, widget):
         if self._implicit_grabber is widget:

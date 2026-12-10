@@ -548,3 +548,14 @@ def _meta_for_class(cls):
     if meta is None:
         _meta_cache[cls] = meta = QMetaObject(cls)
     return meta
+
+class ClassInfo:
+    """Register PySide-style textual metadata using a class decorator."""
+
+    def __init__(self, **entries):
+        self._entries = tuple(QMetaClassInfo(key, value) for key, value in entries.items())
+
+    def __call__(self, cls):
+        cls.__kestrelui_classinfo__ = (*vars(cls).get("__kestrelui_classinfo__", ()), *self._entries)
+        _meta_cache.pop(cls, None)
+        return cls

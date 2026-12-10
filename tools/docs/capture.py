@@ -13,6 +13,11 @@ def capture(example, output, *, dpr=2, palette=None, theme=None):
     from kestrelui.QtWidgets import QApplication
     from kestrelui.platform.offscreen import OffscreenPlatform, OffscreenWindow
 
+    if example.parent.name == "qt6_style":
+        from kestrelui.compat import install
+
+        install(("PyQt6", "PySide6"), qtpy=False)
+
     init, flush, destroy = OffscreenPlatform.__init__, OffscreenWindow.flush, OffscreenWindow.destroy
     app_init = QApplication.__init__
     windows = set()

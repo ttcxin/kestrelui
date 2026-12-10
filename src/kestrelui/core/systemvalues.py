@@ -599,6 +599,9 @@ class QLibraryInfo:
             return str(Path(__file__).resolve().parents[1])
         return ""
 
+    LibraryPath = LibraryLocation
+    path = location
+
     @staticmethod
     def version():
         """Return the native or active compatibility version as segments."""

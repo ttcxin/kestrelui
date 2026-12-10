@@ -55,6 +55,12 @@ def test_clean_bundle_and_strict_unknown_option(tmp_path, capsys):
     assert main(["--fail-unknown", str(tmp_path)]) == 1
 
 
+def test_qt6_application_name_is_not_a_qt_library(tmp_path):
+    (tmp_path / "qt6-app").write_bytes(b"app")
+    (tmp_path / "qt6_alias_app.py").write_text("pass\n")
+    assert check_bundle(tmp_path).ok
+
+
 def test_system_license_is_checked_if_shared_library_is_shipped(tmp_path):
     (tmp_path / "libasound.so.2").touch()
     assert not check_bundle(tmp_path).ok

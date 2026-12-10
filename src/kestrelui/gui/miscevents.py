@@ -4,7 +4,7 @@ from enum import IntEnum
 
 from kestrelui.core import QEvent, QPointF, Qt
 
-from .events import QInputEvent
+from .events import QInputEvent, QSinglePointEvent
 
 
 class QIconDragEvent(QEvent):
@@ -63,7 +63,7 @@ class QNativeGestureEvent(QInputEvent):
         return self._screen.toPoint()
 
 
-class QTabletEvent(QInputEvent):
+class QTabletEvent(QSinglePointEvent):
     """A pen or tablet event with pressure, position, and device metadata."""
 
     class TabletDevice(IntEnum):
@@ -102,9 +102,17 @@ class QTabletEvent(QInputEvent):
         """Return the fractional local position."""
         return QPointF(self._pos)
 
+    def scenePosition(self):
+        """Return the fractional local position carried by the tablet event."""
+        return QPointF(self._pos)
+
+    position = posF
+
     def globalPosF(self):
         """Return the fractional screen position."""
         return QPointF(self._global)
+
+    globalPosition = globalPosF
 
     def x(self):
         """Return the rounded local horizontal coordinate."""

@@ -76,6 +76,7 @@ The project policy and existing open dependency audit are recorded in [Third-par
 | `PATHEXT` | Windows | Executable suffixes used by `shutil.which()` in `QStandardPaths.findExecutable()` | Python's default executable suffixes |
 | `PROGRAMDATA` | Windows | Absolute root for shared data and config in `QStandardPaths` and system-scoped `QSettings` files | `ProgramData` on the home drive for `QStandardPaths`, `C:/ProgramData` for `QSettings` |
 | `PYTHONTZPATH` | All | Python `zoneinfo` search path for IANA time zones | Python's compiled-in search paths, with optional `tzdata` package fallback |
+| `QT_API` | All | Selects `pyqt6` or `pyside6` for the QtPy alias when the binding alias is enabled | KestrelUI identity if unset |
 | `QT_FILE_SELECTORS` | All | Comma-separated `QFileSelector` selectors after explicit extras and before built-ins. Cached on first use. | No environment selectors |
 | `QT_NO_BUILTIN_SELECTORS` | All | Any nonempty value suppresses the locale, language and platform selectors | Built-ins enabled |
 | `QT_PLUGIN_PATH` | All | Existing directories included in `QCoreApplication.libraryPaths()` | Empty |

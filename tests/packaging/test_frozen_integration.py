@@ -55,3 +55,26 @@ def test_pyinstaller_renders(tmp_path, mode, layout):
     regions = [pixels[40:62, 15:160], pixels[96:120, 90:240]] if mode == "alias" else [pixels[12:39, 15:150]]
     for region in regions:
         assert np.count_nonzero(np.max(region[:, :, :3], axis=-1) < 120) >= 15
+
+
+def test_frozen_qt6_aliases_render(tmp_path):
+    env = {key: value for key, value in os.environ.items()
+           if key not in {"DISPLAY", "WAYLAND_DISPLAY", "PYTHONPATH", "XDG_SESSION_TYPE"}}
+    env.update(KESTRELUI_PLATFORM="offscreen", SDL_VIDEODRIVER="offscreen")
+    source = Path(__file__).with_name("apps") / "qt6_alias_app.py"
+    subprocess.run(
+        [str(Path(BUILD_PYTHON).absolute()), "-m", "kestrelui.freeze", "--aliases", "PyQt6,PySide6",
+         str(source), "--onedir", "--name", "qt6-app", "--noconfirm"],
+        cwd=tmp_path, env=env, check=True, timeout=180,
+    )
+    bundle = tmp_path / "dist" / "qt6-app"
+    binary = bundle / ("qt6-app.exe" if os.name == "nt" else "qt6-app")
+    report = check_bundle(bundle)
+    assert report.ok, report.violations
+    target = tmp_path / "frame.png"
+    result = subprocess.run([str(binary), str(target)], env=env, check=True, capture_output=True,
+                            text=True, timeout=30)
+    assert "Traceback" not in result.stderr
+    assert result.stdout.strip() == "6.8.2 6.8.3"
+    colors = skia.Image.open(str(target)).toarray()
+    assert np.count_nonzero(colors[6:34, 10:150, :3].max(axis=-1) < 120) >= 25

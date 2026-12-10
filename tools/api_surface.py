@@ -58,7 +58,7 @@ def sip_enum(obj):
 
 def integer_enum(obj):
     return isinstance(obj, type) and (
-        sip_enum(obj) or issubclass(obj, Enum) and issubclass(obj, int)
+        sip_enum(obj) or issubclass(obj, Enum)
     )
 
 
@@ -119,14 +119,14 @@ def signal_arity(signature):
 
 def describe(obj, name, reference):
     if isinstance(obj, Enum) or sip_enum(type(obj)):
-        return {"kind": "enum_member", "value": int(obj), "enum": type(obj).__name__}
+        return {"kind": "enum_member", "value": int(obj.value if isinstance(obj, Enum) else obj), "enum": type(obj).__name__}
     if integer_enum(obj):
         return {"kind": "enum"}
     if isinstance(obj, type):
         return {"kind": "class"}
     if any(base.__name__ in {"Signal", "pyqtSignal"} for base in type(obj).__mro__):
         fact = {"kind": "signal"}
-        if reference:
+        if reference and hasattr(obj, "signatures"):
             fact["arities"] = [[n, n] for n in sorted({signal_arity(line) for line in obj.signatures})]
         return fact
     if inspect.isroutine(obj) or callable(obj):
@@ -195,11 +195,11 @@ def collect_class(cls, reference, package, seen=()):
     for name, (obj, fact) in members.items():
         if fact["kind"] == "enum":
             fact["values"] = (
-                flat.get(obj, {}) if reference else
-                {key: int(value) for key, value in obj.__members__.items()}
+                flat.get(obj, {}) if sip_enum(obj) else
+                {key: int(value.value) for key, value in obj.__members__.items()}
             )
             # A few SIP enums expose values directly on the enum type.
-            if reference:
+            if sip_enum(obj):
                 fact["values"].update({
                     key: int(getattr(obj, key)) for key in public(obj)
                     if type(getattr(obj, key, None)) is obj
@@ -238,13 +238,13 @@ def collect(package, exports=None):
             if fact["kind"] == "class":
                 fact["members"] = collect_class(obj, reference, package)
             elif fact["kind"] == "enum":
-                if reference:
+                if sip_enum(obj):
                     fact["values"] = {
                         key: int(getattr(module, key)) for key in public(module)
                         if type(getattr(module, key, None)) is obj
                     }
                 else:
-                    fact["values"] = {key: int(value) for key, value in obj.__members__.items()}
+                    fact["values"] = {key: int(value.value) for key, value in obj.__members__.items()}
             result[name][symbol] = fact
     return result
 
@@ -568,12 +568,208 @@ def write_json(path, payload, check):
     return True
 
 
+QT6_REFERENCE = ROOT / "tmp/qt6-reference/bin/python"
+QT6_COVERAGE = ROOT / "docs/API_COVERAGE_QT6.md"
+QT6_MODULES = (
+    "QtCore", "QtGui", "QtNetwork", "QtOpenGL", "QtOpenGLWidgets", "QtPrintSupport",
+    "QtSql", "QtStateMachine", "QtSvg", "QtSvgWidgets", "QtTest", "QtUiTools", "QtWidgets",
+)
+QT6_NAMES = re.compile(r"^(?:Q[A-Z_]\w*|Qt\w*|q[A-Z]\w*|(?:PYQT|QT)_VERSION(?:_STR)?|"
+                       r"Signal(?:Instance)?|Slot|Property|ClassInfo|pyqt\w+|loadUiType)$")
+
+
+def qt6_reference(package, requested):
+    """Collect names, enum facts and signature arities from one installed binding."""
+    result = {}
+    for name in QT6_MODULES:
+        try:
+            module = importlib.import_module(f"{package}.{name}")
+        except ModuleNotFoundError as error:
+            if error.name != f"{package}.{name}":
+                raise
+            continue
+        facts = {}
+        for symbol in sorted(filter(QT6_NAMES.fullmatch, dir(module))):
+            obj = getattr(module, symbol)
+            fact = describe(obj, symbol, True)
+            if fact["kind"] == "class" and symbol in requested.get(name, ()):
+                fact["members"] = collect_class(obj, True, package)
+            facts[symbol] = fact
+        result[name] = facts
+    core = importlib.import_module(f"{package}.QtCore")
+    version = core.PYQT_VERSION_STR if package == "PyQt6" else core.__version__
+    paths = [
+        *corpus_files(metadata.distribution("pyqtgraph"), ("pyqtgraph",)),
+        *(ROOT / "examples/qt6_style").glob("*.py"),
+        *(ROOT / "tmp/qt6-corpus").glob("*.py"),
+    ]
+    exports, members = qt6_frequency(paths, result)
+    return {
+        "modules": result, "version": version, "qt": core.qVersion(),
+        "exports": dict(exports), "members": [[*key, count] for key, count in members.items()],
+    }
+
+
+def qt6_frequency(paths, surface):
+    """Count exported names and member uses with a resolved receiver."""
+    classes = surface_classes(surface)
+    visitor = CorpusVisitor(classes)
+    for path in classes:
+        name = path.rsplit(".", 1)[-1]
+        visitor.types[name] = (*visitor.types.get(name, ()), path)
+    counts = Counter()
+    for path in sorted(paths):
+        with tokenize.open(path) as stream:
+            tree = ast.parse(stream.read(), filename=str(path))
+        visitor.env = {}
+        visitor.visit(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                counts[node.id] += 1
+            elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+                counts[node.attr] += 1
+            elif isinstance(node, ast.ImportFrom):
+                counts.update(alias.name for alias in node.names)
+    return counts, visitor.bound
+
+
+def qt6_snapshot(package, exports):
+    if not QT6_REFERENCE.is_file():
+        raise SystemExit(f"Set up the isolated reference in {QT6_REFERENCE.parent.parent} first.")
+    environment = {key: value for key, value in os.environ.items()
+                   if key not in {"PYTHONPATH", "DISPLAY", "WAYLAND_DISPLAY"}}
+    environment["QT_QPA_PLATFORM"] = "offscreen"
+    process = subprocess.run(
+        [str(QT6_REFERENCE), "-I", __file__, "--qt6-reference-worker", package],
+        input=json.dumps(exports), text=True, check=True, stdout=subprocess.PIPE, env=environment,
+    )
+    return json.loads(process.stdout)
+
+
+def qt6_enum_audit(modules):
+    """Audit each reachable class once and require Python enum access for flat members."""
+    classes = set()
+    enums = set()
+    checked = 0
+    gaps = []
+
+    def walk(cls):
+        nonlocal checked
+        if cls in classes or issubclass(cls, Enum) or not cls.__module__.startswith("kestrelui"):
+            return
+        classes.add(cls)
+        exposed = {name: getattr(cls, name) for name in public(cls)}
+        scoped = {}
+        for name, obj in exposed.items():
+            if isinstance(obj, type):
+                if issubclass(obj, Enum):
+                    scoped.setdefault(obj, []).append(name)
+                    enums.add(obj)
+                else:
+                    walk(obj)
+        for name, member in exposed.items():
+            if not isinstance(member, Enum):
+                continue
+            checked += 1
+            if not any(getattr(getattr(cls, alias), member.name, None) is member
+                       for alias in scoped.get(type(member), ())):
+                gaps.append(f"{cls.__module__}.{cls.__qualname__}.{name}")
+
+    for module in modules.values():
+        for name in module.__all__:
+            obj = getattr(module, name)
+            if isinstance(obj, type):
+                if issubclass(obj, Enum):
+                    enums.add(obj)
+                else:
+                    walk(obj)
+    return {
+        "classes": len(classes), "enums": len(enums),
+        "scoped_members": sum(len(enum.__members__) for enum in enums),
+        "flat_members": checked, "gaps": sorted(gaps),
+    }
+
+
+def qt6_report(check):
+    from kestrelui import compat
+    from kestrelui.qt6._views import BINDING_MODULES
+
+    compat.install(("PyQt6", "PySide6"), qtpy=False)
+    lines = [
+        "# Qt 6 API coverage",
+        "",
+        "This audit compares public names on Linux and signature shapes where the",
+        "binding exposes them. Implemented means all surveyed public member names",
+        "are present. Partial includes shared classes with missing member names or",
+        "known compatibility limits. Counts measure API shape, not behavioral parity.",
+        "The ranking counts export name occurrences and member accesses with a resolved",
+        "receiver across the original examples, six fetched examples, and the PyQtGraph",
+        "0.14.0 wheel. A dash means the corpus did not provide a ranked match.",
+        "",
+    ]
+    for package, supported in BINDING_MODULES.items():
+        modules = {name: importlib.import_module(f"{package}.{name}")
+                   for name in QT6_MODULES if name in supported}
+        reference = qt6_snapshot(package, {name: module.__all__ for name, module in modules.items()})
+        frequency = Counter(reference["exports"])
+        bound = {(owner, name): count for owner, name, count in reference["members"]}
+        lines.extend([
+            f"## {package} {reference['version']} with Qt {reference['qt']}", "",
+            "| Module | Implemented | Partial | Missing | Most frequent missing names (uses) |",
+            "| --- | ---: | ---: | ---: | --- |",
+        ])
+        for name, expected in reference["modules"].items():
+            actual = modules[name].__all__ if name in modules else ()
+            missing = expected.keys() - set(actual)
+            shared = expected.keys() & set(actual)
+            partial = 0
+            gaps = Counter({symbol: frequency[symbol] for symbol in missing if frequency[symbol]})
+            for symbol in sorted(shared):
+                obj = getattr(modules[name], symbol)
+                fact = expected[symbol]
+                actual_fact = describe(obj, symbol, False)
+                members = fact.get("members", {})
+                member_gaps = members.keys() - set(dir(obj))
+                for member in member_gaps:
+                    uses = bound.get((f"{name}.{symbol}", member), 0)
+                    if uses:
+                        owner = members[member]["owner"]
+                        gaps[f"{owner}.{member}"] += uses
+                if (member_gaps or actual_fact["kind"] != fact["kind"]
+                        or symbol in {"QKeyCombination", "QPointerEvent", "QSinglePointEvent", "QUiLoader"}):
+                    partial += 1
+            ranked = sorted(gaps, key=lambda symbol: (-gaps[symbol], symbol))[:6]
+            top = ", ".join(f"`{symbol}` ({gaps[symbol]})" for symbol in ranked) or "—"
+            lines.append(f"| {name} | {len(shared) - partial} | {partial} | {len(missing)} | {top} |")
+        extra = {name: importlib.import_module(f"{package}.{name}")
+                 for name in supported - modules.keys()}
+        audit = qt6_enum_audit(modules | extra)
+        print(package, json.dumps(audit))
+        if audit["gaps"]:
+            raise RuntimeError(f"{package}: flat enum members without a scoped spelling")
+        lines.extend(["", f"Enum walk: {audit['classes']} classes, {audit['enums']} enum types, "
+                      f"{audit['scoped_members']} scoped member spellings and "
+                      f"{audit['flat_members']} flat member occurrences.", ""])
+    contents = "\n".join(lines)
+    if check:
+        return QT6_COVERAGE.read_text(encoding="utf-8") != contents
+    QT6_COVERAGE.write_text(contents, encoding="utf-8")
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare with committed audit files")
     parser.add_argument("--reference-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--baseline-worker", metavar="PACKAGE", help=argparse.SUPPRESS)
+    parser.add_argument("--qt6", action="store_true", help="audit Qt 6 layouts using tmp/qt6-reference")
+    parser.add_argument("--qt6-reference-worker", choices=["PyQt6", "PySide6"], help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.qt6_reference_worker:
+        print(json.dumps(qt6_reference(args.qt6_reference_worker, json.load(sys.stdin)), sort_keys=True))
+        return 0
+    if args.qt6:
+        return qt6_report(args.check)
     if args.baseline_worker:
         print(json.dumps(collect(args.baseline_worker), sort_keys=True))
         return 0

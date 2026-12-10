@@ -22,7 +22,7 @@ def test_alias_defaults_match_runtime_install():
 
 
 @pytest.mark.parametrize("section", [[], {"sdl2": "offscreen"}, {"aliases": "PyQt5"},
-                                     {"aliases": ["PyQt6"]}, {"aliases": None}])
+                                     {"aliases": ["PyQt7"]}, {"aliases": None}])
 def test_invalid_hooksconfig_raises(section):
     with pytest.raises(ValueError):
         parse_config({"kestrelui": section})

@@ -7,7 +7,7 @@ from .eventloop import AbstractEventDispatcher, QEventLoop, SimpleEventDispatche
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, QTimerEvent
 from .geometry import QLine, QLineF, QMargins, QMarginsF, QPoint, QPointF, QRect, QRectF, QSize, QSizeF
 from .object import QObject, delete, isDeleted
-from .qt import Qt
+from .qt import QKeyCombination, Qt
 from .signals import Property, Signal, Slot, pyqtProperty, pyqtSignal, pyqtSlot
 from .thread import QMutex, QMutexLocker, QThread, QWaitCondition
 from .timer import QBasicTimer, QElapsedTimer, QTimer
@@ -160,6 +160,10 @@ def __dir__():
 __all__ += ["qRegisterResourceData", "qUnregisterResourceData"]
 
 
+# --- p22_qt6 exports ---
+__all__ += ["ClassInfo", "QKeyCombination"]
+
+
 _GROUPS = {
     '.animation': (
         'QAbstractAnimation', 'QAnimationGroup', 'QParallelAnimationGroup', 'QPauseAnimation',
@@ -183,7 +187,7 @@ _GROUPS = {
     '.iodevice': ('QIODevice',),
     '.metaobject': (
         'Q_ARG', 'Q_ENUM', 'Q_RETURN_ARG', 'QGenericArgument', 'QGenericReturnArgument',
-        'QMetaClassInfo', 'QMetaEnum', 'QMetaMethod', 'QMetaObject', 'QMetaProperty', 'pyqtClassInfo',
+        'ClassInfo', 'QMetaClassInfo', 'QMetaEnum', 'QMetaMethod', 'QMetaObject', 'QMetaProperty', 'pyqtClassInfo',
     ),
     '.translator': ('QTranslator',),
     '.bytearray': ('QByteArray',),

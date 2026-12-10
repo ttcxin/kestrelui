@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 import os
+from enum import IntEnum as _IntEnum
 from os import path as _path
 import sys
 
@@ -33,10 +34,15 @@ class QFileSystemModel(QAbstractItemModel):
 
     directoryLoaded = Signal(str)
     rootPathChanged = Signal(str)
-    FileIconRole = Qt.DecorationRole
-    FilePathRole = Qt.UserRole + 1
-    FileNameRole = Qt.UserRole + 2
-    FilePermissions = Qt.UserRole + 3
+    class Roles(_IntEnum):
+        """The icon and file metadata roles accepted by data()."""
+
+        FileIconRole = Qt.DecorationRole
+        FilePathRole = Qt.UserRole + 1
+        FileNameRole = Qt.UserRole + 2
+        FilePermissions = Qt.UserRole + 3
+
+    locals().update(Roles.__members__)
 
     _headers = ("Name", "Size", "Type", "Date Modified")
 

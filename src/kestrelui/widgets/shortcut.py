@@ -19,6 +19,8 @@ class QShortcut(QObject):
 
         if not isinstance(parent, QWidget):
             raise TypeError("QShortcut requires a QWidget parent")
+        if isinstance(ambiguousMember, Qt.ShortcutContext):
+            context, ambiguousMember = ambiguousMember, None
         self._key = QKeySequence(key)
         self._enabled = True
         self._auto_repeat = True

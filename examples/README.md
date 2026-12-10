@@ -66,3 +66,32 @@ for these examples. Run the widget example from the checkout with
 | [Ecosystem showcase](ecosystem.py) | Embed a Matplotlib canvas and a pyqtgraph plot with QDarkStyle and QtAwesome. | [View](../docs/screenshots/examples/ecosystem.png) |
 | [Ecosystem widgets](ecosystem_widgets.py) | Choose a superqt, magicgui or PyQtDarkTheme showcase. | [View](../docs/screenshots/examples/ecosystem_widgets.png) |
 | [Ecosystem console](ecosystem_console.py) | Run expressions in an embedded qtconsole with an in-process IPython kernel. | [View](../docs/screenshots/examples/ecosystem_console.png) |
+
+## Qt6 examples
+
+Run these programs with `python -m kestrelui.run examples/qt6_style/reading_room.py`.
+Use the same launcher for the PySide6 examples. See the
+[Qt6 migration guide](../docs/MIGRATING_FROM_PYQT6_PYSIDE6.md).
+
+| Example | What it demonstrates |
+| --- | --- |
+| [Checkpoint](qt6_style/checkpoint.py) | Inspect the lifetime of an object with Shiboken's validity helper. |
+| [Command pad](qt6_style/command_pad.py) | Bind a keyboard command using a Qt 6 key combination. |
+| [Display info](qt6_style/display_info.py) | Read display information through QScreen and QStyleHints. |
+| [Drop notes](qt6_style/drop_notes.py) | Drag a note from the list to the receiving panel. |
+| [Greenhouse timer](qt6_style/greenhouse_timer.py) | Track the next greenhouse watering interval. |
+| [Lab checklist](qt6_style/lab_checklist.py) | Open a Designer checklist from a Qt file device. |
+| [Marker canvas](qt6_style/marker_canvas.py) | Move a crosshair using fractional pointer coordinates. |
+| [Notebook](qt6_style/notebook.py) | A tabbed notebook with read-only field observations. |
+| [Observatory](qt6_style/observatory.py) | Load an observatory checklist designed as a .ui form. |
+| [Parcel](qt6_style/parcel.py) | Display the state of a parcel using PySide signals and metadata. |
+| [Parts tree](qt6_style/parts_tree.py) | Explore a two-level parts catalog. |
+| [Reading room](qt6_style/reading_room.py) | A reading queue with a shared menu and toolbar action. |
+| [Reservation](qt6_style/reservation.py) | A reservation dialog with a standard button box. |
+| [Route map](qt6_style/route_map.py) | Show a route and stations on a graphics scene. |
+| [Seed inventory](qt6_style/seed_inventory.py) | Browse seed inventory through a sortable model proxy. |
+| [Station form](qt6_style/station_form.py) | Edit receiver settings with expanding controls. |
+| [Tags](qt6_style/tags.py) | Validate inventory tags with a regular expression. |
+| [Undo log](qt6_style/undo_log.py) | Track editing commands through a shared undo stack. |
+| [Volume mixer](qt6_style/volume_mixer.py) | Tie integer signals to level readouts. |
+| [Workbench](qt6_style/workbench.py) | Restore a workbench preference from a local settings file. |

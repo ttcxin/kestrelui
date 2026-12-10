@@ -99,13 +99,12 @@ class QRegularExpression:
         InvertedGreedinessOption = 16
         OptimizeOnFirstUsageOption = 128
         UseUnicodePropertiesOption = 64
+        CaseInsensitive = CaseInsensitiveOption
+        MultiLine = MultilineOption
+        DotMatchesEverything = DotMatchesEverythingOption
 
     PatternOptions = PatternOption
     locals().update(PatternOption.__members__)
-    # Short names also describe the supported options.
-    CaseInsensitive = CaseInsensitiveOption
-    MultiLine = MultilineOption
-    DotMatchesEverything = DotMatchesEverythingOption
 
     class MatchType(IntEnum):
         """Whether to accept full matches, partial matches, or neither."""

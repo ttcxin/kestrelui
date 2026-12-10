@@ -16,9 +16,21 @@ SNAPSHOT = json.loads(
 )["modules"]
 
 
+QT6_ADDITIONS = {
+    "kestrelui.compat": {"BINDINGS", "os"},
+    "kestrelui.core": {"ClassInfo", "QKeyCombination"},
+    "kestrelui.core.metaobject": {"ClassInfo"},
+    "kestrelui.core.textstream": {"QTextStreamManipulator"},
+    "kestrelui.core.qt": {"EnumType", "QKeyCombination"},
+    "kestrelui.gui": {"QPointerEvent", "QSinglePointEvent"},
+    "kestrelui.gui.events": {"QPointerEvent", "QSinglePointEvent"},
+    "kestrelui.gui.miscevents": {"QSinglePointEvent"},
+}
+
+
 @pytest.mark.parametrize("module_name", SNAPSHOT)
 def test_fresh_directory_matches_main(module_name):
-    expected = SNAPSHOT[module_name]
+    expected = sorted(set(SNAPSHOT[module_name]) | QT6_ADDITIONS.get(module_name, set()))
     if module_name == "kestrelui.core":
         expected = sorted({*expected, "_dispatch"})
     if module_name == "kestrelui.Qt":

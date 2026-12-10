@@ -20,9 +20,15 @@ Without the [runtime alias](#runtime-alias),
 `QT_VERSION_STR`, `QT_VERSION`, `qVersion()`, and
 `QLibraryInfo.version()` also report the KestrelUI version.
 
+For Qt6 imports and version reporting, see
+[Migrating from PyQt6 and PySide6](MIGRATING_FROM_PYQT6_PYSIDE6.md).
+
 ## What differs
 
 ### Core behavior
+
+- Combining a scoped key and modifier now returns an integer-compatible
+  `QKeyCombination`. Its packed value can still be used as a Qt5 key code.
 
 - `QCoreApplication.libraryPaths()` manages compatibility search directories. KestrelUI's Python and platform integrations use their own loaders. Qt binary plugins require the Qt runtime.
 - `QDate.startOfDay()` and `endOfDay()` use the host time-zone database and Python's supported date-time range. `QUrl.toAce()` and `fromAce()` use Python's IDNA codec.
