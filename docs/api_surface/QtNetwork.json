@@ -1,0 +1,3732 @@
+{
+  "enum_aliases": {
+    "QtNetwork.QAbstractSocket": {
+      "AddressInUseError": 8,
+      "AnyIPProtocol": 2,
+      "Append": 4,
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ExistingOnly": 128,
+      "HostLookupState": 1,
+      "HostNotFoundError": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "KeepAliveOption": 1,
+      "ListeningState": 5,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "NetworkError": 7,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "OperationError": 19,
+      "PathMtuSocketOption": 7,
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "ReceiveBufferSizeSocketOption": 6,
+      "RemoteHostClosedError": 1,
+      "ReuseAddressHint": 4,
+      "SctpSocket": 2,
+      "SendBufferSizeSocketOption": 5,
+      "ShareAddress": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TcpSocket": 0,
+      "TemporaryError": 22,
+      "Text": 16,
+      "Truncate": 8,
+      "TypeOfServiceOption": 4,
+      "UdpSocket": 1,
+      "Unbuffered": 32,
+      "UnconnectedState": 0,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownNetworkLayerProtocol": -1,
+      "UnknownSocketError": -1,
+      "UnknownSocketType": -1,
+      "UnsupportedSocketOperationError": 10,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QHostAddress": {
+      "Any": 4,
+      "AnyIPv4": 6,
+      "AnyIPv6": 5,
+      "Broadcast": 1,
+      "ConvertLocalHost": 8,
+      "ConvertUnspecifiedAddress": 4,
+      "ConvertV4CompatToIPv4": 2,
+      "ConvertV4MappedToIPv4": 1,
+      "LocalHost": 2,
+      "LocalHostIPv6": 3,
+      "Null": 0,
+      "StrictConversion": 0,
+      "TolerantConversion": 255
+    },
+    "QtNetwork.QHostInfo": {
+      "HostNotFound": 1,
+      "NoError": 0,
+      "UnknownError": 2
+    },
+    "QtNetwork.QHttpMultiPart": {
+      "AlternativeType": 3,
+      "FormDataType": 2,
+      "MixedType": 0,
+      "RelatedType": 1
+    },
+    "QtNetwork.QLocalServer": {
+      "GroupAccessOption": 2,
+      "OtherAccessOption": 4,
+      "UserAccessOption": 1,
+      "WorldAccessOption": 7
+    },
+    "QtNetwork.QLocalSocket": {
+      "Append": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "ConnectionError": 7,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "OperationError": 19,
+      "PeerClosedError": 1,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "ServerNotFoundError": 2,
+      "SocketAccessError": 3,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "UnconnectedState": 0,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QNetworkAccessManager": {
+      "Accessible": 1,
+      "CustomOperation": 6,
+      "DeleteOperation": 5,
+      "GetOperation": 2,
+      "HeadOperation": 1,
+      "NotAccessible": 0,
+      "PostOperation": 4,
+      "PutOperation": 3,
+      "UnknownAccessibility": -1
+    },
+    "QtNetwork.QNetworkCookie": {
+      "Full": 1,
+      "NameAndValueOnly": 0
+    },
+    "QtNetwork.QNetworkInterface": {
+      "CanBroadcast": 4,
+      "CanBus": 5,
+      "CanMulticast": 32,
+      "Ethernet": 3,
+      "Fddi": 7,
+      "Ieee1394": 13,
+      "Ieee80211": 8,
+      "Ieee802154": 10,
+      "Ieee80216": 12,
+      "IsLoopBack": 8,
+      "IsPointToPoint": 16,
+      "IsRunning": 2,
+      "IsUp": 1,
+      "Loopback": 1,
+      "Phonet": 9,
+      "Ppp": 6,
+      "SixLoWPAN": 11,
+      "Slip": 4,
+      "Unknown": 0,
+      "Virtual": 2,
+      "Wifi": 8
+    },
+    "QtNetwork.QNetworkProxy": {
+      "CachingCapability": 8,
+      "DefaultProxy": 0,
+      "FtpCachingProxy": 5,
+      "HostNameLookupCapability": 16,
+      "HttpCachingProxy": 4,
+      "HttpProxy": 3,
+      "ListeningCapability": 2,
+      "NoProxy": 2,
+      "SctpListeningCapability": 64,
+      "SctpTunnelingCapability": 32,
+      "Socks5Proxy": 1,
+      "TunnelingCapability": 1,
+      "UdpTunnelingCapability": 4
+    },
+    "QtNetwork.QNetworkReply": {
+      "Append": 4,
+      "AuthenticationRequiredError": 204,
+      "BackgroundRequestNotAllowedError": 9,
+      "ConnectionRefusedError": 1,
+      "ContentAccessDenied": 201,
+      "ContentConflictError": 206,
+      "ContentGoneError": 207,
+      "ContentNotFoundError": 203,
+      "ContentOperationNotPermittedError": 202,
+      "ContentReSendError": 205,
+      "ExistingOnly": 128,
+      "HostNotFoundError": 3,
+      "InsecureRedirectError": 11,
+      "InternalServerError": 401,
+      "NetworkSessionFailedError": 8,
+      "NewOnly": 64,
+      "NoError": 0,
+      "NotOpen": 0,
+      "OperationCanceledError": 5,
+      "OperationNotImplementedError": 402,
+      "ProtocolFailure": 399,
+      "ProtocolInvalidOperationError": 302,
+      "ProtocolUnknownError": 301,
+      "ProxyAuthenticationRequiredError": 105,
+      "ProxyConnectionClosedError": 102,
+      "ProxyConnectionRefusedError": 101,
+      "ProxyNotFoundError": 103,
+      "ProxyTimeoutError": 104,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "RemoteHostClosedError": 2,
+      "ServiceUnavailableError": 403,
+      "SslHandshakeFailedError": 6,
+      "TemporaryNetworkFailureError": 7,
+      "Text": 16,
+      "TimeoutError": 4,
+      "TooManyRedirectsError": 10,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "UnknownContentError": 299,
+      "UnknownNetworkError": 99,
+      "UnknownProxyError": 199,
+      "UnknownServerError": 499,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QNetworkRequest": {
+      "AlwaysCache": 3,
+      "AlwaysNetwork": 0,
+      "AuthenticationReuseAttribute": 12,
+      "AutoDeleteReplyOnFinishAttribute": 28,
+      "Automatic": 0,
+      "BackgroundRequestAttribute": 17,
+      "CacheLoadControlAttribute": 4,
+      "CacheSaveControlAttribute": 5,
+      "ConnectionEncryptedAttribute": 3,
+      "ContentDispositionHeader": 6,
+      "ContentLengthHeader": 1,
+      "ContentTypeHeader": 0,
+      "CookieHeader": 4,
+      "CookieLoadControlAttribute": 11,
+      "CookieSaveControlAttribute": 13,
+      "CustomVerbAttribute": 10,
+      "DefaultTransferTimeoutConstant": 30000,
+      "DoNotBufferUploadDataAttribute": 7,
+      "ETagHeader": 10,
+      "EmitAllUploadProgressSignalsAttribute": 20,
+      "FollowRedirectsAttribute": 21,
+      "HTTP2AllowedAttribute": 22,
+      "HTTP2WasUsedAttribute": 23,
+      "HighPriority": 1,
+      "Http2AllowedAttribute": 22,
+      "Http2DirectAttribute": 26,
+      "Http2WasUsedAttribute": 23,
+      "HttpPipeliningAllowedAttribute": 8,
+      "HttpPipeliningWasUsedAttribute": 9,
+      "HttpReasonPhraseAttribute": 1,
+      "HttpStatusCodeAttribute": 0,
+      "IfMatchHeader": 11,
+      "IfModifiedSinceHeader": 9,
+      "IfNoneMatchHeader": 12,
+      "LastModifiedHeader": 3,
+      "LocationHeader": 2,
+      "LowPriority": 5,
+      "Manual": 1,
+      "ManualRedirectPolicy": 0,
+      "NoLessSafeRedirectPolicy": 1,
+      "NormalPriority": 3,
+      "OriginalContentLengthAttribute": 24,
+      "PreferCache": 2,
+      "PreferNetwork": 1,
+      "RedirectPolicyAttribute": 25,
+      "RedirectionTargetAttribute": 2,
+      "SameOriginRedirectPolicy": 2,
+      "ServerHeader": 8,
+      "SetCookieHeader": 5,
+      "SourceIsFromCacheAttribute": 6,
+      "SpdyAllowedAttribute": 18,
+      "SpdyWasUsedAttribute": 19,
+      "User": 1000,
+      "UserAgentHeader": 7,
+      "UserMax": 32767,
+      "UserVerifiedRedirectPolicy": 3
+    },
+    "QtNetwork.QSsl": {
+      "AnyProtocol": 5,
+      "Der": 1,
+      "Dh": 4,
+      "DnsEntry": 1,
+      "Dsa": 2,
+      "DtlsV1_0": 11,
+      "DtlsV1_0OrLater": 12,
+      "DtlsV1_2": 13,
+      "DtlsV1_2OrLater": 14,
+      "Ec": 3,
+      "EmailEntry": 0,
+      "IpAddressEntry": 2,
+      "Opaque": 0,
+      "Pem": 0,
+      "PrivateKey": 0,
+      "PublicKey": 1,
+      "Rsa": 1,
+      "SecureProtocols": 7,
+      "SslOptionDisableCompression": 4,
+      "SslOptionDisableEmptyFragments": 1,
+      "SslOptionDisableLegacyRenegotiation": 16,
+      "SslOptionDisableServerCipherPreference": 128,
+      "SslOptionDisableServerNameIndication": 8,
+      "SslOptionDisableSessionPersistence": 64,
+      "SslOptionDisableSessionSharing": 32,
+      "SslOptionDisableSessionTickets": 2,
+      "SslV2": 1,
+      "SslV3": 0,
+      "TlsV1SslV3": 6,
+      "TlsV1_0": 2,
+      "TlsV1_0OrLater": 8,
+      "TlsV1_1": 3,
+      "TlsV1_1OrLater": 9,
+      "TlsV1_2": 4,
+      "TlsV1_2OrLater": 10,
+      "TlsV1_3": 15,
+      "TlsV1_3OrLater": 16,
+      "UnknownProtocol": -1
+    },
+    "QtNetwork.QSslCertificate": {
+      "CommonName": 1,
+      "CountryName": 4,
+      "DistinguishedNameQualifier": 6,
+      "EmailAddress": 8,
+      "LocalityName": 2,
+      "Organization": 0,
+      "OrganizationalUnitName": 3,
+      "SerialNumber": 7,
+      "StateOrProvinceName": 5
+    },
+    "QtNetwork.QSslConfiguration": {
+      "NextProtocolNegotiationNegotiated": 1,
+      "NextProtocolNegotiationNone": 0,
+      "NextProtocolNegotiationUnsupported": 2
+    },
+    "QtNetwork.QSslError": {
+      "AuthorityIssuerSerialNumberMismatch": 20,
+      "CertificateBlacklisted": 24,
+      "CertificateExpired": 6,
+      "CertificateNotYetValid": 5,
+      "CertificateRejected": 18,
+      "CertificateRevoked": 13,
+      "CertificateSignatureFailed": 4,
+      "CertificateStatusUnknown": 25,
+      "CertificateUntrusted": 17,
+      "HostNameMismatch": 22,
+      "InvalidCaCertificate": 14,
+      "InvalidNotAfterField": 8,
+      "InvalidNotBeforeField": 7,
+      "InvalidPurpose": 16,
+      "NoError": 0,
+      "NoPeerCertificate": 21,
+      "NoSslSupport": 23,
+      "OcspInternalError": 29,
+      "OcspMalformedRequest": 27,
+      "OcspMalformedResponse": 28,
+      "OcspNoResponseFound": 26,
+      "OcspResponseCannotBeTrusted": 33,
+      "OcspResponseCertIdUnknown": 34,
+      "OcspResponseExpired": 35,
+      "OcspSigRequred": 31,
+      "OcspStatusUnknown": 36,
+      "OcspTryLater": 30,
+      "OcspUnauthorized": 32,
+      "PathLengthExceeded": 15,
+      "SelfSignedCertificate": 9,
+      "SelfSignedCertificateInChain": 10,
+      "SubjectIssuerMismatch": 19,
+      "UnableToDecodeIssuerPublicKey": 3,
+      "UnableToDecryptCertificateSignature": 2,
+      "UnableToGetIssuerCertificate": 1,
+      "UnableToGetLocalIssuerCertificate": 11,
+      "UnableToVerifyFirstCertificate": 12,
+      "UnspecifiedError": -1
+    },
+    "QtNetwork.QSslSocket": {
+      "AddressInUseError": 8,
+      "AnyIPProtocol": 2,
+      "Append": 4,
+      "AutoVerifyPeer": 3,
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ExistingOnly": 128,
+      "HostLookupState": 1,
+      "HostNotFoundError": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "KeepAliveOption": 1,
+      "ListeningState": 5,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "NetworkError": 7,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "OperationError": 19,
+      "PathMtuSocketOption": 7,
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "QueryPeer": 1,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "ReceiveBufferSizeSocketOption": 6,
+      "RemoteHostClosedError": 1,
+      "ReuseAddressHint": 4,
+      "SctpSocket": 2,
+      "SendBufferSizeSocketOption": 5,
+      "ShareAddress": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslClientMode": 1,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "SslServerMode": 2,
+      "TcpSocket": 0,
+      "TemporaryError": 22,
+      "Text": 16,
+      "Truncate": 8,
+      "TypeOfServiceOption": 4,
+      "UdpSocket": 1,
+      "Unbuffered": 32,
+      "UnconnectedState": 0,
+      "UnencryptedMode": 0,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownNetworkLayerProtocol": -1,
+      "UnknownSocketError": -1,
+      "UnknownSocketType": -1,
+      "UnsupportedSocketOperationError": 10,
+      "VerifyNone": 0,
+      "VerifyPeer": 2,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QTcpSocket": {
+      "AddressInUseError": 8,
+      "AnyIPProtocol": 2,
+      "Append": 4,
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ExistingOnly": 128,
+      "HostLookupState": 1,
+      "HostNotFoundError": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "KeepAliveOption": 1,
+      "ListeningState": 5,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "NetworkError": 7,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "OperationError": 19,
+      "PathMtuSocketOption": 7,
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "ReceiveBufferSizeSocketOption": 6,
+      "RemoteHostClosedError": 1,
+      "ReuseAddressHint": 4,
+      "SctpSocket": 2,
+      "SendBufferSizeSocketOption": 5,
+      "ShareAddress": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TcpSocket": 0,
+      "TemporaryError": 22,
+      "Text": 16,
+      "Truncate": 8,
+      "TypeOfServiceOption": 4,
+      "UdpSocket": 1,
+      "Unbuffered": 32,
+      "UnconnectedState": 0,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownNetworkLayerProtocol": -1,
+      "UnknownSocketError": -1,
+      "UnknownSocketType": -1,
+      "UnsupportedSocketOperationError": 10,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QUdpSocket": {
+      "AddressInUseError": 8,
+      "AnyIPProtocol": 2,
+      "Append": 4,
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ExistingOnly": 128,
+      "HostLookupState": 1,
+      "HostNotFoundError": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "KeepAliveOption": 1,
+      "ListeningState": 5,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "NetworkError": 7,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "OperationError": 19,
+      "PathMtuSocketOption": 7,
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "ReceiveBufferSizeSocketOption": 6,
+      "RemoteHostClosedError": 1,
+      "ReuseAddressHint": 4,
+      "SctpSocket": 2,
+      "SendBufferSizeSocketOption": 5,
+      "ShareAddress": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TcpSocket": 0,
+      "TemporaryError": 22,
+      "Text": 16,
+      "Truncate": 8,
+      "TypeOfServiceOption": 4,
+      "UdpSocket": 1,
+      "Unbuffered": 32,
+      "UnconnectedState": 0,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownNetworkLayerProtocol": -1,
+      "UnknownSocketError": -1,
+      "UnknownSocketType": -1,
+      "UnsupportedSocketOperationError": 10,
+      "WriteOnly": 2
+    }
+  },
+  "enums": {
+    "QtNetwork.QAbstractSocket.BindFlag": {
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ReuseAddressHint": 4,
+      "ShareAddress": 1
+    },
+    "QtNetwork.QAbstractSocket.NetworkLayerProtocol": {
+      "AnyIPProtocol": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "UnknownNetworkLayerProtocol": -1
+    },
+    "QtNetwork.QAbstractSocket.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QAbstractSocket.PauseMode": {
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1
+    },
+    "QtNetwork.QAbstractSocket.SocketError": {
+      "AddressInUseError": 8,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "HostNotFoundError": 2,
+      "NetworkError": 7,
+      "OperationError": 19,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "RemoteHostClosedError": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TemporaryError": 22,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10
+    },
+    "QtNetwork.QAbstractSocket.SocketOption": {
+      "KeepAliveOption": 1,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "PathMtuSocketOption": 7,
+      "ReceiveBufferSizeSocketOption": 6,
+      "SendBufferSizeSocketOption": 5,
+      "TypeOfServiceOption": 4
+    },
+    "QtNetwork.QAbstractSocket.SocketState": {
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "HostLookupState": 1,
+      "ListeningState": 5,
+      "UnconnectedState": 0
+    },
+    "QtNetwork.QAbstractSocket.SocketType": {
+      "SctpSocket": 2,
+      "TcpSocket": 0,
+      "UdpSocket": 1,
+      "UnknownSocketType": -1
+    },
+    "QtNetwork.QHostAddress.ConversionModeFlag": {
+      "ConvertLocalHost": 8,
+      "ConvertUnspecifiedAddress": 4,
+      "ConvertV4CompatToIPv4": 2,
+      "ConvertV4MappedToIPv4": 1,
+      "StrictConversion": 0,
+      "TolerantConversion": 255
+    },
+    "QtNetwork.QHostAddress.SpecialAddress": {
+      "Any": 4,
+      "AnyIPv4": 6,
+      "AnyIPv6": 5,
+      "Broadcast": 1,
+      "LocalHost": 2,
+      "LocalHostIPv6": 3,
+      "Null": 0
+    },
+    "QtNetwork.QHostInfo.HostInfoError": {
+      "HostNotFound": 1,
+      "NoError": 0,
+      "UnknownError": 2
+    },
+    "QtNetwork.QHttpMultiPart.ContentType": {
+      "AlternativeType": 3,
+      "FormDataType": 2,
+      "MixedType": 0,
+      "RelatedType": 1
+    },
+    "QtNetwork.QLocalServer.SocketOption": {
+      "GroupAccessOption": 2,
+      "OtherAccessOption": 4,
+      "UserAccessOption": 1,
+      "WorldAccessOption": 7
+    },
+    "QtNetwork.QLocalSocket.LocalSocketError": {
+      "ConnectionError": 7,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "OperationError": 19,
+      "PeerClosedError": 1,
+      "ServerNotFoundError": 2,
+      "SocketAccessError": 3,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10
+    },
+    "QtNetwork.QLocalSocket.LocalSocketState": {
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "UnconnectedState": 0
+    },
+    "QtNetwork.QLocalSocket.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QNetworkAccessManager.NetworkAccessibility": {
+      "Accessible": 1,
+      "NotAccessible": 0,
+      "UnknownAccessibility": -1
+    },
+    "QtNetwork.QNetworkAccessManager.Operation": {
+      "CustomOperation": 6,
+      "DeleteOperation": 5,
+      "GetOperation": 2,
+      "HeadOperation": 1,
+      "PostOperation": 4,
+      "PutOperation": 3
+    },
+    "QtNetwork.QNetworkCookie.RawForm": {
+      "Full": 1,
+      "NameAndValueOnly": 0
+    },
+    "QtNetwork.QNetworkInterface.InterfaceFlag": {
+      "CanBroadcast": 4,
+      "CanMulticast": 32,
+      "IsLoopBack": 8,
+      "IsPointToPoint": 16,
+      "IsRunning": 2,
+      "IsUp": 1
+    },
+    "QtNetwork.QNetworkInterface.InterfaceType": {
+      "CanBus": 5,
+      "Ethernet": 3,
+      "Fddi": 7,
+      "Ieee1394": 13,
+      "Ieee80211": 8,
+      "Ieee802154": 10,
+      "Ieee80216": 12,
+      "Loopback": 1,
+      "Phonet": 9,
+      "Ppp": 6,
+      "SixLoWPAN": 11,
+      "Slip": 4,
+      "Unknown": 0,
+      "Virtual": 2,
+      "Wifi": 8
+    },
+    "QtNetwork.QNetworkProxy.Capability": {
+      "CachingCapability": 8,
+      "HostNameLookupCapability": 16,
+      "ListeningCapability": 2,
+      "SctpListeningCapability": 64,
+      "SctpTunnelingCapability": 32,
+      "TunnelingCapability": 1,
+      "UdpTunnelingCapability": 4
+    },
+    "QtNetwork.QNetworkProxy.ProxyType": {
+      "DefaultProxy": 0,
+      "FtpCachingProxy": 5,
+      "HttpCachingProxy": 4,
+      "HttpProxy": 3,
+      "NoProxy": 2,
+      "Socks5Proxy": 1
+    },
+    "QtNetwork.QNetworkReply.NetworkError": {
+      "AuthenticationRequiredError": 204,
+      "BackgroundRequestNotAllowedError": 9,
+      "ConnectionRefusedError": 1,
+      "ContentAccessDenied": 201,
+      "ContentConflictError": 206,
+      "ContentGoneError": 207,
+      "ContentNotFoundError": 203,
+      "ContentOperationNotPermittedError": 202,
+      "ContentReSendError": 205,
+      "HostNotFoundError": 3,
+      "InsecureRedirectError": 11,
+      "InternalServerError": 401,
+      "NetworkSessionFailedError": 8,
+      "NoError": 0,
+      "OperationCanceledError": 5,
+      "OperationNotImplementedError": 402,
+      "ProtocolFailure": 399,
+      "ProtocolInvalidOperationError": 302,
+      "ProtocolUnknownError": 301,
+      "ProxyAuthenticationRequiredError": 105,
+      "ProxyConnectionClosedError": 102,
+      "ProxyConnectionRefusedError": 101,
+      "ProxyNotFoundError": 103,
+      "ProxyTimeoutError": 104,
+      "RemoteHostClosedError": 2,
+      "ServiceUnavailableError": 403,
+      "SslHandshakeFailedError": 6,
+      "TemporaryNetworkFailureError": 7,
+      "TimeoutError": 4,
+      "TooManyRedirectsError": 10,
+      "UnknownContentError": 299,
+      "UnknownNetworkError": 99,
+      "UnknownProxyError": 199,
+      "UnknownServerError": 499
+    },
+    "QtNetwork.QNetworkReply.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QNetworkRequest.Attribute": {
+      "AuthenticationReuseAttribute": 12,
+      "AutoDeleteReplyOnFinishAttribute": 28,
+      "BackgroundRequestAttribute": 17,
+      "CacheLoadControlAttribute": 4,
+      "CacheSaveControlAttribute": 5,
+      "ConnectionEncryptedAttribute": 3,
+      "CookieLoadControlAttribute": 11,
+      "CookieSaveControlAttribute": 13,
+      "CustomVerbAttribute": 10,
+      "DoNotBufferUploadDataAttribute": 7,
+      "EmitAllUploadProgressSignalsAttribute": 20,
+      "FollowRedirectsAttribute": 21,
+      "HTTP2AllowedAttribute": 22,
+      "HTTP2WasUsedAttribute": 23,
+      "Http2AllowedAttribute": 22,
+      "Http2DirectAttribute": 26,
+      "Http2WasUsedAttribute": 23,
+      "HttpPipeliningAllowedAttribute": 8,
+      "HttpPipeliningWasUsedAttribute": 9,
+      "HttpReasonPhraseAttribute": 1,
+      "HttpStatusCodeAttribute": 0,
+      "OriginalContentLengthAttribute": 24,
+      "RedirectPolicyAttribute": 25,
+      "RedirectionTargetAttribute": 2,
+      "SourceIsFromCacheAttribute": 6,
+      "SpdyAllowedAttribute": 18,
+      "SpdyWasUsedAttribute": 19,
+      "User": 1000,
+      "UserMax": 32767
+    },
+    "QtNetwork.QNetworkRequest.CacheLoadControl": {
+      "AlwaysCache": 3,
+      "AlwaysNetwork": 0,
+      "PreferCache": 2,
+      "PreferNetwork": 1
+    },
+    "QtNetwork.QNetworkRequest.KnownHeaders": {
+      "ContentDispositionHeader": 6,
+      "ContentLengthHeader": 1,
+      "ContentTypeHeader": 0,
+      "CookieHeader": 4,
+      "ETagHeader": 10,
+      "IfMatchHeader": 11,
+      "IfModifiedSinceHeader": 9,
+      "IfNoneMatchHeader": 12,
+      "LastModifiedHeader": 3,
+      "LocationHeader": 2,
+      "ServerHeader": 8,
+      "SetCookieHeader": 5,
+      "UserAgentHeader": 7
+    },
+    "QtNetwork.QNetworkRequest.LoadControl": {
+      "Automatic": 0,
+      "Manual": 1
+    },
+    "QtNetwork.QNetworkRequest.Priority": {
+      "HighPriority": 1,
+      "LowPriority": 5,
+      "NormalPriority": 3
+    },
+    "QtNetwork.QNetworkRequest.RedirectPolicy": {
+      "ManualRedirectPolicy": 0,
+      "NoLessSafeRedirectPolicy": 1,
+      "SameOriginRedirectPolicy": 2,
+      "UserVerifiedRedirectPolicy": 3
+    },
+    "QtNetwork.QNetworkRequest.TransferTimeoutConstant": {
+      "DefaultTransferTimeoutConstant": 30000
+    },
+    "QtNetwork.QSsl.AlternativeNameEntryType": {
+      "DnsEntry": 1,
+      "EmailEntry": 0,
+      "IpAddressEntry": 2
+    },
+    "QtNetwork.QSsl.EncodingFormat": {
+      "Der": 1,
+      "Pem": 0
+    },
+    "QtNetwork.QSsl.KeyAlgorithm": {
+      "Dh": 4,
+      "Dsa": 2,
+      "Ec": 3,
+      "Opaque": 0,
+      "Rsa": 1
+    },
+    "QtNetwork.QSsl.KeyType": {
+      "PrivateKey": 0,
+      "PublicKey": 1
+    },
+    "QtNetwork.QSsl.SslOption": {
+      "SslOptionDisableCompression": 4,
+      "SslOptionDisableEmptyFragments": 1,
+      "SslOptionDisableLegacyRenegotiation": 16,
+      "SslOptionDisableServerCipherPreference": 128,
+      "SslOptionDisableServerNameIndication": 8,
+      "SslOptionDisableSessionPersistence": 64,
+      "SslOptionDisableSessionSharing": 32,
+      "SslOptionDisableSessionTickets": 2
+    },
+    "QtNetwork.QSsl.SslProtocol": {
+      "AnyProtocol": 5,
+      "DtlsV1_0": 11,
+      "DtlsV1_0OrLater": 12,
+      "DtlsV1_2": 13,
+      "DtlsV1_2OrLater": 14,
+      "SecureProtocols": 7,
+      "SslV2": 1,
+      "SslV3": 0,
+      "TlsV1SslV3": 6,
+      "TlsV1_0": 2,
+      "TlsV1_0OrLater": 8,
+      "TlsV1_1": 3,
+      "TlsV1_1OrLater": 9,
+      "TlsV1_2": 4,
+      "TlsV1_2OrLater": 10,
+      "TlsV1_3": 15,
+      "TlsV1_3OrLater": 16,
+      "UnknownProtocol": -1
+    },
+    "QtNetwork.QSslCertificate.SubjectInfo": {
+      "CommonName": 1,
+      "CountryName": 4,
+      "DistinguishedNameQualifier": 6,
+      "EmailAddress": 8,
+      "LocalityName": 2,
+      "Organization": 0,
+      "OrganizationalUnitName": 3,
+      "SerialNumber": 7,
+      "StateOrProvinceName": 5
+    },
+    "QtNetwork.QSslConfiguration.NextProtocolNegotiationStatus": {
+      "NextProtocolNegotiationNegotiated": 1,
+      "NextProtocolNegotiationNone": 0,
+      "NextProtocolNegotiationUnsupported": 2
+    },
+    "QtNetwork.QSslError.SslError": {
+      "AuthorityIssuerSerialNumberMismatch": 20,
+      "CertificateBlacklisted": 24,
+      "CertificateExpired": 6,
+      "CertificateNotYetValid": 5,
+      "CertificateRejected": 18,
+      "CertificateRevoked": 13,
+      "CertificateSignatureFailed": 4,
+      "CertificateStatusUnknown": 25,
+      "CertificateUntrusted": 17,
+      "HostNameMismatch": 22,
+      "InvalidCaCertificate": 14,
+      "InvalidNotAfterField": 8,
+      "InvalidNotBeforeField": 7,
+      "InvalidPurpose": 16,
+      "NoError": 0,
+      "NoPeerCertificate": 21,
+      "NoSslSupport": 23,
+      "OcspInternalError": 29,
+      "OcspMalformedRequest": 27,
+      "OcspMalformedResponse": 28,
+      "OcspNoResponseFound": 26,
+      "OcspResponseCannotBeTrusted": 33,
+      "OcspResponseCertIdUnknown": 34,
+      "OcspResponseExpired": 35,
+      "OcspSigRequred": 31,
+      "OcspStatusUnknown": 36,
+      "OcspTryLater": 30,
+      "OcspUnauthorized": 32,
+      "PathLengthExceeded": 15,
+      "SelfSignedCertificate": 9,
+      "SelfSignedCertificateInChain": 10,
+      "SubjectIssuerMismatch": 19,
+      "UnableToDecodeIssuerPublicKey": 3,
+      "UnableToDecryptCertificateSignature": 2,
+      "UnableToGetIssuerCertificate": 1,
+      "UnableToGetLocalIssuerCertificate": 11,
+      "UnableToVerifyFirstCertificate": 12,
+      "UnspecifiedError": -1
+    },
+    "QtNetwork.QSslSocket.BindFlag": {
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ReuseAddressHint": 4,
+      "ShareAddress": 1
+    },
+    "QtNetwork.QSslSocket.NetworkLayerProtocol": {
+      "AnyIPProtocol": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "UnknownNetworkLayerProtocol": -1
+    },
+    "QtNetwork.QSslSocket.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QSslSocket.PauseMode": {
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1
+    },
+    "QtNetwork.QSslSocket.PeerVerifyMode": {
+      "AutoVerifyPeer": 3,
+      "QueryPeer": 1,
+      "VerifyNone": 0,
+      "VerifyPeer": 2
+    },
+    "QtNetwork.QSslSocket.SocketError": {
+      "AddressInUseError": 8,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "HostNotFoundError": 2,
+      "NetworkError": 7,
+      "OperationError": 19,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "RemoteHostClosedError": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TemporaryError": 22,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10
+    },
+    "QtNetwork.QSslSocket.SocketOption": {
+      "KeepAliveOption": 1,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "PathMtuSocketOption": 7,
+      "ReceiveBufferSizeSocketOption": 6,
+      "SendBufferSizeSocketOption": 5,
+      "TypeOfServiceOption": 4
+    },
+    "QtNetwork.QSslSocket.SocketState": {
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "HostLookupState": 1,
+      "ListeningState": 5,
+      "UnconnectedState": 0
+    },
+    "QtNetwork.QSslSocket.SocketType": {
+      "SctpSocket": 2,
+      "TcpSocket": 0,
+      "UdpSocket": 1,
+      "UnknownSocketType": -1
+    },
+    "QtNetwork.QSslSocket.SslMode": {
+      "SslClientMode": 1,
+      "SslServerMode": 2,
+      "UnencryptedMode": 0
+    },
+    "QtNetwork.QTcpSocket.BindFlag": {
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ReuseAddressHint": 4,
+      "ShareAddress": 1
+    },
+    "QtNetwork.QTcpSocket.NetworkLayerProtocol": {
+      "AnyIPProtocol": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "UnknownNetworkLayerProtocol": -1
+    },
+    "QtNetwork.QTcpSocket.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QTcpSocket.PauseMode": {
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1
+    },
+    "QtNetwork.QTcpSocket.SocketError": {
+      "AddressInUseError": 8,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "HostNotFoundError": 2,
+      "NetworkError": 7,
+      "OperationError": 19,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "RemoteHostClosedError": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TemporaryError": 22,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10
+    },
+    "QtNetwork.QTcpSocket.SocketOption": {
+      "KeepAliveOption": 1,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "PathMtuSocketOption": 7,
+      "ReceiveBufferSizeSocketOption": 6,
+      "SendBufferSizeSocketOption": 5,
+      "TypeOfServiceOption": 4
+    },
+    "QtNetwork.QTcpSocket.SocketState": {
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "HostLookupState": 1,
+      "ListeningState": 5,
+      "UnconnectedState": 0
+    },
+    "QtNetwork.QTcpSocket.SocketType": {
+      "SctpSocket": 2,
+      "TcpSocket": 0,
+      "UdpSocket": 1,
+      "UnknownSocketType": -1
+    },
+    "QtNetwork.QUdpSocket.BindFlag": {
+      "DefaultForPlatform": 0,
+      "DontShareAddress": 2,
+      "ReuseAddressHint": 4,
+      "ShareAddress": 1
+    },
+    "QtNetwork.QUdpSocket.NetworkLayerProtocol": {
+      "AnyIPProtocol": 2,
+      "IPv4Protocol": 0,
+      "IPv6Protocol": 1,
+      "UnknownNetworkLayerProtocol": -1
+    },
+    "QtNetwork.QUdpSocket.OpenModeFlag": {
+      "Append": 4,
+      "ExistingOnly": 128,
+      "NewOnly": 64,
+      "NotOpen": 0,
+      "ReadOnly": 1,
+      "ReadWrite": 3,
+      "Text": 16,
+      "Truncate": 8,
+      "Unbuffered": 32,
+      "WriteOnly": 2
+    },
+    "QtNetwork.QUdpSocket.PauseMode": {
+      "PauseNever": 0,
+      "PauseOnSslErrors": 1
+    },
+    "QtNetwork.QUdpSocket.SocketError": {
+      "AddressInUseError": 8,
+      "ConnectionRefusedError": 0,
+      "DatagramTooLargeError": 6,
+      "HostNotFoundError": 2,
+      "NetworkError": 7,
+      "OperationError": 19,
+      "ProxyAuthenticationRequiredError": 12,
+      "ProxyConnectionClosedError": 15,
+      "ProxyConnectionRefusedError": 14,
+      "ProxyConnectionTimeoutError": 16,
+      "ProxyNotFoundError": 17,
+      "ProxyProtocolError": 18,
+      "RemoteHostClosedError": 1,
+      "SocketAccessError": 3,
+      "SocketAddressNotAvailableError": 9,
+      "SocketResourceError": 4,
+      "SocketTimeoutError": 5,
+      "SslHandshakeFailedError": 13,
+      "SslInternalError": 20,
+      "SslInvalidUserDataError": 21,
+      "TemporaryError": 22,
+      "UnfinishedSocketOperationError": 11,
+      "UnknownSocketError": -1,
+      "UnsupportedSocketOperationError": 10
+    },
+    "QtNetwork.QUdpSocket.SocketOption": {
+      "KeepAliveOption": 1,
+      "LowDelayOption": 0,
+      "MulticastLoopbackOption": 3,
+      "MulticastTtlOption": 2,
+      "PathMtuSocketOption": 7,
+      "ReceiveBufferSizeSocketOption": 6,
+      "SendBufferSizeSocketOption": 5,
+      "TypeOfServiceOption": 4
+    },
+    "QtNetwork.QUdpSocket.SocketState": {
+      "BoundState": 4,
+      "ClosingState": 6,
+      "ConnectedState": 3,
+      "ConnectingState": 2,
+      "HostLookupState": 1,
+      "ListeningState": 5,
+      "UnconnectedState": 0
+    },
+    "QtNetwork.QUdpSocket.SocketType": {
+      "SctpSocket": 2,
+      "TcpSocket": 0,
+      "UdpSocket": 1,
+      "UnknownSocketType": -1
+    }
+  },
+  "extensions": {},
+  "shared_exports": [
+    "QAbstractNetworkCache",
+    "QAbstractSocket",
+    "QAuthenticator",
+    "QHostAddress",
+    "QHostInfo",
+    "QHttpMultiPart",
+    "QHttpPart",
+    "QLocalServer",
+    "QLocalSocket",
+    "QNetworkAccessManager",
+    "QNetworkAddressEntry",
+    "QNetworkCacheMetaData",
+    "QNetworkCookie",
+    "QNetworkCookieJar",
+    "QNetworkDatagram",
+    "QNetworkDiskCache",
+    "QNetworkInterface",
+    "QNetworkProxy",
+    "QNetworkReply",
+    "QNetworkRequest",
+    "QSsl",
+    "QSslCertificate",
+    "QSslCipher",
+    "QSslConfiguration",
+    "QSslError",
+    "QSslKey",
+    "QSslPreSharedKeyAuthenticator",
+    "QSslSocket",
+    "QTcpServer",
+    "QTcpSocket",
+    "QUdpSocket"
+  ],
+  "symbols": {
+    "QAbstractNetworkCache": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QAbstractSocket": {
+      "extensions": {},
+      "missing": {
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "protocolTag": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setLocalAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setLocalPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setPeerAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerName": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setProtocolTag": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketError": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketState": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    },
+    "QAuthenticator": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QHostAddress": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QHostInfo": {
+      "extensions": {},
+      "missing": {
+        "swap": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QHostInfo"
+        }
+      },
+      "shared": {}
+    },
+    "QHttpMultiPart": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QHttpPart": {
+      "extensions": {
+        "hasRawHeader": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "_Headers"
+        },
+        "header": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "_Headers"
+        },
+        "rawHeader": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "_Headers"
+        },
+        "rawHeaderList": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "_Headers"
+        }
+      },
+      "missing": {},
+      "shared": {}
+    },
+    "QLocalServer": {
+      "extensions": {
+        "NoOptions": {
+          "enum": "SocketOption",
+          "kind": "enum_member",
+          "owner": "QLocalServer",
+          "value": 0
+        }
+      },
+      "missing": {},
+      "shared": {
+        "SocketOption": {
+          "enum_extensions": {
+            "NoOptions": 0
+          }
+        }
+      }
+    },
+    "QLocalSocket": {
+      "extensions": {},
+      "missing": {
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    },
+    "QNetworkAccessManager": {
+      "extensions": {
+        "UnknownOperation": {
+          "enum": "Operation",
+          "kind": "enum_member",
+          "owner": "QNetworkAccessManager",
+          "value": 0
+        }
+      },
+      "missing": {
+        "activeConfiguration": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "addStrictTransportSecurityHosts": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "configuration": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "connectToHost": {
+          "arities": [
+            [
+              1,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "connectToHostEncrypted": {
+          "arities": [
+            [
+              1,
+              3
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "enableStrictTransportSecurityStore": {
+          "arities": [
+            [
+              1,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "isStrictTransportSecurityEnabled": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "isStrictTransportSecurityStoreEnabled": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "proxyFactory": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "setConfiguration": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "setProxyFactory": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "setStrictTransportSecurityEnabled": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        },
+        "strictTransportSecurityHosts": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAccessManager"
+        }
+      },
+      "shared": {
+        "Operation": {
+          "enum_extensions": {
+            "UnknownOperation": 0
+          }
+        }
+      }
+    },
+    "QNetworkAddressEntry": {
+      "extensions": {},
+      "missing": {
+        "DnsEligibilityStatus": {
+          "kind": "enum",
+          "owner": "QNetworkAddressEntry",
+          "values": {
+            "DnsEligibilityUnknown": -1,
+            "DnsEligible": 1,
+            "DnsIneligible": 0
+          }
+        },
+        "DnsEligibilityUnknown": {
+          "enum": "DnsEligibilityStatus",
+          "kind": "enum_member",
+          "owner": "QNetworkAddressEntry",
+          "value": -1
+        },
+        "DnsEligible": {
+          "enum": "DnsEligibilityStatus",
+          "kind": "enum_member",
+          "owner": "QNetworkAddressEntry",
+          "value": 1
+        },
+        "DnsIneligible": {
+          "enum": "DnsEligibilityStatus",
+          "kind": "enum_member",
+          "owner": "QNetworkAddressEntry",
+          "value": 0
+        },
+        "clearAddressLifetime": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "dnsEligibility": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "isLifetimeKnown": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "isPermanent": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "isTemporary": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "preferredLifetime": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "setAddressLifetime": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "setDnsEligibility": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        },
+        "validityLifetime": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkAddressEntry"
+        }
+      },
+      "shared": {}
+    },
+    "QNetworkCacheMetaData": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkCookie": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkCookieJar": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkDatagram": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkDiskCache": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkInterface": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkProxy": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QNetworkReply": {
+      "extensions": {},
+      "missing": {
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "ignoreSslErrorsImplementation": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkReply"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setSslConfigurationImplementation": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkReply"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "sslConfigurationImplementation": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkReply"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "waitForBytesWritten": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "waitForReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    },
+    "QNetworkRequest": {
+      "extensions": {},
+      "missing": {
+        "http2Configuration": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkRequest"
+        },
+        "setHttp2Configuration": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QNetworkRequest"
+        }
+      },
+      "shared": {}
+    },
+    "QSsl": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QSslCertificate": {
+      "extensions": {},
+      "missing": {
+        "PatternSyntax": {
+          "kind": "enum",
+          "owner": "QSslCertificate",
+          "values": {
+            "FixedString": 2,
+            "RegularExpression": 0,
+            "Wildcard": 1
+          }
+        },
+        "effectiveDate": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "expiryDate": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "extensions": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "fromDevice": {
+          "arities": [
+            [
+              1,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "handle": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "importPkcs12": {
+          "arities": [
+            [
+              3,
+              5
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "isBlacklisted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "issuerDisplayName": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "issuerInfoAttributes": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "publicKey": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "subjectDisplayName": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "subjectInfoAttributes": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "toText": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "verify": {
+          "arities": [
+            [
+              1,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        },
+        "version": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCertificate"
+        }
+      },
+      "shared": {}
+    },
+    "QSslCipher": {
+      "extensions": {},
+      "missing": {
+        "authenticationMethod": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCipher"
+        },
+        "encryptionMethod": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCipher"
+        },
+        "keyExchangeMethod": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCipher"
+        },
+        "swap": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslCipher"
+        }
+      },
+      "shared": {}
+    },
+    "QSslConfiguration": {
+      "extensions": {},
+      "missing": {
+        "NextProtocolHttp1_1": {
+          "kind": "value",
+          "owner": "QSslConfiguration"
+        },
+        "NextProtocolSpdy3_0": {
+          "kind": "value",
+          "owner": "QSslConfiguration"
+        },
+        "backendConfiguration": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "diffieHellmanParameters": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "ellipticCurves": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "ephemeralServerKey": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "ocspStaplingEnabled": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "preSharedKeyIdentityHint": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "sessionTicket": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "sessionTicketLifeTimeHint": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setBackendConfiguration": {
+          "arities": [
+            [
+              0,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setBackendConfigurationOption": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setDiffieHellmanParameters": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setEllipticCurves": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setOcspStaplingEnabled": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setPreSharedKeyIdentityHint": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "setSessionTicket": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        },
+        "supportedEllipticCurves": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslConfiguration"
+        }
+      },
+      "shared": {}
+    },
+    "QSslError": {
+      "extensions": {},
+      "missing": {
+        "swap": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslError"
+        }
+      },
+      "shared": {}
+    },
+    "QSslKey": {
+      "extensions": {},
+      "missing": {
+        "handle": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslKey"
+        },
+        "length": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslKey"
+        }
+      },
+      "shared": {}
+    },
+    "QSslPreSharedKeyAuthenticator": {
+      "extensions": {},
+      "missing": {
+        "swap": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslPreSharedKeyAuthenticator"
+        }
+      },
+      "shared": {}
+    },
+    "QSslSocket": {
+      "extensions": {},
+      "missing": {
+        "addDefaultCaCertificate": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "addDefaultCaCertificates": {
+          "arities": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "ciphers": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "defaultCaCertificates": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "defaultCiphers": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "encryptedBytesAvailable": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "encryptedBytesToWrite": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "newSessionTicketReceived": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QSslSocket"
+        },
+        "ocspResponses": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "protocolTag": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCiphers": {
+          "arities": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setDefaultCaCertificates": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "setDefaultCiphers": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "setLocalAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setLocalPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setPeerAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerName": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setProtocolTag": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketError": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketState": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "sslHandshakeErrors": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "supportedCiphers": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "systemCaCertificates": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QSslSocket"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    },
+    "QTcpServer": {
+      "extensions": {},
+      "missing": {},
+      "shared": {}
+    },
+    "QTcpSocket": {
+      "extensions": {},
+      "missing": {
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "protocolTag": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setLocalAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setLocalPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setPeerAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerName": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setProtocolTag": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketError": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketState": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    },
+    "QUdpSocket": {
+      "extensions": {},
+      "missing": {
+        "channelBytesWritten": {
+          "arities": [
+            [
+              2,
+              2
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "channelReadyRead": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "signal",
+          "owner": "QIODevice"
+        },
+        "commitTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentReadChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "currentWriteChannel": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "isTransactionStarted": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "protocolTag": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "readChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "readLineData": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "rollbackTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentReadChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setCurrentWriteChannel": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setLocalAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setLocalPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setOpenMode": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "setPeerAddress": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerName": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setPeerPort": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setProtocolTag": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketError": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "setSocketState": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QAbstractSocket"
+        },
+        "skip": {
+          "arities": [
+            [
+              1,
+              1
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "startTransaction": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        },
+        "writeChannelCount": {
+          "arities": [
+            [
+              0,
+              0
+            ]
+          ],
+          "kind": "callable",
+          "owner": "QIODevice"
+        }
+      },
+      "shared": {
+        "error": {
+          "kind_mismatch": [
+            "signal",
+            "property"
+          ]
+        }
+      }
+    }
+  }
+}

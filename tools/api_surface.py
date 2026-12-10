@@ -32,7 +32,7 @@ COVERAGE = ROOT / "docs/API_COVERAGE.md"
 BASELINE = "f2e187e839921804ebe5fcf5ebcd3944682cabee"
 SUMMARY_START = "<!-- api-surface:start -->"
 SUMMARY_END = "<!-- api-surface:end -->"
-MODULES = ("QtCore", "QtGui", "QtWidgets", "QtSvg", "QtPrintSupport", "QtOpenGL")
+MODULES = ("QtCore", "QtGui", "QtWidgets", "QtSvg", "QtPrintSupport", "QtOpenGL", "QtNetwork")
 CORPUS = {
     "guietta": ("guietta",),
     "magicgui": ("magicgui",),

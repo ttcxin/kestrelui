@@ -45,10 +45,10 @@ CASES = [
     ("from PyQt5.Qt import Qt, QWidget", "from kiteui.Qt import Qt, QWidget"),
     ("from PyQt5.Qt import *  # combined",
      "from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *  # combined"),
+     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *  # combined"),
     ("if True: from PyQt5.Qt import *; print(QWidget)",
      "if True: from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; print(QWidget)"),
+     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; print(QWidget)"),
     ("from PyQt5.\\\nQtCore import QTimer; from PyQt5.QtGui import QFont",
      "from kiteui.\\\nQtCore import QTimer; from kiteui.QtGui import QFont"),
     ('W = importlib.import_module("PyQt5.QtWidgets")',
@@ -105,6 +105,7 @@ def test_byte_exact_and_idempotent(before, after, codec, newline, cookie, bom, e
     ("import PyQt5.sip", "PyQt5.sip.delete.__name__", "delete"),
     ("from PyQt5.Qt import *", "QPrinter.__name__", "QPrinter"),
     ("from PyQt5.Qt import *", "QSvgWidget.__name__", "QSvgWidget"),
+    ("from PyQt5.Qt import *", "QTcpSocket.__name__", "QTcpSocket"),
     ("from PyQt5.Qt import *", "QWidget.__name__", "QWidget"),
     ("import importlib; C = importlib.import_module('PyQt5.QtCore')", "C.QTimer.__name__", "QTimer"),
 ])
@@ -148,7 +149,7 @@ def test_cli_tree_check_write_check(name, tmp_path, capsys):
 
 @pytest.mark.parametrize("data,missing", [
     (b"from qtpy.QtGui import QOpenGLPaintDevice", "PyQt5.QtGui.QOpenGLPaintDevice"),
-    (b"import PyQt5.QtNetwork; PyQt5.QtNetwork.QTcpSocket()", "PyQt5.QtNetwork.QTcpSocket"),
+    (b"import PyQt5.QtNetwork; PyQt5.QtNetwork.QDnsLookup()", "PyQt5.QtNetwork.QDnsLookup"),
     (b"from PyQt5.Qt import *\nQOpenGLTimerQuery()", "PyQt5.Qt.QOpenGLTimerQuery"),
     (b"import sip\nsip.wrapinstance(0, type)", "PyQt5.sip.wrapinstance"),
     (b"C = importlib.import_module('PyQt5.QtCore')\nC.QProcessFake()", "PyQt5.QtCore.QProcessFake"),

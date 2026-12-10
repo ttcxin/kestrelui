@@ -36,10 +36,12 @@ src/kiteui/
     sdl2/        our own ctypes binding to SDL2 + the SDL backend
   gui/         QColor, QFont, QPen, QBrush, QPainter, QPainterPath, QTransform, QImage/QPixmap,
                QFontMetrics, text layout, QPalette, QKeySequence, QCursor, input events        (skia-python)
+  network/    IP and local sockets, TLS and HTTP over Python’s standard library
   widgets/     QApplication, QWidget, layouts, controls, QMainWindow, menus, dialogs, style
 ```
 
-Dependency direction: `widgets → gui → core` and `widgets → platform`. `platform` must not import `gui` or `widgets`. The optional AT-SPI transport uses core socket notifiers and receives the accessibility model from the application.
+Dependency direction: `widgets → gui → core` and `widgets → platform`. `platform` must not import `gui` or `widgets`. The optional AT-SPI transport uses core socket notifiers and receives the accessibility model from the application. The network layer depends on
+core for socket readiness, device buffering, timers and event delivery.
 
 Users import from `kiteui.core`, `kiteui.gui` and `kiteui.widgets`. Whether to add `QtCore`/`QtGui`/`QtWidgets`-named alias modules for drop-in migration is still open; we will decide once the widgets phase is stable.
 
@@ -54,6 +56,10 @@ Users import from `kiteui.core`, `kiteui.gui` and `kiteui.widgets`. Whether to a
 Notes:
 - `pysdl2-dll` is not used. Its wheels also bundle SDL2_mixer and its codecs (libxmp, libgme and others), some of which are LGPL. Release wheels will ship a libSDL2 built by us that contains SDL core only. During development the system `libSDL2-2.0.so.0` (2.32 here) is used. The minimum supported SDL version is 2.24.
 - SDL library lookup order: `$KITEUI_SDL2_LIBRARY`, then `kiteui/platform/sdl2/lib/` (future bundled), then the platform default names (`libSDL2-2.0.so.0`, `SDL2.dll`, `libSDL2-2.0.0.dylib`) via `ctypes.util.find_library`.
+
+The network layer uses Python’s standard-library `ssl` module. OpenSSL 3.x is
+provided by the system Python environment under Apache-2.0. KiteUI does not
+bundle the library. See [Networking](NETWORK.md).
 
 ## 5. Core semantics (`kiteui.core`)
 
