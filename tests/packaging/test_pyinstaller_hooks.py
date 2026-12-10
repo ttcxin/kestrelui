@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
+import warnings
 
 import pytest
 
@@ -27,9 +28,18 @@ def test_invalid_hooksconfig_raises(section):
         parse_config({"kestrelui": section})
 
 
+@pytest.mark.parametrize(("platform", "default"), [
+    ("linux", "system"), ("win32", "bundle"), ("darwin", "bundle"), ("freebsd", "system"),
+])
+def test_sdl2_defaults_and_overrides_by_platform(platform, default, monkeypatch):
+    monkeypatch.setattr(sys, "platform", platform)
+    assert parse_config({}) == (default, None)
+    for override in ("bundle", "system"):
+        assert parse_config({"kestrelui": {"sdl2": override}}) == (override, None)
+
+
 def test_alias_spec_options_keep_caller_configuration(tmp_path):
     config = {"kestrelui": {"sdl2": "system", "aliases": ["qtpy", "PySide2", "qtpy"]}}
-    assert parse_config({}) == ("bundle", None)
     assert parse_config(config) == ("system", ("qtpy", "PySide2"))
     options = analysis_options(
         config, hook_dir=tmp_path, hiddenimports=["other"], excludes=["unsafe"],
@@ -62,6 +72,9 @@ def collected_hook(monkeypatch):
                     paths.append(name)
         return paths
 
+    bindepend = ModuleType("PyInstaller.depend.bindepend")
+    bindepend.binary_dependency_analysis = list
+    monkeypatch.setitem(sys.modules, bindepend.__name__, bindepend)
     utils = ModuleType("PyInstaller.utils.hooks")
     utils.collect_submodules = submodules
     utils.collect_data_files = lambda package, **kw: [("LICENSE", package)]
@@ -79,7 +92,12 @@ def test_hook_collects_lazy_targets_and_data(collected_hook, sdl2, monkeypatch, 
     libraries, imports, datas = [], [], []
     source = tmp_path / "user-selected-sdl.so"
     source.touch()
-    monkeypatch.setattr(collected_hook, "load_sdl", lambda: (source, (2, 32, 10)))
+
+    def load_sdl():
+        assert sdl2 == "bundle"
+        return source, (2, 32, 10)
+
+    monkeypatch.setattr(collected_hook, "load_sdl", load_sdl)
     monkeypatch.setattr(collected_hook, "_library_path", str)
     api = SimpleNamespace(
         analysis=SimpleNamespace(hooksconfig={"kestrelui": {"sdl2": sdl2}}, excludes=[]),
@@ -103,3 +121,41 @@ def test_hook_collects_lazy_targets_and_data(collected_hook, sdl2, monkeypatch, 
         assert original == str(source)
         assert kind == "BINARY"
         assert any(Path(file).name == "LICENSE-SDL2.txt" for file, _ in datas)
+
+
+@pytest.mark.parametrize("disallowed", [(), ("libasound.so.2", "libpulse.so.0")])
+def test_bundled_sdl2_warns_about_disallowed_dependencies(
+    collected_hook, disallowed, monkeypatch, tmp_path,
+):
+    source = tmp_path / "synthetic-sdl.so"
+    source.touch()
+    monkeypatch.setattr(collected_hook, "load_sdl", lambda: (source, (2, 32, 10)))
+    monkeypatch.setattr(collected_hook, "_library_path", str)
+
+    def analyze(binaries):
+        assert len(binaries) == 1
+        assert binaries[0][1:] == (str(source), "BINARY")
+        dependencies = [
+            (name, f"/lib/{name}", "BINARY") for name in ("libX11.so.6", *disallowed)
+        ]
+        return binaries + dependencies
+
+    monkeypatch.setattr(collected_hook, "binary_dependency_analysis", analyze)
+    api = SimpleNamespace(
+        analysis=SimpleNamespace(hooksconfig={"kestrelui": {"sdl2": "bundle"}}, excludes=[]),
+        add_imports=lambda *names: None,
+        add_datas=lambda files: None,
+        add_binaries=lambda binaries: None,
+    )
+    with warnings.catch_warnings(record=True) as captured:
+        warnings.simplefilter("always")
+        collected_hook.hook(api)
+    if disallowed:
+        warning, = captured
+        message = str(warning.message)
+        assert "docs/PACKAGING.md" in message
+        assert "LGPL" in message
+        assert all(name in message for name in disallowed)
+        assert "libX11.so.6" not in message
+    else:
+        assert not captured

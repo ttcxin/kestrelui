@@ -3,7 +3,10 @@
 ## Unreleased
 
 - Ship PyInstaller hooks for lazy imports, package data, and optional
-  bundled SDL2. Add `kestrelui.freeze` for alias-mode builds and
+  bundled SDL2. Default to system SDL2 on Linux and other POSIX systems
+  outside macOS, and bundle it by default on Windows and macOS. Warn
+  during builds when bundled SDL2 dependencies violate the licence policy.
+  Add `kestrelui.freeze` for alias-mode builds and
   `kestrelui.bundlecheck` to catch Qt artifacts and check native-library
   licences. Document PyInstaller and Nuitka recipes in the
   [packaging guide](docs/PACKAGING.md).

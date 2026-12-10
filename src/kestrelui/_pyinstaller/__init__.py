@@ -1,6 +1,7 @@
-"""Build integration for PyInstaller and its spec files."""
+"""Build integration and platform defaults for PyInstaller and its spec files."""
 
 from pathlib import Path
+import sys
 
 QT_BINDINGS = ("PyQt5", "PyQt6", "PySide2", "PySide6", "sip", "shiboken2", "shiboken6")
 DEFAULT_ALIASES = ("PyQt5", "qtpy")
@@ -12,11 +13,16 @@ def get_hook_dirs():
 
 
 def parse_config(hooksconfig):
-    """Validate the kestrelui section of PyInstaller's hooksconfig."""
+    """Validate hooksconfig and resolve SDL2 mode.
+
+    Windows and macOS default to bundled SDL2. Other platforms default
+    to system SDL2 to keep distro-specific dependencies on the host.
+    """
     config = hooksconfig.get("kestrelui", {})
     if not isinstance(config, dict):
         raise ValueError("hooksconfig['kestrelui'] must be a dictionary")
-    sdl2 = config.get("sdl2", "bundle")
+    default_sdl2 = "bundle" if sys.platform in ("win32", "darwin") else "system"
+    sdl2 = config.get("sdl2", default_sdl2)
     if sdl2 not in ("bundle", "system"):
         raise ValueError("KestrelUI sdl2 must be 'bundle' or 'system'")
     aliases = config.get("aliases")

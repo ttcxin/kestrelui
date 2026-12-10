@@ -189,6 +189,22 @@ def _package_license(path, roots, records):
     )
 
 
+def _inspect_native_library(path, declared=None):
+    """Classify a library and return its attribution and any policy violation."""
+    component, license_id = _license(path, declared)
+    library = NativeLibrary(path, component, license_id)
+    gcc_runtime = component == "GCC runtime"
+    try:
+        # The wheel audit verified the exception for this particular OpenBLAS build.
+        if PurePosixPath(path).name != "libscipy_openblas64_-4b78795a.so":
+            shipped_license(component, license_id, gcc_runtime=gcc_runtime)
+        if declared and declared != (component, license_id):
+            shipped_license(*declared, gcc_runtime=gcc_runtime)
+    except RuntimeError as error:
+        return library, f"{path}: {error}"
+    return library, None
+
+
 def check_bundle(path, *, fail_unknown=False):
     """Inspect a local frozen output and return a BundleReport.
 
@@ -212,18 +228,12 @@ def check_bundle(path, *, fail_unknown=False):
             if not native:
                 continue
             declared = _package_license(name, roots, records)
-            component, license_id = _license(name, declared)
-            libraries.append(NativeLibrary(name, component, license_id))
-            if license_id == _UNKNOWN:
+            library, violation = _inspect_native_library(name, declared)
+            libraries.append(library)
+            if library.license == _UNKNOWN:
                 unknown.append(name)
-            try:
-                # The wheel audit verified the exception for this particular OpenBLAS build.
-                if parts[-1] != "libscipy_openblas64_-4b78795a.so":
-                    shipped_license(component, license_id, gcc_runtime=component == "GCC runtime")
-                if declared and declared != (component, license_id):
-                    shipped_license(*declared, gcc_runtime=component == "GCC runtime")
-            except RuntimeError as error:
-                violations.append(f"{name}: {error}")
+            if violation:
+                violations.append(violation)
         violations[:0] = [f"Qt binding or library: {name}" for name in sorted(qt_paths)]
     except (OSError, ValueError, EOFError, TypeError, struct.error, zlib.error, csv.Error) as error:
         violations.append(f"Could not inspect {path}: {error}")

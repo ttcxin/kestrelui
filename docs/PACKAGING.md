@@ -65,30 +65,36 @@ app, pass `hooksconfig={"kestrelui": {"sdl2": "system"}}` directly to
 
 ## SDL2
 
-PyInstaller defaults to `{"kestrelui": {"sdl2": "bundle"}}`. The hook
-takes the same SDL2 that this build environment loads, including a
-`KESTRELUI_SDL2_LIBRARY` override or the package's own copy, and ships
-it beside the SDL2 zlib licence notice. A frozen app tries this bundled
-library first. SDL2 must be version 2.24 or newer in the 2.x series.
-For an app that uses only `KESTRELUI_PLATFORM=offscreen`, choose
-`"sdl2": "system"` to skip collection. If SDL2 cannot be loaded at build
-time, the hook warns and the in-process offscreen backend remains available.
+| Build platform | Default | Reason |
+| --- | --- | --- |
+| Linux and other POSIX systems outside macOS | `"system"` | Distro SDL2 can link to LGPL audio and desktop libraries. System mode keeps SDL2 and its dependencies on the host. |
+| macOS | `"bundle"` | The official SDL2 framework and sdl2-compat use the zlib licence and can be distributed without an LGPL dependency closure. |
+| Windows | `"bundle"` | The official SDL2 DLL uses the zlib licence and has no LGPL dependency closure. |
 
-- **Linux**. With `"sdl2": "system"`, install SDL2 on the target distro
-  or point `KESTRELUI_SDL2_LIBRARY` to a compatible shared library. With
-  `"bundle"`, PyInstaller can also copy SDL2's native dependencies. Some
-  distro builds link to LGPL audio or desktop libraries which the bundle
-  check rejects if shipped. Select an SDL2 build with a compatible
-  dependency set or keep SDL2 system-provided.
-- **macOS**. With system mode, install SDL2 through Homebrew or provide
-  the SDL2 framework on the target host. For bundle mode, use SDL2
-  matching the app's architecture and include it when signing the
-  distribution. A known path can be given through
-  `KESTRELUI_SDL2_LIBRARY`.
-- **Windows**. Use an architecture-matched `SDL2.dll`. Point
-  `KESTRELUI_SDL2_LIBRARY` at it during a bundled build. For a system
-  build, provide the DLL through the target's DLL search path or set
-  that variable at launch.
+These defaults apply to both direct PyInstaller builds and
+`python -m kestrelui.freeze`. Set `hooksconfig={"kestrelui": {"sdl2": "bundle"}}`
+or `"system"` in the spec to override the default.
+
+In system mode, install SDL2 on the target system or point
+`KESTRELUI_SDL2_LIBRARY` at a compatible shared library at launch. On
+macOS this can be an SDL2 framework or a Homebrew installation. On Windows
+the target's DLL search path can also supply `SDL2.dll`. Apps that use
+only `KESTRELUI_PLATFORM=offscreen` can select system mode and run without
+SDL2 installed.
+
+In bundle mode, the hook collects the SDL2 library loaded in the build
+environment and includes its zlib licence notice. On Linux and other POSIX
+systems outside macOS, point `KESTRELUI_SDL2_LIBRARY` at a reduced-dependency
+build. On Windows and macOS use SDL2 matching the app's architecture and
+include it when signing the distribution. A frozen app tries its bundled
+copy first. SDL2 must be version 2.24 or newer in the 2.x series.
+
+In bundle mode on every platform, the hook warns at build time when the
+bundle checker's classifier identifies disallowed licences in the SDL2
+dependencies PyInstaller would collect. A missing build-time SDL2 library
+also triggers a warning. The in-process offscreen backend remains available.
+`kestrelui.freeze` still checks the finished bundle and exits nonzero for
+policy violations. Run bundlecheck on direct PyInstaller builds as well.
 
 PyInstaller and Nuitka were exercised on Linux x86-64. Windows and macOS
 freezer builds have not been exercised.
