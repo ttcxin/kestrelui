@@ -22,13 +22,26 @@ def _read(file, offset, size):
     return data
 
 
-def _cookie_offset(file):
-    end = file.seek(0, 2)
+def _archive_bounds(file):
+    file_size = file.seek(0, 2)
+    end = file_size
     while end:
         start = max(0, end - 65536)
-        position = _read(file, start, end - start).rfind(_MAGIC)
-        if position >= 0:
-            return start + position
+        block = _read(file, start, end - start)
+        position = block.rfind(_MAGIC)
+        while position >= 0:
+            cookie = start + position
+            if cookie + _COOKIE.size <= file_size:
+                _, size, toc_offset, toc_size, _, python_library = _COOKIE.unpack(
+                    _read(file, cookie, _COOKIE.size)
+                )
+                archive_start = cookie + _COOKIE.size - size
+                # The marker can occur inside unrelated executables or after
+                # the true cookie. Require a consistent table location.
+                if (archive_start >= 0 and toc_size and python_library.strip(b"\0")
+                        and archive_start + toc_offset + toc_size == cookie):
+                    return archive_start, toc_offset, toc_size
+            position = block.rfind(_MAGIC, 0, position)
         if not start:
             return None
         end = start + len(_MAGIC) - 1
@@ -55,16 +68,11 @@ def _pyz_names(file, start, length):
 def archive_entries(path):
     """Yield (name, read_metadata) pairs, or None for a non-PyInstaller file."""
     with path.open("rb") as file:
-        cookie = _cookie_offset(file)
-        if cookie is None:
+        bounds = _archive_bounds(file)
+        if bounds is None:
             yield None
             return
-        _, size, toc_offset, toc_size, _, python_library = _COOKIE.unpack(
-            _read(file, cookie, _COOKIE.size)
-        )
-        start = cookie + _COOKIE.size - size
-        if not python_library.strip(b"\0") or start < 0 or start + toc_offset + toc_size != cookie:
-            raise ValueError("invalid PyInstaller archive cookie")
+        start, toc_offset, toc_size = bounds
         toc = _read(file, start + toc_offset, toc_size)
 
         def entries():

@@ -86,6 +86,24 @@ def test_onefile_checks_embedded_modules_and_shared_libraries(tmp_path):
     assert any("Qt6Core.dll" in error for error in report.violations)
 
 
+def test_ordinary_executable_can_contain_pyinstaller_cookie_bytes(tmp_path):
+    path = tmp_path / "app.bin"
+    path.write_bytes(b"some data" + b"MEI\x0c\x0b\x0a\x0b\x0e" + b"more data" * 20)
+    path.chmod(0o755)
+
+    assert check_bundle(tmp_path, fail_unknown=True).ok
+    assert not check_bundle(path).ok
+
+
+def test_data_after_onefile_cookie_can_contain_marker_bytes(tmp_path):
+    path = tmp_path / "app"
+    _archive(path, [(b"b", "libSDL2-2.0.so.0", b"")])
+    with path.open("ab") as file:
+        file.write(b"MEI\x0c\x0b\x0a\x0b\x0e" + bytes(100))
+
+    assert check_bundle(path, fail_unknown=True).ok
+
+
 def test_unknown_executable_and_empty_directory_fail(tmp_path):
     assert not check_bundle(tmp_path).ok
     path = tmp_path / "app"
