@@ -8,9 +8,9 @@ import skia
 from time import monotonic
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEventLoop, QMimeData, QPoint, QPointF, QRect, QTimer, Qt
-from kiteui.gui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
-from kiteui.platform.base import ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent
+from kestrelui.core import QEventLoop, QMimeData, QPoint, QPointF, QRect, QTimer, Qt
+from kestrelui.gui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
+from kestrelui.platform.base import ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent
 
 from ._input import _available, _contains
 from ._paint import _clip

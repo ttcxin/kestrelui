@@ -1,8 +1,8 @@
 """Stylesheet geometry for toolbar, dock, and date popup chrome."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QFont, QFontMetrics, QPalette
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QFont, QFontMetrics, QPalette
+from kestrelui.gui.tokens import tokenColor
 
 from ..._qss.computed import Computed, EMPTY, resolve_brush
 from ..._qss.render import draw_box, draw_image

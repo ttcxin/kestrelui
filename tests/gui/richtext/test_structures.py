@@ -4,13 +4,13 @@ from itertools import groupby, product
 
 import pytest
 
-from kiteui.QtGui import (
+from kestrelui.QtGui import (
     QAbstractTextDocumentLayout, QColor, QImage, QPainter, QTextCursor, QTextDocument, QTextFrame,
     QTextFrameFormat, QTextImageFormat, QTextLength, QTextListFormat, QTextObjectInterface,
     QTextTable, QTextTableCellFormat, QTextTableFormat,
 )
-from kiteui.core import QPointF, QRectF, QSizeF, Qt
-from kiteui.test import QSignalSpy
+from kestrelui.core import QPointF, QRectF, QSizeF, Qt
+from kestrelui.test import QSignalSpy
 
 
 _STYLES = (

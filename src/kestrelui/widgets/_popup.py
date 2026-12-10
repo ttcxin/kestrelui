@@ -1,6 +1,6 @@
 """Popup stacks and input restrictions imposed by modal windows."""
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from ._input import _contains
 

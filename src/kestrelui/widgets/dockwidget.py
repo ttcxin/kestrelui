@@ -2,13 +2,13 @@
 
 from enum import IntFlag
 
-from kiteui.core import QEvent, QRect, QSize, Qt, Signal
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, QRect, QSize, Qt, Signal
+from kestrelui.gui import QPainter
 
 from ._app_chrome import ChromeButton
 from ._app_support import view_action
 from .style import QStyle, QStyleOption
-from .style.kite._mainwindow import DOCK_TITLE
+from .style.kestrel._mainwindow import DOCK_TITLE
 from .widget import QWidget
 
 
@@ -173,7 +173,7 @@ class QDockWidget(QWidget):
         if self._title_bar is not None:
             return max(0, self._title_bar.sizeHint().height())
         if self._qss_context is not None:
-            from .style.kite._qss_parts import dimensions
+            from .style.kestrel._qss_parts import dimensions
 
             return dimensions(self, self._qss_rule("title"), QSize(self.width(), 28)).height()
         return 28
@@ -197,7 +197,7 @@ class QDockWidget(QWidget):
             self._title_bar.setGeometry(frame.x(), frame.y(), frame.width(), height)
         close = self._title_bar is None and bool(self._features & self.DockWidgetClosable)
         if self._qss_context is not None:
-            from .style.kite._qss_chrome import dock_buttons
+            from .style.kestrel._qss_chrome import dock_buttons
 
             for element, rect in dock_buttons(self._title_option(), self):
                 if element == QStyle.SE_DockWidgetCloseButton:

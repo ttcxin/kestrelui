@@ -1,4 +1,4 @@
-"""Capture the Kite application widgets and their interactive states."""
+"""Capture the Kestrel application widgets and their interactive states."""
 
 from html import escape
 from pathlib import Path
@@ -7,18 +7,18 @@ import os
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, QSize, Qt, QTimer, delete
-from kiteui.gui import QImage, QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QSize, Qt, QTimer, delete
+from kestrelui.gui import QImage, QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QActionGroup, QDialog, QDialogButtonBox, QDockWidget, QInputDialog,
     QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QShortcut, QStyle, QTabWidget,
     QToolBar, QVBoxLayout, QWidget, QWidgetAction,
 )
 
-DESTINATION = Path("tmp/gallery/p5_app")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p5_app"
 STATES = {
     "QAction": ("rest", "hover", "disabled", "checked", "icon", "rtl", "long-text"),
     "QActionGroup": ("rest", "checked"),
@@ -39,7 +39,7 @@ COLUMNS = tuple(dict.fromkeys(state for states in STATES.values() for state in s
 
 
 def icon(widget):
-    """Return a standard Kite icon for a sample command."""
+    """Return a standard Kestrel icon for a sample command."""
     return widget.style().standardIcon(QStyle.SP_MessageBoxInformation, widget=widget)
 
 
@@ -421,14 +421,14 @@ def main():
     """Write native-resolution captures, labeled contact sheets, and their index."""
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, captures = _render(theme, dpr, palette)
             links = "\n".join(f'<li><a href="{escape(path)}">{name} · {state}</a></li>'
                               for (name, state), path in captures.items())
             sections.append(f'<h2>{theme.title()} at {dpr}×</h2><a href="{sheet}">Contact sheet</a><ul>{links}</ul>')
-    index = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite application widgets</title>'
-    index += "<h1>Kite application widgets</h1>" + "\n".join(sections) + "</html>\n"
+    index = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel application widgets</title>'
+    index += "<h1>Kestrel application widgets</h1>" + "\n".join(sections) + "</html>\n"
     (DESTINATION / "index.html").write_text(index, encoding="utf-8")
     print(DESTINATION)
 

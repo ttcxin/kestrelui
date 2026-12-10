@@ -1,4 +1,4 @@
-"""The SDL2 constants, C layouts, and function signatures used by KiteUI."""
+"""The SDL2 constants, C layouts, and function signatures used by KestrelUI."""
 
 import ctypes as C
 import sys
@@ -357,7 +357,7 @@ _SIGNATURES = {
 
 
 def bind(library: C.CDLL) -> C.CDLL:
-    """Declare the argument and result types of each SDL symbol used by KiteUI."""
+    """Declare the argument and result types of each SDL symbol used by KestrelUI."""
     for name, (restype, *argtypes) in _SIGNATURES.items():
         function = getattr(library, name)
         function.argtypes = argtypes

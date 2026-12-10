@@ -1,7 +1,7 @@
-"""Kite tooltip surface and typography."""
+"""Kestrel tooltip surface and typography."""
 
-from kiteui.core import Qt
-from kiteui.gui import QPalette
+from kestrelui.core import Qt
+from kestrelui.gui import QPalette
 
 from ..base import QStyle
 from . import register_primitive

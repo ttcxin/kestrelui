@@ -6,8 +6,8 @@ import re
 from threading import local
 from weakref import WeakSet, finalize, ref
 
-from kiteui.core import QObject, QSize, Signal
-from kiteui.platform._glcontext import ContextSpec, create_context
+from kestrelui.core import QObject, QSize, Signal
+from kestrelui.platform._glcontext import ContextSpec, create_context
 
 from ._glfunctions import QOpenGLFunctions
 from .surface import QSurface, QSurfaceFormat
@@ -265,7 +265,7 @@ class QOpenGLContext(QObject):
 
     @staticmethod
     def currentContext():
-        """Return the KiteUI context currently bound to this thread."""
+        """Return the KestrelUI context currently bound to this thread."""
         bound = getattr(_tls, "current", None)
         context = bound() if bound is not None else None
         if context is not None and context._native is not None and context._native.is_current():
@@ -310,7 +310,7 @@ class QOpenGLContext(QObject):
             profile = versionProfile.profile()
             if profile != QSurfaceFormat.NoProfile and profile != self._format.profile():
                 return None
-        from kiteui._glversions import QOpenGLFunctions_2_0, QOpenGLFunctions_2_1, QOpenGLFunctions_4_1_Core
+        from kestrelui._glversions import QOpenGLFunctions_2_0, QOpenGLFunctions_2_1, QOpenGLFunctions_4_1_Core
 
         version = versionProfile.version() if versionProfile is not None and versionProfile.isValid() else self._format.version()
         if version <= (2, 0):
@@ -372,7 +372,7 @@ class QOpenGLContext(QObject):
 
 @contextmanager
 def current_scope(context, surface):
-    """Temporarily bind a context and restore the previous KiteUI context."""
+    """Temporarily bind a context and restore the previous KestrelUI context."""
     previous = QOpenGLContext.currentContext()
     previous_surface = previous.surface() if previous is not None else None
     if not context.makeCurrent(surface):

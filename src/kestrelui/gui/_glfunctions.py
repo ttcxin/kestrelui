@@ -60,7 +60,7 @@ _PROC = C.WINFUNCTYPE if sys.platform == "win32" else C.CFUNCTYPE
 
 
 class QOpenGLFunctions:
-    """Callable ctypes OpenGL entry points for a current KiteUI context.
+    """Callable ctypes OpenGL entry points for a current KestrelUI context.
 
     Pointer parameters accept ctypes values or explicit addresses. String
     parameters are bytes, and output arguments use caller-provided storage.

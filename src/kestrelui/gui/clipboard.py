@@ -2,8 +2,8 @@
 
 from enum import IntEnum
 
-from kiteui.core import QMimeData, QObject, Signal
-from kiteui.core.mimedata import TEXT
+from kestrelui.core import QMimeData, QObject, Signal
+from kestrelui.core.mimedata import TEXT
 
 from .image import QImage, QPixmap
 

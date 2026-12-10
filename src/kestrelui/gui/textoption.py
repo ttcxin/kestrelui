@@ -4,8 +4,8 @@ from enum import IntEnum
 from dataclasses import dataclass
 from math import isfinite
 
-from kiteui.core._signedflag import _SignedFlag
-from kiteui.core import Qt
+from kestrelui.core._signedflag import _SignedFlag
+from kestrelui.core import Qt
 
 from .text import HAlign, LayoutOptions, TextDirection, WrapMode
 

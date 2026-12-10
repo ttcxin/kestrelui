@@ -1,4 +1,4 @@
-"""Canonical Kite colour tokens for the light and dark themes."""
+"""Canonical Kestrel colour tokens for the light and dark themes."""
 
 from types import MappingProxyType
 

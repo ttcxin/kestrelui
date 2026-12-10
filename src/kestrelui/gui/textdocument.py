@@ -5,7 +5,7 @@ from enum import IntEnum, IntFlag
 import re
 from urllib.parse import urljoin
 
-from kiteui.core import QObject, Qt, QUrl, Signal, QSizeF
+from kestrelui.core import QObject, Qt, QUrl, Signal, QSizeF
 
 from .accessible import QAccessible as _Accessible
 from ._textdoc_blocks import (
@@ -1070,7 +1070,7 @@ class QTextDocument(QObject):
         """Paint the document into an active painter."""
         from .guiapplication import QGuiApplication
         from .palette import QPalette
-        from kiteui.core import QRectF
+        from kestrelui.core import QRectF
 
         app = QGuiApplication.instance()
         palette = app.palette() if isinstance(app, QGuiApplication) else QPalette()

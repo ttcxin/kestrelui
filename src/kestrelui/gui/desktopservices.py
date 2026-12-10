@@ -1,9 +1,9 @@
 """Replaceable desktop integration for opening links."""
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 __getattr__, __dir__ = _exports(
-    globals(), aliases={"QUrl": ("kiteui.core.url", "QUrl"), "webbrowser": ("webbrowser", None)},
+    globals(), aliases={"QUrl": ("kestrelui.core.url", "QUrl"), "webbrowser": ("webbrowser", None)},
     wildcard=True,
 )
 
@@ -14,7 +14,7 @@ class QDesktopServices:
     @staticmethod
     def openUrl(url):
         """Open a QUrl or string through the platform browser and report success."""
-        from kiteui.core import QUrl
+        from kestrelui.core import QUrl
 
         if isinstance(url, QUrl):
             if not url.isValid():

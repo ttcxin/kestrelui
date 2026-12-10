@@ -2,13 +2,13 @@
 
 from enum import IntEnum
 
-from kiteui.core import QLineF, QPointF, QRectF, Qt
-from kiteui.gui import (
+from kestrelui.core import QLineF, QPointF, QRectF, Qt
+from kestrelui.gui import (
     QBrush, QFont, QFontMetricsF, QPainter, QPainterPath, QPainterPathStroker,
     QPen, QPixmap, QPolygonF,
 )
 
-from ..style.kite._graphics import draw_selection
+from ..style.kestrel._graphics import draw_selection
 from .item import QGraphicsItem, _enums, _rect_path
 
 

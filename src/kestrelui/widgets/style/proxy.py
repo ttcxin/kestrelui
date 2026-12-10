@@ -3,7 +3,7 @@
 from functools import wraps
 from weakref import ref
 
-from kiteui.core import delete
+from kestrelui.core import delete
 
 from .base import QStyle
 
@@ -21,7 +21,7 @@ class QProxyStyle(QStyle):
         return self._base_style
 
     def __getattr__(self, name):
-        # Stylesheet renderers also use these Kite drawing and animation hooks.
+        # Stylesheet renderers also use these Kestrel drawing and animation hooks.
         if name in ("drawGlyph", "hoverProgress", "pressProgress"):
             return getattr(self._base_style, name)
         raise AttributeError(name)
@@ -31,7 +31,7 @@ class QProxyStyle(QStyle):
         from .factory import QStyleFactory
 
         if style is None or isinstance(style, str):
-            name = style or "Kite"
+            name = style or "Kestrel"
             style = QStyleFactory.create(name)
             if style is None:
                 raise ValueError(f"unknown style {name!r}")

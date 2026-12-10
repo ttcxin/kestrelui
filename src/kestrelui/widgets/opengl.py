@@ -1,8 +1,8 @@
-"""OpenGL widgets composited into KiteUI's raster widget tree."""
+"""OpenGL widgets composited into KestrelUI's raster widget tree."""
 
 from enum import IntEnum
 
-from kiteui.core import Signal
+from kestrelui.core import Signal
 
 from ..gui._glpaint import _GLPaint
 from .widget import QWidget

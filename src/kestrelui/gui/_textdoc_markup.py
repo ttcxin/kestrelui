@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 import re
 from itertools import groupby
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from ._textdoc_blocks import (
     BLOCK_ANCHOR, INLINE_CODE, LIST_KIND, LIST_NUMBER, PREFORMATTED, Paragraph, Run, coalesce, full_runs,
@@ -321,7 +321,7 @@ class _HtmlParser(HTMLParser):
                     table.widths[index + i] = width
             return
         if tag == "div":
-            structural = bool(attrs.get("data-kite-frame")) or bool(
+            structural = bool(attrs.get("data-kestrel-frame")) or bool(
                 declarations.keys() & {"float", "border", "border-width", "width", "height", "padding"})
             self.divs.append((self.path, len(self.blocks)) if structural else None)
             if structural:
@@ -350,12 +350,12 @@ class _HtmlParser(HTMLParser):
             start = attrs.get("start") or "1"
             number = int(start) if re.fullmatch(r"-?\d{1,9}", start) else 1
             fmt = QTextListFormat()
-            fmt.setIndent(_integer(attrs.get("data-kite-indent"), len(self.lists) + 1))
+            fmt.setIndent(_integer(attrs.get("data-kestrel-indent"), len(self.lists) + 1))
             style = {"a": "lower-alpha", "A": "upper-alpha", "i": "lower-roman", "I": "upper-roman"}.get(attrs.get("type"))
             fmt.setStyle(_LIST_STYLES.get(declarations.get("list-style-type", style),
                                           fmt.ListDecimal if tag == "ol" else fmt.ListDisc))
-            fmt.setNumberPrefix(attrs.get("data-kite-prefix", ""))
-            fmt.setNumberSuffix(attrs.get("data-kite-suffix", "."))
+            fmt.setNumberPrefix(attrs.get("data-kestrel-prefix", ""))
+            fmt.setNumberSuffix(attrs.get("data-kestrel-suffix", "."))
             self.lists.append([tag, number, _Container(fmt, start=number)])
             return
         if tag in _BLOCKS:
@@ -382,7 +382,7 @@ class _HtmlParser(HTMLParser):
                     self.block.setProperty(LIST_NUMBER, number)
                     self.lists[-1][1] += 1
             for name, setter in (("text-align", self.block.setAlignment), ("margin-top", self.block.setTopMargin),
-                                 ("margin-bottom", self.block.setBottomMargin), ("-kite-indent", self.block.setIndent)):
+                                 ("margin-bottom", self.block.setBottomMargin), ("-kestrel-indent", self.block.setIndent)):
                 match = re.search(rf"(?:^|;)\s*{name}\s*:\s*([^;]+)", css, re.I)
                 if match:
                     value = match[1].strip()
@@ -571,7 +571,7 @@ def _block_css(fmt):
         rules.append("text-align:" + align.get(fmt.alignment() & Qt.AlignHorizontal_Mask, "left"))
     for key, prop, getter in (("margin-top", fmt.BlockTopMargin, fmt.topMargin),
                               ("margin-bottom", fmt.BlockBottomMargin, fmt.bottomMargin),
-                              ("-kite-indent", fmt.BlockIndent, fmt.indent)):
+                              ("-kestrel-indent", fmt.BlockIndent, fmt.indent)):
         if fmt.hasProperty(prop):
             rules.append(f"{key}:{getter():g}")
     style = f' style="{";".join(rules)}"' if rules else ""
@@ -679,13 +679,13 @@ def _list_blocks_html(blocks, counts):
             number = node.start + counts.get(node, 0)
             attrs = f' start="{number}"' if kind == "ol" and number != 1 else ""
             if indent != len(active) + 1:
-                attrs += f' data-kite-indent="{indent}"'
+                attrs += f' data-kestrel-indent="{indent}"'
             if fmt.style() in _STYLE_NAMES and fmt.style() not in (fmt.ListDisc, fmt.ListDecimal):
                 attrs += f' style="list-style-type:{_STYLE_NAMES[fmt.style()]}"'
             if fmt.numberPrefix():
-                attrs += f' data-kite-prefix="{escape(fmt.numberPrefix(), quote=True)}"'
+                attrs += f' data-kestrel-prefix="{escape(fmt.numberPrefix(), quote=True)}"'
             if fmt.numberSuffix() != ".":
-                attrs += f' data-kite-suffix="{escape(fmt.numberSuffix(), quote=True)}"'
+                attrs += f' data-kestrel-suffix="{escape(fmt.numberSuffix(), quote=True)}"'
             result.append(f"<{kind}{attrs}>")
             active.append((node, kind, indent))
         counts[node] = counts.get(node, 0) + 1
@@ -740,7 +740,7 @@ def _structure_html(blocks, depth, counts):
         elif node.rows:
             result.append(_table_html(node, contents, depth + 1, counts))
         else:
-            result.append(f'<div data-kite-frame="1"{_frame_css(node.format)}>')
+            result.append(f'<div data-kestrel-frame="1"{_frame_css(node.format)}>')
             result.append(_structure_html(contents, depth + 1, counts))
             result.append("</div>")
     return "".join(result)

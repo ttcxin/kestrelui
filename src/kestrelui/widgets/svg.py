@@ -1,12 +1,12 @@
 """Widget and Graphics View adapters for static SVG documents."""
 
-from kiteui.core import QRectF, QSize
-from kiteui.gui.painter import QPainter
-from kiteui.gui.svg import QSvgRenderer
+from kestrelui.core import QRectF, QSize
+from kestrelui.gui.painter import QPainter
+from kestrelui.gui.svg import QSvgRenderer
 
 from .graphics import QGraphicsItem, QGraphicsObject
 from .style import QStyle
-from .style.kite._graphics import draw_selection
+from .style.kestrel._graphics import draw_selection
 from .widget import QWidget
 
 

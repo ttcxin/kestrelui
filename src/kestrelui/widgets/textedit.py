@@ -2,9 +2,9 @@
 
 from enum import IntEnum
 
-from kiteui.core._signedflag import _SignedFlag
-from kiteui.core import QEvent, Qt, Signal
-from kiteui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
+from kestrelui.core._signedflag import _SignedFlag
+from kestrelui.core import QEvent, Qt, Signal
+from kestrelui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
 
 from .plaintextedit import _TextEditor
 from .widget import QWidget
@@ -133,7 +133,7 @@ class QTextEdit(_TextEditor):
         if not self._cursor.hasSelection():
             return
         mime = self.createMimeDataFromSelection()
-        self._kite_app.clipboard().setMimeData(mime)
+        self._kestrel_app.clipboard().setMimeData(mime)
 
     def canInsertFromMimeData(self, source):
         """Return whether the payload contains an accepted representation."""
@@ -224,7 +224,7 @@ class QTextEdit(_TextEditor):
 
     def textColor(self):
         """Return the current foreground color."""
-        from kiteui.gui import QPalette
+        from kestrelui.gui import QPalette
 
         fmt = self.currentCharFormat()
         return fmt.foreground().color() if fmt.hasProperty(fmt.ForegroundBrush) else self.palette().color(QPalette.Text)
@@ -239,7 +239,7 @@ class QTextEdit(_TextEditor):
 
     def setAlignment(self, alignment):
         """Set the alignment on the selected paragraphs."""
-        from kiteui.gui import QTextBlockFormat
+        from kestrelui.gui import QTextBlockFormat
 
         fmt = QTextBlockFormat()
         fmt.setAlignment(alignment)

@@ -1,6 +1,6 @@
 """Exercise QtPy bindings and its non-native file chooser helper."""
 
-from kiteui.test import QTest, offscreen
+from kestrelui.test import QTest, offscreen
 
 
 def test_public_modules_and_dialog(library, tmp_path):

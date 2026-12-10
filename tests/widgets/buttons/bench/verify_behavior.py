@@ -1,10 +1,10 @@
 from time import perf_counter
 import sys
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import QColor, QIcon, QPixmap
-from kiteui.test import QTest, grabWindow, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import QColor, QIcon, QPixmap
+from kestrelui.test import QTest, grabWindow, offscreen
+from kestrelui.widgets import (
     QButtonGroup, QCheckBox, QGridLayout, QLabel, QPushButton, QRadioButton,
     QToolButton, QToolTip, QWidget,
 )

@@ -6,13 +6,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, Qt
-from kiteui.QtGui import QPointingDeviceUniqueId, QTouchDevice
-from kiteui.QtWidgets import QGesture, QGestureEvent, QGestureRecognizer, QTapAndHoldGesture, QWidget
-from kiteui.platform.base import MultiGestureEvent, TouchEvent
-from kiteui.platform.sdl2 import _bindings as sdl
-from kiteui.platform.sdl2.backend import SdlPlatform
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QEvent, QPoint, QPointF, Qt
+from kestrelui.QtGui import QPointingDeviceUniqueId, QTouchDevice
+from kestrelui.QtWidgets import QGesture, QGestureEvent, QGestureRecognizer, QTapAndHoldGesture, QWidget
+from kestrelui.platform.base import MultiGestureEvent, TouchEvent
+from kestrelui.platform.sdl2 import _bindings as sdl
+from kestrelui.platform.sdl2.backend import SdlPlatform
+from kestrelui.test import QTest, offscreen
 
 
 class InputRecorder(QWidget):

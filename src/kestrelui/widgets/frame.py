@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QMargins, QRect, QSize, Qt
+from kestrelui.core import QEvent, QMargins, QRect, QSize, Qt
 
 from .style import QStyle, QStyleOptionFrame, QStylePainter
 from .widget import QWidget

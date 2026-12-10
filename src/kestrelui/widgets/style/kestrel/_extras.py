@@ -1,8 +1,8 @@
-"""Kite rendering for file icons and the colour chooser."""
+"""Kestrel rendering for file icons and the colour chooser."""
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_primitive
@@ -48,7 +48,7 @@ def _color_slider_track(style, option, painter, widget):
 
 
 def file_glyph_icon(name, palette):
-    """Rasterize a Kite file glyph into a copyable, high-DPI QIcon."""
+    """Rasterize a Kestrel file glyph into a copyable, high-DPI QIcon."""
     icon = QIcon()
     for mode, group in ((QIcon.Normal, QPalette.Active), (QIcon.Disabled, QPalette.Disabled)):
         foreground = palette.color(group, QPalette.Text)
@@ -87,7 +87,7 @@ def paint_color_square(style, option, painter, widget):
 
 @register_primitive(PE_ColorSwatch)
 def paint_swatch(style, option, painter, widget):
-    """Draw a colour sample over a checkerboard with Kite control chrome."""
+    """Draw a colour sample over a checkerboard with Kestrel control chrome."""
     rect = QRectF(option.rect).adjusted(.5, .5, -.5, -.5)
     palette = option.palette
     color = option.color

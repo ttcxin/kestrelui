@@ -4,11 +4,11 @@ from enum import IntEnum
 from dataclasses import replace
 from unicodedata import bidirectional
 
-from kiteui.core import QEvent, QMargins, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.gui import QCursor, QDrag, QPainter, QValidator
-from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
-from kiteui.gui.accessible import QAccessible as _Accessible
-from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
+from kestrelui.core import QEvent, QMargins, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kestrelui.gui import QCursor, QDrag, QPainter, QValidator
+from kestrelui.gui.text import LayoutOptions, TextDirection, TextLayout
+from kestrelui.gui.accessible import QAccessible as _Accessible
+from kestrelui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
 
 from . import _accessible_notify as _a11y
 
@@ -16,9 +16,9 @@ from ._lineedit_keys import command, printable
 from ._lineedit_mask import InputMask
 from .application import QApplication
 from .layout import QSizePolicy
-from .style import KiteStyle, QStyle, QStyleOption, QStyleOptionFrame
-from .style.kite._dnd import DROP_CARET
-from .style.kite._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, draw_empty_editor, editor_rect
+from .style import KestrelStyle, QStyle, QStyleOption, QStyleOptionFrame
+from .style.kestrel._dnd import DROP_CARET
+from .style.kestrel._inputs import CONTROL_HEIGHT, EDITOR_CONTENTS, INPUT_PADDING, clear_rect, draw_empty_editor, editor_rect
 from .widget import QWidget
 
 _SINGLE_LINE = str.maketrans({char: " " for char in "\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029"})
@@ -485,7 +485,7 @@ class QLineEdit(QWidget):
         writable = not self.isReadOnly()
         selection = self.hasSelectedText()
         copyable = self.echoMode() == self.Normal and selection
-        clipboard = self._kite_app.clipboard().text()
+        clipboard = self._kestrel_app.clipboard().text()
         entries = (
             ("&Undo", self.undo, writable and self.isUndoAvailable()),
             ("&Redo", self.redo, writable and self.isRedoAvailable()),
@@ -520,7 +520,7 @@ class QLineEdit(QWidget):
     def setInputMethodHints(self, hints):
         """Set hints used by input methods."""
         self._hints = Qt.InputMethodHint(hints)
-        self._kite_app.inputMethod().update(Qt.ImHints)
+        self._kestrel_app.inputMethod().update(Qt.ImHints)
 
     def _snapshot(self):
         return self._buffer, self._cursor_pos, self._anchor
@@ -702,7 +702,7 @@ class QLineEdit(QWidget):
     def _update_ime(self):
         self._ime_pending = False
         if self.hasFocus():
-            self._kite_app.inputMethod().update(Qt.ImCursorRectangle)
+            self._kestrel_app.inputMethod().update(Qt.ImCursorRectangle)
 
     def _refresh(self):
         self._caret_on = self.hasFocus()
@@ -843,10 +843,10 @@ class QLineEdit(QWidget):
             return
         self._clear_press = clear_rect(self).contains(event.pos())
         if not self._clear_press:
-            stamp = self._kite_app._clock()
+            stamp = self._kestrel_app._clock()
             triple = (self._double_click is not None
-                      and stamp - self._double_click[0] <= self._kite_app.doubleClickInterval() / 1000
-                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._kite_app._double_click_distance)
+                      and stamp - self._double_click[0] <= self._kestrel_app.doubleClickInterval() / 1000
+                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._kestrel_app._double_click_distance)
             self._double_click = None
             hit = self._hit(event.pos())
             if (self._drag_enabled and self._echo == self.Normal and not event.modifiers() & Qt.ShiftModifier
@@ -867,7 +867,7 @@ class QLineEdit(QWidget):
         pos = self._hit(event.pos())
         start, end = TextLayout(self._buffer, self.font()._spec()).wordAt(pos)
         self.setSelection(start, end - start)
-        self._double_click = self._kite_app._clock(), event.pos()
+        self._double_click = self._kestrel_app._clock(), event.pos()
         self._drag_point = None
         event.accept()
 
@@ -877,7 +877,7 @@ class QLineEdit(QWidget):
             press = self._text_drag_press
             if press is None:
                 self._set_drag_point(event.pos())
-            elif (event.pos() - press).manhattanLength() >= self._kite_app.startDragDistance():
+            elif (event.pos() - press).manhattanLength() >= self._kestrel_app.startDragDistance():
                 self._text_drag_press = self._drag_point = None
                 self._drag_timer.stop()
                 self._start_text_drag()
@@ -1030,9 +1030,9 @@ class QLineEdit(QWidget):
         return option
 
     def paintEvent(self, event):
-        """Draw the input panel and its text through the Kite style."""
+        """Draw the input panel and its text through the Kestrel style."""
         style = self.style()
-        if (type(self) is QLineEdit and type(style) is KiteStyle and self._paint_canvas is not None
+        if (type(self) is QLineEdit and type(style) is KestrelStyle and self._paint_canvas is not None
                 and not self.paintingActive() and not self._embedded and
                 not (self._buffer or self._preedit or self._caret_on or self._placeholder
                      or self._drop_position is not None)):
@@ -1063,7 +1063,7 @@ class QLineEdit(QWidget):
         option.invalid = self._invalid or bool(self.property("invalid"))
 
     def sizeHint(self):
-        """Return the preferred width and Kite control height."""
+        """Return the preferred width and Kestrel control height."""
         metrics = self.fontMetrics()
         left, top, right, bottom = QLineEdit.getTextMargins(self)
         return self._qss_size(QSize(max(160, metrics.horizontalAdvance("M" * 15) + 2 * INPUT_PADDING) + left + right,

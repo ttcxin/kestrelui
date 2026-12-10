@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from kiteui.test import offscreen
-from kiteui.widgets import QWidget
+from kestrelui.test import offscreen
+from kestrelui.widgets import QWidget
 
 
 @dataclass

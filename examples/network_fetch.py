@@ -5,9 +5,9 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Thread
 
-from kiteui.QtCore import QTimer, QUrl
-from kiteui.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer, QUrl
+from kestrelui.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+from kestrelui.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
     QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
@@ -130,7 +130,7 @@ def echo_server():
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
-            self.send_header("X-Echo-Server", "KiteUI")
+            self.send_header("X-Echo-Server", "KestrelUI")
             self.end_headers()
             try:
                 for offset in range(0, len(payload), 128):
@@ -183,8 +183,8 @@ def main():
     app = QApplication([])
     if args.echo:
         with echo_server() as url:
-            return _show(app, args.url or url + "/kite", args.frames)
-    return _show(app, args.url or "data:text/plain,KiteUI%20network%20fetch", args.frames)
+            return _show(app, args.url or url + "/kestrel", args.frames)
+    return _show(app, args.url or "data:text/plain,KestrelUI%20network%20fetch", args.frames)
 
 
 if __name__ == "__main__":

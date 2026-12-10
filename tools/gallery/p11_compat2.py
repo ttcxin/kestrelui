@@ -6,16 +6,16 @@ import os
 from pathlib import Path
 import runpy
 
-from kiteui import compat
-from kiteui.QtCore import QRect, Qt
-from kiteui.QtGui import QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.QtTest import QTest
-from kiteui.test import offscreen
+from kestrelui import compat
+from kestrelui.QtCore import QRect, Qt
+from kestrelui.QtGui import QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtTest import QTest
+from kestrelui.test import offscreen
 
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "tests" / "compat" / "apps2"
-OUTPUT = ROOT.parents[1] / "gallery" / "p11_compat2"
+OUTPUT = ROOT / "tmp" / "gallery" / "p11_compat2"
 
 
 def save(pixmap, path):
@@ -87,7 +87,7 @@ def main():
     index = ["<!doctype html>", '<meta charset="utf-8"><title>Advanced compatibility gallery</title>',
              "<h1>Advanced compatibility gallery</h1>"]
     try:
-        for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+        for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
             for ratio in (1, 2):
                 index.extend(render(output, theme, ratio, palette()))
     finally:

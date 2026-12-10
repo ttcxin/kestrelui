@@ -19,13 +19,13 @@ def __dir__():
 
 
 def wrapinstance(address, type):
-    """Reject wrapping a native address because KiteUI objects are Python objects."""
-    raise NotImplementedError("KiteUI cannot wrap a native Qt pointer")
+    """Reject wrapping a native address because KestrelUI objects are Python objects."""
+    raise NotImplementedError("KestrelUI cannot wrap a native Qt pointer")
 
 
 def unwrapinstance(obj):
-    """Reject extracting a native address from a KiteUI object."""
-    raise NotImplementedError("KiteUI objects have no native Qt pointer")
+    """Reject extracting a native address from a KestrelUI object."""
+    raise NotImplementedError("KestrelUI objects have no native Qt pointer")
 
 
 SIP_VERSION = 0x060708

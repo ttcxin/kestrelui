@@ -278,7 +278,7 @@ class QRegExp:
         match = None if compiled is None else compiled.fullmatch(subject)
         self._remember(match)
         if match is None and compiled is not None:
-            from kiteui.gui.validator import _prefix_pattern
+            from kestrelui.gui.validator import _prefix_pattern
 
             prefix = _prefix_pattern(compiled)
             self._remember(None if prefix is None else prefix.match(subject))

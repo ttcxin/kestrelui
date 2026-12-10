@@ -4,16 +4,16 @@ from collections import defaultdict, deque
 from time import monotonic
 from weakref import WeakKeyDictionary, WeakValueDictionary, ref
 
-from kiteui.core import AbstractEventDispatcher, QCoreApplication, QEvent, QPoint, Qt, Signal
-from kiteui.platform import createPlatform
-from kiteui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitRequestedEvent, ScreensChangedEvent, TouchEvent, WakeUpEvent
+from kestrelui.core import AbstractEventDispatcher, QCoreApplication, QEvent, QPoint, Qt, Signal
+from kestrelui.platform import createPlatform
+from kestrelui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitRequestedEvent, ScreensChangedEvent, TouchEvent, WakeUpEvent
 
 from .clipboard import QClipboard
 from .cursor import QCursor
 from .font import QFont
 from .icon import QIcon
 from .inputmethod import QInputMethod
-from .palette import QPalette, kiteLightPalette
+from .palette import QPalette, kestrelLightPalette
 from .platformcompat import QSessionManager
 from .screen import QScreen
 from .stylehints import QStyleHints
@@ -107,7 +107,7 @@ class QGuiApplication(QCoreApplication):
             self._quit_on_last = True
             self._font = QFont()
             self._window_icon = QIcon()
-            self._palette = kiteLightPalette()
+            self._palette = kestrelLightPalette()
             self._palette_explicit = False
             self._clipboard = QClipboard(self)
             self._input_method = QInputMethod(self)

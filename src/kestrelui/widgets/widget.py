@@ -3,15 +3,15 @@
 from os.path import basename
 import sys as _sys
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
-from kiteui.core._locale_name import _system_locale_name
-from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette, QRegion
-from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
-from kiteui.gui.window import QWindow, _set_native_icon
-from kiteui.gui.windowevents import QHelpEvent, QPlatformSurfaceEvent
-from kiteui.platform.base import WindowFlags, WindowKind
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kestrelui.core._locale_name import _system_locale_name
+from kestrelui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette, QRegion
+from kestrelui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
+from kestrelui.gui.window import QWindow, _set_native_icon
+from kestrelui.gui.windowevents import QHelpEvent, QPlatformSurfaceEvent
+from kestrelui.platform.base import WindowFlags, WindowKind
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -22,7 +22,7 @@ from .application import QApplication
 from .layout import QLayout, QSizePolicy
 from .layouts.items import _measurement_pass
 
-__getattr__, __dir__ = _exports(globals(), aliases={"QLocale": ("kiteui.core", "QLocale")}, wildcard=True)
+__getattr__, __dir__ = _exports(globals(), aliases={"QLocale": ("kestrelui.core", "QLocale")}, wildcard=True)
 
 _MAX_SIZE = 16777215
 _WINDOW_BIT = int(Qt.Window)
@@ -67,7 +67,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         QPaintDevice.__init__(self)
         self._init_paint()
         self._init_focus_state()
-        self._kite_app = app
+        self._kestrel_app = app
         if flags == Qt.Widget:
             self._flags = Qt.Window if parent is None else Qt.Widget
         else:
@@ -182,8 +182,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         QObject.setParent(self, parent)
         self._add_focus_members(members)
         self._send(QEvent.ParentChange)
-        if self._kite_app._qss_engine is not None:
-            self._kite_app._qss_engine.subtree(self, reattach=True)
+        if self._kestrel_app._qss_engine is not None:
+            self._kestrel_app._qss_engine.subtree(self, reattach=True)
         self._appearance_event("font")
         self._appearance_event("palette")
         self._notify_locale_changes(old_locales)
@@ -199,8 +199,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._deleted:
             return False
         event = QEvent(event) if isinstance(event, int) else event
-        result = self._kite_app.sendEvent(self, event)
-        if self._kite_app._qss_engine is not None and not self._deleted and event.type() in _QSS_STATE_EVENTS:
+        result = self._kestrel_app.sendEvent(self, event)
+        if self._kestrel_app._qss_engine is not None and not self._deleted and event.type() in _QSS_STATE_EVENTS:
             self._qss_state_changed()
         if _Accessible._active and not self._deleted:
             _a11y.widget_event(self, event.type())
@@ -554,7 +554,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _layoutChanged(self):
         if not self._layout_posted and not self._deleted and not self._destroying:
             self._layout_posted = True
-            self._kite_app.postEvent(self, QEvent(QEvent.LayoutRequest))
+            self._kestrel_app.postEvent(self, QEvent(QEvent.LayoutRequest))
         if not self._deleted and not self._destroying:
             self._invalidate_parent_layout()
 
@@ -638,7 +638,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         if self.isWindow():
             if visible and not self._visible:
-                active = self._kite_app.activeWindow()
+                active = self._kestrel_app.activeWindow()
                 self._set_keyboard_focus_mode(bool(active and active._keyboard_focus_mode))
                 self.ensurePolished()
                 if not self._explicit_size:
@@ -653,7 +653,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                         self.width(), self.height()))
                 self._activate_layout()
                 self.create()
-                self._kite_app._shown_windows[self] = None
+                self._kestrel_app._shown_windows[self] = None
                 if not self.testAttribute(Qt.WA_DontShowOnScreen):
                     self._platform_window.setVisible(True)
                     if (self.windowType() not in (Qt.Popup, Qt.ToolTip)
@@ -665,7 +665,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                     self._window_shown()
             elif not visible and self._visible:
                 self._set_tree_visible(False)
-                self._kite_app._shown_windows.pop(self, None)
+                self._kestrel_app._shown_windows.pop(self, None)
                 if self._platform_window is not None:
                     self._platform_window.setVisible(False)
                 self._window_hidden()
@@ -673,17 +673,17 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._set_tree_visible(bool(visible))
 
     def _window_shown(self):
-        self._kite_app._window_did_show(self)
+        self._kestrel_app._window_did_show(self)
         if _Accessible._active:
             _a11y.window_visibility(self, True)
 
     def _window_hidden(self):
-        self._kite_app._drag_leaves_window(self)
-        self._kite_app._window_did_hide(self)
+        self._kestrel_app._drag_leaves_window(self)
+        self._kestrel_app._window_did_hide(self)
         if _Accessible._active:
             _a11y.window_visibility(self, False)
-        if self._kite_app.activeWindow() is self:
-            self._kite_app._set_active_window(None)
+        if self._kestrel_app.activeWindow() is self:
+            self._kestrel_app._set_active_window(None)
 
     def _set_tree_visible(self, visible):
         if visible == self._visible or self._deleted:
@@ -701,8 +701,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._send(QShowEvent())
             if self._visible and not self._deleted:
                 window = self.window()
-                if window._window_focus is self and self._kite_app._keyboard_window() is window:
-                    self._kite_app._restore_window_focus(window, Qt.OtherFocusReason)
+                if window._window_focus is self and self._kestrel_app._keyboard_window() is window:
+                    self._kestrel_app._restore_window_focus(window, Qt.OtherFocusReason)
                 for child in self._widget_children():
                     if not child.isHidden():
                         child._set_tree_visible(True)
@@ -715,11 +715,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._visibility_lost()
 
     def _visibility_lost(self):
-        self._kite_app._cancel_touch(self._window_handle or self)
+        self._kestrel_app._cancel_touch(self._window_handle or self)
         self.releaseMouse()
         self.releaseKeyboard()
         self._focus_widget_lost()
-        self._kite_app._mouse_widget_lost(self)
+        self._kestrel_app._mouse_widget_lost(self)
         parent = self.parentWidget()
         if parent is not None and not self.isWindow():
             parent._request_update(self._effect_geometry(self.geometry()))
@@ -787,11 +787,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             flags |= WindowFlags.SKIP_TASKBAR
         if window.testAttribute(Qt.WA_TranslucentBackground):
             flags |= WindowFlags.TRANSPARENT
-        native = self._kite_app._platform.createWindow(
+        native = self._kestrel_app._platform.createWindow(
             native_kind, window._native_title(), window.x(), window.y(),
             max(1, window.width()), max(1, window.height()), flags)
         window._platform_window = native
-        self._kite_app._windows[native.id] = window
+        self._kestrel_app._windows[native.id] = window
         window._sync_native_bounds()
         if window._opacity != 1.0:
             native.setOpacity(window._opacity)
@@ -823,7 +823,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self._window_handle._set_exposed(False)
                 self._window_handle._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceAboutToBeDestroyed))
             self._platform_window = None
-            self._kite_app._windows.pop(native.id, None)
+            self._kestrel_app._windows.pop(native.id, None)
             native.destroy()
 
     def winId(self):
@@ -869,7 +869,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def screen(self):
         """Return the screen containing the window centre or the primary screen."""
         center = self.window().geometry().center()
-        screens = self._kite_app.screens()
+        screens = self._kestrel_app.screens()
         return next((screen for screen in screens if screen.geometry().contains(center)),
                     screens[0] if screens else None)
 
@@ -981,7 +981,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def windowIcon(self):
         """Return the window icon."""
-        return self._kite_app.windowIcon() if self._window_icon.isNull() else QIcon(self._window_icon)
+        return self._kestrel_app.windowIcon() if self._window_icon.isNull() else QIcon(self._window_icon)
 
     def setWindowModality(self, modality):
         """Set how the window blocks input to other windows."""
@@ -990,7 +990,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._sync_native_modality()
         if old != self._modality and self._window_handle is not None:
             self._window_handle.modalityChanged.emit(self._modality)
-        self._kite_app._modality_changed(self)
+        self._kestrel_app._modality_changed(self)
 
     def _sync_native_modality(self):
         parent = self.parentWidget()
@@ -1077,7 +1077,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def isActiveWindow(self):
         """Return whether the containing window is active."""
-        return self.window() is self._kite_app.activeWindow()
+        return self.window() is self._kestrel_app.activeWindow()
 
     def _is_primary(self):
         return self.isWindow() and self.windowType() not in (Qt.Popup, Qt.ToolTip, Qt.Tool) and self.testAttribute(Qt.WA_QuitOnClose)
@@ -1099,7 +1099,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if self.testAttribute(Qt.WA_DeleteOnClose):
                     self.deleteLater()
             if was_visible and not self._deleted:
-                self._kite_app._closed_window(self)
+                self._kestrel_app._closed_window(self)
             return True
         finally:
             self._closing = False
@@ -1160,7 +1160,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return self.testAttribute(Qt.WA_UnderMouse)
 
     def _restack(self, index):
-        siblings = self._kite_app._shown_windows if self.isWindow() else self.parentWidget()._children
+        siblings = self._kestrel_app._shown_windows if self.isWindow() else self.parentWidget()._children
         if isinstance(siblings, dict):
             if self in siblings:
                 siblings.pop(self)
@@ -1187,7 +1187,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def stackUnder(self, widget):
         """Place this widget just below the given sibling."""
         if widget is not self and widget.parentWidget() is self.parentWidget() and widget.isWindow() == self.isWindow():
-            siblings = list(self._kite_app._shown_windows) if self.isWindow() else self.parentWidget()._children
+            siblings = list(self._kestrel_app._shown_windows) if self.isWindow() else self.parentWidget()._children
             if self in siblings and widget in siblings:
                 self._restack(siblings.index(widget) - int(siblings.index(self) < siblings.index(widget)))
 
@@ -1238,7 +1238,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def locale(self):
         """Return a copy of the inherited or explicitly assigned locale."""
-        from kiteui.core import QLocale
+        from kestrelui.core import QLocale
 
         widget = self
         while widget is not None:
@@ -1251,7 +1251,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setLocale(self, locale):
         """Assign a locale and notify descendants that inherit it."""
-        from kiteui.core import QLocale
+        from kestrelui.core import QLocale
 
         old = self._locale_snapshot()
         self._locale_value = QLocale(locale)
@@ -1266,7 +1266,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _locale_snapshot(self):
         snapshots = []
         for widget in self._subtree():
-            if type(widget).locale is QWidget.locale and "kiteui.core.locale" not in _sys.modules:
+            if type(widget).locale is QWidget.locale and "kestrelui.core.locale" not in _sys.modules:
                 # Until QLocale loads, every standard widget uses the system default.
                 snapshots.append((widget, _system_locale_name(), True))
             else:
@@ -1279,9 +1279,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if widget._deleted:
                 continue
             if deferred:
-                if "kiteui.core.locale" not in _sys.modules and locale == _system_locale_name():
+                if "kestrelui.core.locale" not in _sys.modules and locale == _system_locale_name():
                     continue
-                from kiteui.core import QLocale
+                from kestrelui.core import QLocale
 
                 locale = QLocale(locale)
             if type(widget).locale(widget) != locale:
@@ -1294,7 +1294,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return self._effective_font()
 
     def _effective_font(self):
-        font = self._resolved_appearance("font", self._kite_app._font)
+        font = self._resolved_appearance("font", self._kestrel_app._font)
         context = self._qss_context
         if context is not None and (rule := context.resolve(self)).font:
             font = rule.apply_font(font)
@@ -1321,7 +1321,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         return palette
 
     def _qss_base_palette(self):
-        palette = self._resolved_appearance("palette", self._kite_app._palette)
+        palette = self._resolved_appearance("palette", self._kestrel_app._palette)
         palette.setCurrentColorGroup(QPalette.Active if self.isEnabled() else QPalette.Disabled)
         return palette
 
@@ -1385,7 +1385,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _attribute_changed(self, attribute):
         if attribute == Qt.WA_InputMethodEnabled and self.hasFocus():
-            self._kite_app._sync_input_method()
+            self._kestrel_app._sync_input_method()
 
     def testAttribute(self, attribute):
         """Return whether the widget attribute is set."""
@@ -1404,7 +1404,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def style(self):
         """Return the widget's explicit style or the current application style."""
-        base = self._style_override or self._kite_app._style
+        base = self._style_override or self._kestrel_app._style
         context = self._qss_context
         return context.engine.proxy(base) if context is not None else base
 
@@ -1418,13 +1418,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         sheet = str(sheet)
         if sheet != self._style_sheet:
             self._style_sheet = sheet
-            self._kite_app._style_sheet_engine().set_widget_sheet(self, sheet)
+            self._kestrel_app._style_sheet_engine().set_widget_sheet(self, sheet)
 
     def setObjectName(self, name):
         """Change the object name and invalidate stylesheet ID selectors."""
         previous = self._object_name
         super().setObjectName(name)
-        engine = self._kite_app._qss_engine
+        engine = self._kestrel_app._qss_engine
         if engine is not None and previous != self._object_name and not self._deleted:
             engine.subtree(self)
 
@@ -1444,7 +1444,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if name in ("accessibleDescription", b"accessibleDescription"):
             self.setAccessibleDescription(value)
             return True
-        engine = self._kite_app._qss_engine
+        engine = self._kestrel_app._qss_engine
         if engine is None or name in ("objectName", b"objectName"):
             return super().setProperty(name, value)
         name = name.decode() if isinstance(name, bytes) else name
@@ -1457,7 +1457,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _qss_state_changed(self):
         context = self._qss_context
-        engine = self._kite_app._qss_engine
+        engine = self._kestrel_app._qss_engine
         if context is not None and context.plan.states:
             engine.refresh(self, force=False)
         if engine.ancestor_states:
@@ -1549,8 +1549,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def updateMicroFocus(self):
         """Refresh the input method's focused caret rectangle."""
-        if self._kite_app._focus is self:
-            self._kite_app.inputMethod().update(Qt.ImCursorRectangle)
+        if self._kestrel_app._focus is self:
+            self._kestrel_app.inputMethod().update(Qt.ImCursorRectangle)
 
     def accessibleName(self):
         """Return the application-supplied accessible name."""
@@ -1628,7 +1628,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def insertAction(self, before, action):
         """Associate an action before an existing one, or append it."""
-        from kiteui.gui.events import QActionEvent
+        from kestrelui.gui.events import QActionEvent
 
         if before is action:
             return
@@ -1641,7 +1641,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def removeAction(self, action):
         """Remove the widget's association with an action."""
-        from kiteui.gui.events import QActionEvent
+        from kestrelui.gui.events import QActionEvent
 
         if action in self._widget_actions:
             self._widget_actions.remove(action)
@@ -1797,7 +1797,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self._graphics_proxy.setWidget(None)
             if _Accessible._active:
                 _a11y.event(self, _Accessible.ObjectDestroyed)
-            self._kite_app._widgets.pop(self, None)
+            self._kestrel_app._widgets.pop(self, None)
             super()._destroy()
 
 

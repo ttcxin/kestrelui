@@ -1,4 +1,4 @@
-"""Display an ecosystem showcase through KiteUI's PyQt5 runtime alias."""
+"""Display an ecosystem showcase through KestrelUI's PyQt5 runtime alias."""
 
 import argparse
 import os
@@ -9,8 +9,8 @@ SCENARIOS = ("matplotlib", "pyqtgraph", "qdarkstyle", "qtawesome")
 
 
 def install_alias():
-    """Route PyQt5 imports to KiteUI while using the installed QtPy package."""
-    from kiteui.compat import install
+    """Route PyQt5 imports to KestrelUI while using the installed QtPy package."""
+    from kestrelui.compat import install
 
     os.environ["QT_API"] = "pyqt5"
     os.environ["PYQTGRAPH_QT_LIB"] = "PyQt5"
@@ -79,7 +79,7 @@ def _qdarkstyle(app, dark):
     else:
         from theme_switcher import build_showcase
 
-    theme = "Kite Dark" if dark else "Kite Light"
+    theme = "Kestrel Dark" if dark else "Kestrel Light"
     window, selector = build_showcase(app, theme)
     # Keep the theme selector functional in the stock widget showcase, but
     # describe the actual stylesheet while displaying this fixed theme.
@@ -120,10 +120,10 @@ def _qtawesome(dark):
 
 def build(app, scenario, theme):
     """Build the selected showcase on an application with the alias enabled."""
-    from kiteui.gui import kiteDarkPalette, kiteLightPalette
+    from kestrelui.gui import kestrelDarkPalette, kestrelLightPalette
 
     dark = theme == "dark"
-    app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+    app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
     if scenario == "qdarkstyle":
         window = _qdarkstyle(app, dark)
     else:

@@ -2,16 +2,16 @@
 
 from contextlib import contextmanager
 
-from kiteui.core import delete
-from kiteui.platform.offscreen import OffscreenPlatform, OffscreenWindow
-from kiteui.widgets import QApplication
+from kestrelui.core import delete
+from kestrelui.platform.offscreen import OffscreenPlatform, OffscreenWindow
+from kestrelui.widgets import QApplication
 
 
 @contextmanager
 def offscreen(dpr=1.0, *, screen_size=(1920, 1080), clock=None):
     """Create an isolated offscreen application and destroy it on exit."""
-    from kiteui.core import setAnimationsEnabled
-    from kiteui.core.animation import _animations_enabled
+    from kestrelui.core import setAnimationsEnabled
+    from kestrelui.core.animation import _animations_enabled
 
     setAnimationsEnabled(False)
     try:
@@ -41,8 +41,8 @@ else:
 
 def grabWindow(widget):
     """Return the last presented offscreen frame as a QImage."""
-    from kiteui.gui import QImage
-    from kiteui.widgets._paint import _snapshot_image
+    from kestrelui.gui import QImage
+    from kestrelui.widgets._paint import _snapshot_image
 
     handle = widget.windowHandle() if hasattr(widget, "windowHandle") else widget
     window = handle._handle if handle is not None else None

@@ -1,7 +1,7 @@
 """Startup splash with a status-message overlay."""
 
-from kiteui.core import QEvent, QSize, Qt, Signal
-from kiteui.gui import QColor, QPainter, QPixmap
+from kestrelui.core import QEvent, QSize, Qt, Signal
+from kestrelui.gui import QColor, QPainter, QPixmap
 
 from .widget import QWidget
 

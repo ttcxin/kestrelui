@@ -1,14 +1,14 @@
-"""Kite item, branch and header drawing."""
+"""Kestrel item, branch and header drawing."""
 
 import skia as _skia
 
-from kiteui.core import QRect, Qt
-from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, Qt
+from kestrelui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from ..option import QStyleOptionButton, QStyleOptionViewItem
-from . import KiteStyle as _KiteStyle
+from . import KestrelStyle as _KestrelStyle
 from . import register_control, register_primitive, register_sub_element
 from ._base import _dark_palette
 from ._item_text import draw_item_text as _draw_item_text
@@ -204,7 +204,7 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
     if previous_font is not font and previous_font != font:
         painter.setFont(font)
         option._paint_font = font
-    builtin_style = type(style) is _KiteStyle
+    builtin_style = type(style) is _KestrelStyle
     if option.direction == Qt.RightToLeft or not builtin_style or "visualRect" in vars(style):
         text_rect = style.visualRect(option.direction, area, text_rect)
     if stacked:
@@ -278,7 +278,7 @@ def _header(style, option, painter, widget):
         alignment = style.visualAlignment(option.direction, option.textAlignment)
         flags = int(alignment | Qt.AlignVCenter) | int(Qt.TextSingleLine)
         content = style.visualRect(option.direction, rect, content)
-        if (type(painter) is QPainter and type(style) is _KiteStyle
+        if (type(painter) is QPainter and type(style) is _KestrelStyle
                 and _draw_item_text(painter, content, flags, option.text, metrics, foreground._skia(), Qt.ElideRight)):
             return
         text = metrics.elidedText(option.text, Qt.ElideRight, content.width())

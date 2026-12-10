@@ -6,7 +6,7 @@ import re
 from enum import IntEnum
 from struct import pack, unpack
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from ._svg_colors import SVG_COLORS
 

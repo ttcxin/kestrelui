@@ -8,8 +8,8 @@ from threading import get_ident
 
 import pytest
 
-from kiteui.QtCore import QDateTime, QUrl
-from kiteui import QtNetwork as net
+from kestrelui.QtCore import QDateTime, QUrl
+from kestrelui import QtNetwork as net
 
 
 @pytest.mark.parametrize("name,text,protocol", [
@@ -124,7 +124,7 @@ def test_address_entry_masks(text, prefix):
 
 @pytest.mark.parametrize("name", ["localhost", "127.0.0.1", "::1"])
 def test_host_lookup_on_dispatcher(app, wait, name):
-    from kiteui.QtCore import QObject, Signal
+    from kestrelui.QtCore import QObject, Signal
 
     class Lookup(QObject):
         completed = Signal()
@@ -163,7 +163,7 @@ def test_host_info_cancel_and_interfaces(app):
     ("ContentLengthHeader", 0, b"0"), ("ContentLengthHeader", 153, b"153"),
     ("LocationHeader", QUrl("/redirect?q=1"), b"/redirect?q=1"),
     ("ContentDispositionHeader", "attachment", b"attachment"),
-    ("UserAgentHeader", "Kite/1", b"Kite/1"), ("ServerHeader", "fixture", b"fixture"),
+    ("UserAgentHeader", "Kestrel/1", b"Kestrel/1"), ("ServerHeader", "fixture", b"fixture"),
     ("ETagHeader", '"test"', b'"test"'),
 ])
 def test_known_headers(kind, value, raw):
@@ -176,7 +176,7 @@ def test_known_headers(kind, value, raw):
     assert request.header(code) is None
 
 
-@pytest.mark.parametrize("name", [b"X-Kite-Test", b"content-type", b"Content-Length", b"content-location",
+@pytest.mark.parametrize("name", [b"X-Kestrel-Test", b"content-type", b"Content-Length", b"content-location",
                                   b"Cache-Control", b"X.header_with-symbols", b"X-Digit9"])
 def test_request_raw_header_and_copy(name):
     request = net.QNetworkRequest(QUrl("http://localhost/"))

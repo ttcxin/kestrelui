@@ -2,12 +2,12 @@
 
 import pytest
 
-from kiteui import QtGui, QtWidgets
-from kiteui.core import QAbstractTableModel, QModelIndex, QPoint, QRect, Qt, QStringListModel, delete
-from kiteui.gui import QAccessible as A, QStandardItem, QStandardItemModel
-from kiteui.test import QTest, offscreen
-from kiteui.test.accessibility import AccessibilityObserver
-from kiteui.widgets import (
+from kestrelui import QtGui, QtWidgets
+from kestrelui.core import QAbstractTableModel, QModelIndex, QPoint, QRect, Qt, QStringListModel, delete
+from kestrelui.gui import QAccessible as A, QStandardItem, QStandardItemModel
+from kestrelui.test import QTest, offscreen
+from kestrelui.test.accessibility import AccessibilityObserver
+from kestrelui.widgets import (
     QCalendarWidget, QCheckBox, QComboBox, QCommandLinkButton, QDial, QDialog, QDockWidget,
     QDoubleSpinBox, QFontComboBox, QFrame, QGraphicsView, QGroupBox, QLabel, QLineEdit, QListView,
     QListWidget, QMainWindow, QMenu, QMenuBar, QMessageBox, QPlainTextEdit, QProgressBar,
@@ -370,7 +370,7 @@ def test_forward_delete_undo_reports_exact_offset_in_repeated_text():
 
 
 def test_forced_accessibility_without_a_session_bus(monkeypatch):
-    monkeypatch.setenv("KITEUI_ACCESSIBILITY", "1")
+    monkeypatch.setenv("KESTRELUI_ACCESSIBILITY", "1")
     monkeypatch.delenv("DBUS_SESSION_BUS_ADDRESS", raising=False)
     monkeypatch.delenv("AT_SPI_BUS_ADDRESS", raising=False)
     with offscreen():

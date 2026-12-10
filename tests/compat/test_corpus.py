@@ -13,7 +13,7 @@ import pytest
 APPS = Path(__file__).resolve().parent / "apps"
 SOURCES = sorted(APPS.glob("*.py"))
 ROOT = APPS.parents[2]
-ENV = {**os.environ, "KITEUI_PLATFORM": "offscreen", "KITEUI_ANIMATIONS": "0",
+ENV = {**os.environ, "KESTRELUI_PLATFORM": "offscreen", "KESTRELUI_ANIMATIONS": "0",
        "PYTHONPATH": str(ROOT / "src")}
 
 
@@ -26,16 +26,16 @@ def run(*arguments, overrides=None):
 def rewritten_corpus(tmp_path_factory):
     directory = tmp_path_factory.mktemp("p10-corpus") / "apps"
     shutil.copytree(APPS, directory, ignore=shutil.ignore_patterns("__pycache__"))
-    result = run("-m", "kiteui.port", "--write", directory)
+    result = run("-m", "kestrelui.port", "--write", directory)
     assert result.returncode == 0, result.stderr
     assert result.stderr.partition("Unsupported names:\n")[2] == "  (none found)\n"
-    assert run("-m", "kiteui.port", "--check", directory).returncode == 0
+    assert run("-m", "kestrelui.port", "--check", directory).returncode == 0
     return directory
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda source: source.stem)
 def test_original_app_runs_with_runtime_alias(source):
-    result = run("-m", "kiteui.run", source, "--frames", "3")
+    result = run("-m", "kestrelui.run", source, "--frames", "3")
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
 
 
@@ -53,4 +53,4 @@ def test_original_source_is_standalone_pyqt5(source):
     assert 100 <= len(text.splitlines()) <= 400
     packages = {node.module.split(".")[0] for node in ast.walk(ast.parse(text))
                 if isinstance(node, ast.ImportFrom)}
-    assert "PyQt5" in packages and "kiteui" not in packages
+    assert "PyQt5" in packages and "kestrelui" not in packages

@@ -3,15 +3,15 @@
 from datetime import date as pydate, datetime as pydatetime, time as pytime
 from enum import IntFlag
 
-from kiteui.core import QDate, QDateTime, QEvent, QLocale, QPoint, QSize, QTime, Qt, Signal
-from kiteui.core._datetime_format import _tokens
-from kiteui.gui import QPainter, QValidator
+from kestrelui.core import QDate, QDateTime, QEvent, QLocale, QPoint, QSize, QTime, Qt, Signal
+from kestrelui.core._datetime_format import _tokens
+from kestrelui.gui import QPainter, QValidator
 
 from .abstractbutton import QAbstractButton
 from .abstractspinbox import QAbstractSpinBox
 from .calendarwidget import QCalendarWidget
 from .style import QStyleOption
-from .style.kite._p7_widgets_b import DATE_POPUP_BUTTON, DATE_POPUP_PANEL
+from .style.kestrel._p7_widgets_b import DATE_POPUP_BUTTON, DATE_POPUP_PANEL
 from .widget import QWidget
 
 
@@ -794,8 +794,8 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._calendar_button.setEnabled(not self.isReadOnly())
         if popup:
             rtl = self.layoutDirection() == Qt.RightToLeft
-            from .style.kite._qss_chrome import date_popup_rect
-            from .style.kite._qss_parts import trim_trailing
+            from .style.kestrel._qss_chrome import date_popup_rect
+            from .style.kestrel._qss_parts import trim_trailing
 
             _, button = date_popup_rect(self._style_option(), self)
             self._calendar_button.setGeometry(button)

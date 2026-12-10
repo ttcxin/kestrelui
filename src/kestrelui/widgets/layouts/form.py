@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QObject, QRect, Qt, delete
+from kestrelui.core import QObject, QRect, Qt, delete
 
 from .._layoutengine import ItemSpec
 from .base import _AxisSpacedLayout

@@ -28,7 +28,7 @@ class _Poller:
         self.relay = ref(relay)
         self.callback = WeakMethod(callback)
         try:
-            interval = int(os.environ.get("KITEUI_FSWATCH_INTERVAL_MS", "500"))
+            interval = int(os.environ.get("KESTRELUI_FSWATCH_INTERVAL_MS", "500"))
         except ValueError:
             interval = 500
         self.interval = max(1, interval) / 1000

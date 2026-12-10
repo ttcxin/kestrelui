@@ -1,8 +1,8 @@
-"""Kite style dispatch and registration for independent control modules."""
+"""Kestrel style dispatch and registration for independent control modules."""
 
 from importlib import import_module as _import_module
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 from ..base import QCommonStyle, QStyle
 
@@ -206,12 +206,12 @@ def _handler(table, name, key, element):
         handler = table.get(key)
     return handler
 
-class KiteStyle(QCommonStyle):
-    """Draw the built-in Kite theme using handlers registered by element."""
+class KestrelStyle(QCommonStyle):
+    """Draw the built-in Kestrel theme using handlers registered by element."""
 
     def __init__(self):
         super().__init__()
-        self.setObjectName("Kite")
+        self.setObjectName("Kestrel")
 
     def drawPrimitive(self, element, option, painter, widget=None):
         """Draw a registered primitive or use the common style."""
@@ -226,21 +226,21 @@ class KiteStyle(QCommonStyle):
 
         if widget is not None and not widget.focusPolicy():
             return super().focusRingPath(option, widget)
-        control = getattr(widget, "_kite_focus_control", None)
+        control = getattr(widget, "_kestrel_focus_control", None)
         handler = _handler(_focus_paths, "_focus_paths", (type(control), control), control)
         if handler is not None:
             return handler(self, option, widget)
-        indicator = getattr(widget, "_kite_focus_indicator", None)
+        indicator = getattr(widget, "_kestrel_focus_indicator", None)
         if indicator is None:
             return focus_ring_path(option.rect, CONTROL_RADIUS)
         element, radius = indicator
         return focus_ring_path(self.proxy().subElementRect(element, option, widget), radius)
 
     def focusRingColor(self, option):
-        """Return the palette's highlight with Kite's focus-ring opacity."""
+        """Return the palette's highlight with Kestrel's focus-ring opacity."""
         from ._base import focus_ring_color
         if getattr(option, "invalid", False):
-            from kiteui.gui.tokens import tokenColor
+            from kestrelui.gui.tokens import tokenColor
             from ._base import _dark_palette
 
             color = tokenColor("danger", _dark_palette(option.palette))
@@ -306,7 +306,7 @@ class KiteStyle(QCommonStyle):
         return super().styleHint(hint, option, widget, returnData)
 
     def drawGlyph(self, name, painter, rect, palette=None, foreground=None, background=None):
-        """Draw a Kite glyph centered in the supplied rectangle."""
+        """Draw a Kestrel glyph centered in the supplied rectangle."""
         from ._glyphs import draw_glyph
         draw_glyph(name, painter, rect, palette or self.standardPalette(), foreground, background)
 
@@ -320,7 +320,7 @@ class KiteStyle(QCommonStyle):
         """Return a standard glyph that can be rendered at the target device scale."""
         from ._glyphs import standard_icon
 
-        if type(self.proxy()).standardPixmap is KiteStyle.standardPixmap:
+        if type(self.proxy()).standardPixmap is KestrelStyle.standardPixmap:
             result = standard_icon(self, icon, option, widget)
             if result is not None:
                 return result

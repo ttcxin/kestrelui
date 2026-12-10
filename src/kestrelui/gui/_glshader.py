@@ -5,7 +5,7 @@ from enum import IntFlag
 from numbers import Integral
 from pathlib import Path
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 from ._glresources import _Resource, current_gl
 

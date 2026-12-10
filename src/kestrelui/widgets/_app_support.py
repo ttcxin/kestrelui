@@ -1,8 +1,8 @@
 """Shared action, status, and popup helpers for application widgets."""
 
-from kiteui.core import Qt
-from kiteui.gui import QIcon
-from kiteui.gui.events import QStatusTipEvent
+from kestrelui.core import Qt
+from kestrelui.gui import QIcon
+from kestrelui.gui.events import QStatusTipEvent
 
 
 def status_tip(widget, text):
@@ -10,7 +10,7 @@ def status_tip(widget, text):
     while widget is not None and not widget._deleted:
         event = QStatusTipEvent(text)
         event.ignore()
-        widget._kite_app.sendEvent(widget, event)
+        widget._kestrel_app.sendEvent(widget, event)
         if event.isAccepted():
             break
         widget = widget.parentWidget()

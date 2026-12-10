@@ -9,7 +9,7 @@ import struct
 import numpy as np
 import skia
 
-from kiteui.core import QIODevice, QRect, QSize, Qt
+from kestrelui.core import QIODevice, QRect, QSize, Qt
 
 from ._apng import animation as _png_animation, chunk as _png_chunk, chunks as _png_chunks
 from .image import QImage, _decoded_format, _encoded_names, _format_name
@@ -20,11 +20,11 @@ _WRITE_FORMATS = (b"jpeg", b"jpg", b"png", b"webp")
 
 
 def _file_bytes(filename):
-    from kiteui.core import QDir
+    from kestrelui.core import QDir
 
     filename = QDir._resolve_search_path(os.fsdecode(filename))
     if filename.startswith(":"):
-        from kiteui.core.resource import QResource
+        from kestrelui.core.resource import QResource
 
         data = QResource._read(filename)
         if data is None:

@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import (
+from kestrelui.core import (
     QEasingCurve, QEvent, QModelIndex, QObject, QPoint, QRect, QStringListModel, Qt, QVariantAnimation, Signal,
 )
 
@@ -61,7 +61,7 @@ class _CompletionPopup(QListView):
     def inputMethodEvent(self, event):
         editor = self._completer.widget()
         if editor is not None:
-            self._kite_app.sendEvent(editor, event)
+            self._kestrel_app.sendEvent(editor, event)
 
     def inputMethodQuery(self, query):
         editor = self._completer.widget()
@@ -100,9 +100,9 @@ class _CompletionPopup(QListView):
             else:
                 self.hide()
                 if editor is not None:
-                    self._kite_app.sendEvent(editor, event)
+                    self._kestrel_app.sendEvent(editor, event)
         elif editor is not None:
-            self._kite_app.sendEvent(editor, event)
+            self._kestrel_app.sendEvent(editor, event)
         else:
             self.hide()
         event.accept()

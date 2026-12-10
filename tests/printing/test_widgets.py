@@ -2,17 +2,17 @@
 
 import pytest
 
-from kiteui import QtPrintSupport
-from kiteui.QtCore import QPoint, QRectF, QTimer, Qt
-from kiteui.QtGui import QColor, QPageLayout, QPainter, QTextDocument, kiteDarkPalette, kiteLightPalette
-from kiteui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrintPreviewDialog, QPrintPreviewWidget
-from kiteui.QtWidgets import (
+from kestrelui import QtPrintSupport
+from kestrelui.QtCore import QPoint, QRectF, QTimer, Qt
+from kestrelui.QtGui import QColor, QPageLayout, QPainter, QTextDocument, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtPrintSupport import QPageSetupDialog, QPrintDialog, QPrinter, QPrintPreviewDialog, QPrintPreviewWidget
+from kestrelui.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
     QGraphicsScene, QGraphicsView, QLabel, QLineEdit, QPlainTextEdit, QSpinBox, QTextEdit,
     QToolButton, QWidget,
 )
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 from .test_printer import media_boxes, put_command
 
@@ -133,7 +133,7 @@ def test_print_dialog_choices_and_signals(monkeypatch, tmp_path, dpr, use_exec, 
         assert not dialog.isVisible()
 
 
-@pytest.mark.parametrize("theme", [kiteLightPalette, kiteDarkPalette])
+@pytest.mark.parametrize("theme", [kestrelLightPalette, kestrelDarkPalette])
 @pytest.mark.parametrize("option", list(QPrintDialog.PrintDialogOption))
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_dialog_option_flags_control_visibility(monkeypatch, option, dpr, theme):
@@ -232,7 +232,7 @@ def _colored_pages(printer, count=4):
 
 @pytest.mark.parametrize("view_mode", list(QPrintPreviewWidget.ViewMode))
 @pytest.mark.parametrize("zoom_mode", list(QPrintPreviewWidget.ZoomMode))
-@pytest.mark.parametrize("theme,dark", [(kiteLightPalette, False), (kiteDarkPalette, True)])
+@pytest.mark.parametrize("theme,dark", [(kestrelLightPalette, False), (kestrelDarkPalette, True)])
 @pytest.mark.parametrize("dpr", [1, 2])
 def test_picture_preview_geometry_and_pixels(monkeypatch, view_mode, zoom_mode, theme, dark, dpr):
     monkeypatch.setenv("PATH", "")
@@ -380,7 +380,7 @@ def test_text_editors_print_with_range_without_changing_live_state(monkeypatch, 
 def test_editor_print_range_repeats_table_headers_with_paper_ink(monkeypatch, tmp_path):
     monkeypatch.setenv("PATH", "")
     with offscreen() as app:
-        app.setPalette(kiteDarkPalette())
+        app.setPalette(kestrelDarkPalette())
         printer = QPrinter()
         printer.setPaperSize(QPrinter.A5)
         printer.setFromTo(2, 3)
@@ -416,7 +416,7 @@ def test_editor_print_range_repeats_table_headers_with_paper_ink(monkeypatch, tm
 
 @pytest.mark.parametrize("name", QtPrintSupport.__all__)
 def test_print_public_module_exports_layer_classes(name):
-    from kiteui import gui, widgets
+    from kestrelui import gui, widgets
 
     public = getattr(QtPrintSupport, name)
     assert getattr(gui if name.startswith("QPrinter") else widgets, name) is public
@@ -424,14 +424,14 @@ def test_print_public_module_exports_layer_classes(name):
 
 
 def test_port_scanner_rewrites_print_support_and_keeps_missing_names(tmp_path, capsys):
-    from kiteui.port import main
+    from kestrelui.port import main
 
     script = tmp_path / "print_job.py"
     script.write_text("from PyQt5 import QtPrintSupport as P\nfrom PyQt5.QtPrintSupport import QPrinter\n"
                       "P.QPrintDialog()\nP.QPrintEngine()\n", encoding="utf-8")
     main([str(script)])
     output = capsys.readouterr().out
-    assert "from kiteui import QtPrintSupport as P" in output
-    assert "from kiteui.QtPrintSupport import QPrinter" in output
+    assert "from kestrelui import QtPrintSupport as P" in output
+    assert "from kestrelui.QtPrintSupport import QPrinter" in output
     assert "PyQt5.QtPrintSupport.QPrintEngine" in output
     assert "PyQt5.QtPrintSupport.QPrintDialog" not in output

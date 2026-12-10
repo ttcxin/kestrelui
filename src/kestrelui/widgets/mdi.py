@@ -3,15 +3,15 @@
 from enum import IntEnum, IntFlag
 from math import ceil, sqrt
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
-from kiteui.gui import QBrush, QPainter
+from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
+from kestrelui.gui import QBrush, QPainter
 
 from .abstractbutton import QAbstractButton
 from .abstractscrollarea import QAbstractScrollArea
 from .menu import QMenu
 from .shortcut import QShortcut
 from .style import QStyleOption
-from .style.kite._p7_widgets_b import MDI_AREA, MDI_BUTTON, MDI_FRAME, MDI_OUTLINE, mdi_background, mdi_inner_path
+from .style.kestrel._p7_widgets_b import MDI_AREA, MDI_BUTTON, MDI_FRAME, MDI_OUTLINE, mdi_background, mdi_inner_path
 from .tabbar import QTabBar
 from .tabwidget import QTabWidget
 from .widget import QWidget
@@ -526,7 +526,7 @@ class QMdiArea(QAbstractScrollArea):
         self._tabs.hide()
         self._tabs.currentChanged.connect(self._tab_selected)
         self._tabs.tabCloseRequested.connect(self._tab_close)
-        self._kite_app.focusChanged.connect(self._focus_changed)
+        self._kestrel_app.focusChanged.connect(self._focus_changed)
         for sequence, callback in (("Ctrl+F6", self.activateNextSubWindow),
                                    ("Ctrl+Shift+F6", self.activatePreviousSubWindow)):
             shortcut = QShortcut(sequence, self, context=Qt.WidgetWithChildrenShortcut)
@@ -644,7 +644,7 @@ class QMdiArea(QAbstractScrollArea):
                 self._restack()
             self._sync_tabs()
             self._layout_viewport()
-            focus = self._kite_app.focusWidget()
+            focus = self._kestrel_app.focusWidget()
             if (window is not None and window.isVisible()
                     and (focus is None or (focus is not window and not window.isAncestorOf(focus)))):
                 child = window.widget()

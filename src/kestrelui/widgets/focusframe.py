@@ -1,10 +1,10 @@
-"""A tracking overlay for the Kite focus-ring shape."""
+"""A tracking overlay for the Kestrel focus-ring shape."""
 
-from kiteui.core import QEvent, Qt
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, Qt
+from kestrelui.gui import QPainter
 
 from .style import QStyle
-from .style.kite._base import CONTROL_RADIUS, FOCUS_OFFSET, FOCUS_WIDTH, focus_ring_path
+from .style.kestrel._base import CONTROL_RADIUS, FOCUS_OFFSET, FOCUS_WIDTH, focus_ring_path
 from .widget import QWidget
 
 _MARGIN = FOCUS_OFFSET + FOCUS_WIDTH

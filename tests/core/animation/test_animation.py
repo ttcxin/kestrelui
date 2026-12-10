@@ -5,14 +5,14 @@ from time import monotonic
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     Property, QEasingCurve, QEvent, QEventLoop, QLine, QLineF, QObject,
     QParallelAnimationGroup, QPauseAnimation, QPoint, QPointF, QPropertyAnimation,
     QRect, QRectF, QSequentialAnimationGroup, QSize, QSizeF, QTimer, Qt,
     QVariantAnimation, delete, isDeleted, registerInterpolator, setAnimationsEnabled,
 )
-from kiteui.core import animation as animation_module
-from kiteui.core.animation import _AnimationDriver
+from kestrelui.core import animation as animation_module
+from kestrelui.core.animation import _AnimationDriver
 
 
 @pytest.fixture

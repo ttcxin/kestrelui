@@ -1,9 +1,9 @@
-"""Run a PyQt5-style notes window with KiteUI's opt-in import aliases."""
+"""Run a PyQt5-style notes window with KestrelUI's opt-in import aliases."""
 
 import argparse
 import sys
 
-from kiteui.compat import install
+from kestrelui.compat import install
 
 install(qtpy=False)
 

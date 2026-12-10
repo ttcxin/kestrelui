@@ -1,8 +1,8 @@
-"""Kite combo chrome and the virtualized popup's rows."""
+"""Kestrel combo chrome and the virtualized popup's rows."""
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QIcon, QPalette, QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QIcon, QPalette, QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_complex_control, register_primitive, register_style_hint, register_sub_control

@@ -7,7 +7,7 @@ def view_property(name, storage, convert=None, changed=None):
     """Build a documented getter and setter for an item-view setting."""
     def get(self):
         value = getattr(self, storage)
-        return copy(value) if type(value).__module__ == "kiteui.core.geometry" else value
+        return copy(value) if type(value).__module__ == "kestrelui.core.geometry" else value
 
     def set_(self, value):
         value = convert(value) if convert is not None else value

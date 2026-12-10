@@ -1,7 +1,7 @@
 """Stylesheet geometry and layers for linear ranges and progress bars."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QPalette
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QPalette
 
 from ..._ranges_track import axis_rect
 from ..base import QStyle as S

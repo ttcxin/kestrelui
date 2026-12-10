@@ -4,9 +4,9 @@ import math
 import re
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 
-from kiteui.core import QEvent, QSize, Signal
-from kiteui.gui import QValidator
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEvent, QSize, Signal
+from kestrelui.gui import QValidator
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 

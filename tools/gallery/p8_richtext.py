@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Capture rich document structures in the Kite editor and browser."""
+"""Capture rich document structures in the Kestrel editor and browser."""
 
 from argparse import ArgumentParser
 from html import escape
 from pathlib import Path
 
-from kiteui.core import QPoint, QRect, Qt, delete
-from kiteui.gui import QColor, QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QTextBrowser, QTextEdit, QWidget
+from kestrelui.core import QPoint, QRect, Qt, delete
+from kestrelui.gui import QColor, QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QTextBrowser, QTextEdit, QWidget
 
 
-DESTINATION = Path("tmp/gallery/p8_richtext")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p8_richtext"
 SAMPLES = {
     "Nested lists": """<ol><li>Review the draft<ul><li>Check the figures</li>
     <li>Confirm references</li></ul></li><li>Send for approval</li><li>Publish</li></ol>
@@ -136,7 +136,7 @@ def main():
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, paths = _render(output, theme, dpr, palette)
             links = "".join(f'<li><a href="{escape(name)}">{escape(label)}</a></li>' for name, label in paths)

@@ -2,8 +2,8 @@
 
 from weakref import ref
 
-from kiteui.core import QEvent, QTimer, Qt
-from kiteui.gui.accessible import (
+from kestrelui.core import QEvent, QTimer, Qt
+from kestrelui.gui.accessible import (
     QAccessible as A, QAccessibleEvent, QAccessibleStateChangeEvent, QAccessibleTableModelChangeEvent,
     QAccessibleTextInsertEvent, QAccessibleTextRemoveEvent, QAccessibleTextUpdateEvent,
     QAccessibleValueChangeEvent,

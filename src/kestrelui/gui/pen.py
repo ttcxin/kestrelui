@@ -2,8 +2,8 @@
 
 import math
 
-from kiteui.core import Qt
-from kiteui.core.geometry import _round
+from kestrelui.core import Qt
+from kestrelui.core.geometry import _round
 
 from .brush import QBrush
 from .path import _CAPS, _DASHES, _JOINS, _stroke_paint

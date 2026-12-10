@@ -1,7 +1,7 @@
-"""Kite layout and drawing for a titled group frame."""
+"""Kestrel layout and drawing for a titled group frame."""
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QPainter, QPalette, QPen
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QPainter, QPalette, QPen
 
 from ..base import QStyle
 from ..option import QStyleOptionButton, QStyleOptionFrame, QStyleOptionGroupBox

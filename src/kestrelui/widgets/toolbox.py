@@ -3,15 +3,15 @@
 from dataclasses import dataclass
 import os
 
-from kiteui.core import QEvent, QEasingCurve, QSize, Qt, Signal, QVariantAnimation
-from kiteui.gui import QIcon
+from kestrelui.core import QEvent, QEasingCurve, QSize, Qt, Signal, QVariantAnimation
+from kestrelui.gui import QIcon
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .frame import QFrame
 from .layout import QHBoxLayout, QVBoxLayout
 from .pushbutton import QPushButton
 from .style import QStyle, QStyleOptionToolBox, QStylePainter
-from .style.kite._widgets_a import TOOLBOX_ICON_GAP, TOOLBOX_INSET
+from .style.kestrel._widgets_a import TOOLBOX_ICON_GAP, TOOLBOX_INSET
 from .widget import QWidget
 
 
@@ -36,7 +36,7 @@ class _Header(QPushButton):
         self.motion.stop()
         if self.angle == target:
             return
-        if self.isVisible() and self._kite_app.isEffectEnabled(Qt.UI_General) and not os.getenv("KITEUI_NO_ANIMATIONS"):
+        if self.isVisible() and self._kestrel_app.isEffectEnabled(Qt.UI_General) and not os.getenv("KESTRELUI_NO_ANIMATIONS"):
             self.motion.setStartValue(self.angle)
             self.motion.setEndValue(target)
             self.motion.start()
@@ -65,7 +65,7 @@ class _Header(QPushButton):
     def changeEvent(self, event):
         """Apply a styled tab height to the accordion header."""
         if event.type() == QEvent.StyleChange and hasattr(self, "motion"):
-            from .style.kite._qss_parts import dimensions
+            from .style.kestrel._qss_parts import dimensions
 
             part = self._tab_rule() if self._qss_context is not None else None
             height = dimensions(self, part, QSize(0, 40)).height() if part is not None and part.get("height") is not None else 40

@@ -1,7 +1,7 @@
 """Keyboard shortcut recording in a line-edit control."""
 
-from kiteui.core import QEvent, QTimer, Qt, Signal
-from kiteui.gui import QKeySequence
+from kestrelui.core import QEvent, QTimer, Qt, Signal
+from kestrelui.gui import QKeySequence
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .layout import QHBoxLayout

@@ -4,9 +4,9 @@ from argparse import ArgumentParser
 from pathlib import Path
 from sys import argv
 
-from kiteui.core import QSortFilterProxyModel, QTimer, Qt, delete
-from kiteui.gui import QStandardItem, QStandardItemModel
-from kiteui.widgets import (
+from kestrelui.core import QSortFilterProxyModel, QTimer, Qt, delete
+from kestrelui.gui import QStandardItem, QStandardItemModel
+from kestrelui.widgets import (
     QApplication, QHeaderView, QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
     QTreeView, QVBoxLayout, QWidget,
 )

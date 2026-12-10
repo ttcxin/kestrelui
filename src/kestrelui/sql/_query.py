@@ -6,7 +6,7 @@ from enum import IntEnum
 import re
 import sqlite3
 
-from kiteui.core import QByteArray, QDate, QDateTime, QTime, Qt, QVariant, qWarning
+from kestrelui.core import QByteArray, QDate, QDateTime, QTime, Qt, QVariant, qWarning
 
 from ._database import QSqlDatabase, _IDENTIFIER, _declared_type, _quote, _sqlite_error, _table_parts, _unquote
 from ._values import QSql, QSqlError, QSqlField, QSqlRecord, _enum_aliases

@@ -3,15 +3,15 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import (
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import (
     QColor, QFont, QImage, QPalette, QSyntaxHighlighter, QTextCursor, QTextDocument,
-    QTextFormat, kiteDarkPalette,
+    QTextFormat, kestrelDarkPalette,
 )
-from kiteui.gui.tokens import tokenColor
-from kiteui.platform.base import WheelEvent
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import QPlainTextEdit, QTextBrowser, QTextEdit, QWidget
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import QPlainTextEdit, QTextBrowser, QTextEdit, QWidget
 
 
 def _open(cls=QPlainTextEdit, text="", width=320, height=180, parent=None):
@@ -20,7 +20,7 @@ def _open(cls=QPlainTextEdit, text="", width=320, height=180, parent=None):
     editor.setPlainText(text)
     editor.show()
     editor.setFocus()
-    editor._kite_app.processEvents()
+    editor._kestrel_app.processEvents()
     return editor
 
 
@@ -29,7 +29,7 @@ def _pixel(image, x, y, dpr):
 
 
 def _wheel(editor, direction, count=1):
-    app = editor._kite_app
+    app = editor._kestrel_app
     point = editor.viewport().mapTo(editor.window(), QPoint(30, 30))
     for _ in range(count):
         app._platform.inject(WheelEvent(editor.window().winId(), point.x(), point.y(),
@@ -107,7 +107,7 @@ def test_tab_overwrite_and_read_only_shortcuts(cls):
         assert edit.toPlainText() == "\tTne two\nthree"
         assert edit.textCursor().hasSelection()
         QTest.keyClick(edit, Qt.Key_C, Qt.ControlModifier)
-        assert edit._kite_app.clipboard().text() == edit.toPlainText()
+        assert edit._kestrel_app.clipboard().text() == edit.toPlainText()
 
 
 @pytest.mark.parametrize("method", ("drag", "double", "triple"))
@@ -162,7 +162,7 @@ def test_ime_inline_commit_and_query(cls, dpr):
 def test_selection_caret_and_focused_frame_tokens(dpr, dark):
     with offscreen(dpr) as app:
         if dark:
-            app.setPalette(kiteDarkPalette())
+            app.setPalette(kestrelDarkPalette())
         edit = _open(text="Styled text")
         cursor = edit.textCursor()
         cursor.setPosition(6, cursor.KeepAnchor)

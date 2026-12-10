@@ -6,10 +6,10 @@ from pathlib import Path
 from struct import pack
 from sys import argv
 
-from kiteui.QtCore import QByteArray, Qt, QTimer
-from kiteui.QtGui import QImageWriter, QMovie
-from kiteui.QtSvg import QSvgWidget
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QByteArray, Qt, QTimer
+from kestrelui.QtGui import QImageWriter, QMovie
+from kestrelui.QtSvg import QSvgWidget
+from kestrelui.QtWidgets import (
     QApplication, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
     QSpinBox, QVBoxLayout, QWidget,
 )

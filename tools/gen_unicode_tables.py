@@ -83,7 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ucd", type=Path, help="directory containing the extracted UCD.zip")
     parser.add_argument("--output", type=Path, default=(
-        Path(__file__).resolve().parents[1] / "src/kiteui/gui/text/_data"
+        Path(__file__).resolve().parents[1] / "src/kestrelui/gui/text/_data"
     ))
     parser.add_argument("--regex-output", type=Path, help="path for the core regex tables")
     args = parser.parse_args()

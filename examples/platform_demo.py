@@ -1,4 +1,4 @@
-"""Run an interactive demonstration of KiteUI's raw platform interface."""
+"""Run an interactive demonstration of KestrelUI's raw platform interface."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from functools import lru_cache
 
 import skia
 
-from kiteui.platform import createPlatform, qtvalues as qt
-from kiteui.platform.base import (
+from kestrelui.platform import createPlatform, qtvalues as qt
+from kestrelui.platform.base import (
     KeyEvent,
     MouseButtonEvent,
     MouseMoveEvent,
@@ -49,7 +49,7 @@ def _paint(window, mouse, key, text, editing, active) -> None:
     canvas.save()
     canvas.scale(dpr, dpr)
     canvas.drawRect(skia.Rect.MakeWH(w, h), skia.Paint(Shader=gradient))
-    _draw_text(canvas, "KiteUI 你好", 28, 62, 38)
+    _draw_text(canvas, "KestrelUI 你好", 28, 62, 38)
     _draw_text(canvas, f"Key  {key}", 28, 117, 19)
     _draw_text(canvas, f"Text  {text[-38:]}", 28, 149, 19)
     _draw_text(canvas, f"Preedit  {editing}", 28, 181, 19)
@@ -72,7 +72,7 @@ def main() -> int:
     platform = createPlatform()
     try:
         window = platform.createWindow(
-            WindowKind.NORMAL, "KiteUI platform demo", None, None, 640, 360, WindowFlags.RESIZABLE,
+            WindowKind.NORMAL, "KestrelUI platform demo", None, None, 640, 360, WindowFlags.RESIZABLE,
         )
         window.setVisible(True)
         platform.setTextInputRect(window.id, 28, 160, 300, 26)
@@ -112,7 +112,7 @@ def main() -> int:
                         return 0
                     if event.pressed and event.modifiers & qt.CONTROL_MODIFIER:
                         if event.key == qt.KEY_C:
-                            platform.setClipboardText(text or "KiteUI 你好")
+                            platform.setClipboardText(text or "KestrelUI 你好")
                         elif event.key == qt.KEY_V:
                             text += platform.clipboardText()
         return 0

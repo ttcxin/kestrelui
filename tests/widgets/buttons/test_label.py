@@ -2,17 +2,17 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui import QPixmap
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QDesktopServices, QFormLayout, QFrame, QLabel, QWidget
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui import QPixmap
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QDesktopServices, QFormLayout, QFrame, QLabel, QWidget
 
 
 def add_label(host, text, width=180, height=32):
     label = QLabel(text, host)
     label.setGeometry(18, 22, width, height)
     label.show()
-    host._kite_app.processEvents()
+    host._kestrel_app.processEvents()
     return label
 
 
@@ -161,7 +161,7 @@ def test_label_keyboard_link_traversal(scene):
 
 
 def test_external_links_share_the_public_gui_hook(scene, monkeypatch):
-    from kiteui.gui import QDesktopServices as GuiDesktopServices
+    from kestrelui.gui import QDesktopServices as GuiDesktopServices
 
     _, host, _ = scene
     label = add_label(host, '<a href="https://example.com">go</a>')
@@ -173,8 +173,8 @@ def test_external_links_share_the_public_gui_hook(scene, monkeypatch):
 
 
 def test_buddy_destruction_frees_the_shortcut(scene):
-    from kiteui.core import delete
-    from kiteui.widgets import QPushButton
+    from kestrelui.core import delete
+    from kestrelui.widgets import QPushButton
 
     _, host, _ = scene
     label = add_label(host, "&Name")

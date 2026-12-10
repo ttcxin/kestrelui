@@ -2,6 +2,8 @@
 
 ## 0.1.0rc2
 
+- Renamed from the pre-release codename KiteUI to KestrelUI.
+
 ### Ecosystem and style sheets
 
 - Ran Matplotlib QtAgg and Qt5Agg, pyqtgraph, QDarkStyle, QtAwesome and QtPy
@@ -28,7 +30,7 @@
   gaps in the [platform guide](docs/PLATFORMS.md).
 - Added `QOpenGLWidget`, `QOpenGLWindow`, `QOpenGLContext` and helpers for
   shaders, buffers, framebuffers, vertex arrays and textures. SDL or EGL
-  renders into a physical-pixel offscreen framebuffer and KiteUI composites
+  renders into a physical-pixel offscreen framebuffer and KestrelUI composites
   the readback into its raster window. **15/15** `pyqtgraph.opengl` examples
   passed visual and paint-diagnostic checks at DPR 1 and 2 on Mesa.
   [OpenGL guide](docs/OPENGL.md)
@@ -36,7 +38,7 @@
 ### Performance
 
 - Added a [shared-API benchmark against PyQt5](docs/PERFORMANCE.md#compared-with-pyqt5).
-  Initial KiteUI improvements cut the nested resize workload by **77.8%**,
+  Initial KestrelUI improvements cut the nested resize workload by **77.8%**,
   scene build/pan/zoom by **55.5%**, and table load/scroll/select by **35.2%**.
 - Follow-up median resize times fell from **52.83 to 3.58 ms** per step
   with updates disabled and **91.14 to 15.24 ms** with painting.
@@ -52,7 +54,7 @@
   are used brings the pinned first frame to **118.24 ms** native and
   **119.00 ms** through the runtime alias (from 139.34 and 145.32 ms).
   [Cold first frame measurements](docs/PERFORMANCE.md#cold-first-frame-after-p18-finish)
-- Graphics windows (`QGraphicsWidget` with a window frame) use Kite title-bar
+- Graphics windows (`QGraphicsWidget` with a window frame) use Kestrel title-bar
   chrome that follows the palette and style sheets, and the LCD "1" uses the
   right-hand segments.
 - Cached item glyphs cut median table load/scroll/select from **506.11 to
@@ -133,17 +135,17 @@
   page setup and preview, with shared text pagination.
 - Added the style sheet parser, cascade and box model, palette and font
   integration, selectors, pseudo-states and complex widget subcontrols.
-  Included Kite Midnight and Paper in the theme switcher.
+  Included Kestrel Midnight and Paper in the theme switcher.
 
 ### Porting, accessibility, and release tools
 
 - Added the PyQt5-style import modules and SIP-style lifetime helpers,
-  `kiteui.port` for scanning and rewriting imports, and `kiteui.run` for
+  `kestrelui.port` for scanning and rewriting imports, and `kestrelui.run` for
   opt-in PyQt5, qtpy and PySide2 aliases. Exercised 21 initial and 28
   advanced sample apps, including layouts, models, delegates, threads and
   proxy styles.
-- Added Designer UI loading and compilation with `kiteui.uic`, resource
-  compilation with `kiteui.rcc`, and regression coverage for generated
+- Added Designer UI loading and compilation with `kestrelui.uic`, resource
+  compilation with `kestrelui.rcc`, and regression coverage for generated
   forms and widget methods shadowed by instance attributes.
 - Added the accessibility model, widget adapters, accessibility events,
   optional Linux AT-SPI2 bridge, and offscreen observer and tree walker.
@@ -153,20 +155,20 @@
 - Added the searchable docs site with generated API reference, ten executable
   tutorials and the captured examples gallery. Added a pure-Python wheel and
   source distribution and a bug-report diagnostic block via
-  `python -m kiteui` and `kiteui.about()`.
+  `python -m kestrelui` and `kestrelui.about()`.
 
 ### Known limitations
 
 - WebEngine, Qt Multimedia, QML/Qt Quick and Qt Network are outside the
   supported subset.
-- OpenGL uses synchronous framebuffer readback into KiteUI's raster
+- OpenGL uses synchronous framebuffer readback into KestrelUI's raster
   compositor. Readback adds GPU synchronization and a pixel copy per frame
   whose cost grows with the physical pixel count. Native QPainter/GL
   interleaving and legacy QtOpenGL are outside this subset.
   [OpenGL guide](docs/OPENGL.md)
 - The Linux AT-SPI2 bridge is optional. Windows and macOS have the
   in-process accessibility model, with desktop bridges still pending.
-- Dialogs are drawn by KiteUI. Native OS dialogs and native tray integration
+- Dialogs are drawn by KestrelUI. Native OS dialogs and native tray integration
   are outside this release.
 - Desktop use requires system-provided SDL2 2.24+ in the 2.x series. The
   in-process offscreen backend can run without SDL2.

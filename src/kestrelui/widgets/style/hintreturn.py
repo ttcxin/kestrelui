@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.gui import QRegion
+from kestrelui.gui import QRegion
 
 
 class QStyleHintReturn:
@@ -51,6 +51,6 @@ class QStyleHintReturnVariant(QStyleHintReturn):
     @variant.setter
     def variant(self, value):
         """Store a value after unwrapping any QVariant."""
-        from kiteui.core.variant import _unwrap_variant
+        from kestrelui.core.variant import _unwrap_variant
 
         self._variant = _unwrap_variant(value)

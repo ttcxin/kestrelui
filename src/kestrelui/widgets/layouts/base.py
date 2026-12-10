@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QObject, QMargins, QRect, QSize, Qt
+from kestrelui.core import QObject, QMargins, QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
 from .items import (ALIGN_MASKS, MAX_SIZE, QLayoutItem, QWidgetItem, _axis_spec,
@@ -236,7 +236,7 @@ class QLayout(QObject, QLayoutItem):
 
     def widgetEvent(self, event):
         """Update top-level layout geometry in response to host widget events."""
-        from kiteui.core import QEvent
+        from kestrelui.core import QEvent
 
         if event.type() in (QEvent.Resize, QEvent.LayoutRequest, QEvent.Show):
             self.activate()
@@ -425,7 +425,7 @@ class QLayout(QObject, QLayoutItem):
             self.invalidate()
 
     def _measure_for_host(self):
-        from kiteui.gui.text import FontResolver, defaultLocale
+        from kestrelui.gui.text import FontResolver, defaultLocale
 
         defaults = _top_level_margin, _default_spacing, defaultLocale(), FontResolver()._revision
         if defaults != self._measurements_defaults:

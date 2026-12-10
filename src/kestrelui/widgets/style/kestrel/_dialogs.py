@@ -1,8 +1,8 @@
-"""Kite message-box vector icon presentation."""
+"""Kestrel message-box vector icon presentation."""
 
-from kiteui.core import QRect
-from kiteui.gui import QPalette
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect
+from kestrelui.gui import QPalette
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_primitive

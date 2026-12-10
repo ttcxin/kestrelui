@@ -7,15 +7,27 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.QtCore import QCoreApplication, QDir, QFileInfo, QStandardPaths, QUrl
-from kiteui.core import paths, settings, url
-from kiteui.widgets import filesystemmodel
+from kestrelui.QtCore import QCoreApplication, QDir, QFileInfo, QStandardPaths, QUrl
+from kestrelui.core import paths, settings, url
+from kestrelui.widgets import filesystemmodel
+
+# Synthetic native home directories used by the cross-platform fixtures.
+MAC_USERS = PurePosixPath("/", "Users")
+MAC_ADA = str(MAC_USERS / "Ada")
+MAC_ADA_LOWER = str(MAC_USERS / "ada")
+MAC_ELOISE = str(MAC_USERS / "Éloïse")
+MAC_M = str(MAC_USERS / "m")
+WIN_USERS = PureWindowsPath("C:/", "Users")
+WIN_ADA = str(WIN_USERS / "Ada")
+WIN_ADA_POSIX = (WIN_USERS / "Ada").as_posix()
+WIN_USER = str(WIN_USERS / "User")
+DRIVE_ROOT = str(PurePosixPath("/", "root"))
 
 
 WINDOWS_PATHS = [
     (r"C:\work\..\Report.txt", "C:/Report.txt", "Report.txt", "C:/"),
-    (r"d:\Program Files\Kite\notes.md", "d:/Program Files/Kite/notes.md", "notes.md",
-     "d:/Program Files/Kite"),
+    (r"d:\Program Files\Kestrel\notes.md", "d:/Program Files/Kestrel/notes.md", "notes.md",
+     "d:/Program Files/Kestrel"),
     (r"Z:\a/b\c.tar.gz", "Z:/a/b/c.tar.gz", "c.tar.gz", "Z:/a/b"),
     (r"C:\a\日本語.txt", "C:/a/日本語.txt", "日本語.txt", "C:/a"),
     (r"\\NAS\share\a\..\a b.txt", "//NAS/share/a b.txt", "a b.txt", "//NAS/share/"),
@@ -24,29 +36,29 @@ WINDOWS_PATHS = [
     (r"\\?\UNC\host\share\x\item", "//?/UNC/host/share/x/item", "item", "//?/UNC/host/share/x"),
     (r"C:relative\child", "C:relative/child", "child", "C:relative"),
     (r".\one\..\two", "two", "two", "."),
-    (r"\root\thing", "/root/thing", "thing", "/root"),
+    (r"\root\thing", DRIVE_ROOT + "/thing", "thing", DRIVE_ROOT),
     (r"one\two\.hidden", "one/two/.hidden", ".hidden", "one/two"),
     ("C:/", "C:/", "", "C:/"),
     ("//NAS/share/", "//NAS/share/", "", "//NAS/share/"),
 ]
 MAC_PATHS = [
-    ("/Applications/Kite.app/Contents/Resources/../Info.plist",
-     "/Applications/Kite.app/Contents/Info.plist", "Info.plist", "/Applications/Kite.app/Contents"),
-    ("/Applications/Long Name.app/Contents/MacOS/kite", "/Applications/Long Name.app/Contents/MacOS/kite",
-     "kite", "/Applications/Long Name.app/Contents/MacOS"),
-    ("/Volumes/Work/Kite.app//Contents/Resources/a.txt", "/Volumes/Work/Kite.app/Contents/Resources/a.txt",
-     "a.txt", "/Volumes/Work/Kite.app/Contents/Resources"),
-    ("/Users/Éloïse/Library/Preferences/com.kite.App.plist",
-     "/Users/Éloïse/Library/Preferences/com.kite.App.plist", "com.kite.App.plist",
-     "/Users/Éloïse/Library/Preferences"),
-    ("/Users/m/Library/Containers/id/Data/../Data/Library/Caches/kite",
-     "/Users/m/Library/Containers/id/Data/Library/Caches/kite", "kite",
-     "/Users/m/Library/Containers/id/Data/Library/Caches"),
-    ("/Users/m/Library/Application Support/KiteUI/資料", "/Users/m/Library/Application Support/KiteUI/資料",
-     "資料", "/Users/m/Library/Application Support/KiteUI"),
+    ("/Applications/Kestrel.app/Contents/Resources/../Info.plist",
+     "/Applications/Kestrel.app/Contents/Info.plist", "Info.plist", "/Applications/Kestrel.app/Contents"),
+    ("/Applications/Long Name.app/Contents/MacOS/kestrel", "/Applications/Long Name.app/Contents/MacOS/kestrel",
+     "kestrel", "/Applications/Long Name.app/Contents/MacOS"),
+    ("/Volumes/Work/Kestrel.app//Contents/Resources/a.txt", "/Volumes/Work/Kestrel.app/Contents/Resources/a.txt",
+     "a.txt", "/Volumes/Work/Kestrel.app/Contents/Resources"),
+    (MAC_ELOISE + "/Library/Preferences/com.kestrel.App.plist",
+     MAC_ELOISE + "/Library/Preferences/com.kestrel.App.plist", "com.kestrel.App.plist",
+     MAC_ELOISE + "/Library/Preferences"),
+    (MAC_M + "/Library/Containers/id/Data/../Data/Library/Caches/kestrel",
+     MAC_M + "/Library/Containers/id/Data/Library/Caches/kestrel", "kestrel",
+     MAC_M + "/Library/Containers/id/Data/Library/Caches"),
+    (MAC_M + "/Library/Application Support/KestrelUI/資料", MAC_M + "/Library/Application Support/KestrelUI/資料",
+     "資料", MAC_M + "/Library/Application Support/KestrelUI"),
     (r"/Volumes/Case/dots\are-literal", r"/Volumes/Case/dots\are-literal",
      r"dots\are-literal", "/Volumes/Case"),
-    ("/Users/m/Documents/café.txt", "/Users/m/Documents/café.txt", "café.txt", "/Users/m/Documents"),
+    (MAC_M + "/Documents/café.txt", MAC_M + "/Documents/café.txt", "café.txt", MAC_M + "/Documents"),
     ("//private/tmp/doc", "/private/tmp/doc", "doc", "/private/tmp"),
     ("./sub/../a", "a", "a", "."),
     ("/", "/", "", "/"),
@@ -80,29 +92,29 @@ def test_dir_and_file_join(monkeypatch, module, raw, clean, name, parent):
 
 
 @pytest.mark.parametrize("platform,module,home,appdir", [
-    ("win32", ntpath, r"C:\Users\Ada", r"C:\Kite Tools\kite.exe"),
-    ("darwin", posixpath, "/Users/ada", "/Applications/Kite.app/Contents/MacOS/kite"),
+    ("win32", ntpath, WIN_ADA, r"C:\Kestrel Tools\kestrel.exe"),
+    ("darwin", posixpath, MAC_ADA_LOWER, "/Applications/Kestrel.app/Contents/MacOS/kestrel"),
 ])
 @pytest.mark.parametrize("location,win,mac", [
-    ("HomeLocation", "C:/Users/Ada", "/Users/ada"),
-    ("DesktopLocation", "C:/Users/Ada/Desktop", "/Users/ada/Desktop"),
-    ("DocumentsLocation", "C:/Users/Ada/Documents", "/Users/ada/Documents"),
-    ("MusicLocation", "C:/Users/Ada/Music", "/Users/ada/Music"),
-    ("MoviesLocation", "C:/Users/Ada/Videos", "/Users/ada/Movies"),
-    ("PicturesLocation", "C:/Users/Ada/Pictures", "/Users/ada/Pictures"),
-    ("DownloadLocation", "C:/Users/Ada/Downloads", "/Users/ada/Downloads"),
-    ("AppDataLocation", "R:/Roaming/Team/Kite", "/Users/ada/Library/Application Support/Team/Kite"),
-    ("AppLocalDataLocation", "L:/Local/Team/Kite", "/Users/ada/Library/Application Support/Team/Kite"),
-    ("AppConfigLocation", "L:/Local/Team/Kite", "/Users/ada/Library/Preferences/Team/Kite"),
-    ("ConfigLocation", "L:/Local/Team/Kite", "/Users/ada/Library/Preferences"),
-    ("GenericConfigLocation", "L:/Local", "/Users/ada/Library/Preferences"),
-    ("GenericDataLocation", "L:/Local", "/Users/ada/Library/Application Support"),
-    ("CacheLocation", "L:/Local/Team/Kite/cache", "/Users/ada/Library/Caches/Team/Kite"),
-    ("GenericCacheLocation", "L:/Local/cache", "/Users/ada/Library/Caches"),
-    ("RuntimeLocation", "C:/Users/Ada", "/Users/ada/Library/Application Support"),
+    ("HomeLocation", WIN_ADA_POSIX, MAC_ADA_LOWER),
+    ("DesktopLocation", WIN_ADA_POSIX + "/Desktop", MAC_ADA_LOWER + "/Desktop"),
+    ("DocumentsLocation", WIN_ADA_POSIX + "/Documents", MAC_ADA_LOWER + "/Documents"),
+    ("MusicLocation", WIN_ADA_POSIX + "/Music", MAC_ADA_LOWER + "/Music"),
+    ("MoviesLocation", WIN_ADA_POSIX + "/Videos", MAC_ADA_LOWER + "/Movies"),
+    ("PicturesLocation", WIN_ADA_POSIX + "/Pictures", MAC_ADA_LOWER + "/Pictures"),
+    ("DownloadLocation", WIN_ADA_POSIX + "/Downloads", MAC_ADA_LOWER + "/Downloads"),
+    ("AppDataLocation", "R:/Roaming/Team/Kestrel", MAC_ADA_LOWER + "/Library/Application Support/Team/Kestrel"),
+    ("AppLocalDataLocation", "L:/Local/Team/Kestrel", MAC_ADA_LOWER + "/Library/Application Support/Team/Kestrel"),
+    ("AppConfigLocation", "L:/Local/Team/Kestrel", MAC_ADA_LOWER + "/Library/Preferences/Team/Kestrel"),
+    ("ConfigLocation", "L:/Local/Team/Kestrel", MAC_ADA_LOWER + "/Library/Preferences"),
+    ("GenericConfigLocation", "L:/Local", MAC_ADA_LOWER + "/Library/Preferences"),
+    ("GenericDataLocation", "L:/Local", MAC_ADA_LOWER + "/Library/Application Support"),
+    ("CacheLocation", "L:/Local/Team/Kestrel/cache", MAC_ADA_LOWER + "/Library/Caches/Team/Kestrel"),
+    ("GenericCacheLocation", "L:/Local/cache", MAC_ADA_LOWER + "/Library/Caches"),
+    ("RuntimeLocation", WIN_ADA_POSIX, MAC_ADA_LOWER + "/Library/Application Support"),
     ("TempLocation", "T:/Scratch", "/private/var/folders/ada/T"),
-    ("FontsLocation", "", "/Users/ada/Library/Fonts"),
-    ("ApplicationsLocation", "R:/Roaming/Microsoft/Windows/Start Menu/Programs", "/Users/ada/Applications"),
+    ("FontsLocation", "", MAC_ADA_LOWER + "/Library/Fonts"),
+    ("ApplicationsLocation", "R:/Roaming/Microsoft/Windows/Start Menu/Programs", MAC_ADA_LOWER + "/Applications"),
 ])
 def test_writable_location(monkeypatch, platform, module, home, appdir, location, win, mac):
     monkeypatch.setattr(paths, "_path", module)
@@ -113,7 +125,7 @@ def test_writable_location(monkeypatch, platform, module, home, appdir, location
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(paths, "tempfile", SimpleNamespace(gettempdir=lambda: "/private/var/folders/ada/T"))
     monkeypatch.setattr(QCoreApplication, "_organization", "Team")
-    monkeypatch.setattr(QCoreApplication, "_name", "Kite")
+    monkeypatch.setattr(QCoreApplication, "_name", "Kestrel")
     loc = QStandardPaths.StandardLocation[location]
     expected = win if platform == "win32" else mac
     assert QStandardPaths.writableLocation(loc) == expected
@@ -125,33 +137,33 @@ def test_writable_location(monkeypatch, platform, module, home, appdir, location
 @pytest.mark.parametrize("loc,suffix", [
     ("AppDataLocation", "Resources"), ("AppLocalDataLocation", "Resources"),
     ("GenericDataLocation", "Application Support"), ("ConfigLocation", "Preferences"),
-    ("AppConfigLocation", "Preferences/Team/Kite"), ("CacheLocation", "Caches/Team/Kite"),
+    ("AppConfigLocation", "Preferences/Team/Kestrel"), ("CacheLocation", "Caches/Team/Kestrel"),
     ("GenericCacheLocation", "Caches"), ("FontsLocation", "Fonts"),
 ])
 def test_mac_shared_locations(monkeypatch, loc, suffix):
-    monkeypatch.setenv("HOME", "/Users/ada")
+    monkeypatch.setenv("HOME", MAC_ADA_LOWER)
     monkeypatch.setattr(paths, "_path", posixpath)
     monkeypatch.setattr(paths, "sys", SimpleNamespace(
-        platform="darwin", executable="/Applications/Kite.app/Contents/MacOS/kite"))
+        platform="darwin", executable="/Applications/Kestrel.app/Contents/MacOS/kestrel"))
     monkeypatch.setattr(QCoreApplication, "_organization", "Team")
-    monkeypatch.setattr(QCoreApplication, "_name", "Kite")
+    monkeypatch.setattr(QCoreApplication, "_name", "Kestrel")
     found = QStandardPaths.standardLocations(QStandardPaths.StandardLocation[loc])
-    expected = ("/Applications/Kite.app/Contents/Resources" if suffix == "Resources" else "/Library/" + suffix)
+    expected = ("/Applications/Kestrel.app/Contents/Resources" if suffix == "Resources" else "/Library/" + suffix)
     assert expected in found[1:]
 
 
 @pytest.mark.parametrize("loc,suffix", [
-    ("AppDataLocation", "/Team/Kite"), ("AppLocalDataLocation", "/Team/Kite"),
-    ("GenericDataLocation", ""), ("ConfigLocation", "/Team/Kite"),
-    ("AppConfigLocation", "/Team/Kite"), ("GenericConfigLocation", ""),
+    ("AppDataLocation", "/Team/Kestrel"), ("AppLocalDataLocation", "/Team/Kestrel"),
+    ("GenericDataLocation", ""), ("ConfigLocation", "/Team/Kestrel"),
+    ("AppConfigLocation", "/Team/Kestrel"), ("GenericConfigLocation", ""),
 ])
 def test_windows_common_data_can_be_unc(monkeypatch, loc, suffix):
     monkeypatch.setattr(paths, "_path", ntpath)
-    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="win32", executable=r"C:\kite\kite.exe"))
-    monkeypatch.setenv("USERPROFILE", r"C:\Users\Ada")
+    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="win32", executable=r"C:\kestrel\kestrel.exe"))
+    monkeypatch.setenv("USERPROFILE", WIN_ADA)
     monkeypatch.setenv("PROGRAMDATA", r"\\filesrv\shared\ProgramData")
     monkeypatch.setattr(QCoreApplication, "_organization", "Team")
-    monkeypatch.setattr(QCoreApplication, "_name", "Kite")
+    monkeypatch.setattr(QCoreApplication, "_name", "Kestrel")
     assert "//filesrv/shared/ProgramData" + suffix in QStandardPaths.standardLocations(
         QStandardPaths.StandardLocation[loc])[1:]
 
@@ -161,14 +173,14 @@ def test_windows_common_data_can_be_unc(monkeypatch, loc, suffix):
     (ntpath, r"\\NAS\share\one two", "//nas/share/one two", b"file://nas/share/one%20two"),
     (ntpath, r"\\?\UNC\NAS\share\work", "//nas/share/work", b"file://nas/share/work"),
     (ntpath, r"\\?\D:\deep\name", "D:/deep/name", b"file:///D:/deep/name"),
-    (ntpath, r"\root\one", "/root/one", b"file:///root/one"),
+    (ntpath, r"\root\one", DRIVE_ROOT + "/one", b"file://" + DRIVE_ROOT.encode() + b"/one"),
     (ntpath, r"relative\one", "relative/one", b"file:relative/one"),
     (ntpath, "\\\\nas\\shared folder\\", "//nas/shared folder/", b"file://nas/shared%20folder/"),
     (posixpath, "/Volumes/Work/a%20", "/Volumes/Work/a%20", b"file:///Volumes/Work/a%2520"),
     (posixpath, "/Applications/Example.app/Contents/Info.plist", "/Applications/Example.app/Contents/Info.plist",
      b"file:///Applications/Example.app/Contents/Info.plist"),
     (posixpath, r"one\two", r"one\two", b"file:one%5Ctwo"),
-    (posixpath, "/Users/ada/日本語", "/Users/ada/日本語", b"file:///Users/ada/%E6%97%A5%E6%9C%AC%E8%AA%9E"),
+    (posixpath, MAC_ADA_LOWER + "/日本語", MAC_ADA_LOWER + "/日本語", b"file://" + MAC_ADA_LOWER.encode() + b"/%E6%97%A5%E6%9C%AC%E8%AA%9E"),
     (posixpath, "/Volumes/Café/a?b", "/Volumes/Café/a?b", b"file:///Volumes/Caf%C3%A9/a%3Fb"),
 ])
 def test_local_url_roundtrip(monkeypatch, module, raw, local, encoded):
@@ -182,15 +194,15 @@ def test_local_url_roundtrip(monkeypatch, module, raw, local, encoded):
 @pytest.mark.parametrize("platform,module,folder,system,variable", [
     ("win32", PureWindowsPath, r"\\server\share\Roaming", False, "APPDATA"),
     ("win32", PureWindowsPath, r"D:\Machine Data", True, "PROGRAMDATA"),
-    ("win32", PureWindowsPath, r"C:\Users\User\Roaming", False, "APPDATA"),
-    ("darwin", PurePosixPath, "/Users/Ada/Library/Preferences", False, "APPDATA"),
+    ("win32", PureWindowsPath, WIN_USER + r"\Roaming", False, "APPDATA"),
+    ("darwin", PurePosixPath, MAC_ADA + "/Library/Preferences", False, "APPDATA"),
     ("darwin", PurePosixPath, "/Library/Preferences", True, "APPDATA"),
 ])
 def test_settings_configuration_path(monkeypatch, platform, module, folder, system, variable):
     class NativePath(module):
         @classmethod
         def home(cls):
-            return cls(r"C:\Users\User" if platform == "win32" else "/Users/Ada")
+            return cls(WIN_USER if platform == "win32" else MAC_ADA)
 
     monkeypatch.setattr(settings, "Path", NativePath)
     monkeypatch.setattr(settings, "sys", SimpleNamespace(platform=platform))
@@ -242,9 +254,9 @@ def test_windows_filesystem_model_path_lookup(monkeypatch, root, requested, vali
 def test_embedded_resources_follow_platform_selector(tmp_path, monkeypatch, platform, token, spelling):
     from io import StringIO
 
-    from kiteui.QtCore import QFile, QFileSelector, QResource
-    from kiteui.core import fileselector
-    from kiteui.rcc import compileQrc
+    from kestrelui.QtCore import QFile, QFileSelector, QResource
+    from kestrelui.core import fileselector
+    from kestrelui.rcc import compileQrc
 
     monkeypatch.delenv("QT_NO_BUILTIN_SELECTORS", raising=False)
     monkeypatch.setattr(fileselector, "_environment_selectors", lambda: ())
@@ -280,12 +292,12 @@ def test_embedded_resources_follow_platform_selector(tmp_path, monkeypatch, plat
     (ntpath, "C:/Home", r"\Downloads\x.txt", "C:/Downloads/x.txt"),
     (ntpath, "C:/Home", r"\\server\share\x.txt", "//server/share/x.txt"),
     (ntpath, "C:/Home", r"D:\File Box\x.txt", "D:/File Box/x.txt"),
-    (posixpath, "/Users/Ada", "/Applications/Kite.app/Contents/Info.plist",
-     "/Applications/Kite.app/Contents/Info.plist"),
-    (posixpath, "/Users/Ada/Documents", "../Library/Preferences", "/Users/Ada/Library/Preferences"),
+    (posixpath, MAC_ADA, "/Applications/Kestrel.app/Contents/Info.plist",
+     "/Applications/Kestrel.app/Contents/Info.plist"),
+    (posixpath, MAC_ADA + "/Documents", "../Library/Preferences", MAC_ADA + "/Library/Preferences"),
 ])
 def test_file_dialog_resolves_native_typed_paths(monkeypatch, module, root, entered, expected):
-    from kiteui.widgets import filedialog
+    from kestrelui.widgets import filedialog
 
     monkeypatch.setattr(paths, "_path", module)
     monkeypatch.setattr(filedialog, "_path", module)

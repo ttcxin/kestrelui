@@ -5,9 +5,9 @@ from time import perf_counter, process_time
 import pytest
 import skia
 
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QGridLayout, QPushButton, QWidget
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QGridLayout, QPushButton, QWidget
 
 
 def _show_grid(app, columns):
@@ -86,7 +86,7 @@ def test_hover_presents_only_button_and_ring_pixels(dpr, monkeypatch):
                 area += previous.width() * previous.height()
             focus = buttons[0]
             if focus in (button, previous):
-                # Kite's ring extends at most three logical pixels beyond each edge.
+                # Kestrel's ring extends at most three logical pixels beyond each edge.
                 area += (focus.width() + 6) * (focus.height() + 6) - focus.width() * focus.height()
             assert window.flushCount == count + 1
             assert 0 < sum(writes) <= area * dpr**2

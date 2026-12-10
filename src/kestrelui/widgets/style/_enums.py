@@ -2,7 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core._signedflag import _SignedFlag
+from kestrelui.core._signedflag import _SignedFlag
 
 
 class PrimitiveElement(IntEnum):
@@ -242,7 +242,7 @@ class SubControl(_SignedFlag):
     SC_ScrollBarGroove = 128
     SC_TitleBarContextHelpButton = 128
     SC_TitleBarLabel = 256
-    # Kite extensions for separately styled slider page areas.
+    # Kestrel extensions for separately styled slider page areas.
     SC_SliderSubPage = 512
     SC_SliderAddPage = 1024
     SC_All = -1

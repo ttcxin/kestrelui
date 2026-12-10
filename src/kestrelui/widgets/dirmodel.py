@@ -2,7 +2,7 @@
 
 import os
 
-from kiteui.core import QDir, QModelIndex, QObject, Qt
+from kestrelui.core import QDir, QModelIndex, QObject, Qt
 
 from .filesystemmodel import QFileSystemModel
 

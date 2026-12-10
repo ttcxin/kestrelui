@@ -1,4 +1,4 @@
-"""Runtime catalogs for Qt Linguist TS and QM, and Kite JSON."""
+"""Runtime catalogs for Qt Linguist TS and QM, and Kestrel JSON."""
 
 import json
 import os

@@ -1,15 +1,15 @@
 import pytest
 
-from kiteui.core import QPoint, QRect, QSize, Qt
-from kiteui.gui import QColor, QIcon, QPainter, QPixmap
-from kiteui.gui.glyphs import GLYPHS
-from kiteui.test import QTest, grabWindow
-from kiteui.widgets import (
-    KiteStyle, QCommonStyle, QProxyStyle, QStyle, QStyleFactory, QStyleOption,
+from kestrelui.core import QPoint, QRect, QSize, Qt
+from kestrelui.gui import QColor, QIcon, QPainter, QPixmap
+from kestrelui.gui.glyphs import GLYPHS
+from kestrelui.test import QTest, grabWindow
+from kestrelui.widgets import (
+    KestrelStyle, QCommonStyle, QProxyStyle, QStyle, QStyleFactory, QStyleOption,
     QStyleOptionButton, QStyleOptionComplex, QStyleOptionFocusRect, QToolButton, QWidget,
 )
-from kiteui.widgets.style import kite
-from kiteui.widgets.style.kite._glyphs import _paths
+from kestrelui.widgets.style import kestrel
+from kestrelui.widgets.style.kestrel._glyphs import _paths
 
 
 @pytest.mark.parametrize("glyph", list(GLYPHS))
@@ -40,12 +40,12 @@ def test_all_builtin_glyphs(offscreen, glyph):
 ])
 def test_registry_dispatch_and_fallback(monkeypatch, table, register, method, args):
     custom = 0xF000ABCD
-    style, common = KiteStyle(), QCommonStyle()
+    style, common = KestrelStyle(), QCommonStyle()
     assert getattr(style, method)(custom, *args) == getattr(common, method)(custom, *args)
     marker = object()
-    monkeypatch.setitem(getattr(kite, table), custom, None)
+    monkeypatch.setitem(getattr(kestrel, table), custom, None)
 
-    @getattr(kite, register)(custom)
+    @getattr(kestrel, register)(custom)
     def handle(instance, *args):
         assert instance is style
         return marker
@@ -103,8 +103,8 @@ def test_proxy_lifecycle_and_style_polish(offscreen):
             self.polished.append(target)
             return super().polish(target)
 
-    assert QStyleFactory.keys() == ["Kite"]
-    assert isinstance(QStyleFactory.create("kItE"), KiteStyle)
+    assert QStyleFactory.keys() == ["Kestrel"]
+    assert isinstance(QStyleFactory.create("kEstreL"), KestrelStyle)
     assert QStyleFactory.create("missing") is None
     widget = QWidget()
     widget.show()

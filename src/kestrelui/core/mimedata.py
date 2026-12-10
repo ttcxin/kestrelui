@@ -61,7 +61,7 @@ class QMimeData(QObject):
             result = b"".join((channel * 257).to_bytes(2, "big") for channel in value.getRgb())
         else:
             result = bytes(value)
-        from kiteui import core
+        from kestrelui import core
         return getattr(core, "QByteArray", bytes)(result)
 
     def setData(self, mimeType, data):
@@ -118,7 +118,7 @@ class QMimeData(QObject):
 
     def imageData(self):
         """Return a copy of the image, or None when unavailable."""
-        from kiteui.gui import QImage
+        from kestrelui.gui import QImage
 
         value = self.retrieveData(IMAGE, QImage)
         if isinstance(value, QImage):
@@ -131,7 +131,7 @@ class QMimeData(QObject):
 
     def setImageData(self, image):
         """Store an image using the image/png representation."""
-        from kiteui.gui import QImage
+        from kestrelui.gui import QImage
         self._formats[IMAGE] = QImage(image)
 
     def hasImage(self):
@@ -140,7 +140,7 @@ class QMimeData(QObject):
 
     def colorData(self):
         """Return a copy of the color, or None when unavailable."""
-        from kiteui.gui import QColor
+        from kestrelui.gui import QColor
 
         value = self.retrieveData(COLOR, QColor)
         if isinstance(value, QColor):
@@ -151,7 +151,7 @@ class QMimeData(QObject):
 
     def setColorData(self, color):
         """Store a color including its alpha channel."""
-        from kiteui.gui import QColor
+        from kestrelui.gui import QColor
         self._formats[COLOR] = QColor(color)
 
     def hasColor(self):

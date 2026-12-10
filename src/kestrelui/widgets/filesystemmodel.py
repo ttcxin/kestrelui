@@ -5,8 +5,8 @@ import os
 from os import path as _path
 import sys
 
-from kiteui.core import QAbstractItemModel, QDir, QFileInfo, QFileSystemWatcher, QModelIndex, Qt, Signal
-from kiteui.core.paths import _entries, _matches, _same_path
+from kestrelui.core import QAbstractItemModel, QDir, QFileInfo, QFileSystemWatcher, QModelIndex, Qt, Signal
+from kestrelui.core.paths import _entries, _matches, _same_path
 
 from .fileiconprovider import QFileIconProvider
 

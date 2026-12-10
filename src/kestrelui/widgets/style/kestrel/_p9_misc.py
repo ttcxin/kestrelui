@@ -1,6 +1,6 @@
-"""Kite style hints and toolbox dispatch using public option types."""
+"""Kestrel style hints and toolbox dispatch using public option types."""
 
-from kiteui.gui import QPainterPath, QRegion
+from kestrelui.gui import QPainterPath, QRegion
 
 from ..base import QStyle
 from ..hintreturn import QStyleHintReturnMask

@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QPoint, Qt, QTimer
-from kiteui.gui import QStandardItem, QStandardItemModel
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt, QTimer
+from kestrelui.gui import QStandardItem, QStandardItemModel
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import (
     QDialogButtonBox, QFileDialog, QInputDialog, QLineEdit, QMenu, QMessageBox, QPlainTextEdit,
     QTextBrowser, QTextEdit, QTreeView,
 )

@@ -5,12 +5,12 @@ import sys
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QByteArray, QDataStream, QDate, QDateTime, QFileSelector, QLocale, QLoggingCategory,
     QIODevice, QMessageLogger, QMetaType, QRegularExpression, QRegularExpressionMatchIterator, QSettings,
     QStringListModel, QTime, QUrl, QVariant, QWinEventNotifier, Qt, qInstallMessageHandler,
 )
-from kiteui.QtGui import QColor, QStandardItemModel
+from kestrelui.QtGui import QColor, QStandardItemModel
 
 
 @pytest.mark.parametrize(("value", "method", "expected"), [
@@ -168,7 +168,7 @@ def test_capture_groups_and_iterator_failures():
 @pytest.mark.parametrize("extra", ["", "holiday", "missing"])
 @pytest.mark.parametrize("url", [False, True])
 def test_file_selector_priority_nesting_and_url(language, extra, url, tmp_path, monkeypatch):
-    import kiteui.core.fileselector as module
+    import kestrelui.core.fileselector as module
 
     old_locale = QLocale()
     QLocale.setDefault(QLocale(language))
@@ -233,7 +233,7 @@ def test_win_notifier_requires_windows():
 def test_file_selector_mounted_resources(archive, tmp_path, monkeypatch):
     from zipfile import ZipFile
 
-    from kiteui.QtCore import QResource
+    from kestrelui.QtCore import QResource
 
     monkeypatch.setenv("QT_NO_BUILTIN_SELECTORS", "1")
     mount = tmp_path / "app.zip" if archive else tmp_path

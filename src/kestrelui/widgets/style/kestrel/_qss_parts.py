@@ -1,6 +1,6 @@
 """Shared stylesheet subcontrol placement and painting."""
 
-from kiteui.core import QRect, QSize, Qt
+from kestrelui.core import QRect, QSize, Qt
 
 from ..._qss.computed import EMPTY, resolve_brush
 from ..._qss.render import draw_box, draw_image, part_rect, pixmap
@@ -71,7 +71,7 @@ def paint(painter, widget, part, rect):
 
 
 def glyph(style, painter, widget, part, rect, name, palette, default_ink):
-    """Paint an image or a Kite glyph, retaining independent box styling."""
+    """Paint an image or a Kestrel glyph, retaining independent box styling."""
     paint(painter, widget, part, rect)
     if "image" not in part.values and hasattr(style, "drawGlyph"):
         content = part.metrics(widget).rects(rect)["content"] if part.box else rect

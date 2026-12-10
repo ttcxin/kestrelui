@@ -2,11 +2,11 @@
 
 import pytest
 
-from kiteui.core import QPoint, QRect, Qt, QTimer, delete
-from kiteui.gui import QColor, QFont, QIcon, QPixmap
-from kiteui.platform.base import ScreenInfo, ScreensChangedEvent, WindowFlags
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, Qt, QTimer, delete
+from kestrelui.gui import QColor, QFont, QIcon, QPixmap
+from kestrelui.platform.base import ScreenInfo, ScreensChangedEvent, WindowFlags
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QApplication, QCheckBox, QDesktopWidget, QErrorMessage, QFocusFrame, QLabel,
     QLineEdit, QListWidget, QMenu, QProgressBar, QProgressDialog, QPushButton,
     QRubberBand, QSplashScreen, QSystemTrayIcon, QVBoxLayout, QWhatsThis,
@@ -155,7 +155,7 @@ class _Page(QWizardPage):
 @pytest.mark.parametrize("skip", [False, True])
 @pytest.mark.parametrize("validate", [False, True])
 def test_wizard_required_input_and_validation(scene, monkeypatch, platform, direction, skip, validate):
-    from kiteui.gui import keysequence
+    from kestrelui.gui import keysequence
     app, _ = scene
     monkeypatch.setattr(keysequence, "_platform_override", platform)
     wizard = QWizard()
@@ -284,7 +284,7 @@ def test_error_queue_and_suppression(scene, use_type, dismissal, suppress):
 
 
 def test_error_log_handler_hook(scene, monkeypatch):
-    from kiteui import core
+    from kestrelui import core
     app, _ = scene
     installed = []
     monkeypatch.setattr(core, "qInstallMessageHandler", installed.append, raising=False)

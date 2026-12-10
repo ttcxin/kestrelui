@@ -6,7 +6,7 @@ import sqlite3
 from threading import RLock, current_thread
 from urllib.parse import quote
 
-from kiteui.core import QObject, Signal, QVariant, qWarning
+from kestrelui.core import QObject, Signal, QVariant, qWarning
 
 from ._values import QSql, QSqlError, QSqlField, QSqlIndex, QSqlRecord, _enum_aliases
 

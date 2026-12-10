@@ -1,7 +1,7 @@
 """Accessible editor operations backed by the existing text layout and cursor."""
 
-from kiteui.core import QRect, QRectF
-from kiteui.gui.accessible import QAccessible as A, QAccessibleEditableTextInterface, QAccessibleTextInterface
+from kestrelui.core import QRect, QRectF
+from kestrelui.gui.accessible import QAccessible as A, QAccessibleEditableTextInterface, QAccessibleTextInterface
 
 from ._accessible import QAccessibleWidget, _buddy_labels, _label_text, _screen_rect
 from .lineedit import QLineEdit

@@ -9,7 +9,7 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Create one application before creating widgets. A widget with no parent becomes a top-level window when shown.
 
 ```python
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QApplication, QFormLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -62,7 +62,7 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QApplication, QFormLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 

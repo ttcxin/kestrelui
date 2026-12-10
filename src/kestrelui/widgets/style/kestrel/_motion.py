@@ -1,9 +1,9 @@
-"""Track the color transition amounts used by Kite controls."""
+"""Track the color transition amounts used by Kestrel controls."""
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEasingCurve, QEvent, QObject, QPropertyAnimation, Property, Qt, delete
-from kiteui.core import animation as _animation
+from kestrelui.core import QEasingCurve, QEvent, QObject, QPropertyAnimation, Property, Qt, delete
+from kestrelui.core import animation as _animation
 
 
 class _Transitions(QObject):
@@ -36,7 +36,7 @@ class _Transitions(QObject):
 
     def _change(self, name, end):
         if (not self._repaint or not _animation._animations_enabled
-                or not self.parent()._kite_app.isEffectEnabled(Qt.UI_General)):
+                or not self.parent()._kestrel_app.isEffectEnabled(Qt.UI_General)):
             if getattr(self, name) != end:
                 setattr(self, name, end)
             return
@@ -74,13 +74,13 @@ class _Transitions(QObject):
 def polish(style, target):
     """Attach one motion observer to a widget."""
     from ...widget import QWidget
-    from . import KiteStyle
+    from . import KestrelStyle
     if isinstance(target, QWidget):
         states = getattr(style, "_motion_states", None)
         if states is None:
             states = style._motion_states = WeakKeyDictionary()
         if target not in states:
-            state = _Transitions(target, repaint=type(target) is not QWidget or type(style) is not KiteStyle)
+            state = _Transitions(target, repaint=type(target) is not QWidget or type(style) is not KestrelStyle)
             target.installEventFilter(state)
             states[target] = state
 

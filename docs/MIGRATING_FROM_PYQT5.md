@@ -1,32 +1,32 @@
 # Migrating from PyQt5
 
-Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, `QtNetwork`, `QtPrintSupport`,
+Change `PyQt5` to `kestrelui` in imports from `QtCore`, `QtGui`, `QtNetwork`, `QtPrintSupport`,
 `QtSvg`, and `QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
-`from kiteui import QtCore, QtWidgets`. The
+`from kestrelui import QtCore, QtWidgets`. The
 [coverage table](API_COVERAGE.md) shows where each class belongs and which
 classes have material limitations. The [six standalone examples](../examples/pyqt5_style)
 use the shared API.
 
-`pyqtSignal`, `pyqtSlot`, and `pyqtProperty` are aliases for KiteUI's
+`pyqtSignal`, `pyqtSlot`, and `pyqtProperty` are aliases for KestrelUI's
 descriptors and decorator. `pyqtBoundSignal` is the type of an instance's
 bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
 points still accept `exec_()`. `PYQT_VERSION_STR` equals
-`kiteui.__version__`, including the `rc2` suffix in `0.1.0rc2`, even
+`kestrelui.__version__`, including the `rc2` suffix in `0.1.0rc2`, even
 when the runtime alias is active. The packed `PYQT_VERSION` carries the numeric
 components `0.1.0` in the native namespace before installing the runtime alias.
 Without the [runtime alias](#runtime-alias),
 `QT_VERSION_STR`, `QT_VERSION`, `qVersion()`, and
-`QLibraryInfo.version()` also report the KiteUI version.
+`QLibraryInfo.version()` also report the KestrelUI version.
 
 ## What differs
 
 ### Core behavior
 
-- `QCoreApplication.libraryPaths()` manages compatibility search directories. KiteUI's Python and platform integrations use their own loaders. Qt binary plugins require the Qt runtime.
+- `QCoreApplication.libraryPaths()` manages compatibility search directories. KestrelUI's Python and platform integrations use their own loaders. Qt binary plugins require the Qt runtime.
 - `QDate.startOfDay()` and `endOfDay()` use the host time-zone database and Python's supported date-time range. `QUrl.toAce()` and `fromAce()` use Python's IDNA codec.
 - On Python 3.12 and later, the runtime alias reports the packed binding feature level 5.15.7 so consumers can select SIP primitive arrays. `sip.array` exposes writable packed doubles for `QPointF`, `QLineF`, `QRectF` and `QPainter.PixmapFragment`. Indexing and slicing return Python value snapshots. Native Qt object pointers remain unavailable.
-- `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
+- `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kestrel values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
 - `QRegularExpression` translates PCRE2 named groups and backreferences, literal spans,
   character escapes, Unicode 16 general categories and scripts, POSIX classes, and
   inline or scoped `i`, `m`, `s`, and `x` options to Python's regex engine.
@@ -51,7 +51,7 @@ Without the [runtime alias](#runtime-alias),
   of a collected parent remains usable with `parent() == None`. Posted
   events and queued signal calls retain receivers until delivery or removal.
   Shown top-level widgets are retained by the application.
-- `from kiteui import sip` gives `isdeleted` and immediate `delete`.
+- `from kestrelui import sip` gives `isdeleted` and immediate `delete`.
   Deletion must happen on the object's affinity thread.
   `voidptr` exposes contiguous byte storage and an address for consumers
   such as `QImage`. `setsize()` validates the size of its bounded backing
@@ -81,8 +81,8 @@ Without the [runtime alias](#runtime-alias),
   block the calling thread. A process wait on its owning thread can deliver its
   pending process notifications without pumping other GUI events.
 - `QTranslator` loads Qt Linguist TS XML, binary QM catalogs that retain
-  source and context, and Kite JSON. JSON maps contexts to messages and
-  supports a top-level `_language` tag. Integer plurals use KiteUI's
+  source and context, and Kestrel JSON. JSON maps contexts to messages and
+  supports a top-level `_language` tag. Integer plurals use KestrelUI's
   locale rules for all three formats. Catalog dependencies, compressed
   records without source or context, and QM plural bytecode are outside
   this subset. Installing or removing a catalog delivers `LanguageChange`.
@@ -107,7 +107,7 @@ Without the [runtime alias](#runtime-alias),
   `QJsonParseError` with a UTF-8 byte offset. Classification and the exact
   error position follow Python's decoder and can differ from Qt. Object
   and array accessors wrap values, and `toVariant()` returns plain containers.
-- `QRandomGenerator(seed)` reproduces sequences within KiteUI using Python's
+- `QRandomGenerator(seed)` reproduces sequences within KestrelUI using Python's
   generator. Seeded streams can differ from Qt's. The shared generator is
   available as `QRandomGenerator.global_()`.
 - `QCommandLineParser.process()` reports errors, help and version with
@@ -119,14 +119,14 @@ Without the [runtime alias](#runtime-alias),
   with the same algorithms available for HMAC. MD4 operations raise
   `ValueError`. Keccak uses a streaming Python implementation.
 - `QSharedMemory` uses Python's named segments and file locks for same-user
-  Kite processes on POSIX. Release outstanding views before detaching. A
+  Kestrel processes on POSIX. Release outstanding views before detaching. A
   segment can survive a crash. External Qt IPC key formats and Windows IPC
   are outside this subset.
 - `QSystemSemaphore` uses a persistent, file-backed counter on POSIX.
   `Create` resets the count. Processes using the same key must share the
   temporary directory.
 
-- State machines use the Kite event loop. Signal transitions accept bound signals with overload selection, or a sender and a byte signature such as `b"changed(int)"`. Object event transitions match a snapshot of the delivered Python event and leave its regular delivery in place.
+- State machines use the Kestrel event loop. Signal transitions accept bound signals with overload selection, or a sender and a byte signature such as `b"changed(int)"`. Object event transitions match a snapshot of the delivered Python event and leave its regular delivery in place.
 - State charts support targetless, internal, and external transitions. A nested transition exits states from the leaves inward, runs its action, and enters states from the common ancestor outward. For example, starting at `outer / inner / a`, going to `outside`, then targeting `outer / inner / b`, produces this trace
 
   1. Enter outer
@@ -145,12 +145,12 @@ Without the [runtime alias](#runtime-alias),
 - Property animations match assignments by target and property name. A transition can use an animation group or the machine's default animations. `propertiesAssigned` waits for the matching animations. Keep animation objects alive while the chart uses them.
 - `QSocketNotifier` accepts a Python socket or descriptor number, including a POSIX pipe. It emits the integer descriptor in the notifier's affinity thread. A notifier leaves the descriptor open. Disable the notifier before closing or replacing the descriptor.
 - Native event filters are available on the SDL2 backend. They receive `eventType == b"sdl2"` and the integer address of a borrowed `SDL_Event` union for the duration of the callback. Inspect the union's numeric type to identify the SDL event. Returning true, or a tuple whose first item is true, consumes the event. The offscreen platform delivers synthetic events through the regular QObject event path.
-- The public event dispatcher exposes event processing, wakeup, interrupt, and socket and native-filter registration. Kite's event loop continues to own timer scheduling.
+- The public event dispatcher exposes event processing, wakeup, interrupt, and socket and native-filter registration. Kestrel's event loop continues to own timer scheduling.
 
-- `QCalendar` converts Gregorian, Julian, Milankovic, arithmetic Jalali, and Islamic Civil dates using `dateFromParts` and `partsFromDate`. `QDate(year, month, day, calendar)` converts to the same Gregorian-backed date value. Month and weekday labels use Kite's locale table. Jalali month labels use English transliteration, and Islamic Civil labels support Arabic and English.
+- `QCalendar` converts Gregorian, Julian, Milankovic, arithmetic Jalali, and Islamic Civil dates using `dateFromParts` and `partsFromDate`. `QDate(year, month, day, calendar)` converts to the same Gregorian-backed date value. Month and weekday labels use Kestrel's locale table. Jalali month labels use English transliteration, and Islamic Civil labels support Arabic and English.
 
 - `QObject.connectNotify()` and `disconnectNotify()` report explicit Python
-  connection changes. The metadata index belongs to Kite's meta-object.
+  connection changes. The metadata index belongs to Kestrel's meta-object.
   Garbage collection prunes weak connections without running Python callbacks.
   The default hooks carry no additional policy.
 
@@ -158,14 +158,14 @@ Without the [runtime alias](#runtime-alias),
 
 - `QMainWindow.layout().sizeHint()` exposes the content-based window
   size. The built-in dock arrangement owns the window regions.
-- `QMainWindow.saveState()` returns a `QByteArray` with KiteUI's
+- `QMainWindow.saveState()` returns a `QByteArray` with KestrelUI's
   versioned state format. Convert it with `bytes(state)` when required
   by a Python API. `restoreState()` accepts both representations.
 - `QThread.start(priority)` and `setPriority()` record requested
   priorities. Python's thread scheduler continues to determine execution
   priority.
 
-- `QWidget.find()` looks up IDs in the live Kite-managed widget registry and
+- `QWidget.find()` looks up IDs in the live Kestrel-managed widget registry and
   returns `None` for other IDs. `effectiveWinId()` returns zero before a native
   surface exists. Window roles and icon captions are stored on the widget,
   and native shell integration varies by platform.
@@ -173,7 +173,7 @@ Without the [runtime alias](#runtime-alias),
   `setFallbackSessionManagementEnabled()` stores the session preference for the
   corresponding getter. SDL and the in-process offscreen backend expose no
   desktop session protocol.
-- `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KiteUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
+- `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KestrelUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
 - `QWidget.setFocusProxy()` accepts a proxy in a separate window and
   retains it across reparenting. A popup keeps its own keyboard routing
   while its focus proxy preserves application focus.
@@ -182,7 +182,7 @@ Without the [runtime alias](#runtime-alias),
   cancel button available as direct children for a custom layout.
 - `QTreeView.resizeColumnToContents()` measures the header and up to 1,000 visible tree rows.
 
-- Application platform names identify Kite backends. Desktop session
+- Application platform names identify Kestrel backends. Desktop session
   IDs, window attention and color allocation depend on platform support.
 
 - A top-level widget's `windowHandle()` returns its `QWindow` after native creation. The handle shares geometry, title, and the underlying surface with the widget. Client and frame geometry coincide. Window states and opacity depend on backend support. Native lowering is available offscreen. The resize base and increment are stored sizing hints. SDL receives non-empty window icons.
@@ -203,7 +203,7 @@ Without the [runtime alias](#runtime-alias),
 - `QApplication.commitDataRequest` and `saveStateRequest` are available as signals. Native session management and `QSessionManager` instances are unavailable.
 - `QMacCocoaViewContainer` raises on every platform because the SDL backend cannot embed an NSView.
 - `QWinEventNotifier` polls a Windows waitable handle in its owning event loop and raises on other platforms.
-- The toolbox dispatches `CE_ToolBoxTab` with `QStyleOptionToolBox`. Kite style hints return a rounded tooltip mask and rectangular rubber-band and window-frame regions.
+- The toolbox dispatches `CE_ToolBoxTab` with `QStyleOptionToolBox`. Kestrel style hints return a rounded tooltip mask and rectangular rubber-band and window-frame regions.
 
 - SDL2 provides ordinary window opacity where the video driver supports
   it. Per-pixel transparent top-level windows are unavailable, so popups
@@ -212,7 +212,7 @@ Without the [runtime alias](#runtime-alias),
   platform. On macOS and Windows SDL2 can pause repaint dispatch during
   live resizing. Physical keyboard text synthesis outside IME-enabled
   controls is US-layout-approximate.
-- Kite draws its own menus, dialogs, labels and controls. The focus ring
+- Kestrel draws its own menus, dialogs, labels and controls. The focus ring
   follows keyboard traversal and mnemonic navigation. A newly shown window
   inherits keyboard mode from the active window when applicable and starts
   in pointer mode otherwise. Pointer focus omits
@@ -227,39 +227,39 @@ Without the [runtime alias](#runtime-alias),
   to South and support all four positions. Toolbars and docks support docked
   arrangements and visibility, with floating and pointer-driven relocation
   unavailable. Toolbar action buttons are skipped on Tab. Embedded
-  widgets keep their own focus policies. Menus are drawn by Kite and do
+  widgets keep their own focus policies. Menus are drawn by Kestrel and do
   not implement tear-off.
-  `QMainWindow`, `QSplitter`, and `QHeaderView` use Kite state formats.
+  `QMainWindow`, `QSplitter`, and `QHeaderView` use Kestrel state formats.
   Give named dock and toolbar widgets stable object names before restoring.
-- Kite renders a regular `QTabWidget` strip above the page and follows
+- Kestrel renders a regular `QTabWidget` strip above the page and follows
   `SH_TabBar_Alignment` for its natural-width placement. Its document mode
   uses all available strip space. A `QToolBox` insets each managed page to its
   header's title and mirrors the inset for right-to-left layouts.
-- The main window applies tab position and shape to Kite's existing dock
+- The main window applies tab position and shape to Kestrel's existing dock
   layout. Extra dock interaction flags can be queried. The SDL frame has no
   unified macOS title bar and toolbar.
 
-- `QMessageBox.aboutQt` displays About KiteUI. File, color and font choosers
-  use Kite widgets. The file dialog displays absolute paths and preserves
+- `QMessageBox.aboutQt` displays About KestrelUI. File, color and font choosers
+  use Kestrel widgets. The file dialog displays absolute paths and preserves
   lexical symlink paths. The colour dialog previews its HSV and alpha
-  edits with Kite sliders and swatches. The
+  edits with Kestrel sliders and swatches. The
   font chooser maps installed style names to weight and slant.
   `DontUseNativeDialog` can be set explicitly, and the family filters
   classify fonts using `QFontDatabase`.
 - File dialogs accept local file URLs. Scheme allowlists are stored for API
   compatibility. Remote schemes need an application-provided chooser.
-  MIME filters use Kite's catalog, and dialog state uses a versioned Kite
+  MIME filters use Kestrel's catalog, and dialog state uses a versioned Kestrel
   encoding. `saveFileContent()` opens the desktop chooser and writes with
   `QSaveFile` after acceptance.
 
 - Reusable `QInputDialog` instances support text, integer and decimal
-  modes. Setting a value activates its mode. KiteUI also activates the
+  modes. Setting a value activates its mode. KestrelUI also activates the
   corresponding mode when setting numeric bounds, precision or step size,
   combo box items, or the text echo mode. PyQt5 5.15 keeps the current mode
   for those configuration setters. The static helpers also cover password,
   multiline and list input.
 
-- `QWizard` uses Kite chrome for all style preferences. Toolkit-specific
+- `QWizard` uses Kestrel chrome for all style preferences. Toolkit-specific
   banner and watermark pixmaps are outside the supported subset. Call
   `setStepPanelVisible(True)` to list page titles in the built-in sidebar.
 - `QProgressDialog` uses elapsed time for its automatic visibility delay.
@@ -267,7 +267,7 @@ Without the [runtime alias](#runtime-alias),
 - `QFontComboBox` determines writing-system support from representative
   glyph coverage in the system or registered typeface.
 - `QErrorMessage.qtHandler()` opens the shared error-message facility. Automatic
-  logging starts when `kiteui.core.qInstallMessageHandler` is available.
+  logging starts when `kestrelui.core.qInstallMessageHandler` is available.
 - `QSystemTrayIcon` on SDL stores the requested icon, visibility, menu, tooltip,
   and most recent notification. Platform support queries return false, geometry
   is empty, and native activation and message-click signals never fire.
@@ -279,9 +279,9 @@ Without the [runtime alias](#runtime-alias),
   styles use a single outline stroke for each segment.
 
 - MDI documents run inside the scroll-area viewport. System menu Move and Size use arrows,
-  Shift for larger steps, Enter to accept, and Escape to cancel. Kite uses a flat internal frame.
+  Shift for larger steps, Enter to accept, and Escape to cancel. Kestrel uses a flat internal frame.
 - Text editors keep their existing undo history. Use `QUndoStack` for commands supplied by your application.
-- Date and time controls follow Kite's `QLocale` catalog and Gregorian calendar. Year menus offer the
+- Date and time controls follow Kestrel's `QLocale` catalog and Gregorian calendar. Year menus offer the
   displayed year and nearby years. PageUp and PageDown move the selected day by a month.
 - `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
   can also establish a fixed offset or IANA zone.
@@ -290,7 +290,7 @@ Without the [runtime alias](#runtime-alias),
   supplied model. The virtualized list popup uses the chosen root, column
   and delegate, with its own row geometry and navigation. `view()` exposes
   the supplied view for delegate and selection-model configuration.
-- `QScreen.grabWindow()` captures a window managed by KiteUI. Desktop-wide
+- `QScreen.grabWindow()` captures a window managed by KestrelUI. Desktop-wide
   capture through window ID zero and capture of other applications yield a
   null pixmap. The two DPI axes use the platform's common scale.
 - `QClipboard.setImage()` and `setPixmap()` use the same in-process MIME
@@ -333,7 +333,7 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   supports minimum and maximum dimensions, spacing, icon size and
   subcontrol dimensions and offsets. Other supported declarations include
   tooltip opacity, line-edit password character and mask delay, and
-  `qproperty-<name>` on a writable property. Kite keeps its external focus
+  `qproperty-<name>` on a writable property. Kestrel keeps its external focus
   ring unless an applicable rule uses `outline: none` or a focus border.
 - `QWidget` and `QFrame`-based controls draw their matched stylesheet boxes.
   A custom subclass of plain `QWidget` can opt in with
@@ -352,13 +352,13 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   percentages or byte-scale values above 1.
 - Subcontrol sizes, origins and alignment use logical pixels. Explicit
   `left` and `right` alignment is physical in RTL. Unspecified parts use
-  Kite geometry and rendering. Nonzero negative margins can extend the
+  Kestrel geometry and rendering. Nonzero negative margins can extend the
   painted slider handle or let adjacent tabs overlap.
 - A spin box, date/time editor or editable combo paints the input panel for
   its frameless child editor. Apply background and border rules to the
   container. Text, selection and padding rules still apply to its line edit.
 - Dock buttons use the title box as their positioning reference. When button
-  positions collide, Kite keeps the close button anchored and moves the
+  positions collide, Kestrel keeps the close button anchored and moves the
   float button beside it. Button images take precedence over
   `titlebar-close-icon` and `titlebar-normal-icon` fallback artwork.
 - `QTabBar.tabRect()` returns the layout rectangle. `tabAt()`, hover,
@@ -368,7 +368,7 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   button geometry.
 - For a styled `QComboBox::down-arrow`, `SC_ComboBoxArrow` returns the
   arrow's geometry. The full `::drop-down` still activates the popup.
-- Styled sliders expose the Kite-specific `SC_SliderAddPage` and
+- Styled sliders expose the Kestrel-specific `SC_SliderAddPage` and
   `SC_SliderSubPage` through `subControlRect()` and
   `hitTestComplexControl()`. The page names follow the direction of value
   changes, including vertical, mirrored and inverted sliders. Styled
@@ -376,7 +376,7 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   `SC_ScrollBarAddPage` and `SC_ScrollBarSubPage`.
 - `combobox-popup: 0` anchors the list below the combo when it fits.
   `combobox-popup: 1` aligns the current row with the combo when it fits.
-  Kite's virtual combo popup matches `QComboBox QAbstractItemView` and
+  Kestrel's virtual combo popup matches `QComboBox QAbstractItemView` and
   `QComboBox QListView` selectors. Both placements use the same view.
 - `menu-scrollable` controls whether long menus show scroll strips.
   Oversized menus stay reachable by keyboard and wheel. A styled
@@ -391,10 +391,10 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   `#qt_calendar_prevmonth`, `#qt_calendar_nextmonth`,
   `#qt_calendar_monthbutton`, `#qt_calendar_yearbutton`,
   `#qt_calendar_yearedit`, `#qt_calendar_calendarview`, and
-  `#qt_calendar_monthmenu`. Kite opens its inline year editor with F2 and
+  `#qt_calendar_monthmenu`. Kestrel opens its inline year editor with F2 and
   keeps its year menu on mouse activation. The calendar grid is painted
-  by Kite's calendar widget and takes the named view's palette and box.
-- As a Kite extension, changing a dynamic property used by an attribute
+  by Kestrel's calendar widget and takes the named view's palette and box.
+- As a Kestrel extension, changing a dynamic property used by an attribute
   selector automatically refreshes affected widgets. Existing
   `widget.style().unpolish(widget)` / `polish(widget)` calls remain valid.
   Removing a sheet restores palette and font values resolved from the widget
@@ -433,7 +433,7 @@ Qt parts still outside this subset include `QGroupBox::indicator`,
 `QAbstractItemView::icon`, the line-edit clear button, the tab widget
 `::left-corner` and `::right-corner`, the scrollbar `::up-button` and
 `::down-button` aliases (use `::sub-line` and `::add-line`), the scrollbar
-first and last buttons, and native or MDI title-bar controls. Kite uses
+first and last buttons, and native or MDI title-bar controls. Kestrel uses
 its own scroll menu layout, dock restoration, calendar grid, and virtual
 combo popup. A custom delegate renders its own art and can query the widget
 style with a `QStyleOptionViewItem`.
@@ -448,7 +448,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - Gradient presets provide named stops and endpoints through `QGradient.Preset` and paint through the existing Skia brush.
 - `QImage` supports LSB-first monochrome storage for binary masks. Raster transforms use Skia sampling. Text keys, resolution and offsets are available on the image. Image encoders keep their existing metadata support.
 - `QStandardItem.read()` and `write()` transfer item roles and flags through the supported `QDataStream` variant types. Descendants and model-specific application values require application-level serialization.
-- `QTextCharFormat` stores vertical alignment and outline preferences, and `QTextBlockFormat` stores page-break and tab-stop preferences. The renderer continues to apply the existing subset of text formatting. Font metrics constructed with an explicit paint device use its logical resolution. Kite painter text uses the toolkit's logical layout coordinates.
+- `QTextCharFormat` stores vertical alignment and outline preferences, and `QTextBlockFormat` stores page-break and tab-stop preferences. The renderer continues to apply the existing subset of text formatting. Font metrics constructed with an explicit paint device use its logical resolution. Kestrel painter text uses the toolkit's logical layout coordinates.
 - `QTextDocument.setDefaultStyleSheet()` supports simple tag and class
   selectors for subsequently imported HTML. Document positions, including
   `characterAt()`, use Python code points.
@@ -470,17 +470,17 @@ See the [theme switcher](../examples/theme_switcher.py), the
   and fallback paths. Theme lookups use the available codecs. A previously
   returned icon keeps its loaded artwork when the selected theme changes.
 
-- Kite's vector standard icons rasterize at the destination scale. A
+- Kestrel's vector standard icons rasterize at the destination scale. A
   single-resolution pixmap icon retains its logical size at other screen
   scales. Painting uses smooth interpolation where a denser bitmap is
   unavailable.
-- Graphics View grids and linear layouts use Kite spacing and subpixel
+- Graphics View grids and linear layouts use Kestrel spacing and subpixel
   stretch allocation. Explicit size bounds constrain virtual hints, and
   nested layouts participate in surplus distribution with an expanding
   default policy.
-- `QPicture` saves a versioned Kite format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
+- `QPicture` saves a versioned Kestrel format containing a serialized Skia picture. It cannot read or write Qt QPIC data or portably exchange snapshots across incompatible Skia builds. `QPictureIO` is an unsupported compatibility placeholder.
 - `QPaintDevice.paintEngine()` identifies the backend and exposes feature flags. Custom engines receive text and pixmap operations with painter state snapshots. Other painter primitives use the native Skia path.
-- `QImage.pixelFormat()` describes Kite's raster formats. `QRawFont` exposes resolved face metrics and glyph outlines, grayscale glyph coverage and HarfBuzz tables. Raw glyph kerning uses HarfBuzz when nominal characters map back to the same glyph IDs and uses the typeface’s kerning pairs otherwise. `QTextLayout.glyphRuns()` uses the same shaped glyphs as the painter.
+- `QImage.pixelFormat()` describes Kestrel's raster formats. `QRawFont` exposes resolved face metrics and glyph outlines, grayscale glyph coverage and HarfBuzz tables. Raw glyph kerning uses HarfBuzz when nominal characters map back to the same glyph IDs and uses the typeface’s kerning pairs otherwise. `QTextLayout.glyphRuns()` uses the same shaped glyphs as the painter.
 
 - Text offsets use Python Unicode code points. Caret movement and selection
   follow grapheme and bidi boundaries. Ligature carets divide the shaped
@@ -497,8 +497,8 @@ See the [theme switcher](../examples/theme_switcher.py), the
   preedit is active.
 - The plain text editor retains the supported HTML subset through its document.
   Text block positions count Unicode code points. History step counts
-  describe Kite's reversible edit records. Model MIME drag data retains
-  Kite's existing versioned format. The explicit model stream methods
+  describe Kestrel's reversible edit records. Model MIME drag data retains
+  Kestrel's existing versioned format. The explicit model stream methods
   use the supported `QDataStream` QVariant subset.
 
 - Markdown uses embedded HTML for frames, spanning cells and styles without
@@ -523,16 +523,16 @@ See the [theme switcher](../examples/theme_switcher.py), the
   rounded from the text engine and minimum bearings are estimates.
   Raster sampling, hatch patterns, indexed image palette reconstruction,
   and Skia's single-precision path coordinates can produce different pixels.
-- QDrag transfers data between KiteUI windows in one process. Its pixmap
+- QDrag transfers data between KestrelUI windows in one process. Its pixmap
   is composited at 80% opacity in the window under the pointer. SDL2 provides
   no outgoing drag to other applications. Native file and text drops use
   the last known pointer position in the receiving window, or its centre.
-- Model/view transfers use versioned Kite JSON under
+- Model/view transfers use versioned Kestrel JSON under
   `application/x-qabstractitemmodeldatalist`. Qt's binary encoding is
   incompatible. In-process standard item copies retain additional Python
   values and subtrees. Internal moves use model row moves. QFileSystemModel
   remains read-only for drops. Tree expansion is immediate. Standard list
-  and tree rows use Kite's fixed metrics. Proxy models can implement their
+  and tree rows use Kestrel's fixed metrics. Proxy models can implement their
   own MIME forwarding.
 - Regular expression APIs use Python `re`. Partial matches for constructs
   such as lookaround or backreferences have limitations. Spin boxes use the
@@ -545,7 +545,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - Graphics item drag-and-drop and touch delivery are deferred. Scene event
   filters, selection, and keyboard focus work through the view. Scene
   focus is shared by the views attached to it.
-- `QGraphicsTextItem` uses Kite's rich text subset. The editor supports
+- `QGraphicsTextItem` uses Kestrel's rich text subset. The editor supports
   cursor movement, selection, clipboard, and committed input-method text.
   Pixmap heuristic masks use alpha coverage, and simple text uses pen
   color when a pen is set.
@@ -554,7 +554,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
   are outside the subset. Anchor layouts support simple edge and center
   relations with fixed gaps.
 - Graphics effects use Skia raster layers. Blur radii and shadow offsets
-  are measured in the source coordinate system. Selection uses Kite's
+  are measured in the source coordinate system. Selection uses Kestrel's
   solid accent outline.
 - `QPdfWriter` supports vector paths and embedded fonts with Skia. It writes
   to a file path or a writable binary device. `QPageSize` covers common ISO,
@@ -569,7 +569,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
   Recreate an iterator if its current item is removed.
 
 - `QImageReader` reads GIF, WebP and APNG animations. Input is buffered
-  on the first metadata query. The APNG container is parsed in KiteUI when
+  on the first metadata query. The APNG container is parsed in KestrelUI when
   Skia exposes only a still PNG. Frame pixels still use the Skia decoder.
   The reader supports Latin-1 PNG `tEXt` fields.
 - `QImageWriter` encodes PNG, JPEG and WebP. Compression, optimized write
@@ -577,12 +577,12 @@ See the [theme switcher](../examples/theme_switcher.py), the
   binding exposes only quality. PNG text is stored as Latin-1 `tEXt`.
   `QImageIOHandler` can be subclassed independently of the built-in codecs.
 - `QMovie` uses the toolkit's event-loop timers, including when
-  `KITEUI_NO_ANIMATIONS` is set. That flag skips subtracting decode
+  `KESTRELUI_NO_ANIMATIONS` is set. That flag skips subtracting decode
   time from timer intervals. For deterministic frame advancement, create
   the offscreen application with an injected clock and pump its events
   after advancing the clock. A buffered source supports seeking and repeats
   in both cache modes.
-- `kiteui.QtSvg` renders static SVG through Skia. Skia determines which
+- `kestrelui.QtSvg` renders static SVG through Skia. Skia determines which
   SVG features are available. Bounds for complex nodes are estimated from a
   sampled raster. Graphics SVG items paint from the vector document and
   store their maximum cache size hint. SVG generation follows Skia SVGCanvas
@@ -591,7 +591,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
   pixmap loads when they need a particular resolution. SVG icons render
   each request directly at the requested physical size.
 - `QStyleHints` and `QApplication` share input timing and drag settings.
-  Platform-specific read-only hints use KiteUI defaults. Tab focus behavior
+  Platform-specific read-only hints use KestrelUI defaults. Tab focus behavior
   is stored as a hint while widget focus policies control actual traversal.
 - Vector and matrix calculations use double precision. Vector equality
   tolerates small rounding errors. The matrix data methods return Python
@@ -636,7 +636,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
   handlers. A scene can also receive synthetic input through
   `QCoreApplication.sendEvent()`. Focus proxies resolve within a scene, and
   modal panels restrict pointer and focus delivery within that scene.
-- Graphics windows use Kite-drawn frames and item-local resize hit areas.
+- Graphics windows use Kestrel-drawn frames and item-local resize hit areas.
   Decoration metrics can differ from other styles. A custom frame can override
   `paintWindowFrame()` and `windowFrameSectionAt()`.
 - The default graphics window frame uses the scene or item's palette, with
@@ -659,8 +659,8 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - `QFileSelector` works with local files and mounted resources. It also tries a language-only locale token such as `+de/` after `+de_DE/` and before platform selectors.
 - `QDirModel` lists local directories synchronously and shares the filesystem model's watcher. It starts at the filesystem root of the current drive and handles local file and empty-directory mutations.
 
-- `QSettings.NativeFormat` selects the Windows registry, macOS plist files, or Linux INI files. On first sync with changes it migrates existing organization-scoped Kite JSON if a native store does not exist. Explicit NativeFormat `.json` files retain their encoding. On Windows, `setPath()` enables a file-backed override.
-- Settings updates merge in one process. File backends require atomic replacement by default and can allow a direct write if requested. Organization-based settings consult application and organization locations across user and system scopes. Explicit files have one location. The supported QVariant subset uses Kite's encodings, and macOS global preference synchronization is unavailable. Independent file writers can race.
+- `QSettings.NativeFormat` selects the Windows registry, macOS plist files, or Linux INI files. On first sync with changes it migrates existing organization-scoped Kestrel JSON if a native store does not exist. Explicit NativeFormat `.json` files retain their encoding. On Windows, `setPath()` enables a file-backed override.
+- Settings updates merge in one process. File backends require atomic replacement by default and can allow a direct write if requested. Organization-based settings consult application and organization locations across user and system scopes. Explicit files have one location. The supported QVariant subset uses Kestrel's encodings, and macOS global preference synchronization is unavailable. Independent file writers can race.
 - `QStandardPaths` uses Windows profile environment variables and conventional profile subdirectories. It uses home-relative Library folders and standard bundle resources on macOS. See the [platform guide](PLATFORMS.md).
 - Windows `QProcess.terminate()` sends a close request to the child's top-level windows and its earliest running thread. Console processes without a message handler can be stopped with `kill()`.
 
@@ -676,19 +676,19 @@ operations. Prefixed local file lookup supports paths registered with
 
 - `QFileSystemWatcher` polls file metadata and directory listings on a worker
   thread. The default interval is 500 ms and can be set with
-  `KITEUI_FSWATCH_INTERVAL_MS`. Transient changes between polls may be missed.
+  `KESTRELUI_FSWATCH_INTERVAL_MS`. Transient changes between polls may be missed.
   `QFileSystemModel` loads descendants synchronously on demand and refreshes
   watched listings when the polling worker reports a change.
 - `QResource.registerResource` mounts a directory or ZIP at the root of the
   `:/` namespace or at a supplied prefix. `QFile`, `QImage`, `QPixmap`, and
-  `QIcon` read mounted files. Kite binary bundles use the ZIP format
+  `QIcon` read mounted files. Kestrel binary bundles use the ZIP format
   described under Qt Designer files.
 - `QTextStream` accepts Python codec names and `QTextCodec` objects for device
   and byte-array text. Input uses line reads and whole-stream reads.
 - `QTextCodec` offers common IANA entries backed by Python conversion tables.
   Alias coverage and substitutions can differ. Incremental converters retain
   incomplete sequences between chunks.
-- `QMimeDatabase` uses Kite's built-in catalog and a bounded content probe.
+- `QMimeDatabase` uses Kestrel's built-in catalog and a bounded content probe.
   It prefers known suffixes in default mode. MIME aliases, descriptions and
   icon hints come from the bundled entries. System and user MIME registrations
   are outside this subset.
@@ -711,13 +711,13 @@ operations. Prefixed local file lookup supports paths registered with
 - `QLockFile` uses hostname, PID and file age for stale detection. `QStorageInfo`
   obtains mount points and capacity from the operating system and uses the
   mount path as its display label.
-- `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
+- `QFileIconProvider` uses the Kestrel glyph set for files and locations. File type strings use
   local entry metadata and file extensions.
 
 ### Printing
 
 - `QPagedPaintDevice` accepts legacy page-size IDs and millimeter margins. Actual output capabilities depend on the printer backend and the available spool service.
-- `kiteui.QtPrintSupport` uses Kite dialogs on every platform. Save as PDF
+- `kestrelui.QtPrintSupport` uses Kestrel dialogs on every platform. Save as PDF
   asks for a path, and the printer settings are committed on acceptance.
   The option flags control which settings appear and start enabled.
 - Native output stages a PDF for `lp` or `lpr` on Linux and macOS. On Windows
@@ -749,12 +749,12 @@ operations. Prefixed local file lookup supports paths registered with
   supplied device. The preview shows the whole document, with one, two or
   three columns. Preview arrangements and zoom never change the PDF layout.
 
-- `QLibrary.resolve(symbol)` returns a ctypes function-pointer object wrapping the exported address, with ctypes' default integer result and no argument prototype. Use the Kite overload `library.resolve(symbol, restype, argtypes)` for native calls with a declared signature, such as `library.resolve("cos", ctypes.c_double, [ctypes.c_double])`. Explicit unload releases this loader's native handle, so do not call old pointers after that. The operating system controls unloading across handles.
-- `QPluginLoader` imports a Python module from a file path. Its `instance()` invokes and caches that module's `kite_plugin_instance()` result. Static instances are empty and native Qt plugin binaries require a Python replacement.
+- `QLibrary.resolve(symbol)` returns a ctypes function-pointer object wrapping the exported address, with ctypes' default integer result and no argument prototype. Use the Kestrel overload `library.resolve(symbol, restype, argtypes)` for native calls with a declared signature, such as `library.resolve("cos", ctypes.c_double, [ctypes.c_double])`. Explicit unload releases this loader's native handle, so do not call old pointers after that. The operating system controls unloading across handles.
+- `QPluginLoader` imports a Python module from a file path. Its `instance()` invokes and caches that module's `kestrel_plugin_instance()` result. Static instances are empty and native Qt plugin binaries require a Python replacement.
 
 ### Qt Designer files
 
-Import `uic` from `kiteui`. `uic.loadUi(path_or_file, baseinstance=self)`
+Import `uic` from `kestrelui`. `uic.loadUi(path_or_file, baseinstance=self)`
 populates an existing window. Omitting `baseinstance` creates the widget.
 `uic.loadUiType(path_or_file)` returns the form and base classes for the
 usual `form.setupUi(widget)` workflow. Call `form.retranslateUi(widget)`
@@ -763,18 +763,18 @@ Designer `comment` values provide disambiguation. `extracomment` provides transl
 context in the source file, and `notr` preserves the original text.
 
 ```sh
-python -m kiteui.uic main.ui -o ui_main.py
-python -m kiteui.uic dialog.ui -o ui_dialog.py -x
-python -m kiteui.rcc resources.qrc -o resources_rc.py --compress-level 6
-python -m kiteui.rcc resources.qrc --binary -o resources.rcc
+python -m kestrelui.uic main.ui -o ui_main.py
+python -m kestrelui.uic dialog.ui -o ui_dialog.py -x
+python -m kestrelui.rcc resources.qrc -o resources_rc.py --compress-level 6
+python -m kestrelui.rcc resources.qrc --binary -o resources.rcc
 ```
 
-- Generated form modules contain the form data and use KiteUI's Designer
+- Generated form modules contain the form data and use KestrelUI's Designer
   runtime. The original `.ui` file is unnecessary after compilation. Keep
   external assets and Python modules available. The generated file's directory
   is searched first for local assets, with a fallback to the form's source
   directory relative to the generated file. `--pyqt5-imports` targets the
-  PyQt5 import alias for widget imports while retaining KiteUI's form runtime.
+  PyQt5 import alias for widget imports while retaining KestrelUI's form runtime.
 - A form's `<resources>` entries import the corresponding `<name>_rc` modules.
   Compile the `.qrc` files before loading the form. Use `--resource-suffix`
   to match a different suffix, `--from-imports` for imports in the generated
@@ -786,18 +786,18 @@ python -m kiteui.rcc resources.qrc --binary -o resources.rcc
   The loader identifies missing classes and unavailable widgets in its errors.
 - Designer object names become form attributes and can shadow Python methods.
   Use `type(widget).show(widget)` or `type(widget).layout(widget)` to call a
-  shadowed method explicitly. KiteUI preserves access to its private bookkeeping.
+  shadowed method explicitly. KestrelUI preserves access to its private bookkeeping.
   The root geometry supplies the initial size. Placement follows the window
   manager and the platform's normal window position rules.
 - Unknown widget properties are logged once per class and skipped. Properties
   marked `stdset="0"` can set dynamic properties. `layoutfunction` can call
   a no-argument size function on the form or base widget. If the function
   is unavailable, the loader uses the Designer or toolkit default.
-- `kiteui.rcc` resolves source files relative to the `.qrc` and uses the
+- `kestrelui.rcc` resolves source files relative to the `.qrc` and uses the
   `qresource` prefix and file alias as the `:/` lookup path. Its generated
   modules register embedded bytes on import and expose `qInitResources()`
   and `qCleanupResources()`. Language-specific resource groups are skipped.
-- Kite binary resource bundles are standard ZIP archives. A member such as
+- Kestrel binary resource bundles are standard ZIP archives. A member such as
   `icons/open.svg` represents `:/icons/open.svg`. Bundles use stored or
   DEFLATE entries without a manifest. Pass the file to
   `QResource.registerResource(path, mapRoot="")`. Qt's native binary
@@ -809,13 +809,13 @@ window, a compiled dialog, and packed resources in the same application.
 
 ### Unsupported modules
 
-KiteUI does not provide QtMultimedia, QtWebEngine (including
+KestrelUI does not provide QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml or QtQuick. Native Qt ABI integrations require a Qt runtime.
 
 ### QtNetwork
 
-- Import networking classes from `kiteui.QtNetwork` or keep PyQt5 imports
-  when launching through `kiteui.run`. The port rewriter recognizes the
+- Import networking classes from `kestrelui.QtNetwork` or keep PyQt5 imports
+  when launching through `kestrelui.run`. The port rewriter recognizes the
   module and reports unsupported names.
 - HTTP requests use HTTP/1.1. The HTTP/2 usage attribute is false. Request
   bodies are buffered. Upload and download progress timing can differ with
@@ -833,34 +833,34 @@ QtWebEngineWidgets), QtQml or QtQuick. Native Qt ABI integrations require a Qt r
   CONNECT. It supports Basic authentication. Raw TCP/UDP proxy preferences
   are stored, without routing raw sockets through a proxy.
 - The in-memory cookie jar has no public suffix or SameSite support. Disk
-  cache files use KiteUI's format and do not support conditional HTTP
+  cache files use KestrelUI's format and do not support conditional HTTP
   revalidation.
 
 See [Networking](NETWORK.md) for usage and limits.
 
 ### SQLite and QtSql
 
-- Import `kiteui.QtSql` or keep `PyQt5.QtSql` under `python -m kiteui.run`.
+- Import `kestrelui.QtSql` or keep `PyQt5.QtSql` under `python -m kestrelui.run`.
   The built-in driver uses Python's SQLite and accepts both `QSQLITE` and
   `QSQLITE3`. Other driver names return an invalid connection. Driver
   registration, native handles and change notifications are unavailable.
 - SQL NULL is Python `None`. In the PyQt5 reference it reads as an empty
-  string in many SQLite results. KiteUI accepts `bytes` directly as BLOB
+  string in many SQLite results. KestrelUI accepts `bytes` directly as BLOB
   input and returns BLOBs as `QByteArray`. Dates, times and datetimes
   round-trip through ISO-formatted SQLite text.
-- KiteUI enables SQLite `file:` URIs automatically. It recognizes
+- KestrelUI enables SQLite `file:` URIs automatically. It recognizes
   `QSQLITE_OPEN_URI`, `QSQLITE_OPEN_READONLY` and `QSQLITE_BUSY_TIMEOUT`.
   Other connection options have no effect.
 - Connections and active cursors belong to the thread that created them.
   Clone settings into a new connection for worker threads. A thread may
   remove a connection it owns or one whose owner has exited.
 - The Python SQLite API omits result-origin metadata. Column names and
-  values come from SQLite. KiteUI infers declared types and originating
+  values come from SQLite. KestrelUI infers declared types and originating
   tables for simple projections, with limited coverage for expressions,
   views and complex joins. Native SQLite diagnostics can vary by version.
 - The relational model selects the base keys alongside related labels so
   the editor can disambiguate duplicate labels. It uses its own SQL
-  quoting and aliases. The delegate inherits KiteUI's existing standard
+  quoting and aliases. The delegate inherits KestrelUI's existing standard
   item delegate behavior.
 - Prepared statement validation uses SQLite's EXPLAIN facility. PRAGMA
   validation happens on execution because SQLite can apply PRAGMAs during
@@ -897,8 +897,8 @@ See [SQLite connections, queries and models](SQL.md).
 
 ### Accessibility
 
-- Import the `QAccessible` interfaces and events from `kiteui.QtGui` and
-  `QAccessibleWidget` from `kiteui.QtWidgets`. KiteUI exposes these Qt-style
+- Import the `QAccessible` interfaces and events from `kestrelui.QtGui` and
+  `QAccessibleWidget` from `kestrelui.QtWidgets`. KestrelUI exposes these Qt-style
   extension classes in Python for custom controls and testing.
 - For ordinary controls, use the widget's `accessibleName` and
   `accessibleDescription` properties. An empty name permits buddy labels and
@@ -908,15 +908,15 @@ See [SQLite connections, queries and models](SQL.md).
 - Item-view children represent visible cells and headers. Use the table
   interface for logical dimensions and direct cell access, including offscreen
   cells. Graphics scenes currently expose only the view.
-- Install `kiteui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
+- Install `kestrelui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
   have the in-process object model. See [Accessibility](ACCESSIBILITY.md).
 
 ## Porting scanner
 
 ```sh
-python -m kiteui.port --diff path/to/program.py
-python -m kiteui.port --write path/to/package/
-python -m kiteui.port --check path/to/package/
+python -m kestrelui.port --diff path/to/program.py
+python -m kestrelui.port --write path/to/package/
+python -m kestrelui.port --check path/to/package/
 ```
 
 The command accepts a file or recursively visits Python files in a directory.
@@ -937,7 +937,7 @@ diagnostics cover explicit imports and some qualified references and
 wildcards. Statically computed import paths and runtime rebinding require
 application testing. A diagnostic for an unavailable API can still appear
 after all imports have been rewritten. For Designer imports, the rewrite
-targets `kiteui.uic`, supplied by the separate Designer tooling feature.
+targets `kestrelui.uic`, supplied by the separate Designer tooling feature.
 
 When the report-only scanner encounters translation catalog usage, it reports
 the runtime formats supported by `QTranslator`. Load the Linguist `.ts`
@@ -948,7 +948,7 @@ directly and omit the `lrelease` step.
 Launch an existing script with its PyQt5 imports intact.
 
 ```sh
-python -m kiteui.run path/to/app.py --profile studio
+python -m kestrelui.run path/to/app.py --profile studio
 ```
 
 The launcher runs the script as `__main__`, passes its command-line arguments,
@@ -956,7 +956,7 @@ and preserves its exit code. To enable the same imports in your own entry
 point, install the alias before any library imports the original bindings.
 
 ```python
-from kiteui.compat import install
+from kestrelui.compat import install
 
 install(names=("PyQt5",), qtpy=True)
 from PyQt5.QtWidgets import QApplication, QWidget
@@ -968,24 +968,24 @@ from PyQt5.QtWidgets import QApplication, QWidget
   the QtCore `Signal`, `Slot`, `Property`, and `qVersion()`
   names. The qtpy alias supplies module imports and minimal backend
   metadata. See the [ecosystem report](ECOSYSTEM.md) for tested integrations.
-- Imported submodules are the same objects available as `kiteui.*`.
+- Imported submodules are the same objects available as `kestrelui.*`.
   While the alias is installed, `QtCore.QT_VERSION_STR` and `qVersion()`
   advertise the Qt **compatibility target** `5.15.2`. `QtCore.QT_VERSION`
   and `QLibraryInfo.version()` correspond to that target. Treat `PYQT_VERSION_STR` and
-  `PYQT_VERSION` as KiteUI version information.
+  `PYQT_VERSION` as KestrelUI version information.
 - The PyQt5 alias also supplies the legacy top-level `sip` import.
 - While `PyQt5.QtWidgets` is aliased, `QToolBar.__module__` reports that
   name for backends that inspect the toolbar class hierarchy. Uninstalling
-  the alias restores the KiteUI module name.
+  the alias restores the KestrelUI module name.
 - Install at process startup. An already imported PyQt5 package,
   submodule or top-level SIP module raises `RuntimeError`. An already
-  imported PySide2 or qtpy module also raises when you request that name. `kiteui.compat.uninstall()`
+  imported PySide2 or qtpy module also raises when you request that name. `kestrelui.compat.uninstall()`
   removes the alias import hook and its registrations. Existing references
-  still point to the KiteUI objects they obtained.
-- KiteUI's alias is MIT-licensed. It contains no PyQt5 code, only import
-  names routed to KiteUI's own modules. An application's own dependencies
+  still point to the KestrelUI objects they obtained.
+- KestrelUI's alias is MIT-licensed. It contains no PyQt5 code, only import
+  names routed to KestrelUI's own modules. An application's own dependencies
   and their licenses continue to apply.
-- `kiteui.QtTest` exposes offscreen `QTest` input and `QSignalSpy`.
-  Use `KITEUI_PLATFORM=offscreen` for end-to-end input tests. The
+- `kestrelui.QtTest` exposes offscreen `QTest` input and `QSignalSpy`.
+  Use `KESTRELUI_PLATFORM=offscreen` for end-to-end input tests. The
   [compatibility report](COMPAT_REPORT.md) records both routes across the
   original application corpus.

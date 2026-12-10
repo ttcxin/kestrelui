@@ -1,6 +1,6 @@
 """Legacy widget API for querying desktop screens."""
 
-from kiteui.core import QPoint, QRect, Signal
+from kestrelui.core import QPoint, QRect, Signal
 
 from .widget import QWidget
 
@@ -19,7 +19,7 @@ class QDesktopWidget(QWidget):
         self._screen_state = self._snapshot()
 
     def _snapshot(self):
-        return [(screen, screen.geometry(), screen.availableGeometry()) for screen in self._kite_app.screens()]
+        return [(screen, screen.geometry(), screen.availableGeometry()) for screen in self._kestrel_app.screens()]
 
     def _screens_changed(self):
         old, new = self._screen_state, self._snapshot()
@@ -49,7 +49,7 @@ class QDesktopWidget(QWidget):
 
     def screenCount(self):
         """Return the number of connected screens."""
-        return len(self._kite_app.screens())
+        return len(self._kestrel_app.screens())
 
     def numScreens(self):
         """Return the number of connected screens."""
@@ -61,7 +61,7 @@ class QDesktopWidget(QWidget):
 
     def screenNumber(self, widget=None):
         """Find the screen containing a point or the center of a widget's window."""
-        screens = self._kite_app.screens()
+        screens = self._kestrel_app.screens()
         if isinstance(widget, QWidget):
             screen = widget.screen()
             return screens.index(screen) if screen in screens else self.primaryScreen()
@@ -72,7 +72,7 @@ class QDesktopWidget(QWidget):
         return self.primaryScreen()
 
     def _screen(self, target):
-        screens = self._kite_app.screens()
+        screens = self._kestrel_app.screens()
         index = target if isinstance(target, int) else self.screenNumber(target)
         if not 0 <= index < len(screens):
             index = self.primaryScreen()

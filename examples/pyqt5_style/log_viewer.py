@@ -5,9 +5,9 @@ import codecs
 import os
 from pathlib import Path
 
-from kiteui.QtCore import QTimer
-from kiteui.QtGui import QKeySequence
-from kiteui.QtWidgets import QAction, QApplication, QFileDialog, QMainWindow, QPlainTextEdit
+from kestrelui.QtCore import QTimer
+from kestrelui.QtGui import QKeySequence
+from kestrelui.QtWidgets import QAction, QApplication, QFileDialog, QMainWindow, QPlainTextEdit
 
 
 class LogViewer(QMainWindow):

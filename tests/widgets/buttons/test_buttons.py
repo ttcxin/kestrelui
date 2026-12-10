@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.core import QPoint, QSize, Qt
-from kiteui.gui import QIcon, QPixmap
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QCheckBox, QPushButton, QRadioButton, QToolButton
+from kestrelui.core import QPoint, QSize, Qt
+from kestrelui.gui import QIcon, QPixmap
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QCheckBox, QPushButton, QRadioButton, QToolButton
 
 
 CLASSES = [QPushButton, QToolButton, QCheckBox, QRadioButton]
@@ -17,7 +17,7 @@ def make_button(cls, host, text="&Activate"):
     button.setGeometry(24, 24, 128, 32)
     button.show()
     button.setFocus()
-    host._kite_app.processEvents()
+    host._kestrel_app.processEvents()
     return button
 
 

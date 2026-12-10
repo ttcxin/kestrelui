@@ -1,8 +1,8 @@
-"""Kite painting for document windows, column browsers and date controls."""
+"""Kestrel painting for document windows, column browsers and date controls."""
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QBrush, QFont, QFontMetrics, QPainterPath, QPalette, QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QBrush, QFont, QFontMetrics, QPainterPath, QPalette, QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_primitive

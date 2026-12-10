@@ -1,6 +1,6 @@
 """Fallback key text shared by GUI and widget windows."""
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 _SHIFT_PRINTABLE = str.maketrans("`1234567890-=[]\\;',./", "~!@#$%^&*()_+{}|:\"<>?")
 _CONTROL_KEYS = {Qt.Key_Return: "\r", Qt.Key_Enter: "\r", Qt.Key_Tab: "\t",

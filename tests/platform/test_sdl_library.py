@@ -5,17 +5,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.platform.sdl2 import _lib
+from kestrelui.platform.sdl2 import _lib
 
 
 def test_library_missing_actionable_message(monkeypatch):
     def unavailable(path):
         raise OSError(f"unavailable: {path}")
 
-    monkeypatch.setenv("KITEUI_SDL2_LIBRARY", "custom-sdl")
+    monkeypatch.setenv("KESTRELUI_SDL2_LIBRARY", "custom-sdl")
     monkeypatch.setattr(_lib, "find_library", lambda name: None)
     monkeypatch.setattr(_lib.C, "CDLL", unavailable)
-    with pytest.raises(RuntimeError, match=r"Could not load SDL2.*KITEUI_SDL2_LIBRARY.*custom-sdl"):
+    with pytest.raises(RuntimeError, match=r"Could not load SDL2.*KESTRELUI_SDL2_LIBRARY.*custom-sdl"):
         _lib.load_sdl()
 
 
@@ -25,7 +25,7 @@ def test_incompatible_library_version(monkeypatch, actual):
         version = C.cast(pointer, C.POINTER(_lib.SDL_version)).contents
         version.major, version.minor, version.patch = actual
 
-    monkeypatch.setenv("KITEUI_SDL2_LIBRARY", "custom-sdl")
+    monkeypatch.setenv("KESTRELUI_SDL2_LIBRARY", "custom-sdl")
 
     def load(path):
         assert path == "custom-sdl"

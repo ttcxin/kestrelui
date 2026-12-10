@@ -6,9 +6,9 @@ import os
 
 import skia
 
-from kiteui.core import QDir as _QDir
-from kiteui.core import QPoint, QRect, QRectF, QResource, QSize, Qt
-from kiteui.gui import QPainterPath, QPen, QPixmap
+from kestrelui.core import QDir as _QDir
+from kestrelui.core import QPoint, QRect, QRectF, QResource, QSize, Qt
+from kestrelui.gui import QPainterPath, QPen, QPixmap
 
 from ..style import QStyle
 from .computed import resolve_brush
@@ -266,7 +266,7 @@ def draw_box(painter, widget, rule, rect, palette=None):
 
 @lru_cache(maxsize=64)
 def _load_svg(path, mounts):
-    from kiteui.gui.svg import QSvgRenderer
+    from kestrelui.gui.svg import QSvgRenderer
 
     renderer = QSvgRenderer(path)
     if not renderer.isValid():

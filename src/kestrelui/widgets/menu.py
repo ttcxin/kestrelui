@@ -2,13 +2,13 @@
 
 from bisect import bisect_right
 
-from kiteui.core import QEvent, QEventLoop, QPoint as _QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
-from kiteui.gui import QFont, QFontMetrics, QKeySequence, QPainter
+from kestrelui.core import QEvent, QEventLoop, QPoint as _QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
+from kestrelui.gui import QFont, QFontMetrics, QKeySequence, QPainter
 
 from ._app_support import action_args, mnemonic, status_tip
 from .action import QAction
 from .style import QStyle, QStyleOption, QStyleOptionMenuItem as _QStyleOptionMenuItem
-from .style.kite._menus import MENU_PANEL, discard_item_feedback
+from .style.kestrel._menus import MENU_PANEL, discard_item_feedback
 from .widget import QWidget
 from .widgetaction import QWidgetAction
 
@@ -188,7 +188,7 @@ class QMenu(QWidget):
             status_tip(self, action.statusTip())
             if self._tips and self.underMouse() and action.toolTip():
                 from .tooltip import QToolTip
-                QToolTip.showText(self._kite_app._cursor_pos, action.toolTip(), self)
+                QToolTip.showText(self._kestrel_app._cursor_pos, action.toolTip(), self)
         elif old is not None:
             status_tip(self, "")
         self._request_update()
@@ -224,7 +224,7 @@ class QMenu(QWidget):
 
     def showTearOffMenu(self, pos=None):
         """Open a detached copy of the menu at the chosen screen point."""
-        self._detach_menu(self._kite_app._cursor_pos if pos is None else _QPoint(pos))
+        self._detach_menu(self._kestrel_app._cursor_pos if pos is None else _QPoint(pos))
 
     def _detach_menu(self, position=None):
         if self._torn_menu is None:
@@ -255,7 +255,7 @@ class QMenu(QWidget):
         return self._hint.height() > self.height()
 
     def _rows_clip(self):
-        from .style.kite._qss_menus import scroll_rects, tear_rect
+        from .style.kestrel._qss_menus import scroll_rects, tear_rect
 
         top, right, bottom, left = self._menu_insets()
         before, after = scroll_rects(self)
@@ -374,8 +374,8 @@ class QMenu(QWidget):
                 clean.append(pending)
                 pending = None
             clean.append(action)
-        from .style.kite._qss_menus import menu_row
-        from .style.kite._qss_parts import dimensions
+        from .style.kestrel._qss_menus import menu_row
+        from .style.kestrel._qss_parts import dimensions
 
         top, right, bottom, left = self._menu_insets()
         tear = self._qss_rule("tearoff")
@@ -430,7 +430,7 @@ class QMenu(QWidget):
 
     def _row_rect(self, index):
         _, y, height, _, _ = self._rows[index]
-        from .style.kite._qss_menus import scroll_rects
+        from .style.kestrel._qss_menus import scroll_rects
 
         _, right, _, left = self._menu_insets()
         leading = scroll_rects(self)[0].height()
@@ -447,7 +447,7 @@ class QMenu(QWidget):
         self._measure()
         if not self._rows_clip().contains(point):
             return None
-        from .style.kite._qss_menus import scroll_rects
+        from .style.kestrel._qss_menus import scroll_rects
 
         index = bisect_right(self._starts, point.y() + self._offset - scroll_rects(self)[0].height()) - 1
         if index >= 0 and self._row_rect(index).contains(point):
@@ -455,7 +455,7 @@ class QMenu(QWidget):
         return None
 
     def _scroll(self, offset):
-        from .style.kite._qss_menus import scroll_rects
+        from .style.kestrel._qss_menus import scroll_rects
 
         reserve = sum(rect.height() for rect in scroll_rects(self))
         self._offset = max(0, min(offset, self.sizeHint().height() + reserve - self.height()))
@@ -495,7 +495,7 @@ class QMenu(QWidget):
         self._offset = 0
         self.aboutToShow.emit()
         hint = self.sizeHint()
-        screen = next((screen for screen in self._kite_app.screens() if screen.geometry().contains(pos)),
+        screen = next((screen for screen in self._kestrel_app.screens() if screen.geometry().contains(pos)),
                       self.screen()).availableGeometry()
         width = min(hint.width(), screen.width())
         height = min(hint.height(), screen.height())
@@ -518,7 +518,7 @@ class QMenu(QWidget):
         self.setGeometry(x, y, width, height)
         self._layout_embeds()
         self.setActiveAction(action)
-        animate = self._kite_app.isEffectEnabled(Qt.UI_General) and self._kite_app.isEffectEnabled(Qt.UI_AnimateMenu)
+        animate = self._kestrel_app.isEffectEnabled(Qt.UI_General) and self._kestrel_app.isEffectEnabled(Qt.UI_AnimateMenu)
         if animate:
             self._animate(0.0)
         type(self).show(self)
@@ -545,7 +545,7 @@ class QMenu(QWidget):
                 menu.deleteLater()
         if self._loop is not None:
             return None
-        pos = args[0] if args else kwargs.pop("pos", self._kite_app._cursor_pos)
+        pos = args[0] if args else kwargs.pop("pos", self._kestrel_app._cursor_pos)
         action = args[1] if len(args) > 1 else kwargs.pop("action", None)
         loop = self._loop = QEventLoop()
         try:
@@ -677,7 +677,7 @@ class QMenu(QWidget):
 
     def mousePressEvent(self, event):
         """Record a pending click on an enabled row."""
-        from .style.kite._qss_menus import scroll_rects, tear_rect
+        from .style.kestrel._qss_menus import scroll_rects, tear_rect
 
         if event.button() == Qt.LeftButton:
             if tear_rect(self).contains(event.pos()):

@@ -248,7 +248,7 @@ class QRegularExpressionMatchIterator:
         else:
             match = compiled.search(subject, start)
         if match is None and not self._empty and self._type != regex.NormalMatch:
-            from kiteui.gui.validator import _prefix_pattern
+            from kestrelui.gui.validator import _prefix_pattern
 
             prefix = _prefix_pattern(compiled)
             if prefix is not None:

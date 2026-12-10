@@ -52,7 +52,7 @@ def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
             errors.append(f"{path}: {error}")
             return None
 
-    library = _try_library(os.environ.get("KITEUI_SDL2_LIBRARY"))
+    library = _try_library(os.environ.get("KESTRELUI_SDL2_LIBRARY"))
     if library is None and bundled.is_file():
         library = _try_library(str(bundled))
     if library is None:
@@ -62,7 +62,7 @@ def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
                 break
     if library is None:
         raise RuntimeError(
-            "Could not load SDL2. Install SDL 2.24 or newer or set KITEUI_SDL2_LIBRARY "
+            "Could not load SDL2. Install SDL 2.24 or newer or set KESTRELUI_SDL2_LIBRARY "
             f"to its shared library path. Tried {'; '.join(errors)}"
         )
     try:
@@ -76,5 +76,5 @@ def load_sdl() -> tuple[C.CDLL, tuple[int, int, int]]:
     actual = (version.major, version.minor, version.patch)
     if version.major != 2 or actual < MIN_VERSION:
         numbers = ".".join(map(str, actual))
-        raise RuntimeError(f"KiteUI requires SDL 2.24 or newer in the 2.x series, found {numbers}")
+        raise RuntimeError(f"KestrelUI requires SDL 2.24 or newer in the 2.x series, found {numbers}")
     return bind(library), actual

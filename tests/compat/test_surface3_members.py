@@ -5,19 +5,19 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBuffer, QByteArray, QDataStream, QDir, QEvent, QEventLoop, QIODevice, QMetaType,
     QModelIndex, QObject, QPoint, QRect, QSize, QSortFilterProxyModel, QUrl, QVariant, Qt, pyqtSignal,
 )
-from kiteui.QtGui import (
+from kestrelui.QtGui import (
     QColor, QFont, QIcon, QImage, QPixmap, QStandardItem, QStandardItemModel,
     QTextCursor, QTextDocument, QTextList, QTextListFormat,
 )
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QAction, QComboBox, QFileDialog, QFormLayout, QGridLayout, QLabel, QListView, QMenu, QPlainTextEdit,
     QTableView, QWidget,
 )
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.fixture

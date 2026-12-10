@@ -4,15 +4,15 @@ from random import Random
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QRectF, QSizeF, Qt
-from kiteui.QtGui import QBrush, QPainterPath, QPen, QPixmap, QPolygonF, QTransform
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QRectF, QSizeF, Qt
+from kestrelui.QtGui import QBrush, QPainterPath, QPen, QPixmap, QPolygonF, QTransform
+from kestrelui.QtWidgets import (
     QGraphicsItemGroup,
     QGraphicsPixmapItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSceneContextMenuEvent,
     QGraphicsSceneHoverEvent, QGraphicsSceneMouseEvent, QGraphicsSceneMoveEvent,
     QGraphicsSceneResizeEvent, QGraphicsSceneWheelEvent, QGraphicsView, QStyleOptionGraphicsItem,
 )
-from kiteui.test import QSignalSpy
+from kestrelui.test import QSignalSpy
 
 
 def rect_path(*coords):
@@ -312,7 +312,7 @@ def test_shape_geometry_and_collision():
 @pytest.mark.parametrize("mode", [QGraphicsPixmapItem.MaskShape, QGraphicsPixmapItem.BoundingRectShape,
                                   QGraphicsPixmapItem.HeuristicMaskShape])
 def test_pixmap_shape_respects_device_pixel_ratio(mode):
-    from kiteui.QtGui import QPainter
+    from kestrelui.QtGui import QPainter
     pixmap = QPixmap(12, 8)
     pixmap.setDevicePixelRatio(2)
     pixmap.fill(Qt.transparent)

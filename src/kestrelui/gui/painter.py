@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import skia
 
-from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
 
 from ._geometry import _POINTS, _RECTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
 from .brush import QBrush

@@ -7,17 +7,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 
-from kiteui.core import Qt
-from kiteui.gui import kiteDarkPalette
-from kiteui.test import QTest
-from kiteui.widgets import QApplication
+from kestrelui.core import Qt
+from kestrelui.gui import kestrelDarkPalette
+from kestrelui.test import QTest
+from kestrelui.widgets import QApplication
 
 from tools.ecosystem.examples import ROOT, install_alias
 
 
 COMMANDS = (
     ("1+1", "Out[1]: 2"),
-    ("print('Hello from KiteUI')", "\nHello from KiteUI\n"),
+    ("print('Hello from KestrelUI')", "\nHello from KestrelUI\n"),
     ("raise ValueError('Example error')", "ValueError: Example error"),
 )
 
@@ -86,7 +86,7 @@ def main():
     install_alias()
     app = QApplication([])
     if args.theme == "dark":
-        app.setPalette(kiteDarkPalette())
+        app.setPalette(kestrelDarkPalette())
     scratch = ROOT / "tmp"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch, prefix="console-profile-") as profile:

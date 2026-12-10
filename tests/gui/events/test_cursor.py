@@ -2,8 +2,8 @@
 
 import pytest
 
-from kiteui.core import QPoint, Qt
-from kiteui.gui.cursor import QCursor
+from kestrelui.core import QPoint, Qt
+from kestrelui.gui.cursor import QCursor
 
 
 @pytest.mark.parametrize("shape", list(Qt.CursorShape))

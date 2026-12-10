@@ -5,9 +5,9 @@ from math import copysign, hypot
 from typing import NamedTuple
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QCoreApplication, QEasingCurve, QEvent, QObject, QPointF, QRectF, QSizeF, Qt, Signal
-from kiteui.core.animation import _AnimationDriver
-from kiteui.gui.windowevents import QScrollEvent, QScrollPrepareEvent
+from kestrelui.core import QCoreApplication, QEasingCurve, QEvent, QObject, QPointF, QRectF, QSizeF, Qt, Signal
+from kestrelui.core.animation import _AnimationDriver
+from kestrelui.gui.windowevents import QScrollEvent, QScrollPrepareEvent
 
 
 class QScrollerProperties:

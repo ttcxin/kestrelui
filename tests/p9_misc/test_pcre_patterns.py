@@ -4,9 +4,9 @@ import re
 
 import pytest
 
-from kiteui.QtCore import QObject, QRegularExpression, QSortFilterProxyModel, QStringListModel, Qt
-from kiteui.QtGui import QRegularExpressionValidator, QTextDocument
-from kiteui.core._pcre import compile_pattern
+from kestrelui.QtCore import QObject, QRegularExpression, QSortFilterProxyModel, QStringListModel, Qt
+from kestrelui.QtGui import QRegularExpressionValidator, QTextDocument
+from kestrelui.core._pcre import compile_pattern
 
 
 @pytest.mark.parametrize(("original", "translated"), [

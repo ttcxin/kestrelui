@@ -13,9 +13,9 @@ import io
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from kiteui import rcc, uic
-from kiteui.QtCore import QFile, QResource
-from kiteui.QtWidgets import QApplication, QWidget
+from kestrelui import rcc, uic
+from kestrelui.QtCore import QFile, QResource
+from kestrelui.QtWidgets import QApplication, QWidget
 
 scratch = TemporaryDirectory()
 folder = Path(scratch.name)
@@ -97,9 +97,9 @@ import io
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from kiteui import rcc, uic
-from kiteui.QtCore import QFile, QResource
-from kiteui.QtWidgets import QApplication, QWidget
+from kestrelui import rcc, uic
+from kestrelui.QtCore import QFile, QResource
+from kestrelui.QtWidgets import QApplication, QWidget
 
 scratch = TemporaryDirectory()
 folder = Path(scratch.name)

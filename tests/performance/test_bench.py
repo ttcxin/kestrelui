@@ -42,7 +42,7 @@ def test_cli_warmup_profiles_and_report(name, dpr, tmp_path, monkeypatch, capsys
     monkeypatch.setattr(bench, "_sample", sample)
     monkeypatch.setenv("DISPLAY", ":fixture")
     monkeypatch.setenv("WAYLAND_DISPLAY", "fixture")
-    for key in ("KITEUI_PLATFORM", "SDL_VIDEODRIVER", "KITEUI_ANIMATIONS"):
+    for key in ("KESTRELUI_PLATFORM", "SDL_VIDEODRIVER", "KESTRELUI_ANIMATIONS"):
         monkeypatch.setenv(key, "fixture")
     target = tmp_path / "out" / "run.json"
     baseline = tmp_path / "baseline.json"
@@ -63,8 +63,8 @@ def test_cli_warmup_profiles_and_report(name, dpr, tmp_path, monkeypatch, capsys
     assert "-12.50%" in capsys.readouterr().out
     env = bench._offscreen_env()
     assert {"DISPLAY", "WAYLAND_DISPLAY"}.isdisjoint(env)
-    assert env["KITEUI_PLATFORM"] == env["SDL_VIDEODRIVER"] == "offscreen"
-    assert env["KITEUI_ANIMATIONS"] == "0"
+    assert env["KESTRELUI_PLATFORM"] == env["SDL_VIDEODRIVER"] == "offscreen"
+    assert env["KESTRELUI_ANIMATIONS"] == "0"
 
 
 @pytest.mark.parametrize("args", [["--runs", "0"], ["--dpr", "3"], ["--warmup", "-1"], ["--scenario", "wrong"]])

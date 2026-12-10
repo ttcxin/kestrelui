@@ -3,7 +3,7 @@
 from copy import copy
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QByteArray, QVariant
+from kestrelui.core import QByteArray, QVariant
 
 
 def _enum_aliases(cls):

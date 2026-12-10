@@ -52,7 +52,7 @@ _UNICODE = {
     "utf-32-le": (codecs.BOM_UTF32_LE, "utf-32-le"),
     "utf-32-be": (codecs.BOM_UTF32_BE, "utf-32-be"),
 }
-_active_converter = ContextVar("kiteui_codec_converter")
+_active_converter = ContextVar("kestrelui_codec_converter")
 
 
 def _conversion_error(error):
@@ -65,7 +65,7 @@ def _conversion_error(error):
     return replacement * (error.end - error.start), error.end
 
 
-codecs.register_error("kiteui_qtextcodec", _conversion_error)
+codecs.register_error("kestrelui_qtextcodec", _conversion_error)
 
 
 def _normalized(name):
@@ -210,7 +210,7 @@ class QTextDecoder(_Converter):
                         self._body_codec, data = codec, data[len(mark):]
                         break
             self._pending = b""
-            self._converter = codecs.getincrementaldecoder(self._body_codec)("kiteui_qtextcodec")
+            self._converter = codecs.getincrementaldecoder(self._body_codec)("kestrelui_qtextcodec")
         return self._convert(self._converter.decode, data, final)
 
     def toUnicode(self, data):
@@ -226,7 +226,7 @@ class QTextEncoder(_Converter):
         if self._converter is None:
             if not self._flags & QTextCodec.IgnoreHeader:
                 header = self._header
-            self._converter = codecs.getincrementalencoder(self._body_codec)("kiteui_qtextcodec")
+            self._converter = codecs.getincrementalencoder(self._body_codec)("kestrelui_qtextcodec")
         return _bytearray(header + self._convert(self._converter.encode, text, final))
 
     def fromUnicode(self, text):

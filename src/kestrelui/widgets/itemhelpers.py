@@ -2,7 +2,7 @@
 
 from enum import IntFlag
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from .treewidget import QTreeWidget
 

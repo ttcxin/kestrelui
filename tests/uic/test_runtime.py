@@ -7,9 +7,9 @@ import sys
 
 import pytest
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W, port, uic
-from kiteui.platform.base import WindowEvent, WindowEventKind
-from kiteui.test import QSignalSpy, QTest, grabWindow
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W, port, uic
+from kestrelui.platform.base import WindowEvent, WindowEventKind
+from kestrelui.test import QSignalSpy, QTest, grabWindow
 
 from .conftest import CORPUS, compiled
 
@@ -189,7 +189,7 @@ def test_promoted_header_dotted_and_slash_paths(tmp_path, monkeypatch, app):
     package.mkdir()
     (package / "__init__.py").write_text("")
     (package / "controls.py").write_text(
-        "from kiteui.QtWidgets import QLabel\nclass PromotedLabel(QLabel):\n    pass\n")
+        "from kestrelui.QtWidgets import QLabel\nclass PromotedLabel(QLabel):\n    pass\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     for header in ("designer_custom/controls.h", "designer_custom.controls"):
         source = _xml('<widget class="PromotedLabel" name="badge"/>',
@@ -303,7 +303,7 @@ def test_compile_dir_recurse_and_output_map(tmp_path):
 def test_cli_alias_and_execute_generation(tmp_path):
     source = CORPUS / "01_menu_window.ui"
     target = tmp_path / "compiled.py"
-    run = subprocess.run([sys.executable, "-m", "kiteui.uic", str(source), "-o", str(target),
+    run = subprocess.run([sys.executable, "-m", "kestrelui.uic", str(source), "-o", str(target),
                           "-x", "--pyqt5-imports", "-i", "2"], capture_output=True, text=True, check=True)
     assert run.returncode == 0
     code = target.read_text()
@@ -332,8 +332,8 @@ def test_port_scanner_knows_designer_module_and_members(tmp_path, capsys):
                     "uic.compileUiDir('forms')\nuic.imaginaryCompiler()\n")
     assert port.main([str(code)]) == 0
     output = capsys.readouterr().out
-    assert "from kiteui import uic" in output
-    assert "from kiteui.uic import loadUiType" in output
+    assert "from kestrelui import uic" in output
+    assert "from kestrelui.uic import loadUiType" in output
     assert output.split("Unsupported names:")[1].strip() == "PyQt5.uic.imaginaryCompiler"
 
 

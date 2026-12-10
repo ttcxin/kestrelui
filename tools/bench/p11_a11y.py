@@ -3,8 +3,8 @@
 from statistics import median
 from time import perf_counter
 
-from kiteui.core import delete
-from kiteui.widgets import QApplication, QPushButton, QWidget
+from kestrelui.core import delete
+from kestrelui.widgets import QApplication, QPushButton, QWidget
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
         samples.append((perf_counter() - start) * 200)
     print(f"500-widget paint median {median(samples):.2f} ms")
     try:
-        from kiteui.test.accessibility import AccessibilityObserver
+        from kestrelui.test.accessibility import AccessibilityObserver
     except ImportError:
         delete(app)
         return

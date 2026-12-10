@@ -167,7 +167,7 @@ class QTimeZone:
 
     def __repr__(self):
         args = repr(self._id) if self.isValid() else ""
-        return f"kiteui.QtCore.QTimeZone({args})"
+        return f"kestrelui.QtCore.QTimeZone({args})"
 
 
 @total_ordering
@@ -395,7 +395,7 @@ class QDate(_TemporalValue):
 
     def __repr__(self):
         args = f"{self.year()}, {self.month()}, {self.day()}" if self._value else ""
-        return f"kiteui.QtCore.QDate({args})"
+        return f"kestrelui.QtCore.QDate({args})"
 
 
 class QTime(_TemporalValue):
@@ -524,7 +524,7 @@ class QTime(_TemporalValue):
             args += f", {self.second()}"
         if self._value and self.msec():
             args += f", {self.msec()}"
-        return f"kiteui.QtCore.QTime({args})"
+        return f"kestrelui.QtCore.QTime({args})"
 
 
 class QDateTime(_TemporalValue):
@@ -847,17 +847,17 @@ class QDateTime(_TemporalValue):
 
     def __repr__(self):
         if not self.isValid():
-            return "kiteui.QtCore.QDateTime()"
+            return "kestrelui.QtCore.QDateTime()"
         clock = self._time
         fields = (*self._date.getDate(), clock.hour(), clock.minute(), clock.second(), clock.msec())
         args = ", ".join(map(str, fields))
         if self._spec == Qt.TimeZone:
             args += f", {self._zone!r}"
         elif self._spec != Qt.LocalTime:
-            args += f", kiteui.QtCore.Qt.TimeSpec({int(self._spec)})"
+            args += f", kestrelui.QtCore.Qt.TimeSpec({int(self._spec)})"
             if self._spec == Qt.OffsetFromUTC:
                 args += f", {self._offset}"
-        return f"kiteui.QtCore.QDateTime({args})"
+        return f"kestrelui.QtCore.QDateTime({args})"
 
 
 def _render(value, day, clock, fmt):

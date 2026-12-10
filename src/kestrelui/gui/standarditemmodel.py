@@ -2,11 +2,11 @@
 
 from enum import IntEnum
 
-from kiteui.core.variant import _unwrap_variant
-from kiteui.core import QAbstractItemModel, QModelIndex, QSize, Qt, Signal
-from kiteui.core._model_mime import ITEM_DATA
-from kiteui.core._model_values import sort_key
-from kiteui.core.abstractitemmodel import _ROOT, _path
+from kestrelui.core.variant import _unwrap_variant
+from kestrelui.core import QAbstractItemModel, QModelIndex, QSize, Qt, Signal
+from kestrelui.core._model_mime import ITEM_DATA
+from kestrelui.core._model_values import sort_key
+from kestrelui.core.abstractitemmodel import _ROOT, _path
 
 from .brush import QBrush
 from .font import QFont
@@ -707,7 +707,7 @@ class QStandardItemModel(QAbstractItemModel):
             rows = {}
             for index in valid:
                 rows.setdefault((_path(index.parent()), index.row()), {})[index.column()] = self._item(index)
-            mime._kite_standard_cells = (bytes(mime.data(ITEM_DATA)), list(rows.values()))
+            mime._kestrel_standard_cells = (bytes(mime.data(ITEM_DATA)), list(rows.values()))
         return mime
 
     def canDropMimeData(self, data, action, row, column, parent):
@@ -740,7 +740,7 @@ class QStandardItemModel(QAbstractItemModel):
             owner = self._ensure_item(parent_index)
         if owner is None:
             return False
-        local = getattr(data, "_kite_standard_cells", None)
+        local = getattr(data, "_kestrel_standard_cells", None)
         originals = local[1] if local is not None and local[0] == bytes(data.data(ITEM_DATA)) else [{}] * len(records)
         rows = [self._dropped_item_row(roles, originals_row, offset, first, max(width, owner.columnCount()))
                 for roles, originals_row in zip(records, originals)]
@@ -866,13 +866,13 @@ class QStandardItemModel(QAbstractItemModel):
 
     def setItemRoleNames(self, roleNames):
         """Replace the names supplied for model roles."""
-        from kiteui.core import QByteArray
+        from kestrelui.core import QByteArray
 
         self._role_names = {int(role): QByteArray(name) for role, name in roleNames.items()}
 
     def roleNames(self):
         """Return role names, using the standard names until explicitly replaced."""
-        from kiteui.core import QByteArray
+        from kestrelui.core import QByteArray
 
         names = getattr(self, "_role_names", None)
         return super().roleNames() if names is None else {

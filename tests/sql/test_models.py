@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.QtCore import QModelIndex, QSortFilterProxyModel, Qt
-from kiteui.QtSql import QSqlQuery, QSqlQueryModel, QSqlRelation, QSqlRelationalDelegate, QSqlRelationalTableModel, QSqlTableModel
-from kiteui.QtWidgets import QComboBox, QDataWidgetMapper, QLineEdit, QListView, QStyleOptionViewItem, QTableView
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QModelIndex, QSortFilterProxyModel, Qt
+from kestrelui.QtSql import QSqlQuery, QSqlQueryModel, QSqlRelation, QSqlRelationalDelegate, QSqlRelationalTableModel, QSqlTableModel
+from kestrelui.QtWidgets import QComboBox, QDataWidgetMapper, QLineEdit, QListView, QStyleOptionViewItem, QTableView
+from kestrelui.test import QTest, offscreen
 from tests.sql.conftest import command
 
 

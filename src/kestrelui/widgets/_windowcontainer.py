@@ -1,8 +1,8 @@
 """Compose a raster window into a widget's normal paint and input paths."""
 
-from kiteui.core import QEvent, QRect, QSize, Qt
-from kiteui.gui.region import QRegion
-from kiteui.gui.window import QRasterWindow
+from kestrelui.core import QEvent, QRect, QSize, Qt
+from kestrelui.gui.region import QRegion
+from kestrelui.gui.window import QRasterWindow
 
 from .widget import QWidget
 

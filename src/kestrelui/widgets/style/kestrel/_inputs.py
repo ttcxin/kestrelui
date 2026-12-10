@@ -1,13 +1,13 @@
-"""Kite input chrome, editable text, and spin button geometry."""
+"""Kestrel input chrome, editable text, and spin button geometry."""
 
 from functools import lru_cache
 
 import skia
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QColor, QPainter, QPalette, QPen
-from kiteui.gui.text import Selection
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QColor, QPainter, QPalette, QPen
+from kestrelui.gui.text import Selection
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_complex_control, register_primitive, register_sub_control
@@ -33,7 +33,7 @@ def _panel_outline(x, y, width, height):
 
 @lru_cache(maxsize=128)
 def _panel_paints(fill, border):
-    from kiteui.gui.painter import _DEFAULT_PEN, _solid_paint
+    from kestrelui.gui.painter import _DEFAULT_PEN, _solid_paint
 
     stroke = _DEFAULT_PEN._paint()
     stroke.setAntiAlias(True)
@@ -150,7 +150,7 @@ def editor_rect(editor):
 @register_primitive(EDITOR_CONTENTS)
 def _paint_editor(style, option, painter, editor):
     """Paint shaped text, selection, placeholder, preedit and caret."""
-    from kiteui.gui.text import LayoutOptions, TextDirection, TextLayout
+    from kestrelui.gui.text import LayoutOptions, TextDirection, TextLayout
 
     if not (editor._buffer or editor._preedit or editor._caret_on or editor.placeholderText()):
         editor._scroll = 0.
@@ -222,7 +222,7 @@ def _spinbox(style, option, painter, widget):
 
 def spin_button(style, option, painter, widget, rect, name, active, hovered, pressed,
                 *, surface=True, draw_arrow=True):
-    """Paint a stepper half using Kite's hover and press treatment."""
+    """Paint a stepper half using Kestrel's hover and press treatment."""
     palette = option.palette
     dark = _dark_palette(palette)
     ink = palette.color(QPalette.PlaceholderText) if active else tokenColor("text-disabled", dark)

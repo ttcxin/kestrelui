@@ -4,9 +4,9 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from examples.gl_layers import build
-from kiteui.QtCore import QPoint, QRect, Qt
-from kiteui.QtGui import QImage, QPainter, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, QRect, Qt
+from kestrelui.QtGui import QImage, QPainter, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
 
 
 def main():
@@ -16,7 +16,7 @@ def main():
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
     links = ["<!doctype html><meta charset=utf-8><title>OpenGL ecosystem</title><h1>OpenGL ecosystem</h1>"]
-    for name, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for name, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             tag = f"{name}_{dpr}x"
             with offscreen(dpr) as app:

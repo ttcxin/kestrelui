@@ -5,15 +5,15 @@ from enum import IntEnum, IntFlag
 from math import ceil
 from time import monotonic
 
-from kiteui.core import (
+from kestrelui.core import (
     QEasingCurve, QEvent, QItemSelection, QItemSelectionModel, QModelIndex, QPersistentModelIndex,
     QRect, QSize, Qt, QTimer, QVariantAnimation, Signal,
 )
-from kiteui.core import animation as _animation
-from kiteui.core.abstractitemmodel import _ROOT
-from kiteui.gui import QPainter, QRegion
-from kiteui.gui.accessible import QAccessible as _Accessible
-from kiteui.gui.accessible import QAccessibleTableModelChangeEvent as _TableChange
+from kestrelui.core import animation as _animation
+from kestrelui.core.abstractitemmodel import _ROOT
+from kestrelui.gui import QPainter, QRegion
+from kestrelui.gui.accessible import QAccessible as _Accessible
+from kestrelui.gui.accessible import QAccessibleTableModelChangeEvent as _TableChange
 
 from . import _accessible_notify as _a11y
 
@@ -22,7 +22,7 @@ from ._view_rubberband import _ViewRubberBand
 from ._views_properties import view_property
 from .abstractscrollarea import QAbstractScrollArea
 from .style import QStyle, QStyleOptionViewItem
-from .style.kite._views import ITEM_VIEWPORT, item_palette
+from .style.kestrel._views import ITEM_VIEWPORT, item_palette
 from .styleditemdelegate import QStyledItemDelegate
 
 
@@ -229,7 +229,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
 
     def dirtyRegionOffset(self):
         """Return the translation applied to pending dirty pixels."""
-        from kiteui.core import QPoint
+        from kestrelui.core import QPoint
 
         return QPoint(*self._dirty_offset)
 
@@ -1128,7 +1128,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self._update_hover_rows(self._previous_hover, old, index)
             self._previous_hover = old
             self._hover_motion.stop()
-            if _animation._animations_enabled and self._kite_app.isEffectEnabled(Qt.UI_General):
+            if _animation._animations_enabled and self._kestrel_app.isEffectEnabled(Qt.UI_General):
                 self._hover_fraction = 0.0
                 self._hover_motion.start()
             else:
@@ -1277,7 +1277,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 if self._try_edit(current, self.AnyKeyPressed):
                     editor = self._find_editor(current)
                     if editor is not None:
-                        self._kite_app.sendEvent(editor.receiver, event)
+                        self._kestrel_app.sendEvent(editor.receiver, event)
                 else:
                     self.keyboardSearch(event.text())
             else:
@@ -1291,7 +1291,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self._search_text = ""
             return
         now = monotonic()
-        if (now - self._search_time) * 1000 > self._kite_app.keyboardInputInterval():
+        if (now - self._search_time) * 1000 > self._kestrel_app.keyboardInputInterval():
             self._search_text = ""
         prefix = self._search_text + search
         cycle = bool(prefix and all(char.casefold() == prefix[0].casefold() for char in prefix))

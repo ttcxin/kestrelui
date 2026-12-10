@@ -6,8 +6,8 @@ from time import perf_counter, sleep
 import pytest
 import skia
 
-from kiteui.platform import createPlatform, qtvalues as qt
-from kiteui.platform.base import (
+from kestrelui.platform import createPlatform, qtvalues as qt
+from kestrelui.platform.base import (
     PlatformIntegration,
     PlatformWindow,
     WakeUpEvent,
@@ -153,7 +153,7 @@ def test_wake_events_drained_in_one_call(platform):
 
 
 def test_clipboard_roundtrip(platform):
-    for text in ("KiteUI 你好 🪁", ""):
+    for text in ("KestrelUI 你好 🪁", ""):
         platform.setClipboardText(text)
         assert platform.clipboardText() == text
 

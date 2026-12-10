@@ -67,7 +67,7 @@ def _face_style(face):
 
 
 class QFontDatabase:
-    """Enumerate typefaces visible to KiteUI and register fonts for this process."""
+    """Enumerate typefaces visible to KestrelUI and register fonts for this process."""
 
     WritingSystem = _WritingSystem
     SystemFont = _SystemFont

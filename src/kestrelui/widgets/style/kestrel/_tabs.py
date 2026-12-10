@@ -1,8 +1,8 @@
-"""Kite tab strip, tab content, and overflow glyphs."""
+"""Kestrel tab strip, tab content, and overflow glyphs."""
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
-from kiteui.gui.keysequence import _platform
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QFont, QIcon, QPainter, QPainterPath, QPalette
+from kestrelui.gui.keysequence import _platform
 
 from ..base import QStyle
 from . import (register_control, register_focus_path, register_pixel_metric, register_primitive,

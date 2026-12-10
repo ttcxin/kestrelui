@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QByteArray, QDate, QJsonDocument, QJsonParseError, QJsonValue, QLocale, Qt, QUrl,
 )
-from kiteui.QtWidgets import QDoubleSpinBox, QLineEdit, QSpinBox, QTextBrowser, QWidget
-from kiteui.test import QTest, offscreen as offscreen_app
+from kestrelui.QtWidgets import QDoubleSpinBox, QLineEdit, QSpinBox, QTextBrowser, QWidget
+from kestrelui.test import QTest, offscreen as offscreen_app
 
 
 LOCALES = (

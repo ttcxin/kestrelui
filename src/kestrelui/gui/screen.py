@@ -2,7 +2,7 @@
 
 import skia
 
-from kiteui.core import QObject, QRect, Signal
+from kestrelui.core import QObject, QRect, Signal
 
 from .image import QImage, QPixmap
 
@@ -34,7 +34,7 @@ class QScreen(QObject):
         return QScreen.availableGeometry(self).size()
 
     def grabWindow(self, window=0, x=0, y=0, width=-1, height=-1):
-        """Capture a rectangle of a Kite window identified by its native ID."""
+        """Capture a rectangle of a Kestrel window identified by its native ID."""
         from .window import QWindow
 
         app = self.parent()

@@ -2,8 +2,8 @@
 
 import argparse
 
-from kiteui.QtCore import Qt
-from kiteui.QtWidgets import QApplication, QFormLayout, QLabel, QMainWindow, QWidget
+from kestrelui.QtCore import Qt
+from kestrelui.QtWidgets import QApplication, QFormLayout, QLabel, QMainWindow, QWidget
 
 if __package__:
     from .theme_switcher import apply_theme, inspector, sample
@@ -37,7 +37,7 @@ def main(argv=None):
     """Run the example, with an optional offscreen frame budget."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frames", type=int)
-    parser.add_argument("--theme", choices=("Kite Midnight", "Paper"), default="Kite Midnight")
+    parser.add_argument("--theme", choices=("Kestrel Midnight", "Paper"), default="Kestrel Midnight")
     options = parser.parse_args(argv)
     app = QApplication([])
     apply_theme(app, options.theme)

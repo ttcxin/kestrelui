@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from kiteui.core import QObject
-from kiteui.gui.validator import (
+from kestrelui.core import QObject
+from kestrelui.gui.validator import (
     QDoubleValidator, QIntValidator, QRegularExpression, QRegularExpressionValidator,
     QRegExpValidator, QValidator,
 )

@@ -3,7 +3,7 @@
 from enum import IntEnum, IntFlag
 from dataclasses import dataclass
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from .brush import QBrush
 from .color import QColor

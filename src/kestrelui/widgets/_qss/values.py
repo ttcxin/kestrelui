@@ -5,8 +5,8 @@ from functools import lru_cache
 import math
 import re
 
-from kiteui.core import Qt
-from kiteui.gui import QColor, QFont, QPalette
+from kestrelui.core import Qt
+from kestrelui.gui import QColor, QFont, QPalette
 
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?"
 _LENGTH = re.compile(rf"({_NUMBER})(px|pt|em|ex)?\Z", re.I)

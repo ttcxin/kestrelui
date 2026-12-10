@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QPoint, Qt, delete
-from kiteui.gui import QColor, QIcon, QPalette, QPixmap, keysequence, kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt, delete
+from kestrelui.gui import QColor, QIcon, QPalette, QPixmap, keysequence, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow, offscreen
+from kestrelui.widgets import (
     QColorDialog, QDialog, QLabel, QMdiArea, QPushButton, QSlider, QTabBar, QTabWidget, QToolBox, QWidget,
 )
-from kiteui.widgets.style import QStyle, QStyleOptionSlider
-from kiteui.widgets.style.kite import KiteStyle
+from kestrelui.widgets.style import QStyle, QStyleOptionSlider
+from kestrelui.widgets.style.kestrel import KestrelStyle
 
 
 @pytest.fixture(params=[1, 2], ids=["1x", "2x"])
@@ -32,7 +32,7 @@ def direction(request):
 
 
 def show(app, widget, dark=False):
-    app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+    app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
     widget.show()
     app.processEvents()
 
@@ -117,7 +117,7 @@ def test_tab_layout_responds_to_direct_bar_and_document_changes(direction):
 
 
 def test_tab_alignment_respects_custom_hint_and_corner_widgets(direction):
-    class RightAligned(KiteStyle):
+    class RightAligned(KestrelStyle):
         def styleHint(self, hint, option=None, widget=None, returnData=None):
             if hint == QStyle.SH_TabBar_Alignment:
                 return Qt.AlignRight | Qt.AlignAbsolute

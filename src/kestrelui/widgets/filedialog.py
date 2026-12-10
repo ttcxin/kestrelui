@@ -1,4 +1,4 @@
-"""Kite file and directory chooser built from standard item views."""
+"""Kestrel file and directory chooser built from standard item views."""
 
 from enum import IntEnum, IntFlag
 import json as _json
@@ -7,12 +7,12 @@ from os import path as _path
 import sys
 import re
 
-from kiteui.core import (
+from kestrelui.core import (
     QByteArray as _QByteArray, QDir, QEvent, QFileInfo, QMimeDatabase as _QMimeDatabase, QSaveFile as _QSaveFile, QStandardPaths,
     QStorageInfo, QStringListModel, QUrl as _QUrl, Qt, QIODevice as _QIODevice, Signal,
 )
 
-from kiteui.core.paths import _same_path
+from kestrelui.core.paths import _same_path
 
 from .combobox import QComboBox
 from .completer import QCompleter
@@ -27,7 +27,7 @@ from .listview import QListView
 from .listwidget import QListWidget, QListWidgetItem
 from .messagebox import QMessageBox
 from .stackedwidget import QStackedWidget
-from .style.kite._extras import file_glyph_icon
+from .style.kestrel._extras import file_glyph_icon
 from .toolbutton import QToolButton
 from .treeview import QTreeView
 
@@ -40,7 +40,7 @@ def _name_filter(text):
 
 
 class QFileDialog(QDialog):
-    """Choose local files or directories in a Kite list or detail view."""
+    """Choose local files or directories in a Kestrel list or detail view."""
 
     class FileMode(IntEnum):
         """Choose the kind and number of paths the dialog accepts."""
@@ -422,11 +422,11 @@ class QFileDialog(QDialog):
             self._model.rootPath(), self.history(), [url.toString() for url in self.sidebarUrls()],
             int(self.viewMode()), bytes(self._details.header().saveState()).hex(),
         ]
-        return _QByteArray(b"KiteFileDialog1\0" + _json.dumps(value, ensure_ascii=True).encode())
+        return _QByteArray(b"KestrelFileDialog1\0" + _json.dumps(value, ensure_ascii=True).encode())
 
     def restoreState(self, state):
-        """Restore a Kite file-dialog state, returning false for invalid data."""
-        prefix = b"KiteFileDialog1\0"
+        """Restore a Kestrel file-dialog state, returning false for invalid data."""
+        prefix = b"KestrelFileDialog1\0"
         try:
             raw = bytes(state)
             if not raw.startswith(prefix):

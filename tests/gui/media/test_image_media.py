@@ -8,10 +8,10 @@ from zlib import crc32
 import numpy as np
 import pytest
 
-from kiteui.QtCore import QBuffer, QRect, QSize, Qt
-from kiteui.QtGui import QColor, QImage, QImageIOHandler, QImageReader, QImageWriter, QMovie
-from kiteui.QtWidgets import QLabel
-from kiteui.test import QSignalSpy, grabWindow, offscreen
+from kestrelui.QtCore import QBuffer, QRect, QSize, Qt
+from kestrelui.QtGui import QColor, QImage, QImageIOHandler, QImageReader, QImageWriter, QMovie
+from kestrelui.QtWidgets import QLabel
+from kestrelui.test import QSignalSpy, grabWindow, offscreen
 
 
 GIF_COLORS = ("#d82c34", "#21ae55", "#2859cd")
@@ -220,7 +220,7 @@ class Clock:
 @pytest.mark.parametrize("speed,cache,repeat,dpr", tuple(product(
     (50, 100, 200), (QMovie.CacheNone, QMovie.CacheAll), (None, 0, 1), (1, 2))))
 def test_movie_timer_and_label(speed, cache, repeat, dpr, monkeypatch):
-    monkeypatch.setenv("KITEUI_NO_ANIMATIONS", "1")
+    monkeypatch.setenv("KESTRELUI_NO_ANIMATIONS", "1")
     clock = Clock()
     with offscreen(dpr, clock=clock) as app:
         label = QLabel()
@@ -296,7 +296,7 @@ def test_label_replaces_movie_contents():
 
 
 def test_qbytearray_formats_and_data():
-    from kiteui.QtCore import QByteArray
+    from kestrelui.QtCore import QByteArray
 
     output = QBuffer()
     writer = QImageWriter(output, QByteArray(b"png"))
@@ -310,9 +310,9 @@ def test_media_viewer_user_controls_export_frame(tmp_path, monkeypatch):
     from pathlib import Path
     from runpy import run_path
 
-    from kiteui.QtCore import QPoint
-    from kiteui.QtWidgets import QFileDialog
-    from kiteui.test import QTest
+    from kestrelui.QtCore import QPoint
+    from kestrelui.QtWidgets import QFileDialog
+    from kestrelui.test import QTest
 
     script = Path(__file__).resolve().parents[3] / "examples" / "media_viewer.py"
     Viewer = run_path(str(script))["MediaViewer"]

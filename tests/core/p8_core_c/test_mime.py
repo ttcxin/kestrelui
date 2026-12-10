@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from kiteui.QtCore import QBuffer, QByteArray, QFileInfo, QIODevice, QMimeDatabase, QMimeType, QUrl
+from kestrelui.QtCore import QBuffer, QByteArray, QFileInfo, QIODevice, QMimeDatabase, QMimeType, QUrl
 
 _EXTENSIONS = [
     ("PNG", "image/png"), ("JpEg", "image/jpeg"), (" GIF", None), ("gif", "image/gif"),
@@ -52,7 +52,7 @@ _MAGIC = [
     (b"BMxyz", "image/bmp"), (b"MM\0*", "image/tiff"), (b"\0\0\x01\0", "image/vnd.microsoft.icon"),
     (b"wOF2", "font/woff2"), (b"fLaC", "audio/flac"), (b"MThd", "audio/midi"),
     (b"\x1aE\xdf\xa3...webm", "video/webm"), (b"MZ\x90\0", "application/vnd.microsoft.portable-executable"),
-    ("abc é".encode("utf-16"), "text/plain"), (b"Hello from Kite\n", "text/plain"),
+    ("abc é".encode("utf-16"), "text/plain"), (b"Hello from Kestrel\n", "text/plain"),
     (b"", "application/x-zerosize"), (b"\0\1\0\6", "application/octet-stream"),
 ]
 

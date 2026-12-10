@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from itertools import accumulate, groupby
 from math import ceil, floor
 
-from kiteui.core import QPointF, QRectF, Qt
+from kestrelui.core import QPointF, QRectF, Qt
 
 from .pen import QPen
 from .textformat import QTextFrameFormat, QTextLength, QTextTableCellFormat

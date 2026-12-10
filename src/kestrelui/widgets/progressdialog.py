@@ -2,7 +2,7 @@
 
 from time import monotonic
 
-from kiteui.core import QTimer, Qt, Signal, delete
+from kestrelui.core import QTimer, Qt, Signal, delete
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .dialog import QDialog
@@ -268,7 +268,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
         if self.isVisible() and self.isModal() and not self._pumping:
             self._pumping = True
             try:
-                self._kite_app.processEvents()
+                self._kestrel_app.processEvents()
             finally:
                 self._pumping = False
         if complete and not self._deleted and not self._canceled and self.value() == progress:

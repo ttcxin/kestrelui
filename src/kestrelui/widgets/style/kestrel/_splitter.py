@@ -1,6 +1,6 @@
-"""Kite splitter divider and resize preview."""
+"""Kestrel splitter divider and resize preview."""
 
-from kiteui.core import QRect
+from kestrelui.core import QRect
 
 from ..base import QStyle
 from . import register_control, register_pixel_metric

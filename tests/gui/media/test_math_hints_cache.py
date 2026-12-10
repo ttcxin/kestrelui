@@ -6,14 +6,14 @@ from math import cos, radians, sin
 import numpy as np
 import pytest
 
-from kiteui import QtGui
-from kiteui.QtCore import QPoint, QPointF, QRect, QRectF, Qt
-from kiteui.QtGui import (
+from kestrelui import QtGui
+from kestrelui.QtCore import QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.QtGui import (
     QColor, QColorConstants, QGuiApplication, QMatrix4x4, QPixmap, QPixmapCache,
     QQuaternion, QRgba64, QStyleHints, QTransform, QVector2D, QVector3D, QVector4D,
 )
-from kiteui.QtWidgets import QApplication
-from kiteui.test import QSignalSpy, offscreen
+from kestrelui.QtWidgets import QApplication
+from kestrelui.test import QSignalSpy, offscreen
 
 
 @pytest.mark.parametrize("seed", range(40))

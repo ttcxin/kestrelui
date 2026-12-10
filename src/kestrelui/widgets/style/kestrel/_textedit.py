@@ -1,9 +1,9 @@
-"""Kite input chrome and viewport painting for text editors."""
+"""Kestrel input chrome and viewport painting for text editors."""
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QBrush, QPainter, QPainterPath, QPalette, QPen, QTextFormat
-from kiteui.gui.text import Selection, TextLayout
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QBrush, QPainter, QPainterPath, QPalette, QPen, QTextFormat
+from kestrelui.gui.text import Selection, TextLayout
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_focus_path, register_primitive

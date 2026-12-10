@@ -13,14 +13,14 @@ from weakref import ref
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QAbstractEventDispatcher, QAbstractNativeEventFilter, QEventLoop, QLibrary,
     QPluginLoader, QSocketNotifier, QThread, Qt,
 )
-from kiteui.core import delete
-from kiteui.platform.sdl2 import _bindings as sdl
-from kiteui.test import QSignalSpy, offscreen
-from kiteui.QtWidgets import QApplication
+from kestrelui.core import delete
+from kestrelui.platform.sdl2 import _bindings as sdl
+from kestrelui.test import QSignalSpy, offscreen
+from kestrelui.QtWidgets import QApplication
 
 
 def math_library():
@@ -48,8 +48,8 @@ def test_library_ctypes_resolution(symbol, input_value, by_name):
     name = symbol.decode() if isinstance(symbol, bytes) else symbol
     assert pointer(input_value) == pytest.approx(getattr(math, name)(input_value))
     assert ctypes.cast(pointer, ctypes.c_void_p).value
-    assert lib.resolve("kiteui_missing_symbol_12345") is None
-    assert "kiteui_missing_symbol" in lib.errorString()
+    assert lib.resolve("kestrelui_missing_symbol_12345") is None
+    assert "kestrelui_missing_symbol" in lib.errorString()
     assert lib.unload() and not lib.isLoaded()
     assert not lib.unload()
 
@@ -84,7 +84,7 @@ def test_static_library_resolution_without_ctypes_prototype():
     pointer.restype = ctypes.c_double
     pointer.argtypes = [ctypes.c_double]
     assert pointer(0) == 1.0
-    assert QLibrary.resolve(filename, "nonexistent_symbol_KITEUI_1234") is None
+    assert QLibrary.resolve(filename, "nonexistent_symbol_KESTRELUI_1234") is None
 
 
 @pytest.mark.parametrize("name", ["", "file.py", "directory/path", "random.so.text", "random.dll.py"])
@@ -104,7 +104,7 @@ def test_library_invalid_filename(name):
 ])
 def test_plugin_path_and_instance_cache(tmp_path, module_filename, body, want):
     path = tmp_path / module_filename
-    path.write_text("def kite_plugin_instance():\n    " + body + "\n", encoding="utf-8")
+    path.write_text("def kestrel_plugin_instance():\n    " + body + "\n", encoding="utf-8")
     first = QPluginLoader(path)
     second = QPluginLoader()
     second.setFileName(path)
@@ -124,10 +124,10 @@ def test_plugin_path_and_instance_cache(tmp_path, module_filename, body, want):
 
 @pytest.mark.parametrize("contents,error", [
     ("raise ValueError('broken import')", "broken import"),
-    ("value = 42", "kite_plugin_instance"),
-    ("kite_plugin_instance = False", "kite_plugin_instance"),
-    ("def kite_plugin_instance():\n    raise OSError('bad instance')", "bad instance"),
-    ("def kite_plugin_instance(:\n    pass", "invalid syntax"),
+    ("value = 42", "kestrel_plugin_instance"),
+    ("kestrel_plugin_instance = False", "kestrel_plugin_instance"),
+    ("def kestrel_plugin_instance():\n    raise OSError('bad instance')", "bad instance"),
+    ("def kestrel_plugin_instance(:\n    pass", "invalid syntax"),
 ])
 def test_plugin_errors(tmp_path, contents, error):
     path = tmp_path / "broken.py"

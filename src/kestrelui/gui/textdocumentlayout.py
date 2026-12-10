@@ -7,7 +7,7 @@ import base64
 from urllib.parse import unquote_to_bytes
 from weakref import WeakSet
 
-from kiteui.core import QObject, QPointF, QRectF, QSizeF, Qt, Signal
+from kestrelui.core import QObject, QPointF, QRectF, QSizeF, Qt, Signal
 
 from ._textdoc_blocks import LIST_KIND, LIST_NUMBER, Run, at_format, full_runs
 from ._textdoc_flow import DocumentFlow

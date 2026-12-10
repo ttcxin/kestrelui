@@ -21,15 +21,15 @@ except ImportError:
 
 def _ipc_location(key, kind):
     if fcntl is None:
-        raise OSError(errno.ENOSYS, "Kite IPC requires POSIX flock")
+        raise OSError(errno.ENOSYS, "Kestrel IPC requires POSIX flock")
     uid = os.getuid()
-    root = Path(tempfile.gettempdir()) / f"kiteui-ipc-{uid}"
+    root = Path(tempfile.gettempdir()) / f"kestrelui-ipc-{uid}"
     root.mkdir(mode=0o700, exist_ok=True)
     info = root.lstat()
     if root.is_symlink() or info.st_uid != uid or info.st_mode & 0o077:
-        raise PermissionError("Kite's IPC directory must be private to the current user")
+        raise PermissionError("Kestrel's IPC directory must be private to the current user")
     digest = hashlib.sha256(f"{uid}:{key}".encode()).hexdigest()
-    return root / f"{kind}-{digest}", "kite_" + digest[:20]
+    return root / f"{kind}-{digest}", "kestrel_" + digest[:20]
 
 
 def _lock_file(path):
@@ -70,7 +70,7 @@ class _IpcErrors:
 
 
 class QSharedMemory(QObject, _IpcErrors):
-    """A named memory segment shared between same-user Kite processes on POSIX."""
+    """A named memory segment shared between same-user Kestrel processes on POSIX."""
 
     class AccessMode(IntEnum):
         """Modes for accessing the segment's data."""
@@ -109,7 +109,7 @@ class QSharedMemory(QObject, _IpcErrors):
         return "" if self._native_key else self._key
 
     def nativeKey(self):
-        """Return Kite's backing POSIX name for the configured logical key."""
+        """Return Kestrel's backing POSIX name for the configured logical key."""
         if not self._key:
             return ""
         if self._native_key:
@@ -122,7 +122,7 @@ class QSharedMemory(QObject, _IpcErrors):
             self._key, self._native_key = key, False
 
     def setNativeKey(self, key):
-        """Select a literal POSIX segment name using Kite locking."""
+        """Select a literal POSIX segment name using Kestrel locking."""
         if (self._key != key or not self._native_key) and (not self.isAttached() or self.detach()):
             self._key, self._native_key = key, True
 
@@ -142,7 +142,7 @@ class QSharedMemory(QObject, _IpcErrors):
                     options = {"track": False} if sys.version_info >= (3, 13) else {}
                     memory = shared_memory.SharedMemory(name, create=size is not None, size=size or 0, **options)
                     if not options:
-                        # The last Kite attachment handles unlinking, also for independently launched processes.
+                        # The last Kestrel attachment handles unlinking, also for independently launched processes.
                         resource_tracker.unregister(memory._name, "shared_memory")
                 except BaseException:
                     reference.close()

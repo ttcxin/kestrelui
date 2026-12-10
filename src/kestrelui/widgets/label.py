@@ -4,11 +4,11 @@ from math import ceil
 import re
 from weakref import WeakSet, ref
 
-from kiteui.core import QEvent, QPointF, QSize, Qt, Signal, delete
-from kiteui.gui import QDesktopServices, QKeySequence, QPalette, QPixmap, QTextDocumentLite
-from kiteui.gui.text import HAlign, LayoutOptions, TextLayout, WrapMode
-from kiteui.gui.textdocument_lite import _styled_spans
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEvent, QPointF, QSize, Qt, Signal, delete
+from kestrelui.gui import QDesktopServices, QKeySequence, QPalette, QPixmap, QTextDocumentLite
+from kestrelui.gui.text import HAlign, LayoutOptions, TextLayout, WrapMode
+from kestrelui.gui.textdocument_lite import _styled_spans
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -17,8 +17,8 @@ from ._buttons_properties import _ButtonProperties
 from .frame import QFrame
 from .shortcut import QShortcut
 from .sizepolicy import QSizePolicy
-from .style import KiteStyle, QStyle, QStyleOption, QStylePainter
-from .style.kite._label import LABEL_CONTENTS, draw_label_text
+from .style import KestrelStyle, QStyle, QStyleOption, QStylePainter
+from .style.kestrel._label import LABEL_CONTENTS, draw_label_text
 from .widget import QWidget
 
 
@@ -508,7 +508,7 @@ class QLabel(_ButtonProperties, QFrame):
     def keyPressEvent(self, event):
         """Copy selected text or activate the current keyboard link."""
         if self.hasSelectedText() and event.matches(QKeySequence.Copy):
-            self._kite_app.clipboard().setText(self.selectedText())
+            self._kestrel_app.clipboard().setText(self.selectedText())
             event.accept()
         elif self._focused_link is not None and event.key() in (Qt.Key_Return, Qt.Key_Enter):
             event.accept()
@@ -534,7 +534,7 @@ class QLabel(_ButtonProperties, QFrame):
         """Draw the frame first, then clipped label content."""
         if (type(self) is QLabel and self._pixmap is None and self.frameShape() == self.NoFrame
                 and type(self).drawFrame is QFrame.drawFrame and self._paint_canvas is not None
-                and type(self.style()) is KiteStyle and not self.paintingActive()):
+                and type(self.style()) is KestrelStyle and not self.paintingActive()):
             draw_label_text(self.style(), self, self._paint_canvas, self._content_rect(),
                             type(self).palette(self), dpr=self._paint_dpr)
             return

@@ -1,4 +1,4 @@
-"""PyQt5-style QtCore imports for KiteUI."""
+"""PyQt5-style QtCore imports for KestrelUI."""
 
 import sys as _sys
 
@@ -17,13 +17,13 @@ def _set_compat_versions(version):
     PYQT_VERSION = 0x050F07 if version and _sys.version_info >= (3, 12) else _NATIVE_VERSION
 
 
-_compat = _sys.modules.get("kiteui.compat")
+_compat = _sys.modules.get("kestrelui.compat")
 _set_compat_versions(_compat.QT_COMPAT_VERSION if _compat and _compat._finder.roots else None)
 del _compat
 
 
 def qVersion():
-    """Return the KiteUI release or, with aliases active, the Qt compatibility version."""
+    """Return the KestrelUI release or, with aliases active, the Qt compatibility version."""
     return QT_VERSION_STR
 
 

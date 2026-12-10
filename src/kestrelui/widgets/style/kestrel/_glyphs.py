@@ -1,13 +1,13 @@
-"""Parse and cache the built-in Kite icon paths."""
+"""Parse and cache the built-in Kestrel icon paths."""
 
 from functools import lru_cache
 from math import ceil
 import re
 
-from kiteui.core import QRectF, QSize, Qt
-from kiteui.gui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPalette, QPen, QPixmap
-from kiteui.gui.glyphs import GLYPHS, GRID, LARGE_STROKE_FACTOR, STROKE_WIDTH
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, QSize, Qt
+from kestrelui.gui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from kestrelui.gui.glyphs import GLYPHS, GRID, LARGE_STROKE_FACTOR, STROKE_WIDTH
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from ._base import _dark_palette

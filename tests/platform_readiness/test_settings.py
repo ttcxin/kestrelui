@@ -5,13 +5,14 @@ from datetime import date, datetime, time, timezone
 import json
 import plistlib
 import sys
+import ntpath
 from types import SimpleNamespace
 
 import pytest
 
-from kiteui.QtCore import (QBitArray, QByteArray, QCoreApplication, QDate, QDateTime, QPoint, QPointF, QRect,
+from kestrelui.QtCore import (QBitArray, QByteArray, QCoreApplication, QDate, QDateTime, QPoint, QPointF, QRect,
                            QRectF, QSettings, QSize, QSizeF, QTime, QUrl, Qt)
-from kiteui.core import settings
+from kestrelui.core import settings
 
 
 @dataclass
@@ -101,7 +102,7 @@ def native(request, monkeypatch, tmp_path):
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
 
     def create(scope=QSettings.UserScope):
-        return QSettings(QSettings.NativeFormat, scope, "kite.example", "sample")
+        return QSettings(QSettings.NativeFormat, scope, "kestrel.example", "sample")
 
     return platform, registry, create
 
@@ -109,10 +110,10 @@ def native(request, monkeypatch, tmp_path):
 VALUES = [
     None, False, True, -2, 0, 1, 0xFFFFFFFF, 0x100000000, 2**63 + 1, -2**63,
     1.125, -7.875, "", "hello", "a\r\nb", "  spaced  ", "日本語", "a\0b", "@Json(1)",
-    r"C:\Users\Ada\文件", r"\\server\share\settings", "/Applications/Kite.app/Contents/Info.plist",
-    b"", b"\x00\xff", QByteArray(b"kite"), bytearray(b"\x00key"),
+    ntpath.join("C:\\", "Users", "Ada", "文件"), r"\\server\share\settings", "/Applications/Kestrel.app/Contents/Info.plist",
+    b"", b"\x00\xff", QByteArray(b"kestrel"), bytearray(b"\x00key"),
     [], (), {}, [1, "one", False, None], ("a", 2, b"c"), {"payload": b"important"},
-    {"@KiteType": "tuple", "data": ["ordinary dictionary", 10]},
+    {"@KestrelType": "tuple", "data": ["ordinary dictionary", 10]},
     {"some": {"nesting": [[], False, None]}}, ["é", ["é", [QByteArray(b"ok")]]],
     2**88, -2**88, date(2024, 2, 29), time(22, 4, 15, 1876),
     datetime(2024, 2, 29, 22, 3, tzinfo=timezone.utc), QDate(2024, 2, 29), QTime(22, 1, 2, 3),
@@ -159,18 +160,18 @@ def test_native_representation(native, scope):
     store.sync()
     if platform == "win32":
         hive_name = "HKEY_CURRENT_USER" if scope == QSettings.UserScope else "HKEY_LOCAL_MACHINE"
-        assert store.fileName() == hive_name + r"\Software\kite.example\sample"
-        base = r"software\kite.example\sample"
+        assert store.fileName() == hive_name + r"\Software\kestrel.example\sample"
+        base = r"software\kestrel.example\sample"
         hive = getattr(registry, hive_name)
         assert registry.keys[hive, base]["message"] == ("message", "hello", registry.REG_SZ)
         assert registry.keys[hive, base + r"\network"]["port"] == ("port", 12345, registry.REG_DWORD)
         assert QSettings(store.fileName(), QSettings.NativeFormat).value("NETWORK/PORT") == 12345
     elif platform == "darwin":
-        assert store.fileName().endswith("/example.kite.sample.plist")
+        assert store.fileName().endswith("/example.kestrel.sample.plist")
         with open(store.fileName(), "rb") as file:
             assert plistlib.load(file) == {"message": "hello", "network/port": 12345}
     else:
-        assert store.fileName().endswith("/kite.example/sample.conf")
+        assert store.fileName().endswith("/kestrel.example/sample.conf")
         with open(store.fileName(), encoding="utf-8") as file:
             assert file.read() == "[General]\nmessage=hello\n\n[network]\nport=@Json(12345)\n"
 
@@ -178,7 +179,7 @@ def test_native_representation(native, scope):
 @pytest.mark.parametrize("value", [None, "original", {"old": [1]}, ["日本語"]])
 def test_native_reads_legacy_and_clear_does_not_restore_it(native, tmp_path, value):
     _, _, create = native
-    legacy = tmp_path / "user" / "kite.example" / "sample.json"
+    legacy = tmp_path / "user" / "kestrel.example" / "sample.json"
     legacy.parent.mkdir(parents=True)
     legacy.write_text(json.dumps({"legacy": value}), encoding="utf-8")
     store = create()
@@ -236,10 +237,10 @@ def test_registry_failed_sync_retries_pending_values(native, monkeypatch):
 def test_mac_application_domain_selects_plist(native, monkeypatch):
     monkeypatch.setattr(settings, "sys", SimpleNamespace(platform="darwin"))
     monkeypatch.setattr(QCoreApplication, "_organization", "Example")
-    monkeypatch.setattr(QCoreApplication, "_organization_domain", "kite.example.org")
+    monkeypatch.setattr(QCoreApplication, "_organization_domain", "kestrel.example.org")
     monkeypatch.setattr(QCoreApplication, "_name", "Preferences")
     store = QSettings(QSettings.UserScope)
     store.setValue("received", True)
     store.sync()
-    assert store.fileName().endswith("/org.example.kite.Preferences.plist")
+    assert store.fileName().endswith("/org.example.kestrel.Preferences.plist")
     assert QSettings().value("received") is True

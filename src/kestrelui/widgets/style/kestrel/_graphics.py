@@ -1,8 +1,8 @@
-"""Kite's Graphics View selection overlays."""
+"""Kestrel's Graphics View selection overlays."""
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QFont as _QFont, QPalette, QPen
-from kiteui.gui.tokens import tokenColor as _tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QFont as _QFont, QPalette, QPen
+from kestrelui.gui.tokens import tokenColor as _tokenColor
 
 from ..base import QStyle
 from . import register_control

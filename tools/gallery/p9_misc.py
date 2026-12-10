@@ -1,4 +1,4 @@
-"""Render the updated toolbox style path in both Kite themes and DPRs."""
+"""Render the updated toolbox style path in both Kestrel themes and DPRs."""
 
 import argparse
 from html import escape
@@ -8,15 +8,15 @@ from pathlib import Path
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.QtCore import QRect, Qt
-from kiteui.QtGui import QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import offscreen
+from kestrelui.QtCore import QRect, Qt
+from kestrelui.QtGui import QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import offscreen
 from p7_widgets_a import STATES, _capture
 
 
-OUTPUT = Path("tmp/gallery/p9_misc")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p9_misc"
 CONTROL = "QToolBox"
 STATES = STATES[CONTROL]
 
@@ -59,9 +59,9 @@ def main():
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    index = ["<!doctype html>", '<meta charset="utf-8"><title>Kite toolbox gallery</title>',
-             "<h1>Kite toolbox gallery</h1>"]
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    index = ["<!doctype html>", '<meta charset="utf-8"><title>Kestrel toolbox gallery</title>',
+             "<h1>Kestrel toolbox gallery</h1>"]
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for ratio in (1, 2):
             index.extend(_render(args.output, theme, ratio, palette()))
     (args.output / "index.html").write_text("\n".join(index), encoding="utf-8")

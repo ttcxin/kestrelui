@@ -6,10 +6,10 @@ from dataclasses import replace
 from itertools import accumulate
 from math import ceil
 
-from kiteui.core import QPointF, QRect, QRectF, Qt
-from kiteui.gui import QPalette, QTextCursor
+from kestrelui.core import QPointF, QRect, QRectF, Qt
+from kestrelui.gui import QPalette, QTextCursor
 
-from .style.kite._base import INPUT_PADDING
+from .style.kestrel._base import INPUT_PADDING
 
 
 class _VisualLines:

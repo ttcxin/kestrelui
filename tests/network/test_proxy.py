@@ -7,8 +7,8 @@ from threading import Thread
 
 import pytest
 
-from kiteui.QtCore import QUrl
-from kiteui.QtNetwork import QNetworkProxy, QNetworkRequest, QSslCertificate
+from kestrelui.QtCore import QUrl
+from kestrelui.QtNetwork import QNetworkProxy, QNetworkRequest, QSslCertificate
 
 
 class _Relay(StreamRequestHandler):

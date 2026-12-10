@@ -9,8 +9,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import skia
 
-from kiteui.core import QObject, QRect, QRectF, QSize, Signal
-from kiteui.core.geometry import _round
+from kestrelui.core import QObject, QRect, QRectF, QSize, Signal
+from kestrelui.core.geometry import _round
 
 from .image import QImage
 from .imageio import _file_bytes, _write_bytes

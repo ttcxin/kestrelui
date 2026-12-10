@@ -3,8 +3,8 @@
 from enum import IntEnum
 from math import trunc
 
-from kiteui.core import QEvent, QTimer, Qt, Signal
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEvent, QTimer, Qt, Signal
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -293,7 +293,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
     def _scroll_wheel(self, units, event, *, page=None):
         if page is None:
             page = bool(event.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier))
-        step = self._page_step if page else self._single_step * self._kite_app.wheelScrollLines()
+        step = self._page_step if page else self._single_step * self._kestrel_app.wheelScrollLines()
         signed = -units if self._inverted_controls else units
         if not signed or not step or self._bounded(self._stepped_position(1 if signed > 0 else -1)) == self._slider_value:
             self._wheel_remainder = 0.0

@@ -1,7 +1,7 @@
 """Rows or columns of shared command presentations."""
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
+from kestrelui.gui import QPainter
 
 from ._app_chrome import ChromeButton
 from ._app_support import action_args, oriented, view_action
@@ -191,7 +191,7 @@ class QToolBar(QWidget):
 
     def actionAt(self, *args):
         """Return the action at the given point or x and y coordinates."""
-        from kiteui.core import QPoint
+        from kestrelui.core import QPoint
         point = QPoint(*args)
         return next((action for action, rect in self._geometries.items() if rect.contains(point)), None)
 
@@ -253,7 +253,7 @@ class QToolBar(QWidget):
             widget = self._presentations.get(action)
             if action.isSeparator() or widget is None:
                 if action.isSeparator() and self._qss_context is not None:
-                    from .style.kite._qss_parts import dimensions
+                    from .style.kestrel._qss_parts import dimensions
 
                     horizontal = self._orientation == Qt.Horizontal
                     size = dimensions(self, self._qss_rule("separator"),
@@ -283,7 +283,7 @@ class QToolBar(QWidget):
     def _handle_extent(self):
         if self._qss_context is None:
             return 0
-        from .style.kite._qss_chrome import toolbar_handle
+        from .style.kestrel._qss_chrome import toolbar_handle
 
         option = QStyleOption()
         option.initFrom(self)
@@ -398,7 +398,7 @@ class QToolBar(QWidget):
 def _register_alias():
     from sys import modules
 
-    compat = modules.get("kiteui.compat")
+    compat = modules.get("kestrelui.compat")
     if compat is not None:
         compat._mark_toolbar(QToolBar)
 

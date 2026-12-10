@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 from itertools import groupby
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 from ._textdoc_blocks import Paragraph
 from .textformat import QTextFormat, QTextFrameFormat, QTextListFormat, QTextTableCellFormat, QTextTableFormat

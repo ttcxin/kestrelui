@@ -1,8 +1,8 @@
 """Wheel injection through the same raw event path as QTest mouse helpers."""
 
-from kiteui.core import Qt
-from kiteui.platform.base import WheelEvent
-from kiteui.test.qtest import _inject
+from kestrelui.core import Qt
+from kestrelui.platform.base import WheelEvent
+from kestrelui.test.qtest import _inject
 
 
 def wheel(widget, dy=0, *, dx=0, pos=None, modifiers=Qt.NoModifier):

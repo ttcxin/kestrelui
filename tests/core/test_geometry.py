@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from kiteui.core import QLine, QLineF, QMargins, QMarginsF, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt
+from kestrelui.core import QLine, QLineF, QMargins, QMarginsF, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt
 
 
 def test_point_defaults_to_origin():

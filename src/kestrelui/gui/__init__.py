@@ -1,4 +1,4 @@
-"""KiteUI graphics primitives and paint devices."""
+"""KestrelUI graphics primitives and paint devices."""
 
 from .accessible import *
 from .accessible import __all__ as _accessible_exports
@@ -7,7 +7,7 @@ __all__ = [
     "QBitmap", "QBrush", "QColor", "QConicalGradient", "QGradient", "QIcon", "QImage",
     "QLinearGradient", "QPaintDevice", "QPainter", "QPainterPath", "QPainterPathStroker",
     "QPalette", "QPen", "QPixmap", "QPolygon", "QPolygonF", "QRadialGradient", "QRegion",
-    "QTransform", "kiteDarkPalette", "kiteLightPalette",
+    "QTransform", "kestrelDarkPalette", "kestrelLightPalette",
 ]
 
 __all__ += [
@@ -74,7 +74,7 @@ __all__ += [
     "QOpenGLTextureBlitter", "QOpenGLVersionProfile", "QOpenGLVertexArrayObject", "QOpenGLWindow",
 ]
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 _GROUPS = {
     '.brush': ('QBrush', 'QConicalGradient', 'QGradient', 'QLinearGradient', 'QRadialGradient'),
@@ -83,7 +83,7 @@ _GROUPS = {
     '.image': ('QBitmap', 'QImage', 'QPixmap'),
     '.paintdevice': ('QPaintDevice', '_SkiaCanvasDevice'),
     '.painter': ('QPainter',),
-    '.palette': ('QPalette', 'kiteDarkPalette', 'kiteLightPalette'),
+    '.palette': ('QPalette', 'kestrelDarkPalette', 'kestrelLightPalette'),
     '.path': ('QPainterPath', 'QPainterPathStroker'),
     '.pen': ('QPen',),
     '.polygon': ('QPolygon', 'QPolygonF'),
@@ -160,7 +160,7 @@ _GROUPS = {
     '._gltexture': ('QOpenGLTexture', 'QOpenGLTextureBlitter'),
     '._gldebug': ('QOpenGLDebugLogger', 'QOpenGLDebugMessage'),
     '._glpaint': ('QOpenGLWindow',),
-    'kiteui.widgets.svg': ('QGraphicsSvgItem', 'QSvgWidget'),
+    'kestrelui.widgets.svg': ('QGraphicsSvgItem', 'QSvgWidget'),
     '.svg': ('QSvgGenerator', 'QSvgRenderer'),
 }
 

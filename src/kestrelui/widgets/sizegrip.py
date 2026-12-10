@@ -1,7 +1,7 @@
 """Pointer resizing from the trailing lower window corner."""
 
-from kiteui.core import QSize, Qt
-from kiteui.gui import QPainter
+from kestrelui.core import QSize, Qt
+from kestrelui.gui import QPainter
 
 from .style import QStyle, QStyleOptionSizeGrip
 from .widget import QWidget

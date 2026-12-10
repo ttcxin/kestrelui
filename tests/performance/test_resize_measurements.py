@@ -4,14 +4,14 @@ from itertools import product
 
 import pytest
 
-from kiteui.core import QRect, Qt
-from kiteui.gui import QColor, QFont, QImage, QPainter, QPalette, kiteDarkPalette
-from kiteui.test import offscreen
-from kiteui.widgets import (
+from kestrelui.core import QRect, Qt
+from kestrelui.gui import QColor, QFont, QImage, QPainter, QPalette, kestrelDarkPalette
+from kestrelui.test import offscreen
+from kestrelui.widgets import (
     QFormLayout, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QSpacerItem, QStyle, QStyleOption, QVBoxLayout, QWidget,
 )
-from kiteui.widgets.style.kite._inputs import panel
+from kestrelui.widgets.style.kestrel._inputs import panel
 
 
 class Field(QLineEdit):
@@ -42,9 +42,9 @@ def _retain(label):
 
 
 def _set_style(label):
-    from kiteui.widgets import KiteStyle
+    from kestrelui.widgets import KestrelStyle
 
-    class MetricsStyle(KiteStyle):
+    class MetricsStyle(KestrelStyle):
         def pixelMetric(self, metric, option=None, widget=None):
             if metric == QStyle.PM_DefaultFrameWidth:
                 return 6
@@ -163,7 +163,7 @@ def test_input_panel_preserves_reference_raster(dpr, state, dark):
     with offscreen(dpr=dpr):
         edit = QLineEdit()
         if dark:
-            edit.setPalette(kiteDarkPalette())
+            edit.setPalette(kestrelDarkPalette())
         option = QStyleOption._from_widget(edit)
         option.rect = QRect(3, 3, 83, 32)
         option.state = state
@@ -203,7 +203,7 @@ def test_builtin_widget_paint_matches_subclass_after_changes(dpr, widget_type, d
             pass
 
         if dark:
-            app.setPalette(kiteDarkPalette())
+            app.setPalette(kestrelDarkPalette())
         root = QWidget()
         widgets = widget_type(root), Reference(root)
         for i, widget in enumerate(widgets):
@@ -226,9 +226,9 @@ def test_builtin_widget_paint_matches_subclass_after_changes(dpr, widget_type, d
 @pytest.mark.parametrize("pen_width", (0, 1, 2.5))
 @pytest.mark.parametrize("negative", (False, True))
 def test_scene_rectangle_reindexes_geometry_and_keeps_returned_bounds(pen_width, negative):
-    from kiteui.core import QPointF
-    from kiteui.gui import QPen
-    from kiteui.widgets import QGraphicsScene
+    from kestrelui.core import QPointF
+    from kestrelui.gui import QPen
+    from kestrelui.widgets import QGraphicsScene
 
     with offscreen():
         scene = QGraphicsScene()

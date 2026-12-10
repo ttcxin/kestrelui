@@ -1,4 +1,4 @@
-"""Kite's compact MIME catalog, authored from format names and suffix facts."""
+"""Kestrel's compact MIME catalog, authored from format names and suffix facts."""
 
 # MIME name, English description, space-separated suffixes, aliases, parents.
 MIME_TYPES = (

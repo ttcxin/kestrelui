@@ -5,8 +5,8 @@ from numbers import Real
 
 import numpy as np
 
-from kiteui.core import QPoint, QPointF
-from kiteui.core.geometry import _round
+from kestrelui.core import QPoint, QPointF
+from kestrelui.core.geometry import _round
 
 
 class _Vector:

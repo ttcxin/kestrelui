@@ -1,8 +1,8 @@
-"""Kite chrome for tool bars, status bars, and dock titles."""
+"""Kestrel chrome for tool bars, status bars, and dock titles."""
 
-from kiteui.core import QRect, Qt
-from kiteui.gui import QFont, QFontMetrics, QPalette
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, Qt
+from kestrelui.gui import QFont, QFontMetrics, QPalette
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_control, register_primitive

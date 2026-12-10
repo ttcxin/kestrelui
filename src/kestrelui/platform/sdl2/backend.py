@@ -353,7 +353,7 @@ class SdlPlatform(PlatformIntegration):
         native_flags = sdl.SDL_WINDOW_HIDDEN | sdl.SDL_WINDOW_ALLOW_HIGHDPI
         if kind in _POPUP_FLAGS:
             # Homebrew's SDL2 compatibility library uses SDL3 popups with
-            # parent-relative positions. Kite controls popup geometry itself.
+            # parent-relative positions. Kestrel controls popup geometry itself.
             if sys.platform != "darwin":
                 native_flags |= _POPUP_FLAGS[kind]
             flags |= (
@@ -538,7 +538,7 @@ class SdlWindow(PlatformWindow):
         try:
             if not self.id:
                 raise platform._error("get the window ID")
-            if os.environ.get("KITEUI_SDL_RENDERER") != "software":
+            if os.environ.get("KESTRELUI_SDL_RENDERER") != "software":
                 self._renderer = lib.SDL_CreateRenderer(self._window, -1, sdl.SDL_RENDERER_ACCELERATED)
             if not self._renderer:
                 self._renderer = lib.SDL_CreateRenderer(self._window, -1, sdl.SDL_RENDERER_SOFTWARE)

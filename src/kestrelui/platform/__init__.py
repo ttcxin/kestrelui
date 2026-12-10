@@ -1,4 +1,4 @@
-"""Select a KiteUI window system backend."""
+"""Select a KestrelUI window system backend."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from .base import PlatformIntegration
 
 def createPlatform(name: str | None = None) -> PlatformIntegration:
     """Create the named, configured, or default SDL2 platform."""
-    selected = name if name is not None else os.environ.get("KITEUI_PLATFORM", "sdl2")
+    selected = name if name is not None else os.environ.get("KESTRELUI_PLATFORM", "sdl2")
     if selected == "offscreen":
         from .offscreen import OffscreenPlatform
 
@@ -23,4 +23,4 @@ def createPlatform(name: str | None = None) -> PlatformIntegration:
         from .sdl2.backend import SdlPlatform
 
         return SdlPlatform()
-    raise ValueError(f"Unknown KiteUI platform {selected!r}; expected 'sdl2' or 'offscreen'")
+    raise ValueError(f"Unknown KestrelUI platform {selected!r}; expected 'sdl2' or 'offscreen'")

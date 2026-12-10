@@ -2,8 +2,8 @@
 
 from contextlib import contextmanager
 
-from kiteui.core import QAbstractListModel, QModelIndex, QObject, Qt, pyqtSignal
-from kiteui.gui import QIcon
+from kestrelui.core import QAbstractListModel, QModelIndex, QObject, Qt, pyqtSignal
+from kestrelui.gui import QIcon
 
 from .action import QAction
 from .listview import QListView

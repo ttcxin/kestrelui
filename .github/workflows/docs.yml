@@ -13,8 +13,8 @@ concurrency:
 
 env:
   SDL_VIDEODRIVER: offscreen
-  KITEUI_PLATFORM: offscreen
-  KITEUI_ANIMATIONS: '0'
+  KESTRELUI_PLATFORM: offscreen
+  KESTRELUI_ANIMATIONS: '0'
 
 jobs:
   build:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v7
-      - name: Install KiteUI
+      - name: Install KestrelUI
         run: |
           uv venv --python 3.12
           uv pip install -e .

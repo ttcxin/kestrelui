@@ -6,8 +6,8 @@ from types import ModuleType
 
 import pytest
 
-from kiteui import uic
-from kiteui.test import offscreen
+from kestrelui import uic
+from kestrelui.test import offscreen
 
 
 CORPUS = Path(__file__).parent / "corpus"

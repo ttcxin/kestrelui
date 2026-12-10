@@ -2,9 +2,9 @@
 
 from enum import IntEnum
 
-from kiteui.core._signedflag import _SignedFlag
-from kiteui.core import Qt, Signal
-from kiteui.gui.keysequence import _platform
+from kestrelui.core._signedflag import _SignedFlag
+from kestrelui.core import Qt, Signal
+from kestrelui.gui.keysequence import _platform
 
 from .abstractbutton import QAbstractButton
 from .layout import QBoxLayout

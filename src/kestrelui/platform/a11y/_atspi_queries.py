@@ -144,9 +144,9 @@ class Queries:
                 return obj.objectName() if obj is not None else ""
             return node.text({"Name": self.A.Name, "Description": self.A.Description, "HelpText": self.A.Help}[name])
         if kind == "Application":
-            from kiteui import __version__
+            from kestrelui import __version__
 
-            return {"ToolkitName": "KiteUI", "Version": __version__, "ToolkitVersion": __version__,
+            return {"ToolkitName": "KestrelUI", "Version": __version__, "ToolkitVersion": __version__,
                     "AtspiVersion": "2.1", "InterfaceVersion": 1, "Id": self.bridge.app_id}[name]
         if kind == "Selection":
             return sum(1 for _ in self._selected(node))
@@ -222,7 +222,7 @@ class Queries:
 
     @staticmethod
     def _origin(node, coordinate):
-        from kiteui.core import QPoint
+        from kestrelui.core import QPoint
 
         if coordinate == 0:
             return QPoint()
@@ -239,7 +239,7 @@ class Queries:
         return rect.x(), rect.y(), rect.width(), rect.height()
 
     def _component(self, node, capability, method, args):
-        from kiteui.core import QPoint
+        from kestrelui.core import QPoint
 
         rect = node.rect()
         if method in ("Contains", "GetAccessibleAtPoint"):
@@ -267,7 +267,7 @@ class Queries:
             action.doAction(action.setFocusAction())
             return True
         if method in ("ScrollTo", "ScrollToPoint") and hasattr(node, "index"):
-            from kiteui.core import QModelIndex
+            from kestrelui.core import QModelIndex
 
             node.object().scrollTo(QModelIndex(node.index))
             return True
@@ -297,7 +297,7 @@ class Queries:
                 "GetDescription": action.localizedActionDescription, "GetKeyBinding": key}[method](name)
 
     def _text(self, node, text, method, args):
-        from kiteui.core import QPoint, QRect
+        from kestrelui.core import QPoint, QRect
 
         if method == "GetText":
             return text.text(*args)

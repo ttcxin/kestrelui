@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from kiteui.QtCore import QProcess, QProcessEnvironment
-from kiteui.core import process
+from kestrelui.QtCore import QProcess, QProcessEnvironment
+from kestrelui.core import process
 
 
 # Distinct CRT edge cases around quotes, empty arguments and slash runs.
@@ -27,7 +27,7 @@ def test_win_create_process_quoting(monkeypatch, argv):
     argv = list(argv)
     actual = []
     monkeypatch.setattr(process.subprocess, "Popen", lambda cmd, **kw: actual.append((cmd, kw)))
-    executable = r"C:\Program Files\Kite\writer.exe"
+    executable = r"C:\Program Files\Kestrel\writer.exe"
     QProcess()._spawn([executable, *argv])
     assert actual[0][0] == subprocess.list2cmdline([executable, *argv])
     assert actual[0][1]["creationflags"] == 0
@@ -49,7 +49,7 @@ def test_win_executable_suffix(program, expected):
 @pytest.mark.parametrize("method", ["configured", "static"])
 def test_detached_process_flags(monkeypatch, platform, method):
     monkeypatch.setattr(process, "_os_name", platform)
-    cwd = r"C:\Kite Files" if platform == "nt" else "/tmp/Kite Files"
+    cwd = r"C:\Kestrel Files" if platform == "nt" else "/tmp/Kestrel Files"
     program, arguments = "writer", ["a b", ""]
     calls = []
     monkeypatch.setattr(process.subprocess, "Popen", lambda cmd, **kw: (

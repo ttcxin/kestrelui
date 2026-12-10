@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from enum import IntEnum
 
-from kiteui.core import QEasingCurve, QEvent, QPoint, QRect, QSize, Qt, QVariantAnimation, Signal
-from kiteui.gui import QFont, QFontMetrics, QIcon
+from kestrelui.core import QEasingCurve, QEvent, QPoint, QRect, QSize, Qt, QVariantAnimation, Signal
+from kestrelui.gui import QFont, QFontMetrics, QIcon
 
 from .style import QStyle, QStyleOptionTab, QStyleOptionTabBarBase, QStylePainter
 from .widget import QWidget
@@ -78,7 +78,7 @@ class _TabScrollButton(QWidget):
 class QTabBar(QWidget):
     """Select, close, and reorder tabs in a single strip.
 
-    All shape values are accepted. Kite renders the RoundedNorth layout.
+    All shape values are accepted. Kestrel renders the RoundedNorth layout.
     """
 
     _qss_background_mode = "auto"
@@ -105,7 +105,7 @@ class QTabBar(QWidget):
     tabBarClicked = Signal(int)
     tabBarDoubleClicked = Signal(int)
     tabMoved = Signal(int, int)
-    _kite_focus_control = QStyle.CE_TabBarTab
+    _kestrel_focus_control = QStyle.CE_TabBarTab
     _honor_tab_shape = False
 
     def __init__(self, parent=None):
@@ -494,7 +494,7 @@ class QTabBar(QWidget):
     def _natural_sizes(self, metrics):
         if not self._styled_tabs():
             return [(self._preferred_width(tab, metrics), _TAB_HEIGHT) for tab in self._tabs if tab.visible]
-        from .style.kite._qss_tabs import measure
+        from .style.kestrel._qss_tabs import measure
 
         sizes = []
         visible = [tab for tab in self._tabs if tab.visible]
@@ -647,7 +647,7 @@ class QTabBar(QWidget):
     def _painted_tab_rect(self, option):
         if not self._styled_tabs():
             return option.rect
-        from .style.kite._qss_tabs import tab_rule
+        from .style.kestrel._qss_tabs import tab_rule
 
         rect = self._logical_button_rect(option.rect)
         part = tab_rule(self, option)
@@ -744,7 +744,7 @@ class QTabBar(QWidget):
             drag = pos.x() - self._press_pos.x()
             center = self.tabRect(index).center().x()
             forward = (index > pressed) ^ (self.layoutDirection() == Qt.RightToLeft)
-            if abs(drag) >= self._kite_app.startDragDistance() and (pos.x() >= center if forward else pos.x() <= center):
+            if abs(drag) >= self._kestrel_app.startDragDistance() and (pos.x() >= center if forward else pos.x() <= center):
                 self.moveTab(pressed, index)
         event.accept()
 
@@ -775,7 +775,7 @@ class QTabBar(QWidget):
         self._fade_start = self._hover_amount(self._hovered) if self._hovered is not None else 0.0
         self._fading_tab, self._hovered = self._hovered, tab
         self._hover_animation.stop()
-        if self._kite_app.isEffectEnabled(Qt.UI_General):
+        if self._kestrel_app.isEffectEnabled(Qt.UI_General):
             self._hover_animation.start()
         self.setToolTip(tab.tooltip if tab is not None else "")
         self._layout_tab_buttons()

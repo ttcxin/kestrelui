@@ -2,8 +2,8 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core._signedflag import _SignedFlag
-from kiteui.core import QPoint, Qt
+from kestrelui.core._signedflag import _SignedFlag
+from kestrelui.core import QPoint, Qt
 
 from .brush import QBrush
 from .font import QFont
@@ -132,7 +132,7 @@ class QPaintEngine:
         """Handle a laid-out piece of text at its baseline origin."""
 
 
-class _KitePaintEngine(QPaintEngine):
+class _KestrelPaintEngine(QPaintEngine):
     def __init__(self, device, type_):
         features = (self.PrimitiveTransform | self.PatternTransform | self.PixmapTransform
                     | self.PatternBrush | self.LinearGradientFill | self.RadialGradientFill

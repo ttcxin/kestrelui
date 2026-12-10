@@ -1,11 +1,11 @@
-"""Public text layout and line handles backed by the Kite text engine."""
+"""Public text layout and line handles backed by the Kestrel text engine."""
 
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from math import inf, isfinite, nextafter
 
-from kiteui.core import QPointF, QRectF, Qt
+from kestrelui.core import QPointF, QRectF, Qt
 from .font import QFont
 from .text import Selection, TextLayout, TextSpan
 from .textoption import QTextOption
@@ -267,7 +267,7 @@ class QTextLayout:
 
     def setCursorMoveStyle(self, style):
         """Set the preferred movement style."""
-        from kiteui.core import Qt
+        from kestrelui.core import Qt
 
         self._cursor_style = Qt.CursorMoveStyle(style)
 

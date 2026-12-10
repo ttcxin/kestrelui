@@ -35,8 +35,8 @@ uv pip check --python "$python"
 mkdir -p tmp/eco3-config tmp/eco3-cache tmp/eco3-data tmp/gallery/p19_eco3/napari-2x
 runner=(
     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS
-    "PYTHONPATH=$PWD/src:$PWD" SDL_VIDEODRIVER=offscreen KITEUI_PLATFORM=offscreen
-    KITEUI_ANIMATIONS=0 KITEUI_OPENGL=egl QT_SCALE_FACTOR=2 PYOPENGL_PLATFORM=egl
+    "PYTHONPATH=$PWD/src:$PWD" SDL_VIDEODRIVER=offscreen KESTRELUI_PLATFORM=offscreen
+    KESTRELUI_ANIMATIONS=0 KESTRELUI_OPENGL=egl QT_SCALE_FACTOR=2 PYOPENGL_PLATFORM=egl
     LIBGL_ALWAYS_SOFTWARE=1 OPENBLAS_NUM_THREADS=1 LP_NUM_THREADS=2
     "XDG_CONFIG_HOME=$PWD/tmp/eco3-config" "XDG_CACHE_HOME=$PWD/tmp/eco3-cache"
     "XDG_DATA_HOME=$PWD/tmp/eco3-data" "NAPARI_CONFIG=$PWD/tmp/eco3-config/settings.yaml"

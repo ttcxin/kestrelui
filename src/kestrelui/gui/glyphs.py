@@ -1,4 +1,4 @@
-"""Kite built-in glyphs as pure geometry on a 16-px grid (see docs/STYLE.md §7).
+"""Kestrel built-in glyphs as pure geometry on a 16-px grid (see docs/STYLE.md §7).
 
 Each glyph is a tuple of ``(kind, geometry, role)`` parts, drawn in order:
 

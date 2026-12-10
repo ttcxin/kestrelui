@@ -1,4 +1,4 @@
-"""QtTest names backed by KiteUI's offscreen input and signal tools."""
+"""QtTest names backed by KestrelUI's offscreen input and signal tools."""
 
 from .test import QSignalSpy, QTest as _QTest
 from .test.qtest import _inject

@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from kiteui import __version__
+from kestrelui import __version__
 from tools.check_release import LICENSES, check_metadata, check_sdist, check_wheel
 
 
@@ -73,7 +73,7 @@ def test_metadata_rejects_truncated_readme(core_metadata):
 
 
 def test_wheel_rejects_missing_files(tmp_path):
-    filename = tmp_path / f"kiteui-{__version__}-py3-none-any.whl"
+    filename = tmp_path / f"kestrelui-{__version__}-py3-none-any.whl"
     with ZipFile(filename, "w"):
         pass
     with pytest.raises(ValueError, match="Missing wheel files"):
@@ -81,7 +81,7 @@ def test_wheel_rejects_missing_files(tmp_path):
 
 
 def test_sdist_rejects_missing_files(tmp_path):
-    filename = tmp_path / f"kiteui-{__version__}.tar.gz"
+    filename = tmp_path / f"kestrelui-{__version__}.tar.gz"
     with TarFile.open(filename, "w:gz"):
         pass
     with pytest.raises(ValueError, match="Missing sdist files"):
@@ -89,10 +89,10 @@ def test_sdist_rejects_missing_files(tmp_path):
 
 
 @pytest.mark.parametrize("artifact,checker", [
-    ("kiteui-0.1.0rc1-py3-none-any.whl", check_wheel),
-    ("kiteui-0.1.0rc2-cp312-cp312-linux_x86_64.whl", check_wheel),
-    ("kiteui-0.1.0rc1.tar.gz", check_sdist),
-    ("kiteui-0.1.0rc2.zip", check_sdist),
+    ("kestrelui-0.1.0rc1-py3-none-any.whl", check_wheel),
+    ("kestrelui-0.1.0rc2-cp312-cp312-linux_x86_64.whl", check_wheel),
+    ("kestrelui-0.1.0rc1.tar.gz", check_sdist),
+    ("kestrelui-0.1.0rc2.zip", check_sdist),
 ])
 def test_checker_rejects_wrong_release_artifact_name(tmp_path, artifact, checker):
     with pytest.raises(ValueError, match="Unexpected .* filename"):

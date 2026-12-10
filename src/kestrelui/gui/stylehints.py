@@ -1,6 +1,6 @@
 """Application style hints and their change notifications."""
 
-from kiteui.core import QObject, Qt, Signal
+from kestrelui.core import QObject, Qt, Signal
 
 
 class QStyleHints(QObject):

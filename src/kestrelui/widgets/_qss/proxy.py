@@ -1,17 +1,17 @@
 """Stylesheet interception layered over the current widget style."""
 
-from kiteui.core import Qt
-from kiteui.gui import QPainterPath, QPalette
+from kestrelui.core import Qt
+from kestrelui.gui import QPainterPath, QPalette
 
 from ..style import QProxyStyle, QStyle
-from ..style.kite import _qss as controls, _qss_chrome as chrome, _qss_inputs as inputs
-from ..style.kite import _qss_ranges as ranges, _qss_tabs as tabs, _qss_views as views, _views
-from ..style.kite._qss_parts import has_parts, paint
-from ..style.kite._mainwindow import CHROME_BUTTON, DOCK_DIVIDER, DOCK_TITLE, STATUS_PANEL
-from ..style.kite._p7_widgets_b import COLUMN_BRANCH, DATE_POPUP_BUTTON
-from ..style.kite._widgets_a import RUBBER_BAND
-from ..style.kite._textedit import TEXT_EDIT_PANEL
-from ..style.kite._tooltip import TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y
+from ..style.kestrel import _qss as controls, _qss_chrome as chrome, _qss_inputs as inputs
+from ..style.kestrel import _qss_ranges as ranges, _qss_tabs as tabs, _qss_views as views, _views
+from ..style.kestrel._qss_parts import has_parts, paint
+from ..style.kestrel._mainwindow import CHROME_BUTTON, DOCK_DIVIDER, DOCK_TITLE, STATUS_PANEL
+from ..style.kestrel._p7_widgets_b import COLUMN_BRANCH, DATE_POPUP_BUTTON
+from ..style.kestrel._widgets_a import RUBBER_BAND
+from ..style.kestrel._textedit import TEXT_EDIT_PANEL
+from ..style.kestrel._tooltip import TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y
 from .computed import EMPTY
 from .render import draw_box, draw_image
 
@@ -294,7 +294,7 @@ class StyleSheetStyle(QProxyStyle):
         return self._base_style.subElementRect(element, option, widget)
 
     def focusRingPath(self, option, widget):
-        """Keep Kite's focus overlay unless the sheet overrides it."""
+        """Keep Kestrel's focus overlay unless the sheet overrides it."""
         rule = _rule(widget)
         if rule.get("outline") == "none":
             return QPainterPath()
@@ -304,15 +304,15 @@ class StyleSheetStyle(QProxyStyle):
                 return QPainterPath()
             option.rect = box.rects(option.rect)["border"]
         if ranges.slider_active(widget) and getattr(widget, "_control", None) == self.CC_Slider:
-            from ..style.kite._base import focus_ring_path
+            from ..style.kestrel._base import focus_ring_path
 
             probe = widget._option()
             handle = self.subControlRect(self.CC_Slider, probe, self.SC_SliderHandle, widget)
             return focus_ring_path(handle, min(handle.width(), handle.height()) / 2)
-        indicator = getattr(widget, "_kite_focus_indicator", None)
+        indicator = getattr(widget, "_kestrel_focus_indicator", None)
         if indicator is not None and inputs.choice_active(widget):
             from ..style import QStyleOptionButton
-            from ..style.kite._base import focus_ring_path
+            from ..style.kestrel._base import focus_ring_path
 
             button = QStyleOptionButton()
             widget.initStyleOption(button)
@@ -339,8 +339,8 @@ class StyleSheetStyle(QProxyStyle):
             return max(1, box.length(axis, self._base_style.pixelMetric(metric, option, widget)) + inset)
         if metric in (self.PM_IndicatorWidth, self.PM_IndicatorHeight,
                       self.PM_ExclusiveIndicatorWidth, self.PM_ExclusiveIndicatorHeight) and has_parts(widget, ("indicator",)):
-            from kiteui.core import QSize
-            from ..style.kite._qss_parts import dimensions
+            from kestrelui.core import QSize
+            from ..style.kestrel._qss_parts import dimensions
 
             part = _rule(widget, "indicator")
             size = dimensions(widget, part, QSize(16, 16), intrinsic=True)

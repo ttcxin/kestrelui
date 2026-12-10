@@ -4,15 +4,15 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QUrl
+from kestrelui.QtCore import QUrl
 
-from kiteui import QtCore, QtGui
-from kiteui.core import QMimeData
-from kiteui.gui import QColor, QImage
-from kiteui.test import QSignalSpy
+from kestrelui import QtCore, QtGui
+from kestrelui.core import QMimeData
+from kestrelui.gui import QColor, QImage
+from kestrelui.test import QSignalSpy
 
 
-from kiteui.test import offscreen_fixture as offscreen
+from kestrelui.test import offscreen_fixture as offscreen
 
 TEXTS = ("", "ascii", "naïve", "العربية", "日本語", "👩‍💻", "line\r\nbreak", "a\x00b",
          "e\u0301", "text & <tag>", " leading space", "tab\tending\n")

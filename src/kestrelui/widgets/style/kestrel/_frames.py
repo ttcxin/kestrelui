@@ -1,10 +1,10 @@
-"""Flat Kite frame and divider drawing."""
+"""Flat Kestrel frame and divider drawing."""
 
 from math import floor
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QPalette, QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QPalette, QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_control, register_primitive

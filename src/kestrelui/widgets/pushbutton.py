@@ -1,11 +1,11 @@
 """Push buttons with optional primary and menu presentation."""
 
-from kiteui.core import QEvent, QPoint, QSize
-from kiteui.gui import QIcon
+from kestrelui.core import QEvent, QPoint, QSize
+from kestrelui.gui import QIcon
 
 from .abstractbutton import QAbstractButton
 from .sizepolicy import QSizePolicy
-from .style import KiteStyle, QStyle, QStyleOptionButton, QStylePainter
+from .style import KestrelStyle, QStyle, QStyleOptionButton, QStylePainter
 
 
 class QPushButton(QAbstractButton):
@@ -144,7 +144,7 @@ class QPushButton(QAbstractButton):
         self.initStyleOption(option)
         size = style.sizeFromContents(QStyle.CT_PushButton, option,
                                       QSize(64 if self._text else 32, 32), self)
-        if type(style) is KiteStyle:
+        if type(style) is KestrelStyle:
             self._preferred_size = QSize(size)
         return size
 

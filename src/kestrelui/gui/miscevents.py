@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QPointF, Qt
+from kestrelui.core import QEvent, QPointF, Qt
 
 from .events import QInputEvent
 

@@ -5,10 +5,10 @@ from itertools import product
 import json
 from pathlib import Path
 
-from kiteui.core import Qt, delete
-from kiteui.gui import QFont
-from kiteui.test import offscreen
-from kiteui.widgets import (
+from kestrelui.core import Qt, delete
+from kestrelui.gui import QFont
+from kestrelui.test import offscreen
+from kestrelui.widgets import (
     QCheckBox, QComboBox, QDialog, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout,
     QLabel, QLineEdit, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
 )

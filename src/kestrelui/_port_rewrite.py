@@ -93,16 +93,16 @@ def _rewrite_import(source, node):
         if alias.asname in _SOURCE_ROOTS:
             bound_roots.discard(alias.asname)
         if alias.name == "sip":
-            source.replace(token, "kiteui.sip" + (" as sip" if alias.asname is None else ""))
+            source.replace(token, "kestrelui.sip" + (" as sip" if alias.asname is None else ""))
         elif root in _SOURCE_ROOTS:
             if alias.asname is None and not dot:
-                source.replace(token, f"kiteui as {root}")
+                source.replace(token, f"kestrelui as {root}")
                 bound_roots.add(root)
             else:
-                source.replace(token, "kiteui")
+                source.replace(token, "kestrelui")
                 if alias.asname is None and root not in bound_roots:
                     end = source.end(alias)
-                    source.edit(end, end, f", kiteui as {root}")
+                    source.edit(end, end, f", kestrelui as {root}")
                     bound_roots.add(root)
 
 
@@ -115,21 +115,21 @@ def _rewrite_from(source, node):
     tokens = (token for token in source.tokens[start:bisect_left(source.starts, end)]
               if token.type in (tokenize.NAME, tokenize.OP))
     next(tokens)  # from
-    source.replace(next(tokens), "kiteui")
+    source.replace(next(tokens), "kestrelui")
     if node.module == "PyQt5.Qt" and node.names[0].name == "*":
         next(tokens)  # dot
         source.replace(next(tokens), _STAR_MODULES[0])
         next(tokens)  # import
         star = next(tokens)
         source.replace(star, "*" + "".join(
-            f"; from kiteui.{module} import *" for module in _STAR_MODULES[1:]))
+            f"; from kestrelui.{module} import *" for module in _STAR_MODULES[1:]))
 
 
 def _rewrite_dynamic(source, argument):
     root, dot, module = argument.value.partition(".")
     if root not in _SOURCE_ROOTS and argument.value != "sip":
         return
-    replacement = "kiteui.sip" if root == "sip" else "kiteui" + dot + module
+    replacement = "kestrelui.sip" if root == "sip" else "kestrelui" + dot + module
     start = source.at(argument)
     end = bisect_left(source.starts, source.end(argument))
     strings = [token for token in source.tokens[start:end] if token.type == tokenize.STRING]
@@ -139,7 +139,7 @@ def _rewrite_dynamic(source, argument):
         # Retain the original suffix spelling for ordinary literals, including
         # adjacent literals that split the module name after the package.
         if token == strings[0] and body.startswith(root):
-            replacement_root = "kiteui.sip" if root == "sip" else "kiteui"
+            replacement_root = "kestrelui.sip" if root == "sip" else "kestrelui"
             start = (token.start[0], token.start[1] + len(prefix) + len(quote))
             source.edit(start, (start[0], start[1] + len(root)), replacement_root)
             return

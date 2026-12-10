@@ -24,10 +24,10 @@ class QPaintDevice:
 
     def paintEngine(self):
         """Return the backend engine associated with the paint device."""
-        from .paintengine import _KitePaintEngine
+        from .paintengine import _KestrelPaintEngine
 
         if self._engine is None:
-            self._engine = _KitePaintEngine(self, self._engine_type)
+            self._engine = _KestrelPaintEngine(self, self._engine_type)
         return self._engine
 
     def paintingActive(self):

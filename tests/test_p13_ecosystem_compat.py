@@ -1,4 +1,4 @@
-"""Regressions for ecosystem-facing APIs using only KiteUI and the standard library."""
+"""Regressions for ecosystem-facing APIs using only KestrelUI and the standard library."""
 
 import gc
 from array import array
@@ -9,9 +9,9 @@ from zlib import compress
 
 import pytest
 
-from kiteui import QtCore, QtGui, QtWidgets, compat, sip
-from kiteui.platform.base import ScreenInfo
-from kiteui.test import QTest, offscreen
+from kestrelui import QtCore, QtGui, QtWidgets, compat, sip
+from kestrelui.platform.base import ScreenInfo
+from kestrelui.test import QTest, offscreen
 
 
 def _resource_blobs(version, name, contents, compressed):
@@ -98,7 +98,7 @@ def test_qimage_from_sip_buffer(width, height, row_padding, as_address):
 @pytest.mark.parametrize("size", [0, 1, 2, 9, 64, 128])
 @pytest.mark.parametrize("writeable", [False, True])
 def test_voidptr_buffer_view(size, writeable):
-    data = bytearray(b"kite" * 32)
+    data = bytearray(b"kestrel" * 32)
     pointer = sip.voidptr(data, size, writeable)
     view = memoryview(pointer)
     assert view.readonly is not writeable
@@ -365,7 +365,7 @@ def test_graphics_scene_mouse_virtuals(consume):
 
 @pytest.mark.parametrize("attached", [False, True])
 def test_scene_falls_back_from_opengl_and_reads_null_context(attached, monkeypatch):
-    monkeypatch.setenv("KITEUI_OPENGL", "0")
+    monkeypatch.setenv("KESTRELUI_OPENGL", "0")
     with offscreen():
         view = QtWidgets.QGraphicsView()
         gl = QtWidgets.QOpenGLWidget(view if attached else None)

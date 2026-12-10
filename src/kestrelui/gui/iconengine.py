@@ -2,8 +2,8 @@
 
 from copy import copy
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.core.geometry import _round
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.core.geometry import _round
 
 from .image import QPixmap
 from .painter import QPainter

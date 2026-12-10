@@ -4,13 +4,13 @@ import argparse
 from pathlib import Path
 import sys
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QByteArray, QCryptographicHash, QDataStream, QIODevice, QMimeDatabase, QRegExp,
     QTextBoundaryFinder, QTextCodec, QTimer, QXmlStreamReader,
 )
-from kiteui.QtWidgets import QApplication, QFormLayout, QLineEdit, QPlainTextEdit, QWidget
+from kestrelui.QtWidgets import QApplication, QFormLayout, QLineEdit, QPlainTextEdit, QWidget
 
-_SAMPLE = b'<?xml version="1.0"?>\n<catalog><title>Kite &amp; friends</title></catalog>\n'
+_SAMPLE = b'<?xml version="1.0"?>\n<catalog><title>Kestrel &amp; friends</title></catalog>\n'
 
 
 def inspect(source, data):

@@ -3,8 +3,8 @@
 from enum import IntEnum
 import re
 
-from kiteui.core import QEasingCurve, QSize, Qt, QVariantAnimation, Signal
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEasingCurve, QSize, Qt, QVariantAnimation, Signal
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -182,7 +182,7 @@ class QProgressBar(QWidget):
         return self._range_minimum == self._range_maximum == 0
 
     def _sync_animation(self):
-        if self._busy() and self.isVisible() and self._kite_app.isEffectEnabled(Qt.UI_General):
+        if self._busy() and self.isVisible() and self._kestrel_app.isEffectEnabled(Qt.UI_General):
             self._animation.start()
         else:
             self._animation.stop()
@@ -209,7 +209,7 @@ class QProgressBar(QWidget):
         option.bottomToTop = self._direction == self.BottomToTop
         option.reset = self._reset
         option.busyPhase = self._animation.currentValue() if (
-            self._animation.state() == self._animation.Running and self._kite_app.isEffectEnabled(Qt.UI_General)) else 0.0
+            self._animation.state() == self._animation.Running and self._kestrel_app.isEffectEnabled(Qt.UI_General)) else 0.0
 
     def _hint(self, track):
         metrics = self.fontMetrics()

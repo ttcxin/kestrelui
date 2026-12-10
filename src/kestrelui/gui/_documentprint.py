@@ -3,7 +3,7 @@
 from bisect import bisect_right
 from contextlib import contextmanager
 
-from kiteui.core import QRectF, QSizeF, delete
+from kestrelui.core import QRectF, QSizeF, delete
 
 from .painter import QPainter
 from .textcursor import QTextDocumentFragment

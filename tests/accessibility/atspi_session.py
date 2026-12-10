@@ -17,13 +17,13 @@ REGISTRY = "org.a11y.atspi.Registry"
 
 
 def application():
-    from kiteui.core import QThread, QTimer
-    from kiteui.widgets import (
+    from kestrelui.core import QThread, QTimer
+    from kestrelui.widgets import (
         QApplication, QCheckBox, QLineEdit, QPushButton, QSlider, QTableWidget,
         QTableWidgetItem, QVBoxLayout, QWidget,
     )
 
-    app = QApplication(["kite-accessible-test"])
+    app = QApplication(["kestrel-accessible-test"])
     window = QWidget()
     window.setWindowTitle("Accessible window")
     form = QVBoxLayout(window)
@@ -66,7 +66,7 @@ def call(conn, target, iface, method, signature=None, args=()):
 def client():
     with open_dbus_connection("SESSION") as session:
         bus, = call(session, ("org.a11y.Bus", "/org/a11y/bus"), "org.a11y.Bus", "GetAddress")
-    env = dict(os.environ, KITEUI_ACCESSIBILITY="1", AT_SPI_BUS_ADDRESS=bus)
+    env = dict(os.environ, KESTRELUI_ACCESSIBILITY="1", AT_SPI_BUS_ADDRESS=bus)
     with subprocess.Popen([sys.executable, __file__, "--app"], env=env) as child, open_dbus_connection(bus) as conn:
         try:
             def get(target, iface, name):
@@ -89,7 +89,7 @@ def client():
                 time.sleep(0.02)
             else:
                 raise AssertionError("Application did not embed in the AT-SPI registry")
-            assert get(root, "Application", "ToolkitName") == "KiteUI"
+            assert get(root, "Application", "ToolkitName") == "KestrelUI"
             window, = windows
             assert get(window, "Accessible", "Name") == "Accessible window"
             nodes = {get(node, "Accessible", "Name"): node for node in children(window)}

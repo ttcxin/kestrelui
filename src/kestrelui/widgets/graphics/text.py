@@ -1,7 +1,7 @@
 """Editable rich text graphics item using the shared document and cursor."""
 
-from kiteui.core import QCoreApplication, QPointF, QRectF, Qt, Signal
-from kiteui.gui import QColor, QFont, QKeySequence, QPalette, QTextCursor, QTextDocument
+from kestrelui.core import QCoreApplication, QPointF, QRectF, Qt, Signal
+from kestrelui.gui import QColor, QFont, QKeySequence, QPalette, QTextCursor, QTextDocument
 
 from .effects import _paint_with_opacity
 from .item import QGraphicsItem, QGraphicsObject
@@ -182,7 +182,7 @@ class QGraphicsTextItem(QGraphicsObject):
                 l, t, _, h = geometry.engine.cursorRect(cursor.positionInBlock())
                 painter.fillRect(QRectF(x + geometry.left + l, y + geometry.top + t, 1, h), self._color)
         if self.isSelected():
-            from ..style.kite._graphics import draw_selection
+            from ..style.kestrel._graphics import draw_selection
             draw_selection(painter, option, self.boundingRect())
 
     def mousePressEvent(self, event):
@@ -225,8 +225,8 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def _activate_link(self, link):
         if self._open_links:
-            from kiteui.core import QUrl
-            from kiteui.gui import QDesktopServices
+            from kestrelui.core import QUrl
+            from kestrelui.gui import QDesktopServices
             QDesktopServices.openUrl(QUrl(link))
         else:
             self.linkActivated.emit(link)

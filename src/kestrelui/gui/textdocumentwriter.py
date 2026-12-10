@@ -3,7 +3,7 @@
 from os import fsdecode
 from pathlib import Path
 
-from kiteui.core import QByteArray, QFile, QIODevice
+from kestrelui.core import QByteArray, QFile, QIODevice
 
 from .textcursor import QTextDocumentFragment
 from .textdocument import QTextDocument

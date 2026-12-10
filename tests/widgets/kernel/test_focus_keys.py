@@ -1,10 +1,10 @@
 import pytest
 
-from kiteui.core import QEvent, QRect, QTimer, Qt, delete
-from kiteui.gui.events import QInputMethodEvent
-from kiteui.platform.base import KeyEvent
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QWidget
+from kestrelui.core import QEvent, QRect, QTimer, Qt, delete
+from kestrelui.gui.events import QInputMethodEvent
+from kestrelui.platform.base import KeyEvent
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QWidget
 
 
 class Editor(QWidget):

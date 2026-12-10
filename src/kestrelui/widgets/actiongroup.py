@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QObject, Signal
+from kestrelui.core import QObject, Signal
 
 from .action import QAction
 

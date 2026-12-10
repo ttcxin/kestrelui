@@ -1,11 +1,11 @@
 """A horizontally scrolling series of list views over a tree."""
 
-from kiteui.core import QEvent, QModelIndex, QRect, QSize, Qt, Signal
+from kestrelui.core import QEvent, QModelIndex, QRect, QSize, Qt, Signal
 
 from .abstractitemview import QAbstractItemView
 from .abstractscrollarea import QAbstractScrollArea
 from .listview import QListView
-from .style.kite._p7_widgets_b import COLUMN_BRANCH, COLUMN_DIVIDER
+from .style.kestrel._p7_widgets_b import COLUMN_BRANCH, COLUMN_DIVIDER
 from .widget import QWidget
 
 
@@ -291,7 +291,7 @@ class QColumnView(QAbstractItemView):
     def viewportEvent(self, event):
         """Paint the background between columns and route scrolling."""
         if event.type() == QEvent.Paint:
-            from kiteui.gui import QPainter
+            from kestrelui.gui import QPainter
 
             with QPainter(self.viewport()) as painter:
                 option = self._style_option(event.rect())

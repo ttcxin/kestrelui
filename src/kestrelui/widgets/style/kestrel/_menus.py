@@ -1,8 +1,8 @@
-"""Kite menu panels, command rows, and menu bar items."""
+"""Kestrel menu panels, command rows, and menu bar items."""
 
-from kiteui.core import QRect, QRectF, QSize, Qt
-from kiteui.gui import QFontMetrics, QIcon, QPalette, QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QRectF, QSize, Qt
+from kestrelui.gui import QFontMetrics, QIcon, QPalette, QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_control, register_primitive, register_style_hint
@@ -47,7 +47,7 @@ def item_feedback(widget, action, palette, *, pressed=False):
 
 def discard_item_feedback(widget, action):
     """Release animations belonging to a removed menu action."""
-    transitions = getattr(widget, "_kite_button_transitions", {})
+    transitions = getattr(widget, "_kestrel_button_transitions", {})
     for name in ("menu-hover", "menu-press"):
         transition = transitions.pop((name, action), None)
         if transition is not None and not isinstance(transition, float):

@@ -3,8 +3,8 @@
 from argparse import ArgumentParser
 
 from examples.opengl_cube import Cube
-from kiteui.QtCore import QAbstractListModel, QModelIndex, Qt, QTimer
-from kiteui.QtWidgets import QApplication, QDockWidget, QListView, QMainWindow
+from kestrelui.QtCore import QAbstractListModel, QModelIndex, Qt, QTimer
+from kestrelui.QtWidgets import QApplication, QDockWidget, QListView, QMainWindow
 
 
 class Viewpoints(QAbstractListModel):

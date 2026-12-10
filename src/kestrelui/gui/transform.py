@@ -5,8 +5,8 @@ from enum import IntEnum
 
 import skia
 
-from kiteui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
-from kiteui.core.geometry import _round
+from kestrelui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.core.geometry import _round
 
 
 _IDENTITY = (1., 0., 0., 0., 1., 0., 0., 0., 1.)

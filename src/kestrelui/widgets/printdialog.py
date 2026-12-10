@@ -1,12 +1,12 @@
-"""Kite dialogs for configuring printers and page layout."""
+"""Kestrel dialogs for configuring printers and page layout."""
 
 from enum import IntFlag
 from pathlib import Path
 
-from kiteui.core import QObject, QMarginsF, QRectF, QSize, Signal
-from kiteui.gui import QKeySequence, QPageLayout, QPageSize, QPainter, QPrinter, QPrinterInfo
-from kiteui.gui.pagedpaint import _publish
-from kiteui.gui.printer import _native_command
+from kestrelui.core import QObject, QMarginsF, QRectF, QSize, Signal
+from kestrelui.gui import QKeySequence, QPageLayout, QPageSize, QPainter, QPrinter, QPrinterInfo
+from kestrelui.gui.pagedpaint import _publish
+from kestrelui.gui.printer import _native_command
 
 from .checkbox import QCheckBox
 from .combobox import QComboBox
@@ -18,7 +18,7 @@ from .layout import QFormLayout, QGridLayout, QHBoxLayout, QVBoxLayout
 from .shortcut import QShortcut
 from .spinbox import QDoubleSpinBox, QSpinBox
 from .style import QStyleOption
-from .style.kite._print import PRINT_SHEET, draw_margins
+from .style.kestrel._print import PRINT_SHEET, draw_margins
 from .widget import QWidget
 
 

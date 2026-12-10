@@ -1,15 +1,15 @@
-"""Kite pixels, busy animation, and label formatting under the offscreen style."""
+"""Kestrel pixels, busy animation, and label formatting under the offscreen style."""
 
 from itertools import product
 
 import pytest
 
-from kiteui.core import QPoint, Qt, setAnimationsEnabled
-from kiteui.core.animation import _AnimationDriver
-from kiteui.gui import QPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import (
+from kestrelui.core import QPoint, Qt, setAnimationsEnabled
+from kestrelui.core.animation import _AnimationDriver
+from kestrelui.gui import QPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import (
     QDial, QGroupBox, QProgressBar, QScrollBar, QSlider,
     QTabBar, QWidget,
 )

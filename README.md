@@ -1,6 +1,6 @@
-# KiteUI
+# KestrelUI
 
-KiteUI is an MIT-licensed Python desktop GUI toolkit with a PyQt5-style API.
+KestrelUI is an MIT-licensed Python desktop GUI toolkit with a PyQt5-style API.
 It draws its own widgets with Skia, uses SDL2 for windows and input, and
 shapes text with HarfBuzz.
 
@@ -17,11 +17,28 @@ examples it has seen use PyQt5. One stray import quietly pulls GPL code back
 into the project, and catching it by hand again and again was genuinely
 painful.
 
-So I built KiteUI: the PyQt5-style API, implemented from scratch under the MIT
+So I built KestrelUI: the PyQt5-style API, implemented from scratch under the MIT
 licence, with no Qt underneath. Code written against PyQt5, by you or by an
-agent, can run unchanged through `python -m kiteui.run`, where `PyQt5` imports
-resolve to KiteUI itself, or be rewritten once with `python -m kiteui.port`.
+agent, can run unchanged through `python -m kestrelui.run`, where `PyQt5` imports
+resolve to KestrelUI itself, or be rewritten once with `python -m kestrelui.port`.
 There is no GPL or LGPL code in the toolkit for a stray import to drag in.
+
+## How it was built
+
+No human wrote any code in this repository. The project owner set the goal
+and made the key decisions (licence policy, project name); everything else
+was done by AI agents:
+
+- **Claude** (Anthropic, Claude Opus 5.5) acted as the lead: it wrote the
+  design document, split the work into task briefs with acceptance criteria
+  fixed in advance, reviewed every result (including looking at the
+  screenshots), resolved merge conflicts, made a few small integration
+  fixes, and decided what to merge.
+- **Codex** (OpenAI) agents implemented the tasks: the toolkit itself, the
+  tests, tools and documentation. A separate Codex agent independently
+  verified each change against its acceptance criteria before it was merged.
+
+Every commit carries co-author trailers for both agents.
 
 ## Status: 0.1.0 release candidate
 
@@ -40,21 +57,21 @@ your operating system and Python architecture.
 | OS | SDL2 installation |
 | --- | --- |
 | Linux | Install your distribution's SDL2 runtime. For example, use `sudo apt install libsdl2-2.0-0` on Debian/Ubuntu, or `sudo dnf install SDL2` on Fedora. |
-| macOS | Use `brew install sdl2-compat`. For a custom prefix, set `KITEUI_SDL2_LIBRARY` to `$(brew --prefix sdl2-compat)/lib/libSDL2.dylib`. |
-| Windows | Extract the SDL2 runtime for your Python architecture and set `KITEUI_SDL2_LIBRARY` to the absolute path to `SDL2.dll`. |
+| macOS | Use `brew install sdl2-compat`. For a custom prefix, set `KESTRELUI_SDL2_LIBRARY` to `$(brew --prefix sdl2-compat)/lib/libSDL2.dylib`. |
+| Windows | Extract the SDL2 runtime for your Python architecture and set `KESTRELUI_SDL2_LIBRARY` to the absolute path to `SDL2.dll`. |
 
-`KITEUI_PLATFORM=offscreen` selects the in-process test backend. Set
-`KITEUI_SDL2_LIBRARY` to override desktop library discovery. Install the Linux
+`KESTRELUI_PLATFORM=offscreen` selects the in-process test backend. Set
+`KESTRELUI_SDL2_LIBRARY` to override desktop library discovery. Install the Linux
 accessibility extra from a checkout with `python -m pip install '.[a11y]'`.
 See the [platform guide](docs/PLATFORMS.md) for the full search order and platform behavior.
 
 ## Quick start
 
 ```python
-from kiteui.QtWidgets import QApplication, QLabel
+from kestrelui.QtWidgets import QApplication, QLabel
 
 app = QApplication([])
-label = QLabel("Hello, KiteUI!")
+label = QLabel("Hello, KestrelUI!")
 label.setWindowTitle("Hello")
 label.resize(240, 80)
 label.show()
@@ -67,16 +84,16 @@ raise SystemExit(app.exec_())
 for remaining compatibility imports and unsupported names.
 
 ```sh
-python -m kiteui.port --diff path/to/project
-python -m kiteui.port --write path/to/project
-python -m kiteui.port --check path/to/project
+python -m kestrelui.port --diff path/to/project
+python -m kestrelui.port --write path/to/project
+python -m kestrelui.port --check path/to/project
 ```
 
 **Use the runtime alias.** Launch a script with its existing imports. The
 launcher passes through the remaining arguments.
 
 ```sh
-python -m kiteui.run path/to/app.py --profile studio
+python -m kestrelui.run path/to/app.py --profile studio
 ```
 
 The [migration guide](docs/MIGRATING_FROM_PYQT5.md),
@@ -109,15 +126,15 @@ for runnable source and the full gallery.
 
 | Example | Light | Dark |
 | --- | --- | --- |
-| [Widgets tour](examples/widgets_tour.py) | ![Widgets tour in Kite Light](docs/screenshots/widgets_tour_light_2x.png) | ![Widgets tour in Kite Dark](docs/screenshots/widgets_tour_dark_2x.png) |
-| [Theme switcher](examples/theme_switcher.py) | ![Theme switcher in Paper](docs/screenshots/theme_switcher_light_2x.png) | ![Theme switcher in Kite Midnight](docs/screenshots/theme_switcher_dark_2x.png) |
-| [Designer app](examples/designer_app/app.py) | ![Designer app in Kite Light](docs/screenshots/designer_app_light_2x.png) | ![Designer app in Kite Dark](docs/screenshots/designer_app_dark_2x.png) |
-| [Rich text editor](examples/rich_text_editor.py) | ![Rich text editor in Kite Light](docs/screenshots/rich_text_editor_light_2x.png) | ![Rich text editor in Kite Dark](docs/screenshots/rich_text_editor_dark_2x.png) |
-| [Diagram editor](examples/diagram_editor.py) | ![Diagram editor in Kite Light](docs/screenshots/diagram_editor_light_2x.png) | ![Diagram editor in Kite Dark](docs/screenshots/diagram_editor_dark_2x.png) |
+| [Widgets tour](examples/widgets_tour.py) | ![Widgets tour in Kestrel Light](docs/screenshots/widgets_tour_light_2x.png) | ![Widgets tour in Kestrel Dark](docs/screenshots/widgets_tour_dark_2x.png) |
+| [Theme switcher](examples/theme_switcher.py) | ![Theme switcher in Paper](docs/screenshots/theme_switcher_light_2x.png) | ![Theme switcher in Kestrel Midnight](docs/screenshots/theme_switcher_dark_2x.png) |
+| [Designer app](examples/designer_app/app.py) | ![Designer app in Kestrel Light](docs/screenshots/designer_app_light_2x.png) | ![Designer app in Kestrel Dark](docs/screenshots/designer_app_dark_2x.png) |
+| [Rich text editor](examples/rich_text_editor.py) | ![Rich text editor in Kestrel Light](docs/screenshots/rich_text_editor_light_2x.png) | ![Rich text editor in Kestrel Dark](docs/screenshots/rich_text_editor_dark_2x.png) |
+| [Diagram editor](examples/diagram_editor.py) | ![Diagram editor in Kestrel Light](docs/screenshots/diagram_editor_light_2x.png) | ![Diagram editor in Kestrel Dark](docs/screenshots/diagram_editor_dark_2x.png) |
 
 | [OpenGL cube](examples/opengl_cube.py) | [pyqtgraph GraphicsLayout](docs/ECOSYSTEM.md#graphics-layout-and-high-dpi-captures) |
 | --- | --- |
-| ![Lit cube composited into a KiteUI window](docs/screenshots/examples/opengl_cube.png) | ![pyqtgraph plots rendered by KiteUI](docs/screenshots/pyqtgraph_graphics_layout_2x.png) |
+| ![Lit cube composited into a KestrelUI window](docs/screenshots/examples/opengl_cube.png) | ![pyqtgraph plots rendered by KestrelUI](docs/screenshots/pyqtgraph_graphics_layout_2x.png) |
 
 ## Tutorials
 
@@ -134,8 +151,8 @@ for runnable source and the full gallery.
 
 ## Platforms and development
 
-KiteUI targets Linux, macOS, and Windows. For a bug report, paste the output
-of `python -m kiteui` or call `kiteui.about()` from an existing app to
+KestrelUI targets Linux, macOS, and Windows. For a bug report, paste the output
+of `python -m kestrelui` or call `kestrelui.about()` from an existing app to
 include its selected backend, primary screen DPR and active bridge status.
 
 Build and serve the documentation site from an installed checkout.
@@ -150,11 +167,11 @@ See the [contributor guide](CONTRIBUTING.md) for tests, benchmarks, and gallerie
 
 ## License
 
-KiteUI is licensed under the [MIT License](LICENSE). On 2026-12-09 the project
+KestrelUI is licensed under the [MIT License](LICENSE). On 2026-12-09 the project
 owner accepted GCC runtime libraries supplied by upstream wheels under
 `GPL-3.0-or-later WITH GCC-exception-3.1`, including parts of libgfortran in
 NumPy's OpenBLAS. [Owner decision](docs/LICENSE_OPTIONS.md#decision) ·
 [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-KiteUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
+KestrelUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
 trademark of The Qt Company.

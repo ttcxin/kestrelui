@@ -105,8 +105,8 @@ def check_frame(example, image):
 
 def monitor_gl_paint():
     """Capture driver errors even when application code consumes glGetError."""
-    from kiteui.gui._glpaint import _GLPaint
-    from kiteui.QtGui import QOpenGLContext, QOpenGLDebugLogger, QOpenGLDebugMessage
+    from kestrelui.gui._glpaint import _GLPaint
+    from kestrelui.QtGui import QOpenGLContext, QOpenGLDebugLogger, QOpenGLDebugMessage
 
     initialize = _GLPaint._initialize_gl
     paint = _GLPaint._paint_gl_pass

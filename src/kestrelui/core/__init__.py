@@ -1,6 +1,6 @@
-"""Pure Python primitives for KiteUI's object model and event processing."""
+"""Pure Python primitives for KestrelUI's object model and event processing."""
 
-from kiteui._version import QT_VERSION
+from kestrelui._version import QT_VERSION
 
 from .application import QCoreApplication
 from .eventloop import AbstractEventDispatcher, QEventLoop, SimpleEventDispatcher
@@ -279,7 +279,7 @@ _DEFERRED_EXPORTS = {
 }
 
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 _SUBMODULES = tuple(source[1:] for source in _GROUPS) + (
     '_compat_bytes', '_datetime_format', '_gregorian', '_locale_data', '_locale_enums',

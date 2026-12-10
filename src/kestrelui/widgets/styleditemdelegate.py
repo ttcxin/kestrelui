@@ -1,9 +1,9 @@
-"""Kite item drawing and built-in editors for common role values."""
+"""Kestrel item drawing and built-in editors for common role values."""
 
 from math import ceil
 
-from kiteui.core import QEvent, QSize, Qt
-from kiteui.gui import QFont, QFontMetrics, QFontMetricsF, QIcon, QPixmap
+from kestrelui.core import QEvent, QSize, Qt
+from kestrelui.gui import QFont, QFontMetrics, QFontMetricsF, QIcon, QPixmap
 
 from .application import QApplication
 from .itemdelegate import QAbstractItemDelegate
@@ -72,7 +72,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         style.drawControl(QStyle.CE_ItemViewItem, option, painter, option.widget)
 
     def sizeHint(self, option, index):
-        """Return the explicit size role or a measured Kite item size."""
+        """Return the explicit size role or a measured Kestrel item size."""
         explicit = index.data(Qt.SizeHintRole)
         if isinstance(explicit, QSize):
             return QSize(explicit)
@@ -86,8 +86,8 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         natural = QSize(width, max(28, option.fontMetrics.height() + 8, option.decorationSize.height() + 8))
         widget = option.widget
         if widget is not None and widget._qss_context is not None:
-            from .style.kite._qss_parts import dimensions
-            from .style.kite._qss_views import item_rule
+            from .style.kestrel._qss_parts import dimensions
+            from .style.kestrel._qss_views import item_rule
 
             return dimensions(widget, item_rule(widget, option), natural)
         return natural

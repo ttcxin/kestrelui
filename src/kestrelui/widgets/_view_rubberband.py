@@ -1,6 +1,6 @@
 """Rectangular selection gesture shared by item-view viewports."""
 
-from kiteui.core import QItemSelection, QRect, Qt
+from kestrelui.core import QItemSelection, QRect, Qt
 
 from .rubberband import QRubberBand
 
@@ -18,7 +18,7 @@ class _ViewRubberBand:
     def move(self, point):
         view = self.view
         if self.band is None:
-            if (point - self.origin).manhattanLength() < view._kite_app.startDragDistance():
+            if (point - self.origin).manhattanLength() < view._kestrel_app.startDragDistance():
                 return
             self.band = QRubberBand(QRubberBand.Rectangle, view.viewport())
             # Commit the current selection once. Drag updates replace the active range.

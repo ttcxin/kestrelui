@@ -7,7 +7,7 @@ from ..core import QObject
 from ..core._posted_call import _post_call
 
 
-_workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="kiteui-network")
+_workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="kestrelui-network")
 
 
 class _Work(QObject):

@@ -383,7 +383,7 @@ class QLocale:
         return (self._name, self._options) == (other._name, other._options)
 
     def __repr__(self):
-        return f"kiteui.QtCore.QLocale({self._name!r})"
+        return f"kestrelui.QtCore.QLocale({self._name!r})"
 
 
 for _enum in (QLocale.Language, QLocale.Country, QLocale.Script, QLocale.FormatType, QLocale.NumberOption):

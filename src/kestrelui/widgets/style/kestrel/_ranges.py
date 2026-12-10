@@ -1,11 +1,11 @@
-"""Kite drawing and geometry for sliders, scroll bars, dials and progress."""
+"""Kestrel drawing and geometry for sliders, scroll bars, dials and progress."""
 
 from dataclasses import replace
 from math import ceil, cos, radians, sin
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QColor, QPainter, QPainterPath, QPalette, QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QColor, QPainter, QPainterPath, QPalette, QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..._ranges_track import axis_rect, track_handle
 from ..base import QStyle
@@ -160,7 +160,7 @@ def _slider(style, option, painter, widget):
 
 
 def slider_knob(style, option, painter, widget, handle):
-    """Draw the Kite handle within its supplied geometry."""
+    """Draw the Kestrel handle within its supplied geometry."""
     if handle.isEmpty():
         return
     rect = QRectF(handle)

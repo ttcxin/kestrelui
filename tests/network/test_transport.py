@@ -7,12 +7,12 @@ import sys
 
 import pytest
 
-from kiteui.QtCore import QIODevice, delete
-from kiteui.QtNetwork import (
+from kestrelui.QtCore import QIODevice, delete
+from kestrelui.QtNetwork import (
     QHostAddress, QLocalServer, QLocalSocket, QNetworkDatagram, QNetworkInterface,
     QSsl, QSslCertificate, QSslKey, QSslSocket, QTcpServer, QTcpSocket, QUdpSocket,
 )
-from kiteui.test import QSignalSpy
+from kestrelui.test import QSignalSpy
 
 
 CERT = Path(__file__).with_name("test-only-cert.pem")

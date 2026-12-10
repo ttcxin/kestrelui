@@ -8,8 +8,8 @@ import zlib
 
 import skia
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QByteArray
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QByteArray
 
 from .color import QColor
 

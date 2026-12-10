@@ -3,10 +3,10 @@
 import argparse
 import sys
 
-from kiteui.QtCore import QHistoryState, QPropertyAnimation, QRect, QState, QStateMachine, QTimer, Qt
-from kiteui.QtWidgets import QApplication, QLabel, QPushButton, QWidget
-from kiteui.gui import QPalette
-from kiteui.gui.tokens import tokenColor
+from kestrelui.QtCore import QHistoryState, QPropertyAnimation, QRect, QState, QStateMachine, QTimer, Qt
+from kestrelui.QtWidgets import QApplication, QLabel, QPushButton, QWidget
+from kestrelui.gui import QPalette
+from kestrelui.gui.tokens import tokenColor
 
 
 PHASES = (("Stop", "danger"), ("Caution", "warning"), ("Go", "success"))

@@ -2,8 +2,8 @@
 
 from bisect import bisect_right
 
-from kiteui.core import QItemSelection, QModelIndex, QPersistentModelIndex, QRect, Qt, Signal
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QItemSelection, QModelIndex, QPersistentModelIndex, QRect, Qt, Signal
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -289,7 +289,7 @@ class QTreeView(QAbstractItemView):
     isAnimated, setAnimated = view_property("isAnimated", "_animated", bool)
 
     def resetIndentation(self):
-        """Restore the Kite indentation of 20 pixels."""
+        """Restore the Kestrel indentation of 20 pixels."""
         self.setIndentation(20)
 
     def _branch_index(self, index):

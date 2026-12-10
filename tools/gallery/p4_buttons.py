@@ -1,4 +1,4 @@
-"""Capture P4 labels and buttons in Kite's four theme and scale combinations."""
+"""Capture P4 labels and buttons in Kestrel's four theme and scale combinations."""
 
 from html import escape
 import os
@@ -9,18 +9,18 @@ from time import perf_counter
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, QSize, Qt, delete
-from kiteui.gui import QFont, QIcon, QPainter, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QSize, Qt, delete
+from kestrelui.gui import QFont, QIcon, QPainter, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QAbstractButton, QButtonGroup, QCheckBox, QLabel, QPushButton, QRadioButton,
     QStyle, QStyleOptionButton, QStylePainter, QToolButton, QToolTip, QWidget,
 )
 
 
-OUTPUT = Path("tmp/gallery/p4_buttons")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p4_buttons"
 STATES = {
     "rest": "Rest",
     "hover": "Hover",
@@ -380,7 +380,7 @@ def main():
     started = perf_counter()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             clock = [0.]
             with offscreen(dpr, clock=lambda: clock[0]) as app:
@@ -399,11 +399,11 @@ def main():
                             f'<table>{"".join(rows)}</table></section>')
     page = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Kite P4 buttons</title>
+<title>Kestrel P4 buttons</title>
 <style>body{font:16px system-ui;margin:2rem;color:#1a1d21}section{margin:2rem 0}
 .sheet{overflow:auto;border:1px solid #d3d7de}.sheet img{display:block}
 th,td{text-align:left;padding:6px 12px 6px 0;vertical-align:top}a{color:#2756c8}</style>
-<h1>Kite labels, buttons, and tooltips</h1>
+<h1>Kestrel labels, buttons, and tooltips</h1>
 """
     (OUTPUT / "index.html").write_text(page + "\n".join(sections) + "\n", encoding="utf-8")
     print(f"Wrote {OUTPUT} in {perf_counter() - started:.2f} s")

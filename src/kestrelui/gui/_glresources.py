@@ -4,7 +4,7 @@ import ctypes as C
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 from .opengl import QOpenGLContext
 

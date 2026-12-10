@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from itertools import count as _count
 
-from kiteui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
-from kiteui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
-from kiteui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
+from kestrelui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
+from kestrelui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
+from kestrelui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
 
 from .._layoutengine import ItemSpec, distribute
 from ..sizepolicy import QSizePolicy
@@ -1090,12 +1090,12 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             option.state |= QStyle.State_HasFocus
         if self.isActiveWindow():
             option.state |= QStyle.State_Active
-        from kiteui.gui import QFontMetrics
+        from kestrelui.gui import QFontMetrics
         option.fontMetrics = QFontMetrics(type(self).font(self))
 
     def paintWindowFrame(self, painter, option, widget=None):
         """Paint the title and frame around a decorated graphics window."""
-        from ..style.kite._graphics import _draw_window_frame
+        from ..style.kestrel._graphics import _draw_window_frame
 
         _draw_window_frame(painter, option, self, getattr(option, "_frame_style_widget", None) or widget)
 

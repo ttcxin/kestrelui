@@ -7,7 +7,7 @@ import weakref
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     Property, QCoreApplication, QObject, Qt, Signal, Slot,
     pyqtProperty, pyqtSignal, pyqtSlot,
 )
@@ -384,7 +384,7 @@ def test_slot_decorator_preserves_function_and_records_signature():
         return value * value
 
     assert square(3) == 9
-    assert square.__kiteui_slots__ == (((int,), "square", int),)
+    assert square.__kestrelui_slots__ == (((int,), "square", int),)
 
 
 def test_property_direct_style_with_notification():
@@ -468,7 +468,7 @@ def test_queued_plain_function_uses_connecting_thread(app):
 
 @pytest.mark.parametrize("shadow", ["class", "instance"])
 def test_object_lifetime_uses_the_owned_children_list(shadow):
-    from kiteui.core import delete, isDeleted
+    from kestrelui.core import delete, isDeleted
 
     class Browser(QObject):
         @staticmethod

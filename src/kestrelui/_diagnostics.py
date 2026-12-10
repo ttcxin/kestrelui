@@ -68,12 +68,12 @@ def _screen_dpr(backend, selected):
 def _accessibility_status(app):
     if getattr(app, "_accessibility_bridge", None) is not None:
         return "active (AT-SPI2)"
-    if os.environ.get("KITEUI_ACCESSIBILITY") == "0":
-        return "disabled (KITEUI_ACCESSIBILITY=0)"
+    if os.environ.get("KESTRELUI_ACCESSIBILITY") == "0":
+        return "disabled (KESTRELUI_ACCESSIBILITY=0)"
     if sys.platform != "linux":
         return "unavailable on this platform"
     if util.find_spec("jeepney") is None:
-        return "unavailable (install kiteui[a11y] for AT-SPI2)"
+        return "unavailable (install kestrelui[a11y] for AT-SPI2)"
     if app is None:
         return "inactive (AT-SPI2 available, no GUI application)"
     return "inactive (AT-SPI2 did not connect)"
@@ -96,14 +96,14 @@ def _harfbuzz_version():
 
 def report():
     """Build the diagnostics block used by the Python API and CLI."""
-    gui = sys.modules.get("kiteui.gui.guiapplication")
+    gui = sys.modules.get("kestrelui.gui.guiapplication")
     instance = gui.QGuiApplication.instance() if gui is not None else None
     app = instance if gui is not None and isinstance(instance, gui.QGuiApplication) else None
     backend = app._platform if app is not None else None
-    selected = backend.name if backend is not None else os.environ.get("KITEUI_PLATFORM", "sdl2")
+    selected = backend.name if backend is not None else os.environ.get("KESTRELUI_PLATFORM", "sdl2")
     sdl_path, sdl_version = _sdl_info(backend)
     fields = {
-        "KiteUI": __version__,
+        "KestrelUI": __version__,
         "Python": f"{platform.python_version()} ({platform.python_implementation()})",
         "Platform": platform.platform(),
         "SDL2 library path": sdl_path,

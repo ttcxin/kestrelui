@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QRect, QSize, Qt, Signal
+from kestrelui.core import QEvent, QRect, QSize, Qt, Signal
 
 from .shortcut import QShortcut
 from .stackedwidget import QStackedWidget
@@ -31,7 +31,7 @@ class _TabWidgetBar(QTabBar):
 class QTabWidget(QWidget):
     """Present one page at a time with a tab strip above the content.
 
-    Kite draws the north placement for each stored tab position.
+    Kestrel draws the north placement for each stored tab position.
     """
 
     _qss_background_mode = "auto"
@@ -353,7 +353,7 @@ class QTabWidget(QWidget):
         pane = QRect(area.x(), area.y() + height, area.width(), max(0, area.height() - height))
         context = self._qss_context
         if context is not None and not context.suspended:
-            from .style.kite._qss_parts import place
+            from .style.kestrel._qss_parts import place
 
             shape = int(self._bar.shape()) % 4
             if shape == 1:

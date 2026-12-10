@@ -212,7 +212,7 @@ class _Plugin:
 
 
 class QPluginLoader(QObject):
-    """Load a Python module exporting a callable kite_plugin_instance()."""
+    """Load a Python module exporting a callable kestrel_plugin_instance()."""
 
     def __init__(self, fileName=None, parent=None):
         if isinstance(fileName, QObject):
@@ -260,7 +260,7 @@ class QPluginLoader(QObject):
             plugin = _plugins.get(path)
             if plugin is None:
                 try:
-                    name = f"_kite_plugin_{id(path):x}"
+                    name = f"_kestrel_plugin_{id(path):x}"
                     spec = importlib.util.spec_from_file_location(name, path)
                     if spec is None or spec.loader is None or path.suffix != ".py":
                         raise ImportError("expected a Python module file")
@@ -268,8 +268,8 @@ class QPluginLoader(QObject):
                     sys.modules[name] = module
                     try:
                         spec.loader.exec_module(module)
-                        if not callable(getattr(module, "kite_plugin_instance", None)):
-                            raise ImportError("missing kite_plugin_instance() factory")
+                        if not callable(getattr(module, "kestrel_plugin_instance", None)):
+                            raise ImportError("missing kestrel_plugin_instance() factory")
                     except BaseException:
                         sys.modules.pop(name, None)
                         raise
@@ -304,7 +304,7 @@ class QPluginLoader(QObject):
             plugin = _plugins[self._loaded_path]
             if plugin.instance is _missing:
                 try:
-                    plugin.instance = plugin.module.kite_plugin_instance()
+                    plugin.instance = plugin.module.kestrel_plugin_instance()
                 except Exception as error:
                     self._error = str(error)
                     return None

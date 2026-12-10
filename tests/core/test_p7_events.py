@@ -5,12 +5,12 @@ from time import monotonic, sleep
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QCoreApplication, QEvent, QFileSystemWatcher, QPersistentModelIndex, QThread,
     QTimeLine, QTranslator, delete,
 )
-from kiteui.QtWidgets import QApplication, QFileSystemModel, QWidget
-from kiteui.platform.offscreen import OffscreenPlatform
+from kestrelui.QtWidgets import QApplication, QFileSystemModel, QWidget
+from kestrelui.platform.offscreen import OffscreenPlatform
 
 
 class Clock:
@@ -107,7 +107,7 @@ def _until(app, predicate, timeout=2):
 
 @pytest.mark.parametrize("change", ["modify", "replace", "remove"])
 def test_file_watcher_changes_deliver_on_owner(app, tmp_path, monkeypatch, change):
-    monkeypatch.setenv("KITEUI_FSWATCH_INTERVAL_MS", "15")
+    monkeypatch.setenv("KESTRELUI_FSWATCH_INTERVAL_MS", "15")
     file = tmp_path / "watched"
     file.write_bytes(b"start")
     watcher = QFileSystemWatcher([file], app)
@@ -132,7 +132,7 @@ def test_file_watcher_changes_deliver_on_owner(app, tmp_path, monkeypatch, chang
 
 @pytest.mark.parametrize("subdirectory", [False, True])
 def test_watcher_updates_loaded_model_and_preserves_persistent_indexes(gui_app, tmp_path, monkeypatch, subdirectory):
-    monkeypatch.setenv("KITEUI_FSWATCH_INTERVAL_MS", "20")
+    monkeypatch.setenv("KESTRELUI_FSWATCH_INTERVAL_MS", "20")
     folder = tmp_path / "sub" if subdirectory else tmp_path
     folder.mkdir(exist_ok=True)
     existing = folder / "original"
@@ -232,7 +232,7 @@ def test_translator_catalog_precedence_and_invalid_reload(app, tmp_path):
 
 
 def test_porting_advice_for_translation_catalogs(tmp_path, capsys):
-    from kiteui.port import main
+    from kestrelui.port import main
 
     path = tmp_path / "legacy.py"
     path.write_text("from PyQt5.QtCore import QTranslator\nQTranslator().load('app.qm')\n")

@@ -1,13 +1,13 @@
-"""Draw a lit, rotating cube in a KiteUI OpenGL widget."""
+"""Draw a lit, rotating cube in a KestrelUI OpenGL widget."""
 
 from argparse import ArgumentParser
 import ctypes as C
 import sys
 
-from kiteui.QtCore import Qt, QTimer
-from kiteui.QtGui import QMatrix4x4, QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram
-from kiteui.QtGui import QOpenGLVertexArrayObject, QPainter, QSurfaceFormat
-from kiteui.QtWidgets import QApplication, QOpenGLWidget, QSlider, QVBoxLayout, QWidget
+from kestrelui.QtCore import Qt, QTimer
+from kestrelui.QtGui import QMatrix4x4, QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram
+from kestrelui.QtGui import QOpenGLVertexArrayObject, QPainter, QSurfaceFormat
+from kestrelui.QtWidgets import QApplication, QOpenGLWidget, QSlider, QVBoxLayout, QWidget
 
 
 def cube_format():
@@ -133,7 +133,7 @@ class Cube(CubeDrawing, QOpenGLWidget):
 
 
 def build():
-    """Build the cube example using standard KiteUI controls."""
+    """Build the cube example using standard KestrelUI controls."""
     window = QWidget()
     window.setWindowTitle("OpenGL cube")
     panel = QVBoxLayout(window)

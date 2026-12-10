@@ -2,7 +2,7 @@
 
 from math import atan2, degrees
 
-from kiteui.core import QSize, Qt
+from kestrelui.core import QSize, Qt
 
 from .abstractslider import QAbstractSlider
 from .style import QStyle, QStyleOptionSlider, QStylePainter
@@ -13,7 +13,7 @@ class QDial(QAbstractSlider):
 
     _qss_background_mode = "auto"
 
-    _kite_focus_control = QStyle.CC_Dial
+    _kestrel_focus_control = QStyle.CC_Dial
 
     def __init__(self, parent=None):
         super().__init__(parent)

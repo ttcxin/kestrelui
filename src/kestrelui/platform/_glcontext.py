@@ -81,7 +81,7 @@ class SDLContext:
             for key, value in attributes.items():
                 if value >= 0:
                     lib.SDL_GL_SetAttribute(key, value)
-            self.window = lib.SDL_CreateWindow(b"KiteUI OpenGL", 0, 0, 1, 1, 0x0A)
+            self.window = lib.SDL_CreateWindow(b"KestrelUI OpenGL", 0, 0, 1, 1, 0x0A)
             if self.window:
                 self.handle = lib.SDL_GL_CreateContext(self.window)
             if not self.handle:
@@ -265,9 +265,9 @@ class EGLContext:
 
 def create_context(spec, share=None):
     """Create an offscreen context or raise with the attempted providers' errors."""
-    provider = os.environ.get("KITEUI_OPENGL", "auto").lower()
+    provider = os.environ.get("KESTRELUI_OPENGL", "auto").lower()
     if provider in ("0", "off", "none", "disabled"):
-        raise RuntimeError("disabled by KITEUI_OPENGL")
+        raise RuntimeError("disabled by KESTRELUI_OPENGL")
     linux = sys.platform.startswith("linux")
     headless = (os.environ.get("SDL_VIDEODRIVER") in ("offscreen", "dummy") or
                 not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")))

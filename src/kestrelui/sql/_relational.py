@@ -2,9 +2,9 @@
 
 from enum import IntEnum
 
-from kiteui.core import Qt
-from kiteui.widgets.combobox import QComboBox
-from kiteui.widgets.itemdelegate import QItemDelegate
+from kestrelui.core import Qt
+from kestrelui.widgets.combobox import QComboBox
+from kestrelui.widgets.itemdelegate import QItemDelegate
 
 from ._database import QSqlDriver
 from ._models import QSqlTableModel

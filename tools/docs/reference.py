@@ -1,4 +1,4 @@
-"""Discover and render the public API of KiteUI's compatibility modules."""
+"""Discover and render the public API of KestrelUI's compatibility modules."""
 
 from collections import defaultdict
 from enum import Enum
@@ -9,7 +9,7 @@ import re
 from types import GetSetDescriptorType, MemberDescriptorType
 from typing import get_overloads
 
-from kiteui.core import QObject, Property, Signal
+from kestrelui.core import QObject, Property, Signal
 
 from .markup import code_html, inline, markdown
 
@@ -28,7 +28,7 @@ def exports(module):
 def modules():
     """Yield the documented modules and their public names."""
     for name in MODULES:
-        yield name, list(exports(import_module(f"kiteui.{name}")))
+        yield name, list(exports(import_module(f"kestrelui.{name}")))
 
 
 def coverage_rows(source):
@@ -207,7 +207,7 @@ def _declarations(kind, name, value, raw):
 def class_body(module, name, cls, grouped, routes, coverage, bullets, link):
     """Render a class overview and locally anchored inherited and declared members."""
     introduction = inspect.getdoc(cls) or ""
-    out = [f'<p class="context"><a href="{link(module_path(module))}">kiteui.{module}</a></p>']
+    out = [f'<p class="context"><a href="{link(module_path(module))}">kestrelui.{module}</a></p>']
     if introduction:
         out.append(markdown(introduction))
     status, notes = coverage.get((module, name), ("Not listed", ""))

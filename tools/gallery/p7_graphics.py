@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the Graphics View states offscreen in both Kite themes and DPRs."""
+"""Capture the Graphics View states offscreen in both Kestrel themes and DPRs."""
 
 from argparse import ArgumentParser
 from html import escape
@@ -10,20 +10,20 @@ os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
 
-from kiteui.QtCore import QPoint, QPointF, QRect, QRectF, Qt, delete
-from kiteui.QtGui import (
+from kestrelui.QtCore import QPoint, QPointF, QRect, QRectF, Qt, delete
+from kestrelui.QtGui import (
     QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF,
-    kiteDarkPalette, kiteLightPalette,
+    kestrelDarkPalette, kestrelLightPalette,
 )
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QGraphicsBlurEffect, QGraphicsColorizeEffect, QGraphicsDropShadowEffect,
     QGraphicsOpacityEffect, QGraphicsScene, QGraphicsView, QLineEdit,
 )
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
 
 
-OUTPUT = Path("tmp/gallery/p7_graphics")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p7_graphics"
 WIDTH, HEIGHT = 220, 100
 COLUMNS = ("Rest", "Hover", "Pressed", "Selected", "Focused", "Disabled")
 STATES = {
@@ -208,7 +208,7 @@ def main():
             directory.mkdir(exist_ok=True)
             images, rows = {}, []
             with offscreen(dpr) as app:
-                app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+                app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
                 for name, states in STATES.items():
                     links = []
                     for state in states:
@@ -223,8 +223,8 @@ def main():
             sections.append(f'<h2>{theme.title()} {dpr}×</h2><p><a href="sheet_{variant}.png">'
                             f"Contact sheet</a></p><ul>{''.join(rows)}</ul>")
     (target / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite Graphics View</title>'
-        '<h1>Kite Graphics View</h1>' + "".join(sections) + "</html>\n", encoding="utf-8")
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel Graphics View</title>'
+        '<h1>Kestrel Graphics View</h1>' + "".join(sections) + "</html>\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

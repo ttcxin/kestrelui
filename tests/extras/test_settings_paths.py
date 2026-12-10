@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QCoreApplication, QDateTime, QDir, QFileInfo, QSettings, QStandardPaths
+from kestrelui.core import QCoreApplication, QDateTime, QDir, QFileInfo, QSettings, QStandardPaths
 
 
 FORMATS = (QSettings.NativeFormat, QSettings.IniFormat)
@@ -18,7 +18,7 @@ def config(monkeypatch, tmp_path):
     """Apply isolated configuration metadata and format defaults."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "config"))
-    monkeypatch.setattr(QCoreApplication, "_organization", "Kite Tests")
+    monkeypatch.setattr(QCoreApplication, "_organization", "Kestrel Tests")
     monkeypatch.setattr(QCoreApplication, "_name", "Preferences")
     monkeypatch.setattr(QSettings, "_paths", {})
     monkeypatch.setattr(QSettings, "_default_format", QSettings.NativeFormat)
@@ -37,8 +37,8 @@ def test_roundtrip(tmp_path, format, constructor, value):
     QSettings.setDefaultFormat(format)
     constructors = {
         "file": lambda: QSettings(tmp_path / "explicit", format),
-        "organization": lambda: QSettings("Kite Tests", application="Preferences"),
-        "scope": lambda: QSettings(format, QSettings.UserScope, "Kite Tests", "Preferences"),
+        "organization": lambda: QSettings("Kestrel Tests", application="Preferences"),
+        "scope": lambda: QSettings(format, QSettings.UserScope, "Kestrel Tests", "Preferences"),
         "app-defaults": QSettings,
     }
     make = constructors[constructor]

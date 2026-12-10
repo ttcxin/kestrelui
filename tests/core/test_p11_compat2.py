@@ -4,8 +4,8 @@ from struct import pack
 
 import pytest
 
-from kiteui.QtCore import QAbstractItemModel, QModelIndex, QObject, QThread, QTranslator, Qt
-from kiteui.sip import delete, isdeleted
+from kestrelui.QtCore import QAbstractItemModel, QModelIndex, QObject, QThread, QTranslator, Qt
+from kestrelui.sip import delete, isdeleted
 
 
 class Hierarchy(QAbstractItemModel):

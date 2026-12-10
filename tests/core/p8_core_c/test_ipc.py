@@ -9,9 +9,9 @@ import uuid
 
 import pytest
 
-from kiteui.QtCore import QSharedMemory, QSystemSemaphore
+from kestrelui.QtCore import QSharedMemory, QSystemSemaphore
 
-pytestmark = pytest.mark.skipif(os.name != "posix", reason="Kite IPC uses POSIX flock")
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="Kestrel IPC uses POSIX flock")
 
 
 @pytest.fixture
@@ -61,7 +61,7 @@ def test_outstanding_shared_memory_view_can_be_released_and_detached(ipc_key):
         view = memory.data()
         assert not memory.detach()
         assert memory.error() == memory.LockError
-        view[:] = b"kite"
+        view[:] = b"wren"
         view.release()
         assert memory.detach()
     finally:
@@ -83,16 +83,16 @@ def test_shared_memory_independent_interpreter(ipc_key):
     assert memory.create(4)
     try:
         with memory.data() as view:
-            view[:] = b"kite"
+            view[:] = b"wren"
         with _start_child(
             """import sys
-from kiteui.QtCore import QSharedMemory
+from kestrelui.QtCore import QSharedMemory
 mem = QSharedMemory(sys.argv[1])
 assert mem.attach(), mem.errorString()
 assert mem.lock()
 with mem.data() as view:
-    assert bytes(view) == b'kite'
-    view[:] = b'Kite'
+    assert bytes(view) == b'wren'
+    view[:] = b'Wren'
 assert mem.unlock()
 assert mem.detach()
 """, ipc_key
@@ -101,7 +101,7 @@ assert mem.detach()
             assert process.returncode == 0, error
             assert "resource_tracker" not in error
         with memory.data() as view:
-            assert bytes(view) == b"Kite"
+            assert bytes(view) == b"Wren"
         third = QSharedMemory(ipc_key)
         assert third.attach(), third.errorString()
         assert third.detach()
@@ -131,7 +131,7 @@ def test_system_semaphore_wakes_waiting_process(ipc_key):
     semaphore = QSystemSemaphore(ipc_key, 0, QSystemSemaphore.Create)
     with _start_child(
         """import sys
-from kiteui.QtCore import QSystemSemaphore
+from kestrelui.QtCore import QSystemSemaphore
 semaphore = QSystemSemaphore(sys.argv[1], 50)
 print('ready', flush=True)
 assert semaphore.acquire(), semaphore.errorString()

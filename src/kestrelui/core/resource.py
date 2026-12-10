@@ -41,7 +41,7 @@ class QResource:
 
     @classmethod
     def registerResource(cls, rccFilename, mapRoot=""):
-        """Mount a Kite binary resource bundle, ZIP, or directory under mapRoot."""
+        """Mount a Kestrel binary resource bundle, ZIP, or directory under mapRoot."""
         path = Path(os.fsdecode(rccFilename)).resolve()
         is_dir = path.is_dir()
         if not is_dir:

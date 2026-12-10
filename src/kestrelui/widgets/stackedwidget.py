@@ -1,6 +1,6 @@
 """Widget container backed by a stacked layout."""
 
-from kiteui.core import Signal
+from kestrelui.core import Signal
 
 from .frame import QFrame
 from .layout import QStackedLayout

@@ -31,9 +31,9 @@ _logged_failure = False
 
 def _start_bridge(app, model):
     global _logged_failure
-    if sys.platform != "linux" or os.environ.get("KITEUI_ACCESSIBILITY") == "0":
+    if sys.platform != "linux" or os.environ.get("KESTRELUI_ACCESSIBILITY") == "0":
         return None
-    forced = os.environ.get("KITEUI_ACCESSIBILITY") == "1"
+    forced = os.environ.get("KESTRELUI_ACCESSIBILITY") == "1"
     if not (forced or os.environ.get("DBUS_SESSION_BUS_ADDRESS") or os.environ.get("AT_SPI_BUS_ADDRESS")):
         return None
     try:

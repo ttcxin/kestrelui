@@ -1,4 +1,4 @@
-"""Skia-backed recording, playback and Kite picture serialization."""
+"""Skia-backed recording, playback and Kestrel picture serialization."""
 
 import math
 import os
@@ -6,11 +6,11 @@ import struct
 
 import skia
 
-from kiteui.core import QRect
+from kestrelui.core import QRect
 
 from .paintdevice import QPaintDevice
 
-_MAGIC = b"KITEPIC\x01"
+_MAGIC = b"KSTRPIC\x01"
 _HEADER = struct.Struct(">8s4iI")
 _RECORDING_EXTENT = 16777216
 
@@ -74,7 +74,7 @@ class QPicture(QPaintDevice):
         return True
 
     def data(self):
-        """Return the versioned Kite representation of the picture."""
+        """Return the versioned Kestrel representation of the picture."""
         if self.isNull():
             return b""
         payload = bytes(self._picture.serialize())
@@ -85,7 +85,7 @@ class QPicture(QPaintDevice):
         return len(self.data())
 
     def setData(self, data, size=None):
-        """Replace the picture with a valid Kite recording."""
+        """Replace the picture with a valid Kestrel recording."""
         if self.paintingActive():
             return
         raw = bytes(data)[:size]
@@ -104,10 +104,10 @@ class QPicture(QPaintDevice):
     @staticmethod
     def _accept_format(format):
         return format is None or (format.encode("ascii") if isinstance(format, str) else bytes(format)).lower() in (
-            b"", b"kite", b"kitepic")
+            b"", b"kestrel", b"kestrelpic")
 
     def load(self, source, format=None):
-        """Load a Kite picture from a filename or a readable binary device."""
+        """Load a Kestrel picture from a filename or a readable binary device."""
         if not self._accept_format(format) or self.paintingActive():
             return False
         other = QPicture()

@@ -3,10 +3,10 @@
 import argparse
 from pathlib import Path
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QPalette, kiteDarkPalette
-from kiteui.test import QTest
-from kiteui.widgets import (
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QPalette, kestrelDarkPalette
+from kestrelui.test import QTest
+from kestrelui.widgets import (
     QApplication, QGraphicsGridLayout, QGraphicsLinearLayout, QGraphicsScene,
     QGraphicsView, QGraphicsWidget, QLabel, QProgressBar, QProgressDialog,
     QPushButton, QSizePolicy, QStackedWidget, QStyle, QVBoxLayout, QWidget,
@@ -97,7 +97,7 @@ def main():
 
     app = QApplication([])
     if args.theme == "dark":
-        app.setPalette(kiteDarkPalette())
+        app.setPalette(kestrelDarkPalette())
     window, _ = build_demo()
     window.show()
     if args.frames:

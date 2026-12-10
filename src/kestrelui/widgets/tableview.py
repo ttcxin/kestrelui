@@ -1,12 +1,12 @@
 """Virtualized rectangular item view with independent headers."""
 
-from kiteui.core import QEvent, QRect, Qt
-from kiteui.gui import QFont, QFontMetrics
+from kestrelui.core import QEvent, QRect, Qt
+from kestrelui.gui import QFont, QFontMetrics
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
 from .headerview import QHeaderView
-from .style.kite._views import ITEM_GRID
+from .style.kestrel._views import ITEM_GRID
 from .toolbutton import QToolButton
 
 
@@ -288,18 +288,18 @@ class QTableView(QAbstractItemView):
 
     def selectRow(self, row):
         """Select a logical row through the current selection model."""
-        from kiteui.core import QItemSelectionModel
+        from kestrelui.core import QItemSelectionModel
 
         self._select_axis(row, 0, QItemSelectionModel.Rows, self.SelectColumns)
 
     def selectColumn(self, column):
         """Select a logical column through the current selection model."""
-        from kiteui.core import QItemSelectionModel
+        from kestrelui.core import QItemSelectionModel
 
         self._select_axis(0, column, QItemSelectionModel.Columns, self.SelectRows)
 
     def _select_axis(self, row, column, axis, opposite_behavior):
-        from kiteui.core import QItemSelectionModel
+        from kestrelui.core import QItemSelectionModel
 
         if self._model is None or self._selection_mode == self.NoSelection or self._selection_behavior == opposite_behavior:
             return

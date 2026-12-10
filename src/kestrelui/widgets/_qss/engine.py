@@ -6,8 +6,8 @@ from enum import IntEnum, IntFlag
 from functools import lru_cache
 import re
 
-from kiteui.core import QEvent, QRect, QRectF, QSize, QSizeF, Qt
-from kiteui.gui import QColor, QFont, QIcon
+from kestrelui.core import QEvent, QRect, QRectF, QSize, QSizeF, Qt
+from kestrelui.gui import QColor, QFont, QIcon
 
 from .computed import Computed, EMPTY, resolve_brush
 from .matching import get_property, matches, names, subject

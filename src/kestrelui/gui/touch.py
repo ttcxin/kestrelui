@@ -2,8 +2,8 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QEvent, QPointF, Qt
-from kiteui.platform.base import MouseButtonEvent, MouseMoveEvent, TouchEvent
+from kestrelui.core import QEvent, QPointF, Qt
+from kestrelui.platform.base import MouseButtonEvent, MouseMoveEvent, TouchEvent
 
 from .events import QInputEvent
 

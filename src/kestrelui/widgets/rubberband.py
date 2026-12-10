@@ -2,10 +2,10 @@
 
 from enum import IntEnum
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from .style import QStyleOptionRubberBand, QStylePainter
-from .style.kite._widgets_a import RUBBER_BAND
+from .style.kestrel._widgets_a import RUBBER_BAND
 from .widget import QWidget
 
 

@@ -3,10 +3,10 @@
 from enum import IntEnum
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEvent, QObject, Qt, Signal
-from kiteui.core.object import _method_property
-from kiteui.gui import QFont, QIcon, QKeySequence
-from kiteui.gui.events import QActionEvent
+from kestrelui.core import QEvent, QObject, Qt, Signal
+from kestrelui.core.object import _method_property
+from kestrelui.gui import QFont, QIcon, QKeySequence
+from kestrelui.gui.events import QActionEvent
 
 from ._app_support import status_tip
 from .shortcut import QShortcut
@@ -19,8 +19,8 @@ class _ActionShortcut(QObject):
         super().__init__(action)
         self._key = key
         self._id = next(QShortcut._ids)
-        self._kite_app = action._kite_app
-        self._kite_app._shortcuts[self] = None
+        self._kestrel_app = action._kestrel_app
+        self._kestrel_app._shortcuts[self] = None
 
     def id(self):
         return self._id
@@ -49,7 +49,7 @@ class _ActionShortcut(QObject):
         return super().event(event)
 
     def _destroy(self):
-        self._kite_app._shortcuts.pop(self, None)
+        self._kestrel_app._shortcuts.pop(self, None)
         super()._destroy()
 
 
@@ -132,7 +132,7 @@ class QAction(QObject):
         self._shortcutContext = Qt.WindowShortcut
         self._sequences = []
         self._registrations = []
-        self._kite_app = None
+        self._kestrel_app = None
         self._widgets = WeakKeyDictionary()
         self._graphics_widgets = WeakKeyDictionary()
         self._checkable = self._checked = self._separator = False
@@ -226,8 +226,8 @@ class QAction(QObject):
         for registration in self._registrations:
             registration._destroy()
         self._registrations.clear()
-        if self._kite_app is not None:
-            self._kite_app._cancel_shortcut_sequence()
+        if self._kestrel_app is not None:
+            self._kestrel_app._cancel_shortcut_sequence()
             if self._widgets:
                 self._registrations = [_ActionShortcut(self, key) for key in self._sequences]
 
@@ -235,14 +235,14 @@ class QAction(QObject):
         first = not self._widgets
         self._widgets[widget] = None
         if first:
-            self._kite_app = widget._kite_app
+            self._kestrel_app = widget._kestrel_app
             self._register()
 
     def _dissociate(self, widget):
         self._widgets.pop(widget, None)
         if not self._widgets:
             self._register()
-            self._kite_app = None
+            self._kestrel_app = None
 
 
     def associatedGraphicsWidgets(self):

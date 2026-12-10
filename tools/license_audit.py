@@ -281,7 +281,7 @@ def _report():
     bundled = _bundled_rows(all_bins, versions, distributions["numpy"], wheel_bins["numpy"])
 
     # Bind SDL's symbols without initializing video.
-    from kiteui.platform.sdl2._lib import load_sdl
+    from kestrelui.platform.sdl2._lib import load_sdl
 
     system_paths = {}
     for line in _command("ldconfig", "-p").splitlines():
@@ -336,11 +336,11 @@ def _report():
 
     return "\n\n".join([
         "# Third-party notices",
-        "The generated tables in `src/kiteui/gui/text/_data/` and\n"
-        "`src/kiteui/core/_regex_unicode.py` derive from the Unicode Character Database,\n"
+        "The generated tables in `src/kestrelui/gui/text/_data/` and\n"
+        "`src/kestrelui/core/_regex_unicode.py` derive from the Unicode Character Database,\n"
         "version 16.0.0, © 2024 Unicode, Inc.",
         "The data is distributed under the Unicode Data Files and Software License\n"
-        "(Unicode-3.0). The [copyright and permission notice](src/kiteui/gui/text/_data/LICENSE)\n"
+        "(Unicode-3.0). The [copyright and permission notice](src/kestrelui/gui/text/_data/LICENSE)\n"
         "is included with the project.",
         "## Runtime dependency audit",
         f"**{ACCEPTED}.** The audited NumPy wheel includes parts of libgfortran in OpenBLAS. "

@@ -4,10 +4,10 @@ import itertools
 
 import pytest
 
-from kiteui.core import QEvent, QObject, Qt, delete
-from kiteui.gui import QFont, QKeySequence
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QAction, QActionGroup, QMainWindow, QMenu, QWidget
+from kestrelui.core import QEvent, QObject, Qt, delete
+from kestrelui.gui import QFont, QKeySequence
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QAction, QActionGroup, QMainWindow, QMenu, QWidget
 
 
 _PROPERTIES = (

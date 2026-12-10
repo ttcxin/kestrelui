@@ -2,9 +2,9 @@
 
 import re
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QCoreApplication, QRect, QRectF, Qt
-from kiteui.gui.accessible import (
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QCoreApplication, QRect, QRectF, Qt
+from kestrelui.gui.accessible import (
     QAccessible as A, QAccessibleActionInterface, QAccessibleObject, QAccessibleValueInterface,
 )
 
@@ -41,7 +41,7 @@ def _screen_rect(widget, rect=None):
 
 def _buddy_labels(w):
     labels = getattr(w, "_a11y_buddy_labels", ())
-    return [label for label in w._kite_app._widgets if label in labels and not label._deleted] if labels else []
+    return [label for label in w._kestrel_app._widgets if label in labels and not label._deleted] if labels else []
 
 
 class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
@@ -127,7 +127,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
         if w is None:
             return A.State(invalid=True)
         state = A.State(disabled=not w.isEnabled(), invisible=not w.isVisible(),
-                        focusable=w.focusPolicy() != Qt.NoFocus, focused=w._kite_app._focus is w)
+                        focusable=w.focusPolicy() != Qt.NoFocus, focused=w._kestrel_app._focus is w)
         if w.isWindow():
             state.active = w.isActiveWindow()
             state.modal = w.isModal()
@@ -204,7 +204,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
     def focusChild(self):
         """Return the actual keyboard focus descendant if present."""
         w = self.widget()
-        focus = w._kite_app._focus if w is not None else None
+        focus = w._kestrel_app._focus if w is not None else None
         return A.queryAccessibleInterface(focus) if focus is not None and w.isAncestorOf(focus) else None
 
     def actionNames(self):

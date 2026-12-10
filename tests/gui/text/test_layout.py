@@ -8,13 +8,13 @@ from random import Random
 import pytest
 import skia
 
-from kiteui.gui.text import (
+from kestrelui.gui.text import (
     FontResolver, FontSpec, HAlign, LayoutOptions, Selection, TextDirection,
     TextLayout, WrapMode, defaultFontFamilies, defaultLocale, elideText, setDefaultLocale,
 )
-from kiteui.gui.text.bidi import resolve_bidi
-from kiteui.gui.text.graphemes import grapheme_boundaries
-from kiteui.gui.text.shaping import shape_text
+from kestrelui.gui.text.bidi import resolve_bidi
+from kestrelui.gui.text.graphemes import grapheme_boundaries
+from kestrelui.gui.text.shaping import shape_text
 
 _SPEC = FontSpec(("Noto Sans",), pixel_size=16)
 
@@ -190,7 +190,7 @@ def test_wrap_modes(width, mode):
 
 @pytest.mark.parametrize("wrap", [WrapMode.WordWrap, WrapMode.WrapAtWordBoundaryOrAnywhere])
 def test_mixed_cjk_wrapping(wrap):
-    text = ("KiteUI fits mixed text 你好，欢迎来到世界。 British English and 日本語。 " * 8)[:300]
+    text = ("KestrelUI fits mixed text 你好，欢迎来到世界。 British English and 日本語。 " * 8)[:300]
     layout = TextLayout(text, _SPEC, LayoutOptions(width=200, wrap=wrap))
     assert len(layout.lines) > 2
     assert all(line.width <= 200.5 for line in layout.lines)
@@ -297,7 +297,7 @@ def test_seeded_elision_fits(text, mode, width):
 
 def test_raster_glyphs_color_emoji_and_selection_geometry():
     _require_family("Noto Color Emoji")
-    text = "Kite 你好 مرحبا 😀"
+    text = "Site 你好 مرحبا 😀"
     layout = TextLayout(text, _SPEC)
     surface = skia.Surface(400, 60)
     canvas = surface.getCanvas()

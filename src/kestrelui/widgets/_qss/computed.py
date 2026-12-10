@@ -2,8 +2,8 @@
 
 
 
-from kiteui.core import QMargins, QRect, QSize, Qt
-from kiteui.gui import QBrush, QColor, QConicalGradient, QFont, QGradient, QLinearGradient, QPalette, QRadialGradient
+from kestrelui.core import QMargins, QRect, QSize, Qt
+from kestrelui.gui import QBrush, QColor, QConicalGradient, QFont, QGradient, QLinearGradient, QPalette, QRadialGradient
 
 from .values import CORNERS, SIDES, Gradient, Length, PaletteColor
 

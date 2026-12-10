@@ -1,8 +1,8 @@
 """Resolve styles for model indexes, headers, and branch indicators."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QFont, QFontMetrics, QPalette
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QFont, QFontMetrics, QPalette
+from kestrelui.gui.tokens import tokenColor
 
 from ..._qss.computed import EMPTY, resolve_brush
 from ..base import QStyle as S

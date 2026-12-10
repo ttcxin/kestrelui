@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from struct import Struct, error as StructError
 
-from kiteui.core import QEvent, QPoint, QSize, Qt, Signal
-from kiteui.gui import QCursor
+from kestrelui.core import QEvent, QPoint, QSize, Qt, Signal
+from kestrelui.gui import QCursor
 
 from ._layoutengine import _weighted_sizes
 from ._ranges_track import axis_rect

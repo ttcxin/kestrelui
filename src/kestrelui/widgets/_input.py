@@ -2,11 +2,11 @@
 
 from weakref import WeakSet
 
-from kiteui.core import QEvent, QPoint, QPointF, Qt
-from kiteui.gui import QCursor
-from kiteui.gui._windowkeys import _key_text
-from kiteui.gui.events import QContextMenuEvent, QEnterEvent, QHoverEvent, QMouseEvent, QWheelEvent
-from kiteui.platform.base import MouseButtonEvent, MouseMoveEvent, WheelEvent
+from kestrelui.core import QEvent, QPoint, QPointF, Qt
+from kestrelui.gui import QCursor
+from kestrelui.gui._windowkeys import _key_text
+from kestrelui.gui.events import QContextMenuEvent, QEnterEvent, QHoverEvent, QMouseEvent, QWheelEvent
+from kestrelui.platform.base import MouseButtonEvent, MouseMoveEvent, WheelEvent
 
 
 def _available(widget):
@@ -274,13 +274,13 @@ class _WidgetMouse:
         """Set the cursor used over this widget and its inheriting children."""
         self._cursor = QCursor(cursor)
         self.setAttribute(Qt.WA_SetCursor)
-        self._kite_app._update_cursor()
+        self._kestrel_app._update_cursor()
         self._send(QEvent.CursorChange)
 
     def unsetCursor(self):
         """Restore the cursor inherited from the parent."""
         self.setAttribute(Qt.WA_SetCursor, False)
-        self._kite_app._update_cursor()
+        self._kestrel_app._update_cursor()
         self._send(QEvent.CursorChange)
 
     def cursor(self):
@@ -295,7 +295,7 @@ class _WidgetMouse:
     def grabMouse(self, cursor=None):
         """Receive all pointer events until the explicit grab is released."""
         if _available(self):
-            app = self._kite_app
+            app = self._kestrel_app
             if app._mouse_grabber is not None:
                 app._mouse_grabber.releaseMouse()
             app._mouse_grabber = self
@@ -306,7 +306,7 @@ class _WidgetMouse:
 
     def releaseMouse(self):
         """Release this widget's explicit pointer grab."""
-        app = self._kite_app
+        app = self._kestrel_app
         if app._mouse_grabber is self:
             app._mouse_grabber = None
             if self._grab_cursor:
@@ -385,7 +385,7 @@ class _KeyboardRouter:
         return target if _focus_available(target) else window
 
     def _handle_raw_batch(self, events):
-        from kiteui.platform.base import KeyEvent, TextInputEvent
+        from kestrelui.platform.base import KeyEvent, TextInputEvent
 
         while events and not self._deleted:
             raw = events.popleft()
@@ -402,7 +402,7 @@ class _KeyboardRouter:
             self._handleRawEvent(raw)
 
     def _key_event(self, source, raw, paired_text=None):
-        from kiteui.gui.events import QKeyEvent
+        from kestrelui.gui.events import QKeyEvent
 
         target = self._keyboard_receiver(source)
         self._modifiers = Qt.KeyboardModifier(raw.modifiers)
@@ -457,9 +457,9 @@ class _KeyboardRouter:
                                     target.mapToGlobal(target.rect().center()))
 
     def _text_event(self, source, raw):
-        from kiteui.gui import QFont
-        from kiteui.gui.events import QInputMethodEvent
-        from kiteui.platform.base import TextInputEvent
+        from kestrelui.gui import QFont
+        from kestrelui.gui.events import QInputMethodEvent
+        from kestrelui.platform.base import TextInputEvent
 
         target = self._keyboard_receiver(source)
         if (not _available(target) or self._blocking_window(target.window())
@@ -506,15 +506,15 @@ class _WidgetKeyboard:
     def grabKeyboard(self):
         """Route key input to this widget while it is available."""
         if _available(self):
-            if self._kite_app._keyboard_grabber is not None:
-                self._kite_app._keyboard_grabber.releaseKeyboard()
-            self._kite_app._keyboard_grabber = self
+            if self._kestrel_app._keyboard_grabber is not None:
+                self._kestrel_app._keyboard_grabber.releaseKeyboard()
+            self._kestrel_app._keyboard_grabber = self
             self._send(QEvent.GrabKeyboard)
 
     def releaseKeyboard(self):
         """Release this widget's explicit keyboard grab."""
-        if self._kite_app._keyboard_grabber is self:
-            self._kite_app._keyboard_grabber = None
+        if self._kestrel_app._keyboard_grabber is self:
+            self._kestrel_app._keyboard_grabber = None
             self._send(QEvent.UngrabKeyboard)
 
     @staticmethod

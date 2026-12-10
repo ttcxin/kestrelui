@@ -3,9 +3,9 @@
 import argparse
 from pathlib import Path
 
-from kiteui.QtCore import QCborValue, QFileSelector, QRegularExpression, QPointF, Qt, QTimer, QVariant, qInfo
-from kiteui.QtGui import QColor, QColorSpace, QFont, QIcon, QIconEngine, QImage, QPainter, QPalette, QPicture, QPixmap, QTextLayout
-from kiteui.QtWidgets import QApplication, QDirModel, QLabel, QToolBox, QTreeView
+from kestrelui.QtCore import QCborValue, QFileSelector, QRegularExpression, QPointF, Qt, QTimer, QVariant, qInfo
+from kestrelui.QtGui import QColor, QColorSpace, QFont, QIcon, QIconEngine, QImage, QPainter, QPalette, QPicture, QPixmap, QTextLayout
+from kestrelui.QtWidgets import QApplication, QDirModel, QLabel, QToolBox, QTreeView
 
 
 class PreviewIcon(QIconEngine):
@@ -59,7 +59,7 @@ def main():
     payload = QCborValue.fromVariant(QVariant({"example": path.name, "parts": words}))
     qInfo(QCborValue.fromCbor(payload.toCbor(canonical=True)).toDiagnosticNotation())
     box = QToolBox()
-    box.setWindowTitle("Kite compatibility values")
+    box.setWindowTitle("Kestrel compatibility values")
     box.resize(480, 320)
     box.addItem(_preview(app.palette()), QIcon(PreviewIcon()), "Color and text")
     tree = QTreeView()

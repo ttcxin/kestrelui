@@ -1,4 +1,4 @@
-"""MIME lookups using Kite's built-in suffix catalog and format signatures."""
+"""MIME lookups using Kestrel's built-in suffix catalog and format signatures."""
 
 import codecs
 import io

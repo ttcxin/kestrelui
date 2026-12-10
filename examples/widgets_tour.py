@@ -1,10 +1,10 @@
-"""Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs."""
+"""Try the Kestrel accordion, shortcut and font inputs, utility overlays, and dialogs."""
 
 import argparse
 
-from kiteui.QtCore import QDate, QRect, Qt, QTimer
-from kiteui.QtGui import QFont, QKeySequence, QPainter, QPalette, QPixmap
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QDate, QRect, Qt, QTimer
+from kestrelui.QtGui import QFont, QKeySequence, QPainter, QPalette, QPixmap
+from kestrelui.QtWidgets import (
     QApplication, QCalendarWidget, QCheckBox, QComboBox, QCommandLinkButton,
     QErrorMessage, QFocusFrame, QFontComboBox, QFormLayout, QGroupBox, QHBoxLayout,
     QHeaderView, QKeySequenceEdit, QLabel, QLCDNumber, QLineEdit, QListWidget, QMenu,
@@ -145,7 +145,7 @@ class WidgetsTour(QToolBox):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Kite widgets tour")
+        self.setWindowTitle("Kestrel widgets tour")
         self.resize(1080, 680)
 
         column = self._section("Dialogs")

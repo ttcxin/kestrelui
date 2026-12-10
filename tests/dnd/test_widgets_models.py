@@ -4,12 +4,12 @@ from itertools import product
 
 import pytest
 
-from kiteui.core import QMimeData, QModelIndex, QPersistentModelIndex, QPoint, QStringListModel, QTimer, Qt
-from kiteui.core._model_mime import ITEM_DATA
-from kiteui.gui import QColor, QDrag, QStandardItem, QStandardItemModel, kiteDarkPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, grabWindow, offscreen_fixture as offscreen, simulateExternalDrop
-from kiteui.widgets import (
+from kestrelui.core import QMimeData, QModelIndex, QPersistentModelIndex, QPoint, QStringListModel, QTimer, Qt
+from kestrelui.core._model_mime import ITEM_DATA
+from kestrelui.gui import QColor, QDrag, QStandardItem, QStandardItemModel, kestrelDarkPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, grabWindow, offscreen_fixture as offscreen, simulateExternalDrop
+from kestrelui.widgets import (
     QAbstractItemView, QFileSystemModel, QLineEdit, QListWidget, QPlainTextEdit, QTableWidget,
     QTableWidgetItem, QTextEdit, QTreeWidget, QTreeWidgetItem, QWidget,
 )
@@ -19,12 +19,12 @@ def _gesture(source, start, target, end, mods=Qt.NoModifier, during=None):
     QTest.mousePress(source, pos=start)
 
     def complete():
-        if source._kite_app._drag_session is None:
+        if source._kestrel_app._drag_session is None:
             return
         driver.stop()
         try:
             if during is not None:
-                source._kite_app.processEvents()
+                source._kestrel_app.processEvents()
                 during()
         finally:
             QTest.mouseRelease(target, modifier=mods, pos=end)
@@ -39,7 +39,7 @@ def _gesture(source, start, target, end, mods=Qt.NoModifier, during=None):
     fallback.start(500)
     try:
         QTest.mouseMove(target, end, modifier=mods)
-        source._kite_app.processEvents()
+        source._kestrel_app.processEvents()
     finally:
         fallback.stop()
         driver.stop()
@@ -309,7 +309,7 @@ def test_exchange_list_items(offscreen, copy, row):
 def test_drop_indicator_accent_pixels(offscreen, dark, position):
     view = QListWidget()
     if dark:
-        view.setPalette(kiteDarkPalette())
+        view.setPalette(kestrelDarkPalette())
     view.setDragDropMode(view.InternalMove)
     item_flags = Qt.ItemIsDropEnabled | Qt.ItemIsEnabled | Qt.ItemIsDragEnabled | Qt.ItemIsSelectable
     view.addItems(["source", "destination", "other"])

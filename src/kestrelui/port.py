@@ -25,7 +25,7 @@ def _qt_path(path):
 
 def _supported(module):
     return module in _COMPAT_MODULES or module in {"Qt", "QtTest"} or (
-        module == "uic" and importlib.util.find_spec("kiteui.uic") is not None
+        module == "uic" and importlib.util.find_spec("kestrelui.uic") is not None
     )
 
 
@@ -41,7 +41,7 @@ def _dotted(node):
 
 @cache
 def _public_names(module):
-    return frozenset(importlib.import_module(f"kiteui.{module}").__all__)
+    return frozenset(importlib.import_module(f"kestrelui.{module}").__all__)
 
 
 def _missing(path):
@@ -50,8 +50,8 @@ def _missing(path):
         return None
     root, module, *names = parts
     if not _supported(module):
-        if root == "kiteui" and (module == "__version__"
-                                or importlib.util.find_spec(f"kiteui.{module}") is not None):
+        if root == "kestrelui" and (module == "__version__"
+                                or importlib.util.find_spec(f"kestrelui.{module}") is not None):
             return None
         return ".".join(["PyQt5", *parts[1:3]])
     if names and (names[0] not in _public_names(module)
@@ -68,7 +68,7 @@ def _scan(tree, *, rewritten=False):
     defined = set()
 
     def qt_path(path):
-        return _qt_path(path) or rewritten and path.partition(".")[0] == "kiteui"
+        return _qt_path(path) or rewritten and path.partition(".")[0] == "kestrelui"
 
     def record(path):
         unsupported = _missing(path)
@@ -96,20 +96,20 @@ def _scan(tree, *, rewritten=False):
                 replacement = name
                 local = alias.asname
                 if name == "sip":
-                    bind(local or "sip", "kiteui.sip")
-                    replacement = "kiteui.sip"
+                    bind(local or "sip", "kestrelui.sip")
+                    replacement = "kestrelui.sip"
                     local = local or "sip"
                 elif qt_path(name):
                     root, dot, module = name.partition(".")
                     record(name)
-                    replacement = "kiteui" + dot + module
+                    replacement = "kestrelui" + dot + module
                     bind(local or root, name if local else root)
-                    if root != "kiteui" and not dot and not local:
+                    if root != "kestrelui" and not dot and not local:
                         local = root
                 names.append(replacement + (f" as {local}" if local else ""))
             roots = dict.fromkeys(a.name.partition(".")[0] for a in node.names
                                   if _qt_path(a.name) and "." in a.name and not a.asname)
-            names.extend(f"kiteui as {root}" for root in roots)
+            names.extend(f"kestrelui as {root}" for root in roots)
             rewrite = "import " + ", ".join(names)
         elif isinstance(node, ast.ImportFrom) and not node.level and qt_path(node.module or ""):
             for alias in node.names:
@@ -122,7 +122,7 @@ def _scan(tree, *, rewritten=False):
                     bind(alias.asname or alias.name, path)
             names = ", ".join(a.name + (f" as {a.asname}" if a.asname else "") for a in node.names)
             _, dot, module = node.module.partition(".")
-            rewrite = f"from kiteui{dot}{module} import {names}"
+            rewrite = f"from kestrelui{dot}{module} import {names}"
         else:
             if (argument := dynamic_import_argument(node)) is not None and qt_path(argument.value):
                 record(argument.value)
@@ -136,7 +136,7 @@ def _scan(tree, *, rewritten=False):
 
     wildcard = next(iter(stars)) if len(stars) == 1 else None
     if {module.partition(".")[2] for module in stars} == set(_STAR_MODULES):
-        wildcard = "kiteui.Qt"
+        wildcard = "kestrelui.Qt"
     for node in ast.walk(tree):
         if (wildcard and isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
                 and node.id not in defined and _QT_NAME.fullmatch(node.id)):
@@ -264,7 +264,7 @@ def main(argv=None):
     if not all_missing:
         print("  (none found)")
     if translation_catalogs:
-        print("Translations: load the Qt Linguist .ts file directly or use a Kite JSON catalog. "
+        print("Translations: load the Qt Linguist .ts file directly or use a Kestrel JSON catalog. "
               "Running lrelease is unnecessary. Binary .qm catalogs that retain source and context are also supported.")
     return int(failed)
 

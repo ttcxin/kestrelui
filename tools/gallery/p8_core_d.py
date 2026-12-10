@@ -6,11 +6,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from examples.state_machine import build_traffic_light
-from kiteui.core import QPoint, Qt, delete
-from kiteui.gui import QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.core import QPoint, Qt, delete
+from kestrelui.gui import QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
 
-DESTINATION = Path("tmp/gallery/p8_core_d")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p8_core_d"
 STATES = ("stop", "caution", "go", "paused", "resumed", "hover", "pressed", "focused", "rtl")
 
 
@@ -63,7 +63,7 @@ def main():
     DESTINATION.mkdir(parents=True, exist_ok=True)
     index = ["<!doctype html>", '<html lang="en"><meta charset="utf-8">',
              "<title>Traffic light gallery</title><h1>Traffic light</h1>"]
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, files = capture(theme, palette, dpr)
             index.append(f'<h2>{theme.title()} · DPR {dpr}</h2><a href="{sheet}">Contact sheet</a><ul>')

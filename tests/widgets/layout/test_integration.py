@@ -2,8 +2,8 @@
 
 import pytest
 
-from kiteui.core import QObject, QMargins, QRect, QSize, Qt, delete, isDeleted
-from kiteui.widgets import (
+from kestrelui.core import QObject, QMargins, QRect, QSize, Qt, delete, isDeleted
+from kestrelui.widgets import (
     QGridLayout, QHBoxLayout, QLayout, QStackedLayout, QVBoxLayout,
     setDefaultLayoutMetrics,
 )

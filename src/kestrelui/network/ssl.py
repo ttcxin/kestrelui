@@ -660,7 +660,7 @@ def _context(configuration, server, permissive=False):
     if configuration._local_chain:
         if configuration._key.isNull() or configuration._key._format != QSsl.Pem:
             raise ValueError("TLS requires a matching PEM private key")
-        with TemporaryDirectory(prefix="kiteui-tls-") as directory:
+        with TemporaryDirectory(prefix="kestrelui-tls-") as directory:
             cert, key = Path(directory, "cert.pem"), Path(directory, "key.pem")
             cert.write_bytes(b"".join(bytes(item.toPem()) for item in configuration._local_chain))
             key.write_bytes(configuration._key._data)

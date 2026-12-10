@@ -1,1 +1,1 @@
-"""Reproducible offscreen KiteUI benchmarks."""
+"""Reproducible offscreen KestrelUI benchmarks."""

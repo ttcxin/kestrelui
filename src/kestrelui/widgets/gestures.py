@@ -3,7 +3,7 @@
 from enum import IntEnum, IntFlag
 from itertools import count
 
-from kiteui.core import QObject, QEvent, QPointF, Qt
+from kestrelui.core import QObject, QEvent, QPointF, Qt
 
 
 class QGesture(QObject):

@@ -2,10 +2,10 @@
 
 import pytest
 
-from kiteui.QtCore import QEvent, QPoint, QPointF, QPropertyAnimation, QRectF, Qt, setAnimationsEnabled
-from kiteui.QtGui import QColor, QTransform
-from kiteui.QtWidgets import QGraphicsItem, QGraphicsObject, QGraphicsRectItem, QGraphicsScene, QGraphicsView, QLineEdit
-from kiteui.test import QSignalSpy, QTest
+from kestrelui.QtCore import QEvent, QPoint, QPointF, QPropertyAnimation, QRectF, Qt, setAnimationsEnabled
+from kestrelui.QtGui import QColor, QTransform
+from kestrelui.QtWidgets import QGraphicsItem, QGraphicsObject, QGraphicsRectItem, QGraphicsScene, QGraphicsView, QLineEdit
+from kestrelui.test import QSignalSpy, QTest
 
 
 def show_view(app, scene, size=(320, 220)):
@@ -127,8 +127,8 @@ def test_hover_and_scene_filter_deliver_to_visible_targets(app):
     view = show_view(app, scene)
     QTest.mouseMove(view.viewport(), viewport_pos(view, 35, 45))
     assert view.viewport().cursor().shape() == Qt.PointingHandCursor
-    from kiteui.gui import QHelpEvent
-    from kiteui.widgets import QToolTip
+    from kestrelui.gui import QHelpEvent
+    from kestrelui.widgets import QToolTip
 
     point = viewport_pos(view, 35, 45)
     help_event = QHelpEvent(QEvent.ToolTip, point, view.viewport().mapToGlobal(point))
@@ -275,7 +275,7 @@ def test_property_animation_drives_pos_and_x_notifications(app):
     motion.setStartValue(QPointF(0, 0))
     motion.setEndValue(QPointF(100, 0))
     motion.setDuration(200)
-    from kiteui.core.animation import _AnimationDriver
+    from kestrelui.core.animation import _AnimationDriver
 
     seconds = 0.
     driver = _AnimationDriver.instance()
@@ -353,7 +353,7 @@ def test_ctrl_rubber_band_preserves_original_selection(app):
 
 
 def test_view_can_disable_the_painters_default_text_hint(app):
-    from kiteui.QtGui import QPainter
+    from kestrelui.QtGui import QPainter
 
     class HintProbe(QGraphicsRectItem):
         def paint(self, painter, option, widget=None):

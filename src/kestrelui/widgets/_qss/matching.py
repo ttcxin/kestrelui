@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from functools import lru_cache
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 
 _GETTERS = {
@@ -21,7 +21,7 @@ _GETTERS = {
 def names(cls):
     """Return the exact class name and names visible to type selectors."""
     mro = tuple(base.__name__ for base in cls.__mro__ if base.__name__.startswith("Q") or
-                not base.__module__.startswith("kiteui."))
+                not base.__module__.startswith("kestrelui."))
     exact = getattr(cls, "_qss_class_name", cls.__name__)
     return exact, frozenset((*mro, exact, *getattr(cls, "_qss_type_aliases", ())))
 

@@ -9,14 +9,14 @@ from time import perf_counter
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W, uic
-from kiteui.test import QTest, offscreen
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W, uic
+from kestrelui.test import QTest, offscreen
 
 
 _ROOT = Path(__file__).resolve().parents[2]
-_OUTPUT = Path("tmp/gallery/p10_uic")
+_OUTPUT = _ROOT / "tmp" / "gallery" / "p10_uic"
 _FORMS = sorted((_ROOT / "tests/uic/corpus").glob("*.ui"))
 _STATES = ("Rest", "Keyboard", "Disabled")
 
@@ -116,7 +116,7 @@ def main():
     _OUTPUT.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(_ROOT / "examples/designer_app"))
     sections = []
-    for theme, palette in (("light", G.kiteLightPalette), ("dark", G.kiteDarkPalette)):
+    for theme, palette in (("light", G.kestrelLightPalette), ("dark", G.kestrelDarkPalette)):
         for dpr in (1, 2):
             with offscreen(dpr) as app:
                 app.setPalette(palette())

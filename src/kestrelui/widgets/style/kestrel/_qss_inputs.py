@@ -1,7 +1,7 @@
 """Stylesheet geometry for indicators, combo boxes, and spin editors."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QPalette
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QPalette
 
 from ..base import QStyle as S
 from ..option import QStyleOptionButton
@@ -68,7 +68,7 @@ def choice_element(base, element, option, widget):
 
 
 def choice_draw(base, element, option, painter, widget):
-    """Draw the selected indicator rule and reuse Kite's label painter."""
+    """Draw the selected indicator rule and reuse Kestrel's label painter."""
     if not choice_active(widget):
         return False
     radio = element == S.CE_RadioButton

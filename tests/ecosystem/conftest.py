@@ -1,4 +1,4 @@
-"""Use the original ecosystem packages with KiteUI as the PyQt5 binding."""
+"""Use the original ecosystem packages with KestrelUI as the PyQt5 binding."""
 
 import importlib
 import importlib.util
@@ -9,7 +9,7 @@ import pytest
 @pytest.fixture(scope="session")
 def library():
     """Skip absent distributions while surfacing compatibility import failures."""
-    from kiteui import compat
+    from kestrelui import compat
 
     available = {
         name for name in ("guietta", "magicgui", "matplotlib", "pyqt5_math_widget", "pyqtgraph",

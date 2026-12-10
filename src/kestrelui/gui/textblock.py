@@ -2,7 +2,7 @@
 
 from unicodedata import bidirectional as _bidirectional
 
-from kiteui.core import Qt as _Qt
+from kestrelui.core import Qt as _Qt
 
 from ._textdoc_blocks import full_runs
 from .textformat import QTextBlockFormat, QTextCharFormat
@@ -41,7 +41,7 @@ class QTextFragment:
         return QTextCharFormat(self._format)
 
 
-class _BlockIterator:
+class _FragmentIterator:
     def __init__(self, block, end=False):
         self._block = block
         self._runs = tuple(full_runs(block._record.data)) if block.isValid() else ()
@@ -73,7 +73,7 @@ class _BlockIterator:
         return self
 
     def __eq__(self, other):
-        return isinstance(other, _BlockIterator) and self._block == other._block and self._index == other._index
+        return isinstance(other, _FragmentIterator) and self._block == other._block and self._index == other._index
 
 
 class QTextBlock:
@@ -236,11 +236,11 @@ class QTextBlock:
 
     def begin(self):
         """Return an iterator over the paragraph's character fragments."""
-        return _BlockIterator(self)
+        return _FragmentIterator(self)
 
     def end(self):
         """Return an iterator positioned after the last fragment."""
-        return _BlockIterator(self, end=True)
+        return _FragmentIterator(self, end=True)
 
     def __iter__(self):
         return self.begin()

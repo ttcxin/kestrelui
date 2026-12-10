@@ -4,7 +4,7 @@ from enum import IntEnum
 
 import skia
 
-from kiteui.core import QPoint, QRect, Qt
+from kestrelui.core import QPoint, QRect, Qt
 
 from ._geometry import _from_rect, _sk_irect, _sk_rect
 from .polygon import QPolygon

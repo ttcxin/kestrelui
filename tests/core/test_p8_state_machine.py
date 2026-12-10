@@ -6,19 +6,19 @@ from time import monotonic
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QAbstractState, QAbstractTransition, QEvent, QEventTransition, QFinalState, QHistoryState,
     QObject, QParallelAnimationGroup, QPropertyAnimation, QSignalTransition, QState,
     QPoint, QRect, QStateMachine, QSize, Qt, pyqtProperty, pyqtSignal,
 )
-from kiteui.QtWidgets import (
+from kestrelui.QtWidgets import (
     QKeyEventTransition, QLCDNumber, QMouseEventTransition, QPlainTextEdit, QPushButton,
     QSpinBox, QWidget,
 )
-from kiteui.core import animation as animation_module
-from kiteui.core.animation import _AnimationDriver
-from kiteui.gui import QPainterPath
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.core import animation as animation_module
+from kestrelui.core.animation import _AnimationDriver
+from kestrelui.gui import QPainterPath
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 GO = QEvent.Type(QEvent.User + 40)
 BACK = QEvent.Type(QEvent.User + 41)
@@ -729,7 +729,7 @@ def test_animation_retarget_starts_from_the_current_property(app, monkeypatch):
 
 
 def test_input_path_and_modifiers_reject_nonmatches():
-    from kiteui.QtCore import QPoint
+    from kestrelui.QtCore import QPoint
 
     with offscreen() as app:
         window = QWidget()

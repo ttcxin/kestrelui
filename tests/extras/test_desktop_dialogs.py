@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.core import QDateTime, QDir, QModelIndex, QPersistentModelIndex, QPoint, QSize, Qt, QTimer
-from kiteui.gui import QColor, QFont, QFontDatabase, QIcon
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import (
+from kestrelui.core import QDateTime, QDir, QModelIndex, QPersistentModelIndex, QPoint, QSize, Qt, QTimer
+from kestrelui.gui import QColor, QFont, QFontDatabase, QIcon
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import (
     QColorDialog, QComboBox, QDialogButtonBox, QFileDialog, QFileSystemModel, QFontDialog,
     QLineEdit, QListView, QListWidget, QMessageBox, QSlider, QSpinBox, QToolButton, QTreeView,
 )
@@ -185,7 +185,7 @@ def test_open_static_with_timer(app, files, name, filter, initial):
 
 @pytest.mark.parametrize("choice", ("open", "open-many", "save", "directory", "color", "font"))
 def test_static_cancellation(app, files, choice):
-    initial_font = QFont("Kite Test Family", 14)
+    initial_font = QFont("Kestrel Test Family", 14)
     functions = {
         "open": (QFileDialog, lambda: QFileDialog.getOpenFileName(directory=files), ("", "")),
         "open-many": (QFileDialog, lambda: QFileDialog.getOpenFileNames(directory=files), ([], "")),
@@ -403,7 +403,7 @@ def test_font_static_selection(app, size, source):
 def test_file_dialog_creates_folder_and_refreshes(app, files):
     dialog = QFileDialog(directory=files)
     _show(app, dialog)
-    from kiteui.widgets import QInputDialog
+    from kestrelui.widgets import QInputDialog
 
     def name(prompt):
         entry = prompt.findChild(QLineEdit)

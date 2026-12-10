@@ -2,8 +2,8 @@
 
 from weakref import WeakValueDictionary
 
-from kiteui.core import QModelIndex, QPoint, QPersistentModelIndex, QRect, Qt
-from kiteui.gui.accessible import QAccessible as A, QAccessibleTableCellInterface, QAccessibleTableInterface
+from kestrelui.core import QModelIndex, QPoint, QPersistentModelIndex, QRect, Qt
+from kestrelui.gui.accessible import QAccessible as A, QAccessibleTableCellInterface, QAccessibleTableInterface
 
 from ._accessible import QAccessibleWidget, _Virtual, _screen_rect
 

@@ -1,6 +1,6 @@
 """Menu row state, box measurements, and auxiliary controls."""
 
-from kiteui.core import QRect, QSize
+from kestrelui.core import QRect, QSize
 from ._qss_parts import dimensions, rule
 
 

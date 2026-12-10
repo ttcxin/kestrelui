@@ -1,3 +1,3 @@
 """Offscreen fixtures for the input controls."""
 
-from kiteui.test import offscreen_fixture
+from kestrelui.test import offscreen_fixture

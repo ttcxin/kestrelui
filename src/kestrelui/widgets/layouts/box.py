@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QRect, QSize, Qt
+from kestrelui.core import QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
 from .base import QLayout

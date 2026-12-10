@@ -2,8 +2,8 @@
 
 import pytest
 
-from kiteui.QtCore import QRegExp as RX, QSortFilterProxyModel, QStringListModel, Qt
-from kiteui.QtGui import QRegExpValidator as Validator
+from kestrelui.QtCore import QRegExp as RX, QSortFilterProxyModel, QStringListModel, Qt
+from kestrelui.QtGui import QRegExpValidator as Validator
 
 
 @pytest.mark.parametrize("pattern,subject,offset,index,capture", [

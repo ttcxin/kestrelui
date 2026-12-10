@@ -24,7 +24,7 @@ SHOWCASE = {
     "rich_text_editor.py": ("rich_text_editor", "Rich text editor"),
     "diagram_editor.py": ("diagram_editor", "Diagram editor"),
 }
-THEMES = {"light": "Paper", "dark": "Kite Midnight"}
+THEMES = {"light": "Paper", "dark": "Kestrel Midnight"}
 
 
 def _capture(example, output, cwd, env, *options):
@@ -44,7 +44,7 @@ def _sheet(images, output, theme, dpr):
     canvas.clear(0xFF1C1E22 if dark else 0xFFF5F6F8)
     paint = skia.Paint(Color=0xFFE8EAED if dark else 0xFF1A1D21, AntiAlias=True)
     font = skia.Font(skia.Typeface.MakeDefault(), 14)
-    canvas.drawString(f"KiteUI release examples · {theme} · DPR {dpr}", 20, 28, font, paint)
+    canvas.drawString(f"KestrelUI release examples · {theme} · DPR {dpr}", 20, 28, font, paint)
     for row, (path, title) in enumerate(images):
         top = 48 + row * row_height
         canvas.drawString(title, 20, top + 24, font, paint)
@@ -95,8 +95,8 @@ def main():
                     _capture(example, image, sandbox, env, "--dpr", "1")
 
     (out / "index.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>KiteUI release gallery</title>'
-        '<h1>KiteUI release gallery</h1>' + "".join(sections), encoding="utf-8",
+        '<!doctype html><meta charset="utf-8"><title>KestrelUI release gallery</title>'
+        '<h1>KestrelUI release gallery</h1>' + "".join(sections), encoding="utf-8",
     )
 
 

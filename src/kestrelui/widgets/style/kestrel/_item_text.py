@@ -4,11 +4,11 @@ from functools import lru_cache
 
 import skia
 
-from kiteui.core import Qt
-from kiteui.gui import QFont, QFontMetrics
-from kiteui.gui.text.fonts import FontResolver, _FaceKey, defaultLocale
-from kiteui.gui.text.layout import _text_paint
-from kiteui.gui.text.shaping import _covers_printable_ascii, _shape_cached
+from kestrelui.core import Qt
+from kestrelui.gui import QFont, QFontMetrics
+from kestrelui.gui.text.fonts import FontResolver, _FaceKey, defaultLocale
+from kestrelui.gui.text.layout import _text_paint
+from kestrelui.gui.text.shaping import _covers_printable_ascii, _shape_cached
 
 _RESOLVER = FontResolver()
 _LEFT_CENTERED = int(Qt.AlignLeft | Qt.AlignAbsolute | Qt.AlignVCenter) | int(Qt.TextSingleLine)

@@ -1,4 +1,4 @@
-/* Kite Midnight · indigo surfaces with cool blue controls. */
+/* Kestrel Midnight · indigo surfaces with cool blue controls. */
 QWidget#themeShowcase, QDialog, QMainWindow {
     background: #151a2b; color: #edf1ff;
 }

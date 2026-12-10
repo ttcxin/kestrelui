@@ -3,8 +3,8 @@
 import json
 from enum import IntFlag as _IntFlag
 
-from kiteui.core import QByteArray as _QByteArray
-from kiteui.core import QEvent, QRect, QSize, Qt, Signal
+from kestrelui.core import QByteArray as _QByteArray
+from kestrelui.core import QEvent, QRect, QSize, Qt, Signal
 
 from . import _app_docks
 from ._app_docks import DockDivider, DockSplit, DockTabBar, DockTabs

@@ -2,7 +2,7 @@
 
 from weakref import ref
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 from .qtest import _wait_for
 

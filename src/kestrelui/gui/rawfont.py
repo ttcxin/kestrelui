@@ -9,8 +9,8 @@ import os
 import skia
 import uharfbuzz as hb
 
-from kiteui.core import QByteArray, QPointF, QRectF
-from kiteui.core.geometry import _round
+from kestrelui.core import QByteArray, QPointF, QRectF
+from kestrelui.core.geometry import _round
 
 from .font import QFont, _HINTING
 from .image import QImage
@@ -98,7 +98,7 @@ class QRawFont:
         """Load a face from a local font file."""
         try:
             if os.fsdecode(fileName).startswith(":/"):
-                from kiteui.core.resource import QResource
+                from kestrelui.core.resource import QResource
 
                 data = QResource(fileName).data()
             else:

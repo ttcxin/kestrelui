@@ -1,8 +1,8 @@
 """Titled grouping with an optional check indicator."""
 
-from kiteui.core import QEvent, QMargins, QRect, QSize, Qt, Signal
-from kiteui.gui import QFont, QFontMetrics, QKeySequence
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEvent, QMargins, QRect, QSize, Qt, Signal
+from kestrelui.gui import QFont, QFontMetrics, QKeySequence
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -18,7 +18,7 @@ class QGroupBox(QWidget):
 
     toggled = Signal(bool)
     clicked = Signal(bool)
-    _kite_focus_control = QStyle.CC_GroupBox
+    _kestrel_focus_control = QStyle.CC_GroupBox
 
     def __init__(self, title="", parent=None):
         if title is None or isinstance(title, QWidget):

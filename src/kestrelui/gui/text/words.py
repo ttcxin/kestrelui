@@ -1,6 +1,6 @@
 """Default Unicode 16 UAX #29 word boundaries."""
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 from ._properties import _deferred_lookup
 from .graphemes import _pictographic
 

@@ -8,19 +8,19 @@ from tempfile import TemporaryDirectory
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, QRectF, QSize, Qt, QTimer, delete
-from kiteui.gui import QColor, QFont, QImage, QPainter, QPalette, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QRectF, QSize, Qt, QTimer, delete
+from kestrelui.gui import QColor, QFont, QImage, QPainter, QPalette, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QColorDialog, QComboBox, QDialogButtonBox, QFileDialog, QFontDialog, QInputDialog, QLineEdit,
     QListWidget, QPlainTextEdit, QTextBrowser, QWidget,
 )
-from kiteui.widgets.style.kite._glyphs import draw_glyph
+from kestrelui.widgets.style.kestrel._glyphs import draw_glyph
 
 
-DESTINATION = Path("tmp/gallery/p5_extras")
+DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p5_extras"
 STATES = {
     "File chooser": ("list", "detail", "hover", "pressed", "focused", "type-popup", "disabled",
                      "read-only", "rtl", "long-text", "directory", "save", "placeholder", "invalid"),
@@ -252,16 +252,16 @@ def main():
     """Write labeled contact sheets and all full-resolution captures."""
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sections = []
-    with TemporaryDirectory(prefix="kite-gallery-") as temporary:
+    with TemporaryDirectory(prefix="kestrel-gallery-") as temporary:
         folder = _fixture(Path(temporary).resolve() / "Sample documents")
-        for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+        for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
             for dpr in (1, 2):
                 sheet, captures = _render(theme, dpr, palette, folder)
                 links = "\n".join(f'<li><a href="{escape(path)}">{control} · {state}</a></li>'
                                   for (control, state), path in captures.items())
                 sections.append(f'<h2>{theme.title()} at {dpr}×</h2><a href="{sheet}">Contact sheet</a><ul>{links}</ul>')
-    document = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite desktop extras</title>'
-                '<h1>Kite desktop extras</h1>' + "\n".join(sections) + "</html>\n")
+    document = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel desktop extras</title>'
+                '<h1>Kestrel desktop extras</h1>' + "\n".join(sections) + "</html>\n")
     (DESTINATION / "index.html").write_text(document, encoding="utf-8")
     print(DESTINATION)
 

@@ -9,9 +9,9 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 Give the filter a hint and leave room in the layout for the table.
 
 ```python
-from kiteui.QtCore import QSortFilterProxyModel, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import QApplication, QLineEdit, QTableView, QVBoxLayout, QWidget
+from kestrelui.QtCore import QSortFilterProxyModel, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import QApplication, QLineEdit, QTableView, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()
@@ -71,9 +71,9 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtCore import QSortFilterProxyModel, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel
-from kiteui.QtWidgets import QApplication, QLineEdit, QTableView, QVBoxLayout, QWidget
+from kestrelui.QtCore import QSortFilterProxyModel, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel
+from kestrelui.QtWidgets import QApplication, QLineEdit, QTableView, QVBoxLayout, QWidget
 
 app = QApplication([])
 window = QWidget()

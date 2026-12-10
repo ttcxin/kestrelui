@@ -4,17 +4,17 @@ from dataclasses import replace
 
 import pytest
 
-from kiteui.QtCore import QRect, QRectF, Qt
-from kiteui.QtGui import QBrush, QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QTransform
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QRect, QRectF, Qt
+from kestrelui.QtGui import QBrush, QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QTransform
+from kestrelui.QtWidgets import (
     QFormLayout, QGraphicsRectItem, QGraphicsScene, QGraphicsView, QHBoxLayout,
     QLabel, QLineEdit, QVBoxLayout, QWidget,
 )
-from kiteui.gui import fontmetrics
-from kiteui.gui.text import FontSpec
-from kiteui.gui.text.shaping import shape_text
-from kiteui.gui.text.layout import TextLayout
-from kiteui.test import grabWindow, offscreen
+from kestrelui.gui import fontmetrics
+from kestrelui.gui.text import FontSpec
+from kestrelui.gui.text.shaping import shape_text
+from kestrelui.gui.text.layout import TextLayout
+from kestrelui.test import grabWindow, offscreen
 
 
 @pytest.mark.parametrize("text", ["Long header 123", "AV ffi", "123   ", "עברית 123", "A\tB", "left\nright"])
@@ -48,7 +48,7 @@ def test_painter_text_bounds_and_pixels_match_full_layout(text, align, monkeypat
 @pytest.mark.parametrize("text", ["AV x9", "office", "123. ", "X", "a  b"])
 @pytest.mark.parametrize("letter_spacing", [-5.75, 0., 3.25])
 def test_ascii_shaping_matches_general_cluster_grouping(text, letter_spacing, monkeypatch):
-    from kiteui.gui.text import shaping
+    from kestrelui.gui.text import shaping
 
     spec = replace(FontSpec(), word_spacing=1.75, letter_spacing=letter_spacing)
     original = shaping._shape_cached
@@ -189,8 +189,8 @@ def test_identity_classification_follows_mutation(initial):
 
 @pytest.mark.parametrize("text", ["A…", "עברית 123.", "東京 Café", "a\u0301 ❤", "لاتيني 42"])
 def test_cached_short_paragraph_matches_full_itemization(text):
-    from kiteui.gui.text import FontResolver, LayoutOptions, defaultLocale
-    from kiteui.gui.text.layout import _build_layout
+    from kestrelui.gui.text import FontResolver, LayoutOptions, defaultLocale
+    from kestrelui.gui.text.layout import _build_layout
 
     class UncachedText(str):
         def isprintable(self):

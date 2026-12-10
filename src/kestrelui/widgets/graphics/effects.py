@@ -4,9 +4,9 @@ from enum import IntFlag
 
 import skia
 
-from kiteui.core import QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
-from kiteui.gui import QBrush, QColor, QPainter, QPixmap
-from kiteui.gui.paintdevice import _SkiaCanvasDevice
+from kestrelui.core import QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
+from kestrelui.gui import QBrush, QColor, QPainter, QPixmap
+from kestrelui.gui.paintdevice import _SkiaCanvasDevice
 
 from .item import _enums
 

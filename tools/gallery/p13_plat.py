@@ -3,10 +3,10 @@
 from pathlib import Path
 
 from examples.platform_readiness import build_window
-from kiteui.QtCore import QSettings, Qt
-from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QLineEdit
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QSettings, Qt
+from kestrelui.QtGui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QLineEdit
+from kestrelui.test import QTest, offscreen
 
 
 OUTPUT = Path(__file__).resolve().parents[2] / "tmp/gallery/p13_plat"
@@ -16,7 +16,7 @@ def main():
     """Write four platform-path example captures and an index."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
     links = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for scale in (1, 2):
             with offscreen(scale) as app:
                 app.setPalette(palette())
@@ -27,7 +27,7 @@ def main():
                 location = window.findChildren(QLineEdit)[0]
                 QTest.mouseClick(location)
                 QTest.keyClick(location, Qt.Key_A, Qt.ControlModifier)
-                QTest.keyClicks(location, "/Applications/Kite.app/Contents/Resources")
+                QTest.keyClicks(location, "/Applications/Kestrel.app/Contents/Resources")
                 QTest.keyClick(location, Qt.Key_Return)
                 app.processEvents()
                 name = f"sheet_{theme}_{scale}x.png"

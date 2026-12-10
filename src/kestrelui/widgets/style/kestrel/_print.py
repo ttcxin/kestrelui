@@ -1,10 +1,10 @@
-"""Sheet chrome and preview toolbar glyphs for Kite print widgets."""
+"""Sheet chrome and preview toolbar glyphs for Kestrel print widgets."""
 
 import skia
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
+from kestrelui.gui.tokens import tokenColor
 
 from ...widget import QWidget
 from ..base import QStyle

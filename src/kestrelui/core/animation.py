@@ -16,7 +16,7 @@ from .qt import Qt
 from .signals import Signal
 from .timer import QTimer
 
-_animations_enabled = os.environ.get("KITEUI_ANIMATIONS") != "0"
+_animations_enabled = os.environ.get("KESTRELUI_ANIMATIONS") != "0"
 _finish_event = QEvent.Type(QEvent.registerEventType())
 
 

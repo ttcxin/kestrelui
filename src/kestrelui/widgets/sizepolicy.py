@@ -2,7 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 
 class QSizePolicy:

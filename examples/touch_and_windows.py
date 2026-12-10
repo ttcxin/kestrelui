@@ -5,9 +5,9 @@ from datetime import datetime
 from math import cos, pi, sin
 from sys import argv
 
-from kiteui.QtCore import QEvent, QPointF, QRectF, QStringListModel, QTimer, Qt, delete
-from kiteui.QtGui import QImage, QPainter, QPainterPath, QPalette, QPen, QRasterWindow
-from kiteui.QtWidgets import QApplication, QHBoxLayout, QLabel, QListView, QScroller, QVBoxLayout, QWidget
+from kestrelui.QtCore import QEvent, QPointF, QRectF, QStringListModel, QTimer, Qt, delete
+from kestrelui.QtGui import QImage, QPainter, QPainterPath, QPalette, QPen, QRasterWindow
+from kestrelui.QtWidgets import QApplication, QHBoxLayout, QLabel, QListView, QScroller, QVBoxLayout, QWidget
 
 
 class ClockWindow(QRasterWindow):

@@ -1,11 +1,11 @@
-"""Kite rendering for label text, selection, and pixmaps."""
+"""Kestrel rendering for label text, selection, and pixmaps."""
 
 import skia
 
-from kiteui.core import Qt
-from kiteui.gui import QPalette
-from kiteui.gui.text import Selection
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import Qt
+from kestrelui.gui import QPalette
+from kestrelui.gui.text import Selection
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_control

@@ -11,7 +11,7 @@ from .datetime import QDate, QDateTime, QTime
 from .geometry import QPoint, QPointF, QRect, QRectF, QSize, QSizeF
 from .url import QUrl
 
-_TAG = "@KiteType"
+_TAG = "@KestrelType"
 _PYTHON_DATES = {kind.__name__: kind for kind in (date, datetime, time)}
 _STREAM_TYPES = (QDate, QDateTime, QTime, QBitArray, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, QUrl)
 
@@ -75,7 +75,7 @@ def decode(value):
     return value
 
 
-_PREFIX = b"KiteUI settings\x00"
+_PREFIX = b"KestrelUI settings\x00"
 
 
 class RegistrySettings:

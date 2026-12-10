@@ -100,7 +100,7 @@ class QByteArray:
         return self.contains(value)
 
     def __repr__(self):
-        return f"kiteui.QtCore.QByteArray({bytes(self)!r})"
+        return f"kestrelui.QtCore.QByteArray({bytes(self)!r})"
 
     def __eq__(self, other):
         if isinstance(other, (QByteArray, bytes, bytearray)):

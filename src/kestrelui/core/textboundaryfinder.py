@@ -33,9 +33,9 @@ class QTextBoundaryFinder:
         if isinstance(type, QTextBoundaryFinder):
             self.__dict__.update(type.__dict__)
             return
-        from kiteui.gui.text.graphemes import grapheme_boundaries
-        from kiteui.gui.text.linebreak import line_breaks
-        from kiteui.gui.text.words import word_boundaries
+        from kestrelui.gui.text.graphemes import grapheme_boundaries
+        from kestrelui.gui.text.linebreak import line_breaks
+        from kestrelui.gui.text.words import word_boundaries
 
         from ._sentencebreak import sentence_boundaries
 
@@ -103,7 +103,7 @@ class QTextBoundaryFinder:
         pos = self._position
         index = bisect_left(self._points, pos)
         if self._type == self.Line:
-            from kiteui.gui.text.linebreak import _HARD, _line
+            from kestrelui.gui.text.linebreak import _HARD, _line
 
             if pos in (0, len(self._string)) or _line(ord(self._string[pos - 1])) in _HARD:
                 reason |= self.MandatoryBreak

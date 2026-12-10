@@ -1,9 +1,9 @@
-"""Kite HSV and RGBA colour chooser."""
+"""Kestrel HSV and RGBA colour chooser."""
 
 from enum import IntFlag
 
-from kiteui.core import Qt, Signal
-from kiteui.gui import QColor, QPainter
+from kestrelui.core import Qt, Signal
+from kestrelui.gui import QColor, QPainter
 
 from .dialog import QDialog
 from .dialogbuttonbox import QDialogButtonBox
@@ -14,7 +14,7 @@ from .pushbutton import QPushButton
 from .slider import QSlider
 from .spinbox import QSpinBox
 from .style import QStyle, QStyleOption
-from .style.kite._extras import PE_ColorSquare, PE_ColorSwatch
+from .style.kestrel._extras import PE_ColorSquare, PE_ColorSwatch
 from .widget import QWidget
 
 

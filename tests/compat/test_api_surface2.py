@@ -5,20 +5,20 @@ import math
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QByteArray, QDataStream, QDate, QDateTime, QEvent, QFile, QIODevice, QMargins,
     QModelIndex, QPoint, QPointF, QRect, QSize, QSizeF, QSettings, QTime, Qt, QUrl,
 )
-from kiteui.QtGui import (
+from kestrelui.QtGui import (
     QBrush, QColor, QGradient, QImage, QLinearGradient, QPageSize, QPagedPaintDevice,
     QPainter, QPainterPath, QPen, QPixmap, QPolygon, QPolygonF, QRgba64, QRegion,
     QStandardItem, QStandardItemModel, QTextBlockFormat, QTextCharFormat, QTextFormat,
     QTextLength, QTransform,
 )
-from kiteui.QtWidgets import QLineEdit, QSpinBox, QWidget
-from kiteui.gui.touch import QTouchDevice, QTouchEvent
-from kiteui.gui.windowevents import QFileOpenEvent
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtWidgets import QLineEdit, QSpinBox, QWidget
+from kestrelui.gui.touch import QTouchDevice, QTouchEvent
+from kestrelui.gui.windowevents import QFileOpenEvent
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 @pytest.mark.parametrize("preset", [p for p in QGradient.Preset if p != QGradient.NumPresets],
@@ -452,7 +452,7 @@ def test_quad_conversion_rejects_degenerate_corners():
 
 
 def test_model_notifications_and_keyboard_dispatch_to_view_subclass():
-    from kiteui.QtWidgets import QListView
+    from kestrelui.QtWidgets import QListView
 
     with offscreen() as app:
         class View(QListView):
@@ -487,7 +487,7 @@ def test_model_notifications_and_keyboard_dispatch_to_view_subclass():
 
 
 def test_header_swap_emits_both_moves_and_exchanges_logical_sections():
-    from kiteui.QtWidgets import QHeaderView
+    from kestrelui.QtWidgets import QHeaderView
 
     with offscreen():
         header = QHeaderView(Qt.Horizontal)
@@ -500,8 +500,8 @@ def test_header_swap_emits_both_moves_and_exchanges_logical_sections():
 
 
 def test_application_display_direction_font_and_focus_signals():
-    from kiteui.QtGui import QFont
-    from kiteui.QtWidgets import QApplication
+    from kestrelui.QtGui import QFont
+    from kestrelui.QtWidgets import QApplication
 
     with offscreen() as app:
         name = QApplication.applicationDisplayName()
@@ -530,7 +530,7 @@ def test_application_display_direction_font_and_focus_signals():
 
 
 def test_document_base_url_notifications_clone_and_live_cursor_positions():
-    from kiteui.QtGui import QTextCursor, QTextDocument
+    from kestrelui.QtGui import QTextCursor, QTextDocument
 
     document = QTextDocument("abc\ndef")
     changes = QSignalSpy(document.baseUrlChanged)
@@ -557,7 +557,7 @@ def test_document_base_url_notifications_clone_and_live_cursor_positions():
 
 
 def test_search_paths_and_file_info_cache(tmp_path, monkeypatch):
-    from kiteui.QtCore import QDir, QFileInfo
+    from kestrelui.QtCore import QDir, QFileInfo
 
     monkeypatch.setattr(QDir, "_search_paths", {})
     path = tmp_path / "report.v1.txt"
@@ -585,7 +585,7 @@ def test_search_paths_and_file_info_cache(tmp_path, monkeypatch):
     ("Windows10", "Windows", (10, -1, -1)),
 ])
 def test_operating_system_version_constants_are_comparable(name, family, segments):
-    from kiteui.QtCore import QOperatingSystemVersion
+    from kestrelui.QtCore import QOperatingSystemVersion
 
     version = getattr(QOperatingSystemVersion, name)
     assert version == QOperatingSystemVersion(getattr(QOperatingSystemVersion, family), *segments)
@@ -598,7 +598,7 @@ def test_operating_system_version_constants_are_comparable(name, family, segment
     ("Transparent", (0, 0, 0, 0)), ("Magenta", (255, 0, 255, 255)),
 ])
 def test_basic_color_constants_return_independent_values(name, rgba):
-    from kiteui.QtGui import QColorConstants
+    from kestrelui.QtGui import QColorConstants
 
     color = getattr(QColorConstants, name)
     assert color.getRgb() == rgba

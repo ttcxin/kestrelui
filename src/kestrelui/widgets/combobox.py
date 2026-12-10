@@ -5,9 +5,9 @@ from enum import IntEnum
 from fnmatch import fnmatchcase
 import re
 
-from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex as _QPersistentModelIndex, QSize, Qt, Signal
-from kiteui.gui import QIcon, QPainter, QStandardItem
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex as _QPersistentModelIndex, QSize, Qt, Signal
+from kestrelui.gui import QIcon, QPainter, QStandardItem
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -16,8 +16,8 @@ from ._lineedit_keys import printable
 from .layout import QSizePolicy
 from .lineedit import QLineEdit
 from .style import QStyle, QStyleOptionComboBox
-from .style.kite._combo import ARROW_WIDTH
-from .style.kite._inputs import CONTROL_HEIGHT
+from .style.kestrel._combo import ARROW_WIDTH
+from .style.kestrel._inputs import CONTROL_HEIGHT
 from .widget import QWidget
 
 _EXACT = Qt.MatchExactly | Qt.MatchCaseSensitive
@@ -851,9 +851,9 @@ class QComboBox(QWidget):
         self._search_time = float("-inf")
 
     def _type_ahead(self, characters, index):
-        stamp = self._kite_app._clock()
+        stamp = self._kestrel_app._clock()
         characters = characters.casefold()
-        if stamp - self._search_time > self._kite_app.keyboardInputInterval() / 1000:
+        if stamp - self._search_time > self._kestrel_app.keyboardInputInterval() / 1000:
             self._search = ""
         self._search_time = stamp
         search = self._search + characters
@@ -1019,7 +1019,7 @@ class QComboBox(QWidget):
         option.editable = self.isEditable()
         option.currentText = self.currentText() if self._current >= 0 else self._placeholder_text
         if self._current < 0 and self._placeholder_text:
-            from kiteui.gui import QPalette
+            from kestrelui.gui import QPalette
 
             option.palette.setBrush(QPalette.ButtonText, option.palette.brush(QPalette.PlaceholderText))
         option.currentIcon = self.itemIcon(self._current)

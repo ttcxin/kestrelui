@@ -1,6 +1,6 @@
 """Shared linear range geometry and pointer interaction."""
 
-from kiteui.core import QEvent, QRect, QSize, Qt
+from kestrelui.core import QEvent, QRect, QSize, Qt
 
 from .abstractslider import QAbstractSlider
 from .sizepolicy import QSizePolicy
@@ -95,7 +95,7 @@ class _LinearSlider(QAbstractSlider):
     def _styled_track(self):
         if self._qss_context is None:
             return False
-        from .style.kite._qss_ranges import scroll_active, slider_active
+        from .style.kestrel._qss_ranges import scroll_active, slider_active
 
         return scroll_active(self) if self._scrollbar else slider_active(self)
 

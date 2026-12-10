@@ -4,9 +4,9 @@ from itertools import product
 
 import pytest
 
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtWidgets import QUndoCommand, QUndoGroup, QUndoStack, QUndoView, QWidget
-from kiteui.test import QSignalSpy, QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtWidgets import QUndoCommand, QUndoGroup, QUndoStack, QUndoView, QWidget
+from kestrelui.test import QSignalSpy, QTest, offscreen
 
 
 class Append(QUndoCommand):
@@ -194,7 +194,7 @@ def test_click_history_position(row):
 
 
 def test_view_actions_and_group_follow_destruction():
-    from kiteui.core import delete
+    from kestrelui.core import delete
 
     with offscreen():
         host = QWidget()

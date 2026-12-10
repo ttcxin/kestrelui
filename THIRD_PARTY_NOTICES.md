@@ -1,11 +1,11 @@
 # Third-party notices
 
-The generated tables in `src/kiteui/gui/text/_data/` and
-`src/kiteui/core/_regex_unicode.py` derive from the Unicode Character Database,
+The generated tables in `src/kestrelui/gui/text/_data/` and
+`src/kestrelui/core/_regex_unicode.py` derive from the Unicode Character Database,
 version 16.0.0, © 2024 Unicode, Inc.
 
 The data is distributed under the Unicode Data Files and Software License
-(Unicode-3.0). The [copyright and permission notice](src/kiteui/gui/text/_data/LICENSE)
+(Unicode-3.0). The [copyright and permission notice](src/kestrelui/gui/text/_data/LICENSE)
 is included with the project.
 
 ## Runtime dependency audit

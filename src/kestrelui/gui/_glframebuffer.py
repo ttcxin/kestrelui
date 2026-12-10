@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import ctypes as C
 from enum import IntEnum
 
-from kiteui.core import QRect, QSize
+from kestrelui.core import QRect, QSize
 
 from ._glfunctions import _modern, pixel_store, read_image
 from ._glresources import _Resource, current_gl

@@ -1,7 +1,7 @@
 """Default sentence boundaries from Unicode 16 UAX #29."""
 
-from kiteui.gui.text._data import segmentation as _data
-from kiteui.gui.text._properties import _lookup
+from kestrelui.gui.text._data import segmentation as _data
+from kestrelui.gui.text._properties import _lookup
 
 _sentence = _lookup(_data.SENTENCE_STARTS, _data.SENTENCE_VALUES)
 _PARAGRAPH = {"Sep", "CR", "LF"}

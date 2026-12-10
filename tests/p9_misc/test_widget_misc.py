@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.QtCore import QDir, QModelIndex, QPersistentModelIndex, QPoint, QRect, QVariant, Qt
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QDir, QModelIndex, QPersistentModelIndex, QPoint, QRect, QVariant, Qt
+from kestrelui.QtWidgets import (
     QLabel, QDirModel, QMacCocoaViewContainer, QProxyStyle, QPushButton, QStyle, QStyleHintReturn,
     QStyleHintReturnMask, QStyleHintReturnVariant, QStyleOption, QStyleOptionTab,
     QStyleOptionTabV4, QStyleOptionToolBox, QTabBar, QToolBox,
 )
-from kiteui.test import QTest, offscreen
+from kestrelui.test import QTest, offscreen
 
 
 @pytest.mark.parametrize(("sorting", "expected"), [
@@ -107,7 +107,7 @@ def test_toolbox_passes_public_option_and_changes_selected_page_with_input(ratio
             super().drawControl(element, option, painter, widget)
 
     with offscreen(ratio) as app:
-        app.setStyle(SpyStyle("Kite"))
+        app.setStyle(SpyStyle("Kestrel"))
         box = QToolBox()
         box.addItem(QLabel("First page"), "First")
         box.addItem(QLabel("Second page"), "Second")

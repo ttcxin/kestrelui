@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.core import QCoreApplication, isDeleted
+from kestrelui.core import QCoreApplication, isDeleted
 
 
 @pytest.fixture

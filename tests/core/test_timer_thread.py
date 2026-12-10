@@ -8,7 +8,7 @@ import weakref
 
 import pytest
 
-from kiteui.core import (
+from kestrelui.core import (
     QBasicTimer, QCoreApplication, QElapsedTimer, QEvent, QEventLoop, QMutex, QMutexLocker, QObject,
     QThread, QTimer, QWaitCondition, Qt, Signal, SimpleEventDispatcher, isDeleted,
 )
@@ -215,7 +215,7 @@ def test_elapsed_timer_start_invalidate_and_clock_type():
 
 
 def test_elapsed_timer_uses_monotonic_nanoseconds(monkeypatch):
-    from kiteui.core import timer as timer_module
+    from kestrelui.core import timer as timer_module
 
     readings = iter((1_000_000, 2_999_999, 5_000_000, 6_000_000))
     monkeypatch.setattr(timer_module, "monotonic_ns", lambda: next(readings))
@@ -227,7 +227,7 @@ def test_elapsed_timer_uses_monotonic_nanoseconds(monkeypatch):
 
 
 def test_elapsed_timer_difference_and_expiration(monkeypatch):
-    from kiteui.core import timer as timer_module
+    from kestrelui.core import timer as timer_module
 
     readings = iter((0, 1_250_000_000, 1_500_000_000))
     monkeypatch.setattr(timer_module, "monotonic_ns", lambda: next(readings))

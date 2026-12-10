@@ -6,7 +6,7 @@ import ctypes as C
 
 import skia
 
-from kiteui.core import QRectF, Qt, Signal
+from kestrelui.core import QRectF, Qt, Signal
 
 from ._glframebuffer import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
 from .image import QImage
@@ -38,7 +38,7 @@ class _GLPaint:
         context = QOpenGLContext(self)
         context.setFormat(self._gl_format)
         share = self._gl_explicit_share
-        if share is None and self._kite_app.testAttribute(Qt.AA_ShareOpenGLContexts):
+        if share is None and self._kestrel_app.testAttribute(Qt.AA_ShareOpenGLContexts):
             share = QOpenGLContext.globalShareContext()
         if share is not None:
             context.setShareContext(share)
@@ -46,13 +46,13 @@ class _GLPaint:
             self._gl_failed = True
             context._destroy()
             return False
-        if self._kite_app.testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
+        if self._kestrel_app.testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
             # Keep the group alive independently of whichever widget was first.
-            root = QOpenGLContext(self._kite_app)
+            root = QOpenGLContext(self._kestrel_app)
             root.setFormat(context.format())
             root.setShareContext(context)
             if root.create():
-                self._kite_app._gl_share_context = root
+                self._kestrel_app._gl_share_context = root
             else:
                 root._destroy()
         surface = QOffscreenSurface(parent=self)

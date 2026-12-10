@@ -1,8 +1,8 @@
 """Shared state and input handling for clickable widgets."""
 
-from kiteui.core import QEvent, QSize, QTimer, Qt, Signal, delete
-from kiteui.gui import QIcon, QKeySequence
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QEvent, QSize, QTimer, Qt, Signal, delete
+from kestrelui.gui import QIcon, QKeySequence
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -221,7 +221,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
         self._repeat_interval = max(1, int(interval))
 
     def _now_ms(self):
-        return round(self._kite_app._clock() * 1000)
+        return round(self._kestrel_app._clock() * 1000)
 
     def _begin_repeat(self):
         if not self.isEnabled():

@@ -1,13 +1,13 @@
-"""Kite geometry and painting for push, tool, check, and radio buttons."""
+"""Kestrel geometry and painting for push, tool, check, and radio buttons."""
 
 from functools import lru_cache
 from math import hypot
 
-from kiteui.core import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation
-from kiteui.core import animation as _animation
-from kiteui.gui import QColor, QIcon, QPainterPath, QPalette, QPen
-from kiteui.gui.glyphs import GLYPHS
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation
+from kestrelui.core import animation as _animation
+from kestrelui.gui import QColor, QIcon, QPainterPath, QPalette, QPen
+from kestrelui.gui.glyphs import GLYPHS
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from ..option import QStyleOptionButton
@@ -47,11 +47,11 @@ def _shape(painter, rect, radius, fill, border=None):
 
 
 def _transition(widget, name, on, duration):
-    if not _animation._animations_enabled or widget is None or not widget.isVisible() or not widget._kite_app.isEffectEnabled(Qt.UI_General):
+    if not _animation._animations_enabled or widget is None or not widget.isVisible() or not widget._kestrel_app.isEffectEnabled(Qt.UI_General):
         return float(on)
-    transitions = getattr(widget, "_kite_button_transitions", None)
+    transitions = getattr(widget, "_kestrel_button_transitions", None)
     if transitions is None:
-        transitions = widget._kite_button_transitions = {}
+        transitions = widget._kestrel_button_transitions = {}
     if name not in transitions:
         transitions[name] = float(on)
         return float(on)
@@ -78,7 +78,7 @@ def _transition(widget, name, on, duration):
 def _motion(style, option, widget):
     over = bool(option.state & QStyle.State_MouseOver)
     down = bool(option.state & QStyle.State_Sunken)
-    if not _animation._animations_enabled or widget is None or not widget._kite_app.isEffectEnabled(Qt.UI_General):
+    if not _animation._animations_enabled or widget is None or not widget._kestrel_app.isEffectEnabled(Qt.UI_General):
         return float(over), float(down)
     return style.hoverProgress(widget), _transition(widget, "press", down, 120)
 
@@ -179,7 +179,7 @@ def _paint_icon(style, option, painter, icon_rect, color, arrow, tint):
         return
     dpr = pixmap.devicePixelRatio()
     if tint:
-        from kiteui.gui import QPainter
+        from kestrelui.gui import QPainter
         with QPainter(pixmap) as icon_painter:
             icon_painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
             icon_painter.fillRect(QRectF(0, 0, pixmap.width() / dpr, pixmap.height() / dpr), color)

@@ -1,4 +1,4 @@
-# Contributing to KiteUI
+# Contributing to KestrelUI
 
 Use Python 3.11 or later, SDL2 2.24 or newer in the 2.x series, and the
 development extra. The commands below run from the repository root.
@@ -10,20 +10,20 @@ uv pip install -p .venv/bin/python -e '.[dev]'
 
 ## Tests
 
-Use SDL's offscreen video driver and leave `KITEUI_PLATFORM` unset for the
+Use SDL's offscreen video driver and leave `KESTRELUI_PLATFORM` unset for the
 whole suite so native SDL event tests exercise the SDL backend. Supply the
-Unicode 16 conformance fixtures via `KITEUI_UCD_DIR` if they are stored
+Unicode 16 conformance fixtures via `KESTRELUI_UCD_DIR` if they are stored
 outside the checkout's `tmp/text-ucd`.
 
 ```sh
-env -u DISPLAY -u WAYLAND_DISPLAY -u KITEUI_PLATFORM SDL_VIDEODRIVER=offscreen \
-    KITEUI_ANIMATIONS=0 .venv/bin/python -m pytest -n 0
-env -u DISPLAY -u WAYLAND_DISPLAY -u KITEUI_PLATFORM SDL_VIDEODRIVER=offscreen \
-    KITEUI_ANIMATIONS=0 .venv/bin/python -m pytest -n auto
+env -u DISPLAY -u WAYLAND_DISPLAY -u KESTRELUI_PLATFORM SDL_VIDEODRIVER=offscreen \
+    KESTRELUI_ANIMATIONS=0 .venv/bin/python -m pytest -n 0
+env -u DISPLAY -u WAYLAND_DISPLAY -u KESTRELUI_PLATFORM SDL_VIDEODRIVER=offscreen \
+    KESTRELUI_ANIMATIONS=0 .venv/bin/python -m pytest -n auto
 ```
 
 Tests with timing budgets use the `perf` marker. Serial runs use the
-original thresholds. An xdist worker or `KITEUI_PERF_TESTS=0` allows five
+original thresholds. An xdist worker or `KESTRELUI_PERF_TESTS=0` allows five
 times the upper timing budget. Workloads, lower boundaries that check
 timer semantics, and functional assertions still run. Use `-n 0 -m perf`
 on an idle machine to check the original limits. See the

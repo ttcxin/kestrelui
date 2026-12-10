@@ -1,13 +1,13 @@
-"""Check colour values, brush state and the Kite palette mappings."""
+"""Check colour values, brush state and the Kestrel palette mappings."""
 
 import pytest
 
-from kiteui.core import QPointF, Qt
-from kiteui.gui import (
+from kestrelui.core import QPointF, Qt
+from kestrelui.gui import (
     QBrush, QColor, QConicalGradient, QGradient, QImage, QLinearGradient, QPalette,
-    QPen, QPixmap, QRadialGradient, QTransform, kiteDarkPalette, kiteLightPalette,
+    QPen, QPixmap, QRadialGradient, QTransform, kestrelDarkPalette, kestrelLightPalette,
 )
-from kiteui.gui.tokens import DARK, LIGHT, tokenColor
+from kestrelui.gui.tokens import DARK, LIGHT, tokenColor
 
 
 @pytest.mark.parametrize("name,rgb", [
@@ -173,7 +173,7 @@ def test_custom_pen_pattern_and_offset():
     assert pen.dashOffset() == 0
 
 
-@pytest.mark.parametrize("factory,dark", [(kiteLightPalette, False), (kiteDarkPalette, True)])
+@pytest.mark.parametrize("factory,dark", [(kestrelLightPalette, False), (kestrelDarkPalette, True)])
 @pytest.mark.parametrize("role,token", [
     ("Window", "window"), ("WindowText", "text"), ("Base", "surface"),
     ("AlternateBase", "window"), ("Text", "text"), ("Button", "surface"),
@@ -204,7 +204,7 @@ def test_theme_alpha_tokens(dark, table, opacities):
 
 
 def test_palette_resolves_and_detaches():
-    parent = kiteDarkPalette()
+    parent = kestrelDarkPalette()
     child = QPalette()
     child.setColor(QPalette.Text, Qt.red)
     copied = QPalette(child)

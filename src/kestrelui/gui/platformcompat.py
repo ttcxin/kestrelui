@@ -1,6 +1,6 @@
 """Compatibility objects for unavailable native GUI services."""
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 class QSessionManager(QObject):
     """Placeholder session metadata for user code that shares Qt APIs."""

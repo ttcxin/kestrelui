@@ -1,7 +1,7 @@
-"""PyQt5-style QtWidgets imports for KiteUI."""
+"""PyQt5-style QtWidgets imports for KestrelUI."""
 
 __all__ = [
-    "KiteStyle",
+    "KestrelStyle",
     "QAbstractButton",
     "QAbstractItemDelegate",
     "QAbstractItemView",

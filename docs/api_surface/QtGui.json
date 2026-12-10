@@ -17896,7 +17896,7 @@
     "QTextDocumentLite": {
       "kind": "class"
     },
-    "kiteDarkPalette": {
+    "kestrelDarkPalette": {
       "arities": [
         [
           0,
@@ -17905,7 +17905,7 @@
       ],
       "kind": "callable"
     },
-    "kiteLightPalette": {
+    "kestrelLightPalette": {
       "arities": [
         [
           0,

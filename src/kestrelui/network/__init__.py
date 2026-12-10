@@ -1,4 +1,4 @@
-"""KiteUI's asynchronous sockets, TLS, and HTTP client."""
+"""KestrelUI's asynchronous sockets, TLS, and HTTP client."""
 
 # --- p19_net exports ---
 from .address import QHostAddress, QHostInfo, QNetworkAddressEntry, QNetworkInterface

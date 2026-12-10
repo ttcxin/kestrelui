@@ -104,7 +104,7 @@ class QSettings(_QObject):
     """
 
     class Format(IntEnum):
-        """Storage formats supported by Kite."""
+        """Storage formats supported by Kestrel."""
 
         NativeFormat = 0
         IniFormat = 1

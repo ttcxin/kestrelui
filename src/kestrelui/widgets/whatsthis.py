@@ -1,8 +1,8 @@
 """Context help mode and its transient rich-text bubble."""
 
-from kiteui.core import QEvent, QObject, QPoint, QRect, Qt
-from kiteui.gui import QCursor, QKeySequence
-from kiteui.gui.windowevents import QHelpEvent
+from kestrelui.core import QEvent, QObject, QPoint, QRect, Qt
+from kestrelui.gui import QCursor, QKeySequence
+from kestrelui.gui.windowevents import QHelpEvent
 
 from .action import QAction
 from .application import QApplication

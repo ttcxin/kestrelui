@@ -1,9 +1,9 @@
-"""Convert Designer property values to KiteUI values."""
+"""Convert Designer property values to KestrelUI values."""
 
 from operator import or_
 from functools import reduce
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W
 
 
 _NAMESPACES = (C, G, W)

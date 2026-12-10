@@ -2,8 +2,8 @@
 
 from enum import IntFlag
 
-from kiteui.core import Qt, Signal
-from kiteui.gui import QFont, QFontDatabase
+from kestrelui.core import Qt, Signal
+from kestrelui.gui import QFont, QFontDatabase
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .combobox import QComboBox

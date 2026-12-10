@@ -551,7 +551,7 @@ class QUrl:
         return self.toString()
 
     def __repr__(self):
-        return f"kiteui.QtCore.QUrl({self.toString()!r})"
+        return f"kestrelui.QtCore.QUrl({self.toString()!r})"
 
     def _key(self):
         return self._scheme, self._user, self._password, self._host, self._port, self._path, self._query, self._fragment

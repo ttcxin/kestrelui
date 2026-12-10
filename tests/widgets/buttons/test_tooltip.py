@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 
-from kiteui.core import QPoint, QRect, QTimer, Qt
-from kiteui.gui import QColor, QFont, QPalette
-from kiteui.platform.base import WindowKind
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QToolTip, QWidget
+from kestrelui.core import QPoint, QRect, QTimer, Qt
+from kestrelui.gui import QColor, QFont, QPalette
+from kestrelui.platform.base import WindowKind
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QToolTip, QWidget
 
 
 def target(host):

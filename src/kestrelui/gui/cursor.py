@@ -1,6 +1,6 @@
 """Cursor values and the application hook for global cursor position."""
 
-from kiteui.core import QPoint, Qt
+from kestrelui.core import QPoint, Qt
 
 
 def _dimension(pixmap, name):

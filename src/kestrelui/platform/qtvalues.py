@@ -1,6 +1,6 @@
-"""Integer aliases for the platform-facing KiteUI enums."""
+"""Integer aliases for the platform-facing KestrelUI enums."""
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 KEY_SPACE = int(Qt.Key_Space)
 KEY_EXCLAM = int(Qt.Key_Exclam)

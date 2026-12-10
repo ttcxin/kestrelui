@@ -1,10 +1,10 @@
-"""Base Kite constants, window backgrounds, and focus outlines."""
+"""Base Kestrel constants, window backgrounds, and focus outlines."""
 
-from kiteui.core import QEvent, QRectF, Qt
-from kiteui.gui import QPainterPath, QPalette
-from kiteui.gui.fontmetrics import _plain_display
-from kiteui.gui.keysequence import _platform
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QEvent, QRectF, Qt
+from kestrelui.gui import QPainterPath, QPalette
+from kestrelui.gui.fontmetrics import _plain_display
+from kestrelui.gui.keysequence import _platform
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_pixel_metric, register_primitive, register_style_hint

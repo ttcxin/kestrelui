@@ -2,12 +2,12 @@
 
 from enum import IntEnum
 
-from kiteui.core import QDate, QEvent, QLocale, QRect, QSize, Qt, Signal
-from kiteui.gui import QPainter, QTextCharFormat
+from kestrelui.core import QDate, QEvent, QLocale, QRect, QSize, Qt, Signal
+from kestrelui.gui import QPainter, QTextCharFormat
 
 from .menu import QMenu
 from .style import QStyleOption
-from .style.kite._p7_widgets_b import CALENDAR_CELL, CALENDAR_PANEL
+from .style.kestrel._p7_widgets_b import CALENDAR_CELL, CALENDAR_PANEL
 from .toolbutton import QToolButton
 from .spinbox import QSpinBox
 from .widget import QWidget

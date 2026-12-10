@@ -1,9 +1,9 @@
-"""Kite chooser for installed fonts, styles and point sizes."""
+"""Kestrel chooser for installed fonts, styles and point sizes."""
 
 from enum import IntFlag
 
-from kiteui.core import Qt, Signal
-from kiteui.gui import QFont, QFontDatabase
+from kestrelui.core import Qt, Signal
+from kestrelui.gui import QFont, QFontDatabase
 
 from .dialog import QDialog
 from .dialogbuttonbox import QDialogButtonBox

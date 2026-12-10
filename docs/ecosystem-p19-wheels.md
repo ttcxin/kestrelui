@@ -3,7 +3,7 @@
 This inventory covers the isolated CPython 3.12 Linux x86-64 venv. The
 versions come from installed wheel metadata. Names with a generic BSD
 classifier use that designation unless the wheel identifies a variant.
-KiteUI is imported from the checkout over PYTHONPATH.
+KestrelUI is imported from the checkout over PYTHONPATH.
 
 | Distribution | Version | Primary license |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ KiteUI is imported from the checkout over PYTHONPATH.
   Napari 0.7.0 removes the required numpydoc dependency.
   [Docutils wheel files](https://pypi.org/project/docutils/0.22.4/#files) ·
   [napari 0.7.0 metadata](https://pypi.org/pypi/napari/0.7.0/json)
-- QtPy uses KiteUI's PyQt5 alias. The installation contains no PyQt or
+- QtPy uses KestrelUI's PyQt5 alias. The installation contains no PyQt or
   PySide binding distributions. PyQt5's GPL wheel and the LGPL Qt
   runtime distributions were excluded from dependency resolution.
   [PyQt5 licensing](https://www.riverbankcomputing.com/software/pyqt/)

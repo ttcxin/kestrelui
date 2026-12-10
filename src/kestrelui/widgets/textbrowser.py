@@ -3,8 +3,8 @@
 from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
-from kiteui.core import Qt, Signal
-from kiteui.gui import QTextDocument
+from kestrelui.core import Qt, Signal
+from kestrelui.gui import QTextDocument
 
 from .textedit import QTextEdit
 
@@ -106,7 +106,7 @@ class QTextBrowser(QTextEdit):
         """Scroll to the named anchor if the document contains it."""
         if not name:
             return
-        from kiteui.gui._textdoc_blocks import BLOCK_ANCHOR
+        from kestrelui.gui._textdoc_blocks import BLOCK_ANCHOR
 
         for record in self._doc._records:
             offset = None
@@ -145,14 +145,14 @@ class QTextBrowser(QTextEdit):
         href = self.anchorAt(position) if position is not None else ""
         if href:
             location = urljoin(self._source, href)
-            menu.addAction("Copy Link &Location", lambda: self._kite_app.clipboard().setText(location))
+            menu.addAction("Copy Link &Location", lambda: self._kestrel_app.clipboard().setText(location))
         return menu
 
     def _activate_link(self, href):
         source = self._source
         resolved = urljoin(source, href)
         if self._open_links and self._open_external and urlsplit(resolved).scheme not in ("", "file", "qrc"):
-            from kiteui.gui import QDesktopServices
+            from kestrelui.gui import QDesktopServices
             QDesktopServices.openUrl(resolved)
         else:
             self.anchorClicked.emit(resolved)

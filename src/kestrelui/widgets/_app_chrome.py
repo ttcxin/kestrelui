@@ -1,15 +1,15 @@
 """Small style-painted controls shared by main-window furniture."""
 
-from kiteui.core import QSize
-from kiteui.gui import QPainter
+from kestrelui.core import QSize
+from kestrelui.gui import QPainter
 
 from .style import QStyleOption
-from .style.kite._mainwindow import CHROME_BUTTON
+from .style.kestrel._mainwindow import CHROME_BUTTON
 from .toolbutton import QToolButton
 
 
 class ChromeButton(QToolButton):
-    """A standard tool button with a Kite glyph."""
+    """A standard tool button with a Kestrel glyph."""
 
     def __init__(self, glyph, parent, size=32):
         super().__init__(parent)

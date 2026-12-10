@@ -427,7 +427,7 @@ class QSaveFile(QFileDevice, _PathCleanup):
         try:
             if not self._filename or self._filename.startswith(":") or os.path.isdir(self._target):
                 raise OSError("invalid save destination")
-            fd, path = tempfile.mkstemp(prefix=".kite-save-", dir=os.path.dirname(self._target))
+            fd, path = tempfile.mkstemp(prefix=".kestrel-save-", dir=os.path.dirname(self._target))
             self._cleanup_state[0] = path
             self._cleanup_state[3] = self._file = os.fdopen(fd, "wb", buffering=0)
             if os.path.exists(self._target):
@@ -484,7 +484,7 @@ class QTemporaryFile(QFile, _PathCleanup):
             parent, templateName = templateName, None
         super().__init__("", parent)
         self._template = (os.fsdecode(templateName) if templateName is not None
-                          else os.path.join(tempfile.gettempdir(), "kiteui.XXXXXX"))
+                          else os.path.join(tempfile.gettempdir(), "kestrelui.XXXXXX"))
         self._init_cleanup()
 
     def autoRemove(self):
@@ -544,7 +544,7 @@ class QTemporaryDir(_PathCleanup):
         self._init_cleanup(directory=True)
         self._error_string = ""
         template = (os.fsdecode(templateName) if templateName is not None
-                    else os.path.join(tempfile.gettempdir(), "kiteui.XXXXXX"))
+                    else os.path.join(tempfile.gettempdir(), "kestrelui.XXXXXX"))
         try:
             self._cleanup_state[0], _ = _temp_path(template, directory=True)
         except OSError as error:

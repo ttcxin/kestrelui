@@ -1,11 +1,11 @@
-"""Switch live between two original stylesheet themes and the Kite palettes."""
+"""Switch live between two original stylesheet themes and the Kestrel palettes."""
 
 import argparse
 from pathlib import Path
 
-from kiteui.QtCore import QDate, QDateTime, QTime, QTimer, Qt
-from kiteui.QtGui import QStandardItem, QStandardItemModel, kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QDate, QDateTime, QTime, QTimer, Qt
+from kestrelui.QtGui import QStandardItem, QStandardItemModel, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import (
     QAbstractScrollArea, QApplication, QCalendarWidget, QCheckBox, QColumnView, QComboBox,
     QDateEdit, QDateTimeEdit, QDial, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel,
     QLCDNumber, QLineEdit, QListWidget, QMainWindow, QMenu, QMenuBar, QProgressBar, QPushButton,
@@ -15,8 +15,8 @@ from kiteui.QtWidgets import (
 )
 
 THEME_DIR = Path(__file__).resolve().with_name("themes")
-THEMES = ("Kite Light", "Kite Dark", "Kite Midnight", "Paper")
-SHEETS = {"Kite Midnight": "kite_midnight.qss", "Paper": "paper.qss"}
+THEMES = ("Kestrel Light", "Kestrel Dark", "Kestrel Midnight", "Paper")
+SHEETS = {"Kestrel Midnight": "kestrel_midnight.qss", "Paper": "paper.qss"}
 
 
 def theme_source(theme):
@@ -29,8 +29,8 @@ def theme_source(theme):
 
 def apply_theme(app, theme):
     """Apply a complete theme to both the showcase and its popup windows."""
-    # These sheets intentionally reuse Kite's neutral roles for unstyled parts.
-    palette = kiteDarkPalette() if theme in ("Kite Dark", "Kite Midnight") else kiteLightPalette()
+    # These sheets intentionally reuse Kestrel's neutral roles for unstyled parts.
+    palette = kestrelDarkPalette() if theme in ("Kestrel Dark", "Kestrel Midnight") else kestrelLightPalette()
     if app.palette() != palette:
         app.setPalette(palette)
     app.setStyleSheet(theme_source(theme))
@@ -237,10 +237,10 @@ def inspector():
     return dock
 
 
-def build_showcase(app, theme="Kite Midnight"):
+def build_showcase(app, theme="Kestrel Midnight"):
     """Build the widget showcase and connect its live theme selector."""
     window = QMainWindow()
-    window.setWindowTitle("Kite theme showcase")
+    window.setWindowTitle("Kestrel theme showcase")
     window.menuBar().addMenu(sample_menu(window.menuBar()))
     window.menuBar().addAction("&View")
     window.addToolBar(sample("QToolBar"))
@@ -307,7 +307,7 @@ def build_showcase(app, theme="Kite Midnight"):
 def main():
     """Run the showcase, with an optional finite frame count for automation."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--theme", choices=THEMES, default="Kite Midnight")
+    parser.add_argument("--theme", choices=THEMES, default="Kestrel Midnight")
     parser.add_argument("--frames", type=int, default=0)
     args = parser.parse_args()
     if args.frames < 0:

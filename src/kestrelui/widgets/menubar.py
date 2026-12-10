@@ -1,13 +1,13 @@
 """Inline menu titles and keyboard access to application menus."""
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
+from kestrelui.gui import QPainter
 
 from ._app_support import action_args, mnemonic, status_tip
 from .action import QAction
 from .menu import QMenu
 from .style import QStyle, QStyleOption
-from .style.kite._menus import discard_item_feedback
+from .style.kestrel._menus import discard_item_feedback
 from .widget import QWidget
 
 
@@ -26,7 +26,7 @@ class QMenuBar(QWidget):
         self._corner_widgets = {}
         self._menu_keyboard_mode = self._alt_pending = False
         self.setMouseTracking(True)
-        self._kite_app.installEventFilter(self)
+        self._kestrel_app.installEventFilter(self)
 
     def addAction(self, *args):
         """Append an existing action or create one with an optional receiver."""
@@ -122,7 +122,7 @@ class QMenuBar(QWidget):
             self._request_update()
         if menu._bar is self:
             menu._bar = None
-        for widget in self._kite_app._popups:
+        for widget in self._kestrel_app._popups:
             widget._request_update()
 
     def _select(self, action, *, opening):
@@ -162,9 +162,9 @@ class QMenuBar(QWidget):
         kind = event.type()
         if kind not in (QEvent.KeyPress, QEvent.KeyRelease, QEvent.ShortcutOverride):
             return False
-        if not self.isVisible() or self.window() is not self._kite_app.activeWindow():
+        if not self.isVisible() or self.window() is not self._kestrel_app.activeWindow():
             return False
-        if self._kite_app.activePopupWidget() is not None and self._open_menu is None:
+        if self._kestrel_app.activePopupWidget() is not None and self._open_menu is None:
             return False
         key = event.key()
         matching = None
@@ -261,8 +261,8 @@ class QMenuBar(QWidget):
         metrics = self.fontMetrics()
         context = self._qss_context
         if context is not None:
-            from .style.kite._qss_menus import menu_row
-            from .style.kite._qss_parts import dimensions
+            from .style.kestrel._qss_menus import menu_row
+            from .style.kestrel._qss_parts import dimensions
 
             parent = self._qss_rule()
             if parent.box:

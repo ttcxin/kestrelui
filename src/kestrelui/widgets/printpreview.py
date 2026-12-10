@@ -4,10 +4,10 @@ from bisect import bisect_right
 from enum import IntEnum
 from math import isfinite
 
-from kiteui.core import QEvent, QRect, QRectF, QSize, Qt, Signal, delete
-from kiteui.gui import QPageLayout, QPainter, QPrinter
-from kiteui.gui.pagedpaint import _publish
-from kiteui.gui.printer import _RecordingPrinter
+from kestrelui.core import QEvent, QRect, QRectF, QSize, Qt, Signal, delete
+from kestrelui.gui import QPageLayout, QPainter, QPrinter
+from kestrelui.gui.pagedpaint import _publish
+from kestrelui.gui.printer import _RecordingPrinter
 
 from .abstractscrollarea import QAbstractScrollArea
 from .dialog import QDialog
@@ -15,7 +15,7 @@ from .layout import QHBoxLayout, QVBoxLayout
 from .printdialog import QPageSetupDialog, QPrintDialog, _printer_parent
 from .spinbox import QSpinBox
 from .style import QStyleOption
-from .style.kite._print import PREVIEW_BACKDROP, PRINT_SHEET, PreviewSeparator, preview_icon, replay_picture
+from .style.kestrel._print import PREVIEW_BACKDROP, PRINT_SHEET, PreviewSeparator, preview_icon, replay_picture
 from .toolbutton import QToolButton
 from .widget import QWidget
 

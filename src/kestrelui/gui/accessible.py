@@ -2,7 +2,7 @@
 
 from weakref import WeakKeyDictionary, ref
 
-from kiteui.core import QPoint, QRect
+from kestrelui.core import QPoint, QRect
 
 from ._accessible_enums import Event, InterfaceType, RelationFlag, Role, Text, TextBoundaryType
 
@@ -126,7 +126,7 @@ class QAccessible:
             if iface is not None:
                 break
         if iface is None:
-            from kiteui.widgets._accessible import create_interface
+            from kestrelui.widgets._accessible import create_interface
 
             iface = create_interface(obj)
         if iface is not None:
@@ -154,7 +154,7 @@ class QAccessible:
 
     @staticmethod
     def _root_object():
-        from kiteui.core import QCoreApplication
+        from kestrelui.core import QCoreApplication
 
         return QAccessible._root() if QAccessible._root is not None else QCoreApplication.instance()
 
@@ -354,7 +354,7 @@ class QAccessibleTextInterface:
             start += len(line)
 
     def _boundary(self, offset, boundary, relative):
-        from kiteui.core import QTextBoundaryFinder
+        from kestrelui.core import QTextBoundaryFinder
 
         text = self.text(0, self.characterCount())
         offset = self.cursorPosition() if offset == -2 else len(text) if offset == -1 else offset
@@ -472,14 +472,14 @@ class QAccessibleActionInterface:
 
     def localizedActionName(self, name):
         """Translate the user-facing name of an action."""
-        from kiteui.core import QCoreApplication
+        from kestrelui.core import QCoreApplication
 
         label = {"ShowMenu": "Show Menu", "SetFocus": "Set Focus"}.get(name, name)
         return QCoreApplication.translate("QAccessibleActionInterface", label)
 
     def localizedActionDescription(self, name):
         """Return a translated description of the action."""
-        from kiteui.core import QCoreApplication
+        from kestrelui.core import QCoreApplication
 
         description = _ACTION_DESCRIPTIONS.get(name, name)
         return QCoreApplication.translate("QAccessibleActionInterface", description)

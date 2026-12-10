@@ -1,7 +1,7 @@
 """An item-based tree supporting per-column data and branch ownership."""
 
-from kiteui.core import QModelIndex, QPoint, QSize, Qt, Signal
-from kiteui.gui import QBrush, QFont, QIcon, QStandardItemModel
+from kestrelui.core import QModelIndex, QPoint, QSize, Qt, Signal
+from kestrelui.gui import QBrush, QFont, QIcon, QStandardItemModel
 
 from ._views_items import _Cell, _WidgetItem
 from .treeview import QTreeView

@@ -1,4 +1,4 @@
-"""PyQt5-style QtGui imports for KiteUI."""
+"""PyQt5-style QtGui imports for KestrelUI."""
 
 from .gui import (
     QBitmap,
@@ -58,8 +58,8 @@ from .gui import (
     QTextOption,
     QTransform,
     QValidator,
-    kiteDarkPalette,
-    kiteLightPalette,
+    kestrelDarkPalette,
+    kestrelLightPalette,
 )
 from .gui.events import (
     QActionEvent,
@@ -169,8 +169,8 @@ __all__ = [
     "QWhatsThisClickedEvent",
     "QWheelEvent",
     "QWindowStateChangeEvent",
-    "kiteDarkPalette",
-    "kiteLightPalette",
+    "kestrelDarkPalette",
+    "kestrelLightPalette",
 ]
 
 # --- p7_graphics exports ---
@@ -180,7 +180,7 @@ __all__ += ["QPagedPaintDevice", "QPageLayout", "QPageSize", "QPdfWriter"]
 
 
 # --- p8_gui_a exports ---
-from kiteui.gui import (
+from kestrelui.gui import (
     QColorConstants, QImageIOHandler, QImageReader, QImageWriter, QMatrix2x2, QMatrix2x3,
     QMatrix2x4, QMatrix3x2, QMatrix3x3, QMatrix3x4, QMatrix4x2, QMatrix4x3, QMatrix4x4,
     QMovie, QPixmapCache, QQuaternion, QRgba64, QStyleHints, QVector2D, QVector3D, QVector4D,

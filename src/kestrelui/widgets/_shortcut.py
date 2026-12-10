@@ -2,8 +2,8 @@
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import Qt
-from kiteui.gui.events import QShortcutEvent
+from kestrelui.core import Qt
+from kestrelui.gui.events import QShortcutEvent
 
 
 class _ShortcutMap:

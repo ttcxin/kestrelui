@@ -6,63 +6,63 @@ import stat
 
 import pytest
 
-from kiteui._port_rewrite import rewrite
-from kiteui.port import main
+from kestrelui._port_rewrite import rewrite
+from kestrelui.port import main
 
 
 # Each case is executed against several independent source-file encodings and
 # newline styles. Expectations are literal source, including untouched trivia.
 CASES = [
-    ("import PyQt5.QtWidgets", "import kiteui.QtWidgets, kiteui as PyQt5"),
-    ("import PyQt5.QtWidgets as W", "import kiteui.QtWidgets as W"),
-    ("import PyQt5", "import kiteui as PyQt5"),
-    ("import PyQt5 as Q", "import kiteui as Q"),
-    ("import qtpy.QtCore", "import kiteui.QtCore, kiteui as qtpy"),
-    ("import qtpy.QtGui as G, os", "import kiteui.QtGui as G, os"),
+    ("import PyQt5.QtWidgets", "import kestrelui.QtWidgets, kestrelui as PyQt5"),
+    ("import PyQt5.QtWidgets as W", "import kestrelui.QtWidgets as W"),
+    ("import PyQt5", "import kestrelui as PyQt5"),
+    ("import PyQt5 as Q", "import kestrelui as Q"),
+    ("import qtpy.QtCore", "import kestrelui.QtCore, kestrelui as qtpy"),
+    ("import qtpy.QtGui as G, os", "import kestrelui.QtGui as G, os"),
     ("import os, PyQt5.QtCore, qtpy.QtGui, sys",
-     "import os, kiteui.QtCore, kiteui as PyQt5, kiteui.QtGui, kiteui as qtpy, sys"),
+     "import os, kestrelui.QtCore, kestrelui as PyQt5, kestrelui.QtGui, kestrelui as qtpy, sys"),
     ("import PyQt5.QtGui, PyQt5.QtCore",
-     "import kiteui.QtGui, kiteui as PyQt5, kiteui.QtCore"),
+     "import kestrelui.QtGui, kestrelui as PyQt5, kestrelui.QtCore"),
     ("import PyQt5.QtWidgets as W, PyQt5.QtCore, sys  # keep",
-     "import kiteui.QtWidgets as W, kiteui.QtCore, kiteui as PyQt5, sys  # keep"),
-    ("import  os ,   sip  , sys", "import  os ,   kiteui.sip as sip  , sys"),
-    ("import sip as _sip", "import kiteui.sip as _sip"),
-    ("import PyQt5.sip as py_sip", "import kiteui.sip as py_sip"),
-    ("import PyQt5.sip", "import kiteui.sip, kiteui as PyQt5"),
-    ("import PyQt5 \\\n .QtGui as G", "import kiteui \\\n .QtGui as G"),
+     "import kestrelui.QtWidgets as W, kestrelui.QtCore, kestrelui as PyQt5, sys  # keep"),
+    ("import  os ,   sip  , sys", "import  os ,   kestrelui.sip as sip  , sys"),
+    ("import sip as _sip", "import kestrelui.sip as _sip"),
+    ("import PyQt5.sip as py_sip", "import kestrelui.sip as py_sip"),
+    ("import PyQt5.sip", "import kestrelui.sip, kestrelui as PyQt5"),
+    ("import PyQt5 \\\n .QtGui as G", "import kestrelui \\\n .QtGui as G"),
     ("import os, \\\n    PyQt5.QtWidgets",
-     "import os, \\\n    kiteui.QtWidgets, kiteui as PyQt5"),
-    ("from PyQt5 import QtCore, QtGui as G", "from kiteui import QtCore, QtGui as G"),
+     "import os, \\\n    kestrelui.QtWidgets, kestrelui as PyQt5"),
+    ("from PyQt5 import QtCore, QtGui as G", "from kestrelui import QtCore, QtGui as G"),
     ("from PyQt5 import (\n    uic,  # Designer\n    sip,\n)",
-     "from kiteui import (\n    uic,  # Designer\n    sip,\n)"),
-    ("from PyQt5 import sip as s", "from kiteui import sip as s"),
-    ("from PyQt5 import uic", "from kiteui import uic"),
+     "from kestrelui import (\n    uic,  # Designer\n    sip,\n)"),
+    ("from PyQt5 import sip as s", "from kestrelui import sip as s"),
+    ("from PyQt5 import uic", "from kestrelui import uic"),
     ("from PyQt5.QtCore import (\n    QTimer, # Clock\n    QObject as O,\n)",
-     "from kiteui.QtCore import (\n    QTimer, # Clock\n    QObject as O,\n)"),
-    ("from qtpy.QtWidgets import QWidget", "from kiteui.QtWidgets import QWidget"),
-    ("from qtpy import QtCore", "from kiteui import QtCore"),
-    ("from qtpy.QtTest import QTest", "from kiteui.QtTest import QTest"),
-    ("from PyQt5.Qt import Qt, QWidget", "from kiteui.Qt import Qt, QWidget"),
+     "from kestrelui.QtCore import (\n    QTimer, # Clock\n    QObject as O,\n)"),
+    ("from qtpy.QtWidgets import QWidget", "from kestrelui.QtWidgets import QWidget"),
+    ("from qtpy import QtCore", "from kestrelui import QtCore"),
+    ("from qtpy.QtTest import QTest", "from kestrelui.QtTest import QTest"),
+    ("from PyQt5.Qt import Qt, QWidget", "from kestrelui.Qt import Qt, QWidget"),
     ("from PyQt5.Qt import *  # combined",
-     "from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; from kiteui.QtSql import *  # combined"),
+     "from kestrelui.QtCore import *; from kestrelui.QtGui import *; from kestrelui.QtWidgets import *; "
+     "from kestrelui.QtPrintSupport import *; from kestrelui.QtSvg import *; from kestrelui.QtNetwork import *; from kestrelui.QtSql import *  # combined"),
     ("if True: from PyQt5.Qt import *; print(QWidget)",
-     "if True: from kiteui.QtCore import *; from kiteui.QtGui import *; from kiteui.QtWidgets import *; "
-     "from kiteui.QtPrintSupport import *; from kiteui.QtSvg import *; from kiteui.QtNetwork import *; from kiteui.QtSql import *; print(QWidget)"),
+     "if True: from kestrelui.QtCore import *; from kestrelui.QtGui import *; from kestrelui.QtWidgets import *; "
+     "from kestrelui.QtPrintSupport import *; from kestrelui.QtSvg import *; from kestrelui.QtNetwork import *; from kestrelui.QtSql import *; print(QWidget)"),
     ("from PyQt5.\\\nQtCore import QTimer; from PyQt5.QtGui import QFont",
-     "from kiteui.\\\nQtCore import QTimer; from kiteui.QtGui import QFont"),
+     "from kestrelui.\\\nQtCore import QTimer; from kestrelui.QtGui import QFont"),
     ('W = importlib.import_module("PyQt5.QtWidgets")',
-     'W = importlib.import_module("kiteui.QtWidgets")'),
+     'W = importlib.import_module("kestrelui.QtWidgets")'),
     ("C = importlib.import_module(name = r'qtpy.QtCore')",
-     "C = importlib.import_module(name = r'kiteui.QtCore')"),
-    ("S = importlib.import_module('sip')", "S = importlib.import_module('kiteui.sip')"),
+     "C = importlib.import_module(name = r'kestrelui.QtCore')"),
+    ("S = importlib.import_module('sip')", "S = importlib.import_module('kestrelui.sip')"),
     ('C = importlib.import_module("PyQt5" ".QtCore")',
-     'C = importlib.import_module("kiteui" ".QtCore")'),
+     'C = importlib.import_module("kestrelui" ".QtCore")'),
     ('C = importlib.import_module("PyQt" "5.QtCore")',
-     """C = importlib.import_module('kiteui.QtCore' "")"""),
+     """C = importlib.import_module('kestrelui.QtCore' "")"""),
     (r'C = importlib.import_module("PyQt\x35.QtCore")',
-     "C = importlib.import_module('kiteui.QtCore')"),
-    ('é = 3; import PyQt5.QtWidgets as W # café', 'é = 3; import kiteui.QtWidgets as W # café'),
+     "C = importlib.import_module('kestrelui.QtCore')"),
+    ('é = 3; import PyQt5.QtWidgets as W # café', 'é = 3; import kestrelui.QtWidgets as W # café'),
     ('"from PyQt5 import QtCore"\n# from PyQt5.Qt import *',
      '"from PyQt5 import QtCore"\n# from PyQt5.Qt import *'),
     ('log("PyQt5.QtWidgets"); another.import_module("PyQt5.QtCore")',
@@ -73,8 +73,8 @@ CASES = [
      'from .PyQt5 import QtCore; from ..qtpy import QtWidgets'),
     ('from vendor.PyQt5 import QWidget; import sip.utils',
      'from vendor.PyQt5 import QWidget; import sip.utils'),
-    ('import kiteui.QtCore as C; from kiteui import sip', 'import kiteui.QtCore as C; from kiteui import sip'),
-    ('from PyQt5.QtNetwork import QTcpSocket', 'from kiteui.QtNetwork import QTcpSocket'),
+    ('import kestrelui.QtCore as C; from kestrelui import sip', 'import kestrelui.QtCore as C; from kestrelui import sip'),
+    ('from PyQt5.QtNetwork import QTcpSocket', 'from kestrelui.QtNetwork import QTcpSocket'),
 ]
 
 
@@ -100,7 +100,7 @@ def test_byte_exact_and_idempotent(before, after, codec, newline, cookie, bom, e
     ("import qtpy.QtCore as C", "C.QTimer.__name__", "QTimer"),
     ("import PyQt5.QtCore, qtpy.QtWidgets, io", "qtpy.QtWidgets.QWidget.__name__", "QWidget"),
     ("import PyQt5.QtCore, math as PyQt5", "PyQt5.__name__", "math"),
-    ("import math as PyQt5, PyQt5.QtCore", "PyQt5.__name__", "kiteui"),
+    ("import math as PyQt5, PyQt5.QtCore", "PyQt5.__name__", "kestrelui"),
     ("import sip", "sip.isdeleted.__name__", "isDeleted"),
     ("import PyQt5.sip", "PyQt5.sip.delete.__name__", "delete"),
     ("from PyQt5.Qt import *", "QPrinter.__name__", "QPrinter"),
@@ -125,7 +125,7 @@ def test_cli_diff_exact_bytes_and_no_write(tmp_path, capsys):
     assert captured.out == (f"--- {file}\n+++ {file}\n@@ -1,2 +1,2 @@\n"
                             " # coding: latin-1\r\n"
                             "-from PyQt5.QtCore import QObject  # café\r\n"
-                            "+from kiteui.QtCore import QObject  # café\r\n")
+                            "+from kestrelui.QtCore import QObject  # café\r\n")
     assert captured.err == "Unsupported names:\n  (none found)\n"
     assert file.read_bytes() == original
 
@@ -140,7 +140,7 @@ def test_cli_tree_check_write_check(name, tmp_path, capsys):
     assert str(file) in capsys.readouterr().err
     assert file.read_bytes() == b"from PyQt5.QtCore import Qt"
     assert main(["--write", str(tmp_path)]) == 0
-    assert file.read_bytes() == b"from kiteui.QtCore import Qt"
+    assert file.read_bytes() == b"from kestrelui.QtCore import Qt"
     if os.name != "nt":
         assert stat.S_IMODE(file.stat().st_mode) == 0o751
     assert main(["--check", str(tmp_path)]) == 0
@@ -154,7 +154,7 @@ def test_cli_tree_check_write_check(name, tmp_path, capsys):
     (b"import sip\nsip.wrapinstance(0, type)", "PyQt5.sip.wrapinstance"),
     (b"C = importlib.import_module('PyQt5.QtCore')\nC.QProcessFake()", "PyQt5.QtCore.QProcessFake"),
     (b"W = importlib.import_module('PyQt5.QtWebEngineWidgets')", "PyQt5.QtWebEngineWidgets"),
-    (b"from kiteui.QtCore import QFakeClass", "PyQt5.QtCore.QFakeClass"),
+    (b"from kestrelui.QtCore import QFakeClass", "PyQt5.QtCore.QFakeClass"),
 ])
 def test_cli_reports_missing_from_rewritten_source(tmp_path, capsys, data, missing):
     file = tmp_path / "app.py"
@@ -172,7 +172,7 @@ def test_cli_continues_after_bad_input(tmp_path, capsys, bad):
     good.write_bytes(b"from PyQt5 import QtCore")
     assert main(["--write", str(tmp_path)]) == 2
     assert "broken.py" in capsys.readouterr().err
-    assert good.read_bytes() == b"from kiteui import QtCore"
+    assert good.read_bytes() == b"from kestrelui import QtCore"
 
 
 def test_cli_diff_without_final_newline(tmp_path, capsys):
@@ -181,7 +181,7 @@ def test_cli_diff_without_final_newline(tmp_path, capsys):
     assert main(["--diff", str(file)]) == 0
     assert capsys.readouterr().out.splitlines()[3:] == [
         "-import sip", r"\ No newline at end of file",
-        "+import kiteui.sip as sip", r"\ No newline at end of file",
+        "+import kestrelui.sip as sip", r"\ No newline at end of file",
     ]
 
 
@@ -193,13 +193,13 @@ def test_cli_preserves_symbolic_link(tmp_path):
     link.symlink_to(target)
     assert main(["--write", str(link)]) == 0
     assert link.is_symlink()
-    assert target.read_bytes() == b"import kiteui.sip as sip"
+    assert target.read_bytes() == b"import kestrelui.sip as sip"
 
 
-def test_cli_ignores_supported_kiteui_extensions(tmp_path, capsys):
+def test_cli_ignores_supported_kestrelui_extensions(tmp_path, capsys):
     app = tmp_path / "app.py"
-    app.write_text("from kiteui import __version__\nfrom kiteui.compat import install\n"
-                   "from kiteui.test import QTest\nfrom kiteui.widgets import QWidget\n")
+    app.write_text("from kestrelui import __version__\nfrom kestrelui.compat import install\n"
+                   "from kestrelui.test import QTest\nfrom kestrelui.widgets import QWidget\n")
     assert main(["--check", str(app)]) == 0
     assert capsys.readouterr().err == "Unsupported names:\n  (none found)\n"
 
@@ -208,5 +208,5 @@ def test_rewrite_copies_noncanonical_cp932_bytes():
     noncanonical = b"\x87\x90"
     assert noncanonical.decode("cp932").encode("cp932") != noncanonical
     before = b"# coding: cp932\r\nlabel = '" + noncanonical + b"'; import PyQt5.QtGui as G\r\n"
-    after = b"# coding: cp932\r\nlabel = '" + noncanonical + b"'; import kiteui.QtGui as G\r\n"
+    after = b"# coding: cp932\r\nlabel = '" + noncanonical + b"'; import kestrelui.QtGui as G\r\n"
     assert rewrite(before, "app.py")[0] == after

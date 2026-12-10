@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBuffer, QDir, QDirIterator, QFile, QIODevice, QLockFile, QResource, QSaveFile,
     QStorageInfo, QTemporaryDir, QTemporaryFile, QTextStream, dec, delete, endl,
     fixed, flush, hex, scientific,
@@ -253,7 +253,7 @@ def test_temporary_paths(tmp_path, kind, suffix, auto_remove):
 @pytest.mark.parametrize("compressed", [False, True])
 @pytest.mark.parametrize("prefix", ["", "/nested", ":/deep/assets"])
 def test_resources_from_directory_or_zip(tmp_path, compressed, prefix):
-    from kiteui.QtGui import QColor, QIcon, QImage, QPixmap
+    from kestrelui.QtGui import QColor, QIcon, QImage, QPixmap
 
     image = QImage(3, 2, QImage.Format_ARGB32)
     image.fill(QColor("red"))
@@ -382,7 +382,7 @@ def test_temporary_file_destruction_while_open(tmp_path):
 
 
 def test_windows_text_positions_follow_raw_file_offsets(tmp_path, monkeypatch):
-    from kiteui.core import iodevice
+    from kestrelui.core import iodevice
 
     monkeypatch.setattr(iodevice, "_WINDOWS_NEWLINES", True)
     file = QFile(tmp_path / "text")
@@ -402,7 +402,7 @@ def test_windows_text_positions_follow_raw_file_offsets(tmp_path, monkeypatch):
 
 
 def test_devices_and_process_return_qbytearray():
-    from kiteui.QtCore import QByteArray, QProcess
+    from kestrelui.QtCore import QByteArray, QProcess
 
     assert isinstance(QBuffer().data(), QByteArray)
     assert isinstance(QBuffer().readAll(), QByteArray)

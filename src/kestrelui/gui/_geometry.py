@@ -2,7 +2,7 @@
 
 import skia
 
-from kiteui.core import QPoint, QPointF, QRect, QRectF, Qt
+from kestrelui.core import QPoint, QPointF, QRect, QRectF, Qt
 
 
 def _xy(args):

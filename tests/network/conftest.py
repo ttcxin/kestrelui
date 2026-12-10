@@ -12,8 +12,8 @@ import zlib
 
 import pytest
 
-from kiteui.QtCore import QCoreApplication, QEventLoop, QTimer, delete
-from kiteui.QtNetwork import QNetworkAccessManager
+from kestrelui.QtCore import QCoreApplication, QEventLoop, QTimer, delete
+from kestrelui.QtNetwork import QNetworkAccessManager
 
 
 CERT = Path(__file__).with_name("test-only-cert.pem")
@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(f"{len(chunk):x};x=y\r\n".encode() + chunk + b"\r\n")
             self.wfile.write(b"0\r\nX-Test-Trailer: ignored\r\n\r\n")
         elif head in ("/gzip", "/deflate", "/raw-deflate", "/gzip-members"):
-            data = b"KiteUI" * int(arg)
+            data = b"KestrelUI" * int(arg)
             if head == "/gzip":
                 encoded, coding = gzip.compress(data), "gzip"
             elif head == "/gzip-members":

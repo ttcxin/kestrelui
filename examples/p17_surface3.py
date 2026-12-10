@@ -2,8 +2,8 @@
 
 import argparse
 
-from kiteui.QtCore import Qt, QTimer
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import Qt, QTimer
+from kestrelui.QtWidgets import (
     QAction, QApplication, QComboBox, QGraphicsProxyWidget, QGraphicsScene,
     QGraphicsView, QGraphicsWidget, QLCDNumber, QLineEdit, QMainWindow, QPlainTextEdit,
 )

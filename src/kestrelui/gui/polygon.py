@@ -3,8 +3,8 @@
 from array import array
 from collections.abc import MutableSequence
 
-from kiteui.core import QPoint, QPointF, QRect, QRectF
-from kiteui.core.geometry import _round
+from kestrelui.core import QPoint, QPointF, QRect, QRectF
+from kestrelui.core.geometry import _round
 
 
 class _Polygon(MutableSequence):
@@ -302,7 +302,7 @@ class QPolygonF(_Polygon):
 
     def data(self):
         """Return a writable buffer of consecutive x and y doubles."""
-        from kiteui._pointer import voidptr
+        from kestrelui._pointer import voidptr
 
         return voidptr(self._points) if self else None
 

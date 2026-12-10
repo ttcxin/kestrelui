@@ -1,4 +1,4 @@
-"""KiteUI regressions reproduced by third-party callers without importing them."""
+"""KestrelUI regressions reproduced by third-party callers without importing them."""
 
 from array import array as packed
 from itertools import product
@@ -6,16 +6,16 @@ import sys
 
 import pytest
 
-from kiteui import compat, sip
-from kiteui.core import (
+from kestrelui import compat, sip
+from kestrelui.core import (
     QLineF, QMetaObject, QObject, QPointF, QRectF, QSize, QSizeF, QTimer, Qt, Signal,
 )
-from kiteui.gui import (
+from kestrelui.gui import (
     QBrush, QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QImage, QPainter, QPainterPath,
     QPen, QPixmap, QPolygon, QPolygonF, QWindow,
 )
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QAbstractSpinBox, QComboBox, QFileDialog, QGraphicsGridLayout, QGraphicsLinearLayout, QGraphicsRectItem,
     QGraphicsScene, QGraphicsWidget, QLabel, QListWidget, QSlider, QSplitter,
     QTreeWidget, QTreeWidgetItem, QWidget,
@@ -356,7 +356,7 @@ def test_metaobject_exposes_signal_connection_type():
 
 @pytest.mark.skipif(sys.version_info < (3, 12), reason="Python-defined buffer protocol")
 def test_compat_alias_advertises_primitive_array_support():
-    import kiteui.QtCore as native
+    import kestrelui.QtCore as native
 
     compat.install(qtpy=False)
     try:
@@ -422,7 +422,7 @@ def test_item_mapping_cancels_singular_transform_on_common_ancestor(dx, dy):
 
 @pytest.mark.parametrize("depth", [1, 2, 4])
 def test_graphics_ancestor_can_filter_descendant_events(depth):
-    from kiteui.core import QEvent
+    from kestrelui.core import QEvent
 
     class Filter(QGraphicsRectItem):
         def sceneEventFilter(self, watched, event):

@@ -18,7 +18,7 @@ __all__ = [
     "defaultLocale",
 ]
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 _GROUPS = {
     '.fonts': (

@@ -1,4 +1,4 @@
-"""Launch an unchanged PyQt5-style script with the KiteUI aliases installed."""
+"""Launch an unchanged PyQt5-style script with the KestrelUI aliases installed."""
 
 import argparse
 from pathlib import Path

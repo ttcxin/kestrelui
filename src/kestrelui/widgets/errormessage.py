@@ -2,7 +2,7 @@
 
 from collections import deque
 
-from kiteui.core import Qt, Signal
+from kestrelui.core import Qt, Signal
 
 from .application import QApplication
 from .checkbox import QCheckBox
@@ -68,7 +68,7 @@ class QErrorMessage(QDialog):
     @staticmethod
     def qtHandler():
         """Return the shared error dialog and install the core logging hook if available."""
-        from kiteui import core
+        from kestrelui import core
 
         app = QApplication.instance()
         handler = getattr(app, "_qt_error_message", None)

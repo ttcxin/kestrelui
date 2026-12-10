@@ -1,11 +1,11 @@
 """Virtualized, keyboard-accessible combo popup."""
 
-from kiteui.core import QEasingCurve, QEvent, QRect, Qt, QVariantAnimation
-from kiteui.gui import QPainter
+from kestrelui.core import QEasingCurve, QEvent, QRect, Qt, QVariantAnimation
+from kestrelui.gui import QPainter
 
 from ._lineedit_keys import printable
 from .style import QStyle, QStyleOption, QStyleOptionViewItem
-from .style.kite._combo import POPUP_PADDING, POPUP_PANEL, ROW_HEIGHT
+from .style.kestrel._combo import POPUP_PADDING, POPUP_PANEL, ROW_HEIGHT
 from .widget import QWidget
 
 
@@ -73,7 +73,7 @@ class ComboPopup(QWidget):
                 y = min(max(ideal_y, screen.top()), max_y)
         self._final_y = y
         self.setGeometry(x, y, width, height)
-        animate = self._kite_app.isEffectEnabled(Qt.UI_General)
+        animate = self._kestrel_app.isEffectEnabled(Qt.UI_General)
         if animate:
             self._animate(0.0)
         type(self).show(self)

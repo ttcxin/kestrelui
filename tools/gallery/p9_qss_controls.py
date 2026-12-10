@@ -10,18 +10,18 @@ from time import perf_counter
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from examples.theme_switcher import THEMES, apply_theme, build_showcase, sample
-from kiteui.core import QDate, QPoint, QRect, Qt, delete
-from kiteui.gui import QColor, QIcon, QPainter, QPixmap
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QMenu, QStyle, QStyleOptionComboBox, QStyleOptionSlider, QWidget
+from kestrelui.core import QDate, QPoint, QRect, Qt, delete
+from kestrelui.gui import QColor, QIcon, QPainter, QPixmap
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QMenu, QStyle, QStyleOptionComboBox, QStyleOptionSlider, QWidget
 from tools.gallery import p9_qss_core
 
-OUTPUT = Path("tmp/gallery/p9_qss_controls")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p9_qss_controls"
 STATES = ("Rest", "Hover", "Pressed", "Focused", "Disabled", "Unchecked", "Checked",
           "Partial", "Selected", "Open", "RTL", "Long text", "Icon", "Read-only", "Busy")
 ROWS = (
@@ -287,7 +287,7 @@ def main():
         'th{text-align:left}.scroll{overflow:auto}img{max-width:none}</style>',
         '<h1>Stylesheet controls</h1><p><a href="core/index.html">Core button and form review</a></p>',
     ]
-    for theme, key in zip(THEMES, ("light", "dark", "kite_midnight", "paper")):
+    for theme, key in zip(THEMES, ("light", "dark", "kestrel_midnight", "paper")):
         for dpr in (1, 2):
             with offscreen(dpr) as app:
                 apply_theme(app, theme)

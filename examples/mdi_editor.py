@@ -3,8 +3,8 @@
 
 import argparse
 
-from kiteui.QtCore import QTimer, Qt
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer, Qt
+from kestrelui.QtWidgets import (
     QApplication, QDockWidget, QInputDialog, QMainWindow, QMdiArea, QPlainTextEdit,
     QUndoCommand, QUndoGroup, QUndoStack, QUndoView,
 )

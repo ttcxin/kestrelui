@@ -1,10 +1,10 @@
 """Push button with a descriptive second line."""
 
-from kiteui.core import QSize
+from kestrelui.core import QSize
 
 from .pushbutton import QPushButton
 from .style import QStyleOptionButton, QStylePainter
-from .style.kite._widgets_a import COMMAND_LINK
+from .style.kestrel._widgets_a import COMMAND_LINK
 
 
 class QCommandLinkButton(QPushButton):

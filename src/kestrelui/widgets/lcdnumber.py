@@ -3,12 +3,12 @@
 from enum import IntEnum
 from math import ceil, floor, isfinite
 
-from kiteui.core import QSize, Signal
+from kestrelui.core import QSize, Signal
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .frame import QFrame
 from .style import QStyleOption, QStylePainter
-from .style.kite._widgets_a import LCD_DISPLAY
+from .style.kestrel._widgets_a import LCD_DISPLAY
 from .widget import QWidget
 
 

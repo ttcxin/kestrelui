@@ -3,8 +3,8 @@
 from copy import copy
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QPoint, QRect, QRectF, QSize, Qt
-from kiteui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPalette
+from kestrelui.core import QPoint, QRect, QRectF, QSize, Qt
+from kestrelui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPalette
 
 from .base import QStyle
 
@@ -423,7 +423,7 @@ class QStyleOptionGraphicsItem(QStyleOption):
         if transform.isAffine():
             return sqrt(hypot(transform.m11(), transform.m12()) *
                         hypot(transform.m21(), transform.m22()))
-        from kiteui.core import QPointF
+        from kestrelui.core import QPointF
 
         origin = transform.map(QPointF())
         x = transform.map(QPointF(1, 0)) - origin

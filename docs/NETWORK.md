@@ -1,7 +1,7 @@
 # Networking
 
-Import the Qt-style API from `kiteui.QtNetwork` or `kiteui.network`. The
-`kiteui.run` runtime alias and the `kiteui.port` import rewriter also support
+Import the Qt-style API from `kestrelui.QtNetwork` or `kestrelui.network`. The
+`kestrelui.run` runtime alias and the `kestrelui.port` import rewriter also support
 `PyQt5.QtNetwork`.
 
 ## Fetch a URL
@@ -10,12 +10,12 @@ Keep the access manager alive while its replies are active. Each transaction
 starts after the dispatcher returns control to the event loop.
 
 ```python
-from kiteui.QtCore import QCoreApplication, QUrl
-from kiteui.QtNetwork import QNetworkAccessManager, QNetworkRequest
+from kestrelui.QtCore import QCoreApplication, QUrl
+from kestrelui.QtNetwork import QNetworkAccessManager, QNetworkRequest
 
 app = QCoreApplication([])
 manager = QNetworkAccessManager()
-reply = manager.get(QNetworkRequest(QUrl("data:text/plain,Hello%20KiteUI")))
+reply = manager.get(QNetworkRequest(QUrl("data:text/plain,Hello%20KestrelUI")))
 
 def finished():
     if reply.error() == reply.NoError:
@@ -96,13 +96,13 @@ outside this subset.
 
 Python's standard-library `ssl` uses its linked OpenSSL library.
 `QSslSocket.sslLibraryVersionString()` reports that library's version. OpenSSL
-3.x is system-provided and licensed Apache-2.0. KiteUI ships no copy of OpenSSL.
+3.x is system-provided and licensed Apache-2.0. KestrelUI ships no copy of OpenSSL.
 
 ## HTTP support and limits
 
 - HTTP/1.1 supports GET, HEAD, POST, PUT, DELETE and custom methods. Idle
   connections can be reused per origin, proxy and TLS policy. Replies accept
-  length-delimited, chunked and close-delimited bodies. KiteUI decodes gzip and
+  length-delimited, chunked and close-delimited bodies. KestrelUI decodes gzip and
   deflate when it adds the `Accept-Encoding` header. HTTP/2, protocol upgrades,
   request pipelining and chunked uploads are unavailable.
 - Requests can carry bytes, a readable device or a `QHttpMultiPart`. Request
@@ -125,7 +125,7 @@ Python's standard-library `ssl` uses its linked OpenSSL library.
   progress signal timing can vary from Qt because buffering follows the
   notifier reads and writes. The HTTP/2 usage attribute is always false.
 - `QNetworkDiskCache` persists cacheable HTTP GET bodies with metadata in a
-  KiteUI format. `PreferCache` reads fresh entries and `AlwaysCache` permits
+  KestrelUI format. `PreferCache` reads fresh entries and `AlwaysCache` permits
   stale entries without going to the network. Conditional HTTP revalidation,
   authenticated responses and HTTPS persistence are outside this cache subset.
 

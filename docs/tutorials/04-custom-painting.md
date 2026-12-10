@@ -9,9 +9,9 @@ Run the steps in order in one Python file, or copy the complete listing at the e
 QPainter handles painting on a widget. QRectF keeps fractional bar widths until the painter maps them to the device.
 
 ```python
-from kiteui.QtCore import QRectF, Qt
-from kiteui.QtGui import QPainter, QPalette
-from kiteui.QtWidgets import QApplication, QSlider, QVBoxLayout, QWidget
+from kestrelui.QtCore import QRectF, Qt
+from kestrelui.QtGui import QPainter, QPalette
+from kestrelui.QtWidgets import QApplication, QSlider, QVBoxLayout, QWidget
 ```
 
 ## Define the painted meter
@@ -82,9 +82,9 @@ app.exec()
 ## Complete listing
 
 ```python
-from kiteui.QtCore import QRectF, Qt
-from kiteui.QtGui import QPainter, QPalette
-from kiteui.QtWidgets import QApplication, QSlider, QVBoxLayout, QWidget
+from kestrelui.QtCore import QRectF, Qt
+from kestrelui.QtGui import QPainter, QPalette
+from kestrelui.QtWidgets import QApplication, QSlider, QVBoxLayout, QWidget
 
 class ProgressCard(QWidget):
     def __init__(self):

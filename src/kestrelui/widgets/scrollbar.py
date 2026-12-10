@@ -1,6 +1,6 @@
 """An arrowless scroll bar with a page-proportional thumb."""
 
-from kiteui.core import QEvent, Qt
+from kestrelui.core import QEvent, Qt
 
 from ._ranges_track import _LinearSlider
 from .style import QStyle

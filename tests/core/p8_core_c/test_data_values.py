@@ -4,7 +4,7 @@ import operator
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBitArray, QByteArray, QByteArrayMatcher, QCollator, QCollatorSortKey,
     QLocale, QTextBoundaryFinder as Finder, Qt,
 )

@@ -1,7 +1,7 @@
 """A convenience list whose entries own their data."""
 
-from kiteui.core import QPoint, Qt, Signal
-from kiteui.gui import QIcon, QStandardItemModel
+from kestrelui.core import QPoint, Qt, Signal
+from kestrelui.gui import QIcon, QStandardItemModel
 
 from ._views_items import _WidgetItem, _items_from_mime
 from .listview import QListView

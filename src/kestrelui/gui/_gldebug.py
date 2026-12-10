@@ -5,8 +5,8 @@ import ctypes as C
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core._signedflag import _SignedFlag
-from kiteui.core import QObject, Signal
+from kestrelui.core._signedflag import _SignedFlag
+from kestrelui.core import QObject, Signal
 
 from ._glfunctions import _PROC
 from .opengl import QOpenGLContext

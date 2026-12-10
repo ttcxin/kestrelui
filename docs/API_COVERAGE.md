@@ -1,11 +1,11 @@
 # PyQt5 API coverage
 
-KiteUI 0.1.0rc2 groups imports by the PyQt5 5.15 public module layout. The index includes
+KestrelUI 0.1.0rc2 groups imports by the PyQt5 5.15 public module layout. The index includes
 platform-specific classes. It lists top-level classes, plus selected compatibility names.
 [PyQt5 class index](https://www.riverbankcomputing.com/static/Docs/PyQt5/sip-classes.html)
 
 - **Implemented** means the primary API of the class is available. Individual overloads or behaviors may differ.
-- **Partial** identifies a material limitation or a KiteUI-specific implementation.
+- **Partial** identifies a material limitation or a KestrelUI-specific implementation.
 - **Missing** means the name is unavailable in that module.
 
 See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
@@ -16,7 +16,7 @@ QtWidgets, QtNetwork, QtPrintSupport, QtSql and QtSvg.
 ## Method and enum surface
 
 The [surface audit](api_surface/README.md) inventories public names declared or
-inherited by each shared export, including declared KiteUI instance fields. Counts include inherited occurrences on each
+inherited by each shared export, including declared KestrelUI instance fields. Counts include inherited occurrences on each
 class. The member lists include extension names and separate kind and value
 mismatches. The scoped enum tables record the integer values from PyQt5 5.15.11
 on Linux. Modern OpenGL helpers appear in QtGui and QtWidgets. The legacy
@@ -24,7 +24,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 <!-- api-surface:start -->
 
-| Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
+| Module | Shared exports | KestrelUI-only exports | Missing members | KestrelUI-only members | Matched enums |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | QtCore | 193 | 18 | 518 | 514 | 240 |
 | QtGui | 167 | 23 | 455 | 678 | 250 |
@@ -41,8 +41,8 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
-| `PYQT_VERSION` | partial | Packed KiteUI release number or runtime-alias binding feature level. |
-| `PYQT_VERSION_STR` | partial | Equals `kiteui.__version__`, including the pre-release suffix. |
+| `PYQT_VERSION` | partial | Packed KestrelUI release number or runtime-alias binding feature level. |
+| `PYQT_VERSION_STR` | partial | Equals `kestrelui.__version__`, including the pre-release suffix. |
 | `QAbstractAnimation` | implemented |  |
 | `QAbstractEventDispatcher` | partial | Thread-local dispatcher, blocking notifications, wakeup, interrupt, and native filters. |
 | `QAbstractItemModel` | partial | Role-data stream encoding and decoding, reset callbacks and immediate submission. |
@@ -85,7 +85,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QDir` | partial | Path manipulation, ordered directory listings, local mutations and search path prefixes. |
 | `QDirIterator` | partial | Local paths, name filters and recursive traversal. |
 | `QDynamicPropertyChangeEvent` | implemented |  |
-| `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kite interpolation. |
+| `QEasingCurve` | partial | Built-in curves, splines and custom curves with Kestrel interpolation. |
 | `QElapsedTimer` | implemented | Uses the existing monotonic clock. |
 | `QEvent` | partial | Common values and enumerations. |
 | `QEventLoop` | partial | QObject ownership, local dispatch, process flags and nested loops. |
@@ -138,7 +138,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QParallelAnimationGroup` | implemented |  |
 | `QPauseAnimation` | implemented |  |
 | `QPersistentModelIndex` | implemented |  |
-| `QPluginLoader` | partial | Python module plugins with a kite_plugin_instance() factory. |
+| `QPluginLoader` | partial | Python module plugins with a kestrel_plugin_instance() factory. |
 | `QPoint` | implemented |  |
 | `QPointF` | implemented |  |
 | `QProcess` | partial | Subprocess pipe threads, waits, and channel redirection. |
@@ -154,7 +154,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QRegularExpression` | partial | Translates a subset of PCRE2, with diagnostics in original pattern coordinates. |
 | `QRegularExpressionMatch` | partial | Captures from translated PCRE2 patterns, with code-point offsets. |
 | `QRegularExpressionMatchIterator` | partial | Lookahead and iteration over translated PCRE2 matches, with code-point offsets. |
-| `QResource` | partial | Kite bundles, ZIP and directory mounts, and Qt 5 generated Python resources. |
+| `QResource` | partial | Kestrel bundles, ZIP and directory mounts, and Qt 5 generated Python resources. |
 | `QRunnable` | implemented | Runnable subclassing and callable factories. |
 | `QSaveFile` | partial | Temporary sibling and atomic replacement, with cancellation. |
 | `QSemaphore` | implemented | Counting semaphore with timed multi-permit acquisition. |
@@ -176,8 +176,8 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QStringListModel` | implemented | Editable strings, row moves, and item MIME transfer. |
 | `QSysInfo` | partial | Host and interpreter metadata from Python's platform APIs. |
 | `QSystemSemaphore` | partial | Same-user POSIX counting semaphore with a persistent file-backed counter. |
-| `QT_VERSION` | partial | Packed KiteUI version, or 5.15.2 with the runtime alias. |
-| `QT_VERSION_STR` | partial | KiteUI version string, or 5.15.2 with the runtime alias. |
+| `QT_VERSION` | partial | Packed KestrelUI version, or 5.15.2 with the runtime alias. |
+| `QT_VERSION_STR` | partial | KestrelUI version string, or 5.15.2 with the runtime alias. |
 | `QTemporaryDir` | implemented | Unique temporary directory with optional cleanup. |
 | `QTemporaryFile` | partial | Unique temporary file with optional cleanup. |
 | `QTextBoundaryFinder` | partial | Unicode 16 grapheme, word, sentence and line segmentation using code-point offsets. |
@@ -192,7 +192,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QTimeZone` | partial | IANA and fixed-offset time zones via zoneinfo. |
 | `QTimer` | partial | Constructor property keywords and timer types sharing the monotonic scheduler. |
 | `QTimerEvent` | implemented |  |
-| `QTranslator` | partial | Qt Linguist TS, source-retaining QM, and Kite JSON catalogs with locale plural lookup. |
+| `QTranslator` | partial | Qt Linguist TS, source-retaining QM, and Kestrel JSON catalogs with locale plural lookup. |
 | `QTransposeProxyModel` | implemented | Transposed indices, headers, layout hints, and row and column operations. |
 | `QUrl` | partial | URI components, URI-list conversions, IDNA, parent tests and RFC 3986 resolution. |
 | `QUrlQuery` | partial | Ordered query fields, repeated keys and percent escaping. |
@@ -221,18 +221,18 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `flush` | implemented | Flush a QTextStream. |
 | `hex` | implemented | Select hexadecimal QTextStream formatting. |
 | `QtMsgType` | implemented | Severity codes for message handlers. |
-| `pyqtBoundSignal` | partial | Kite signal and descriptor semantics. |
+| `pyqtBoundSignal` | partial | Kestrel signal and descriptor semantics. |
 | `pyqtClassInfo` | implemented | Register textual QObject class metadata. |
-| `pyqtProperty` | partial | Kite signal and descriptor semantics. |
-| `pyqtSignal` | partial | Kite signal and descriptor semantics. |
-| `pyqtSlot` | partial | Kite signal and descriptor semantics. |
+| `pyqtProperty` | partial | Kestrel signal and descriptor semantics. |
+| `pyqtSignal` | partial | Kestrel signal and descriptor semantics. |
+| `pyqtSlot` | partial | Kestrel signal and descriptor semantics. |
 | `qCritical` | implemented | Emits a critical message. |
 | `qDebug` | implemented | Emits a debug message. |
 | `qFatal` | implemented | Emits a fatal message and terminates the process. |
 | `qInfo` | implemented | Emits an informational message. |
 | `qInstallMessageHandler` | implemented | Installs a process-wide callback with type, context and message. |
 | `qSetMessagePattern` | partial | Supports type, message and category placeholders. |
-| `qVersion` | partial | KiteUI version string, or 5.15.2 with the runtime alias. |
+| `qVersion` | partial | KestrelUI version string, or 5.15.2 with the runtime alias. |
 | `qWarning` | implemented | Emits a warning message. |
 | `scientific` | implemented | Select scientific QTextStream formatting. |
 
@@ -286,12 +286,12 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QFocusEvent` | implemented |  |
 | `QFont` | partial | Font selection, request inheritance and copy identity, with legacy raw-font fallback values. |
 | `QFontDatabase` | partial | System and registered font resolution, including vector scalability queries. |
-| `QFontInfo` | partial | Kite text engine and system font resolution. |
-| `QFontMetrics` | partial | Kite text engine, device resolution and single-character metric overloads. |
-| `QFontMetricsF` | partial | Fractional metrics from the Kite text engine, including explicit device resolution. |
+| `QFontInfo` | partial | Kestrel text engine and system font resolution. |
+| `QFontMetrics` | partial | Kestrel text engine, device resolution and single-character metric overloads. |
+| `QFontMetricsF` | partial | Fractional metrics from the Kestrel text engine, including explicit device resolution. |
 | `QGlyphRun` | partial | Positioned glyphs from QTextLayout or custom data. |
 | `QGradient` | implemented | Built-in gradient presets, coordinate modes, stops and brush painting. |
-| `QGuiApplication` | partial | Window and focus queries, change signals, layout direction and Kite platform integration. |
+| `QGuiApplication` | partial | Window and focus queries, change signals, layout direction and Kestrel platform integration. |
 | `QHelpEvent` | implemented | Tooltip and context-help coordinates |
 | `QHideEvent` | implemented |  |
 | `QHoverEvent` | implemented |  |
@@ -357,7 +357,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QPalette` | implemented |  |
 | `QPdfWriter` | implemented | QObject-owned Skia vector PDF output, page geometry, DPI and metadata. |
 | `QPen` | implemented |  |
-| `QPicture` | partial | Skia command recording, replay and versioned Kite serialization. |
+| `QPicture` | partial | Skia command recording, replay and versioned Kestrel serialization. |
 | `QPictureIO` | partial | Compatibility placeholder for obsolete handlers. |
 | `QPixelFormat` | partial | Channel layout information for supported QImage formats. |
 | `QPixmap` | partial | Raster transforms, scrolling, masks, cache keys and DPR-aware SVG loading. |
@@ -375,14 +375,14 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QRegularExpressionValidator` | partial | Validates complete matches and prefixes of supported PCRE2 patterns. |
 | `QResizeEvent` | implemented |  |
 | `QRgba64` | implemented | 16-bit channels, ARGB32 conversion and alpha arithmetic. |
-| `QScreen` | partial | Screen geometry and DPI, refresh rate, name and capture of KiteUI windows. |
+| `QScreen` | partial | Screen geometry and DPI, refresh rate, name and capture of KestrelUI windows. |
 | `QScrollEvent` | implemented | Content position, overshoot and sequence state |
 | `QScrollPrepareEvent` | implemented | Scroll viewport and content-range negotiation |
 | `QSessionManager` | partial | Placeholder API with inert session signals. |
 | `QShortcutEvent` | implemented |  |
 | `QShowEvent` | implemented |  |
 | `QStandardItem` | partial | Role data, column operations, accessibility fields, flags and supported item streaming. |
-| `QStandardItemModel` | partial | Item roles, hierarchical mutation, header removal, matching and Kite item transfers. |
+| `QStandardItemModel` | partial | Item roles, hierarchical mutation, header removal, matching and Kestrel item transfers. |
 | `QStaticText` | implemented |  |
 | `QStatusTipEvent` | implemented |  |
 | `QStyleHints` | partial | Shared interaction settings and fixed platform defaults. |
@@ -400,7 +400,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QTextDocumentFragment` | partial | Plain text, HTML and Markdown fragments with supported structure metadata. |
 | `QTextDocumentWriter` | partial | UTF-8 plaintext, HTML and Markdown to paths or binary devices. |
 | `QTextFormat` | partial | Sparse formats with typed properties, copying and value conversions. |
-| `QTextFragment` | partial | Kite text model with Python code-point positions. |
+| `QTextFragment` | partial | Kestrel text model with Python code-point positions. |
 | `QTextFrame` | partial | Nested frame queries, immediate child iteration and boundary cursors. |
 | `QTextFrameFormat` | partial | Borders, margins, length constraints, float position and page-break preferences. |
 | `QTextImageFormat` | partial | Inline image resource name, size and quality metadata. |
@@ -490,9 +490,9 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `QAbstractPrintDialog` | partial | Printer, range bounds and option flags for Kite print settings. |
+| `QAbstractPrintDialog` | partial | Printer, range bounds and option flags for Kestrel print settings. |
 | `QPageSetupDialog` | implemented | Paper size, orientation, margins and live sheet preview. |
-| `QPrintDialog` | partial | Kite printer and PDF settings with transactional acceptance. |
+| `QPrintDialog` | partial | Kestrel printer and PDF settings with transactional acceptance. |
 | `QPrintEngine` | missing |  |
 | `QPrintPreviewDialog` | implemented | Picture-backed preview with zoom, navigation, setup and print. |
 | `QPrintPreviewWidget` | implemented | Per-page Skia recording, zoom, and single, facing or overview layouts. |
@@ -513,7 +513,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QSqlQueryModel` | implemented | Incremental SQL results with field headers and row records. |
 | `QSqlRecord` | implemented | Ordered, detached field records with indexed or named access. |
 | `QSqlRelation` | implemented | Lookup table, key and display column descriptors. |
-| `QSqlRelationalDelegate` | partial | Combo-box foreign-key editing plus the standard Kite item delegate. |
+| `QSqlRelationalDelegate` | partial | Combo-box foreign-key editing plus the standard Kestrel item delegate. |
 | `QSqlRelationalTableModel` | implemented | Inner and left joins, display labels and writable keys. |
 | `QSqlResult` | partial | SQLite cursor and binding storage behind QSqlQuery. |
 | `QSqlTableModel` | implemented | Filtered and sorted table editing with the three submission strategies. |
@@ -531,7 +531,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `QSignalSpy` | partial | Records Python signal arguments and waits through the Kite event loop. |
+| `QSignalSpy` | partial | Records Python signal arguments and waits through the Kestrel event loop. |
 | `QTest` | partial | Widget input and waiting helpers for the offscreen platform. |
 
 ## QtWidgets
@@ -548,16 +548,16 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QAccessibleWidget` | partial | Default widget text, role, state, geometry, traversal and actions. |
 | `QAction` | implemented | Widget and graphics-widget associations, menu presentation and shortcuts. |
 | `QActionGroup` | implemented |  |
-| `QApplication` | partial | Kite event dispatcher, platform integration, application font metrics and global layout strut. |
+| `QApplication` | partial | Kestrel event dispatcher, platform integration, application font metrics and global layout strut. |
 | `QBoxLayout` | implemented |  |
 | `QButtonGroup` | implemented |  |
 | `QCalendarWidget` | partial | Locale-aware Gregorian month grid, date ranges, ISO weeks and date formatting. |
 | `QCheckBox` | implemented |  |
-| `QColorDialog` | partial | Kite-drawn choosers with common options. |
+| `QColorDialog` | partial | Kestrel-drawn choosers with common options. |
 | `QColumnView` | partial | Miller columns, keyboard traversal, preview and horizontal scrolling. |
 | `QComboBox` | partial | Editing, placeholder text, external model roots and columns, and popup delegate selection. |
 | `QCommandLinkButton` | implemented | Two-line command presentation with push-button and default-button behavior. |
-| `QCommonStyle` | partial | Kite style primitives, metrics, options and widget stylesheet polish. |
+| `QCommonStyle` | partial | Kestrel style primitives, metrics, options and widget stylesheet polish. |
 | `QCompleter` | implemented |  |
 | `QDataWidgetMapper` | partial | Record navigation, user-property mappings, delegates and submit policies. |
 | `QDateEdit` | implemented | Section-based date editing, locale formats and a calendar popup. |
@@ -570,14 +570,14 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QDockWidget` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
 | `QDoubleSpinBox` | partial | Locale-independent number entry. |
 | `QErrorMessage` | partial | Queued dialogs and suppression by text or type. Logging integration requires the core message hook. |
-| `QFileDialog` | partial | Local file URLs and signals, MIME filters, sidebar, history, proxy models and Kite state. |
-| `QFileIconProvider` | partial | Kite vector icons and local file type descriptions. |
+| `QFileDialog` | partial | Local file URLs and signals, MIME filters, sidebar, history, proxy models and Kestrel state. |
+| `QFileIconProvider` | partial | Kestrel vector icons and local file type descriptions. |
 | `QFileSystemModel` | partial | Lazy synchronous listing, directory polling and pluggable icon provider. |
-| `QFocusFrame` | implemented | Tracks target geometry and uses the Kite focus outline. |
+| `QFocusFrame` | implemented | Tracks target geometry and uses the Kestrel focus outline. |
 | `QFontComboBox` | implemented | Writing-system and font filters with visible-row font previews. |
-| `QFontDialog` | partial | Kite-drawn chooser with button visibility and font family filters. |
+| `QFontDialog` | partial | Kestrel-drawn chooser with button visibility and font family filters. |
 | `QFormLayout` | implemented | Form rows, wrapping, alignment and ownership-preserving row extraction. |
-| `QFrame` | partial | Kite windowing, painting, focus and local style sheets. See the migration guide. |
+| `QFrame` | partial | Kestrel windowing, painting, focus and local style sheets. See the migration guide. |
 | `QGesture` | implemented | Gesture state, hot spot and cancellation policy |
 | `QGestureEvent` | implemented | Per-gesture acceptance and scene mapping |
 | `QGestureRecognizer` | partial | Custom touch recognizers and result flags |
@@ -622,7 +622,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QGridLayout` | implemented | Spanning items, automatic positioning and configurable grid origin. |
 | `QGroupBox` | implemented |  |
 | `QHBoxLayout` | implemented |  |
-| `QHeaderView` | partial | Section sizing, capped contents sampling, customizable painting and versioned Kite state. |
+| `QHeaderView` | partial | Section sizing, capped contents sampling, customizable painting and versioned Kestrel state. |
 | `QInputDialog` | partial | Reusable text and numeric modes, plus static multiline and list prompts. |
 | `QItemDelegate` | implemented |  |
 | `QItemEditorCreatorBase` | implemented | Base protocol for Python editor creators. |
@@ -633,7 +633,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QLabel` | partial | Rich-text subset, mouse selection, and keyboard link navigation. |
 | `QLayout` | implemented | Layout ownership, alignment, contents geometry, menu bar and host layout events. |
 | `QLayoutItem` | implemented |  |
-| `QLineEdit` | partial | Kite text editing, custom text margins, modified state, completions and popups. |
+| `QLineEdit` | partial | Kestrel text editing, custom text margins, modified state, completions and popups. |
 | `QListView` | partial | List and icon-grid rendering, item positioning, model drag/drop, wrapping and layout settings. |
 | `QListWidget` | partial | Virtualized cells, editing, selection and in-process drag payloads. |
 | `QListWidgetItem` | implemented |  |
@@ -641,9 +641,9 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QMainWindow` | partial | Dock tabs, size-aware splits, internal layout size hints and versioned QByteArray state. |
 | `QMdiArea` | partial | Internal document activation, layout, scrolling and document tabs. |
 | `QMdiSubWindow` | partial | Internal title bar, move and resize, window states and system menu. |
-| `QMenu` | partial | Kite menus, sections, style options, nested popups and detachable command windows. |
-| `QMenuBar` | partial | Kite menu bar with style option hooks and upward-opening menus. |
-| `QMessageBox` | partial | Kite-drawn message boxes. aboutQt displays About KiteUI. |
+| `QMenu` | partial | Kestrel menus, sections, style options, nested popups and detachable command windows. |
+| `QMenuBar` | partial | Kestrel menu bar with style option hooks and upward-opening menus. |
+| `QMessageBox` | partial | Kestrel-drawn message boxes. aboutQt displays About KestrelUI. |
 | `QMouseEventTransition` | implemented | Mouse button, modifier mask, and local hit-path matching. |
 | `QOpenGLWidget` | partial | OpenGL lifecycle and FBO readback with widget clipping, stacking and high DPI. |
 | `QPanGesture` | implemented | Touch translation and acceleration |
@@ -652,7 +652,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QPlainTextEdit` | partial | Paragraph editing, character formats, interaction policies and document resource access. |
 | `QProgressBar` | implemented |  |
 | `QProgressDialog` | implemented | Delayed visibility, cancel callbacks, replaceable controls and completion reset. |
-| `QProxyStyle` | partial | Kite style primitives, metrics and options. |
+| `QProxyStyle` | partial | Kestrel style primitives, metrics and options. |
 | `QPushButton` | implemented |  |
 | `QRadioButton` | implemented |  |
 | `QRubberBand` | implemented | Line and rectangular overlays with blank-space item-view drag selection. |
@@ -667,16 +667,16 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QSpacerItem` | implemented |  |
 | `QSpinBox` | partial | Locale-independent number entry. |
 | `QSplashScreen` | implemented | Frameless pixmap and status text with show-triggered dismissal. |
-| `QSplitter` | partial | Directly parented panes and versioned Kite state format. |
+| `QSplitter` | partial | Directly parented panes and versioned Kestrel state format. |
 | `QSplitterHandle` | implemented |  |
 | `QStackedLayout` | implemented |  |
 | `QStackedWidget` | implemented |  |
 | `QStandardItemEditorCreator` | partial | Python editor class constructor with explicit or inferred user property. |
 | `QStatusBar` | implemented |  |
-| `QStyle` | partial | Kite style primitives, metrics, options and styled subcontrol geometry. |
-| `QStyleFactory` | partial | Kite style primitives, metrics and options. |
+| `QStyle` | partial | Kestrel style primitives, metrics, options and styled subcontrol geometry. |
+| `QStyleFactory` | partial | Kestrel style primitives, metrics and options. |
 | `QStyleHintReturn` | implemented | Base style hint result with type and version. |
-| `QStyleHintReturnMask` | implemented | Region result for Kite tooltip, rubber-band and frame hints. |
+| `QStyleHintReturnMask` | implemented | Region result for Kestrel tooltip, rubber-band and frame hints. |
 | `QStyleHintReturnVariant` | implemented | Native Python payload for custom style hints. |
 | `QStyleOption` | implemented |  |
 | `QStyleOptionButton` | implemented |  |
@@ -703,7 +703,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QStyleOptionToolBox` | implemented | Tab labels, icons and selection used by QToolBox styling. |
 | `QStyleOptionToolButton` | implemented |  |
 | `QStyleOptionViewItem` | implemented |  |
-| `QStylePainter` | partial | Kite style primitives, metrics and options. |
+| `QStylePainter` | partial | Kestrel style primitives, metrics and options. |
 | `QStyledItemDelegate` | implemented |  |
 | `QSwipeGesture` | implemented | Direction and angle from a touch flick |
 | `QSystemTrayIcon` | partial | Stateful API on SDL, with native tray and notification support reported unavailable. |
@@ -715,7 +715,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QTableWidgetSelectionRange` | implemented | Inclusive cell ranges and table selection integration. |
 | `QTapAndHoldGesture` | implemented | Clock-driven single-contact hold |
 | `QTapGesture` | implemented | Single-contact tap recognition |
-| `QTextBrowser` | partial | Kite text engine with a subset of formatting, navigation, printing and I/O. |
+| `QTextBrowser` | partial | Kestrel text engine with a subset of formatting, navigation, printing and I/O. |
 | `QTextEdit` | partial | Rich document editor with title, interaction policy and named-anchor navigation. |
 | `QTimeEdit` | implemented | Section-based time editing, locale formats and time ranges. |
 | `QToolBar` | partial | Docked layout, visibility, and floating to an owned tool window. Interactive relocation is unavailable. |
@@ -732,7 +732,7 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QUndoView` | implemented | Selectable stack history with an initial entry and clean marker. |
 | `QVBoxLayout` | implemented |  |
 | `QWhatsThis` | partial | Context inspection and rich help bubbles. Help links are rendered as text. |
-| `QWidget` | partial | Kite windowing, native resource release, painting and focus. See the migration guide. |
+| `QWidget` | partial | Kestrel windowing, native resource release, painting and focus. See the migration guide. |
 | `QWidgetAction` | implemented |  |
 | `QWidgetItem` | implemented |  |
 | `QWizard` | partial | Pages, fields, lifecycle, validation and footer options. Qt-specific pixmap layouts are omitted. |
@@ -742,9 +742,9 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Name | Implemented / partial / missing | Notes |
 | --- | --- | --- |
-| `compileUi` | implemented | Generates a Python form using the KiteUI Designer runtime. |
+| `compileUi` | implemented | Generates a Python form using the KestrelUI Designer runtime. |
 | `compileUiDir` | implemented | Compiles a directory of forms with optional recursion and output mapping. |
-| `loadUi` | partial | Reads Designer 4.x widget forms using the available KiteUI widgets and properties. |
+| `loadUi` | partial | Reads Designer 4.x widget forms using the available KestrelUI widgets and properties. |
 | `loadUiType` | partial | Returns the form and base widget classes for a Designer 4.x form. |
 
 ## Style sheets
@@ -785,13 +785,13 @@ clear button, tab widget corner slots, scrollbar up/down-button aliases
 and first/last buttons, and MDI or native window decorations. The [migration guide](MIGRATING_FROM_PYQT5.md#style-sheets)
 lists selectors, properties and compatibility details.
 
-## KiteUI extensions
+## KestrelUI extensions
 
-The compatibility modules also expose these KiteUI names.
+The compatibility modules also expose these KestrelUI names.
 
 | Module | Names |
 | --- | --- |
 | QtCore | `AbstractEventDispatcher`, `Property`, `Signal`, `SimpleEventDispatcher`, `Slot`, `delete`, `isDeleted`, `registerInterpolator`, `setAnimationsEnabled` |
-| QtGui | `QTextDocumentLayout`, `QTextDocumentLite`, `kiteDarkPalette`, `kiteLightPalette` |
-| QtWidgets | `KiteStyle`, `setDefaultLayoutMetrics` |
+| QtGui | `QTextDocumentLayout`, `QTextDocumentLite`, `kestrelDarkPalette`, `kestrelLightPalette` |
+| QtWidgets | `KestrelStyle`, `setDefaultLayoutMetrics` |
 | rcc | `compileQrc`, `main` |

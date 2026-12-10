@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEventLoop, QRect, Qt, Signal
+from kestrelui.core import QEventLoop, QRect, Qt, Signal
 
 from .pushbutton import QPushButton
 from .sizegrip import QSizeGrip
@@ -34,7 +34,7 @@ class QDialog(QWidget):
         self._main_default = None
         self._grip = None
         self._completing = False
-        self._kite_app.focusChanged.connect(self._focus_changed)
+        self._kestrel_app.focusChanged.connect(self._focus_changed)
 
     def result(self):
         """Return the current dialog result."""

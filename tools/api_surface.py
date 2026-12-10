@@ -1,6 +1,6 @@
-"""Audit KiteUI's public Qt compatibility modules against an isolated PyQt5.
+"""Audit KestrelUI's public Qt compatibility modules against an isolated PyQt5.
 
-Run with KiteUI's development interpreter and PYTHONPATH=src. The reference
+Run with KestrelUI's development interpreter and PYTHONPATH=src. The reference
 worker runs in tmp/pyqt5-venv. It never imports the corpus.
 """
 
@@ -162,7 +162,7 @@ def origin(cls, name):
 
 @lru_cache(maxsize=None)
 def declared_properties(cls):
-    """Find KiteUI instance fields declared directly in a constructor."""
+    """Find KestrelUI instance fields declared directly in a constructor."""
     names = {key for key in vars(cls).get("_defaults", {}) if not key.startswith("_")}
     constructor = vars(cls).get("__init__")
     if inspect.isfunction(constructor):
@@ -178,7 +178,7 @@ def declared_properties(cls):
     return names
 
 
-def collect_class(cls, reference, seen=()):
+def collect_class(cls, reference, package, seen=()):
     """Collect inherited API and recurse into visible enum and helper classes."""
     facts = {}
     flat = {}
@@ -204,15 +204,13 @@ def collect_class(cls, reference, seen=()):
                     key: int(getattr(obj, key)) for key in public(obj)
                     if type(getattr(obj, key, None)) is obj
                 })
-        elif fact["kind"] == "class" and obj not in (*seen, cls) and (
-            reference and getattr(obj, "__module__", "").startswith("PyQt5.")
-            or not reference and getattr(obj, "__module__", "").startswith("kiteui.")
-        ):
-            fact["members"] = collect_class(obj, reference, (*seen, cls))
+        elif (fact["kind"] == "class" and obj not in (*seen, cls)
+              and getattr(obj, "__module__", "").startswith(f"{package}.")):
+            fact["members"] = collect_class(obj, reference, package, (*seen, cls))
         facts[name] = fact
     if not reference:
         for base in cls.__mro__:
-            if not base.__module__.startswith("kiteui."):
+            if not base.__module__.startswith(f"{package}."):
                 continue
             for name in declared_properties(base):
                 facts.setdefault(name, {"kind": "property", "owner": base.__name__})
@@ -238,7 +236,7 @@ def collect(package, exports=None):
             obj = getattr(module, symbol)
             fact = describe(obj, symbol, reference)
             if fact["kind"] == "class":
-                fact["members"] = collect_class(obj, reference)
+                fact["members"] = collect_class(obj, reference, package)
             elif fact["kind"] == "enum":
                 if reference:
                     fact["values"] = {
@@ -251,22 +249,22 @@ def collect(package, exports=None):
     return result
 
 
-def compare(kite, reference, path, gaps, extensions, enums, aliases):
-    # PyQt5 publishes enum constants on the owner and KiteUI also scopes them.
-    enum_names = {key for key, fact in kite.items() if fact["kind"] == "enum"}
+def compare(kestrel, reference, path, gaps, extensions, enums, aliases):
+    # PyQt5 publishes enum constants on the owner and KestrelUI also scopes them.
+    enum_names = {key for key, fact in kestrel.items() if fact["kind"] == "enum"}
     flat = {key: fact["value"] for key, fact in reference.items()
             if fact["kind"] == "enum_member" and fact["enum"] in enum_names}
     if flat:
         aliases[path] = flat
-    for name in reference.keys() - kite.keys():
+    for name in reference.keys() - kestrel.keys():
         fact = reference[name]
         gaps[name] = {key: value for key, value in fact.items() if key not in {"members", "returns"}}
-    for name in kite.keys() - reference.keys():
-        fact = kite[name]
+    for name in kestrel.keys() - reference.keys():
+        fact = kestrel[name]
         extensions[name] = {key: value for key, value in fact.items() if key not in {"members", "returns"}}
     shared = {}
-    for name in sorted(reference.keys() & kite.keys()):
-        expected, actual = reference[name], kite[name]
+    for name in sorted(reference.keys() & kestrel.keys()):
+        expected, actual = reference[name], kestrel[name]
         qualified = f"{path}.{name}"
         expected_kind = expected["kind"]
         if expected_kind == "enum" and actual["kind"] == "enum":
@@ -491,16 +489,16 @@ def reference_snapshot(exports):
     return json.loads(process.stdout)
 
 
-def ranking(kite, reference, snapshot):
+def ranking(kestrel, reference, snapshot):
     """Rank gaps once per declaring class, including inherited names once."""
     missing = {}
     counts = Counter()
     qualified = {(owner, name): count for owner, name, count in snapshot["qualified"]}
-    kite_classes = surface_classes(kite)
+    kestrel_classes = surface_classes(kestrel)
     for path, members in surface_classes(reference).items():
-        if path not in kite_classes:
+        if path not in kestrel_classes:
             continue
-        actual = kite_classes[path]
+        actual = kestrel_classes[path]
         for name, fact in members.items():
             if name not in actual:
                 key = (fact["owner"], name)
@@ -515,15 +513,18 @@ def ranking(kite, reference, snapshot):
 
 
 def baseline_surface():
-    """Load the task's starting surface using Git and the KiteUI interpreter."""
+    """Load the task's starting surface using Git and the KestrelUI interpreter."""
     archive = subprocess.check_output(["git", "archive", BASELINE, "src"], cwd=ROOT)
     with tempfile.TemporaryDirectory(dir=ROOT / "tmp") as directory:
         with tarfile.open(fileobj=io.BytesIO(archive)) as files:
             files.extractall(directory, filter="data")
+        archived_src = Path(directory) / "src"
+        # Use the import name at the baseline revision, before any package rename.
+        package, = (path.parent.name for path in archived_src.glob("*/__init__.py"))
         environment = os.environ.copy()
-        environment["PYTHONPATH"] = str(Path(directory) / "src")
+        environment["PYTHONPATH"] = str(archived_src)
         result = subprocess.check_output(
-            [sys.executable, __file__, "--kite-worker"], env=environment, text=True)
+            [sys.executable, __file__, "--baseline-worker", package], env=environment, text=True)
     return json.loads(result)
 
 
@@ -540,7 +541,7 @@ def count_members(symbols):
 
 def update_summary(files, check):
     lines = [
-        "| Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |",
+        "| Module | Shared exports | KestrelUI-only exports | Missing members | KestrelUI-only members | Matched enums |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for module in MODULES:
@@ -571,28 +572,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare with committed audit files")
     parser.add_argument("--reference-worker", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--kite-worker", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--baseline-worker", metavar="PACKAGE", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.kite_worker:
-        print(json.dumps(collect("kiteui"), sort_keys=True))
+    if args.baseline_worker:
+        print(json.dumps(collect(args.baseline_worker), sort_keys=True))
         return 0
     if args.reference_worker:
         reference_worker()
         return 0
-    kite = collect("kiteui")
-    snapshot = reference_snapshot({module: sorted(symbols) for module, symbols in kite.items()})
+    kestrel = collect("kestrelui")
+    snapshot = reference_snapshot({module: sorted(symbols) for module, symbols in kestrel.items()})
     reference = snapshot["surface"]
     files = {}
     for module in MODULES:
         missing, extensions, enums, aliases = {}, {}, {}, {}
-        shared = compare(kite[module], reference[module], module, missing, extensions, enums, aliases)
+        shared = compare(kestrel[module], reference[module], module, missing, extensions, enums, aliases)
         files[f"{module}.json"] = {
             "extensions": extensions, "symbols": shared, "enums": enums,
             "shared_exports": sorted(reference[module]), "enum_aliases": aliases,
         }
-        print(f"{module}: {len(reference[module])} shared exports, {len(extensions)} KiteUI exports, {len(enums)} matched enums")
+        print(f"{module}: {len(reference[module])} shared exports, {len(extensions)} KestrelUI exports, {len(enums)} matched enums")
     files["ranking.json"] = ranking(baseline_surface(), reference, snapshot)
-    files["remaining_ranking.json"] = ranking(kite, reference, snapshot)
+    files["remaining_ranking.json"] = ranking(kestrel, reference, snapshot)
     stale = [name for name, payload in files.items() if not write_json(OUTPUT / name, payload, args.check)]
     if not update_summary(files, args.check):
         stale.append("docs/API_COVERAGE.md")

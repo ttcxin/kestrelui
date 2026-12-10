@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QMargins, QPointF, QRect, QRectF, QSize, Qt
+from kestrelui.core import QEvent, QMargins, QPointF, QRect, QRectF, QSize, Qt
 
 from .frame import QFrame
 from .scrollbar import QScrollBar

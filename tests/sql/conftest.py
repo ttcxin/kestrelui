@@ -4,7 +4,7 @@ from itertools import count
 
 import pytest
 
-from kiteui.QtSql import QSqlDatabase
+from kestrelui.QtSql import QSqlDatabase
 
 
 _NAMES = count()

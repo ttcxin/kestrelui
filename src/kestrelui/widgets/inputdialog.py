@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QSignalBlocker, Qt, Signal
+from kestrelui.core import QEvent, QSignalBlocker, Qt, Signal
 
 from .abstractspinbox import QAbstractSpinBox
 from .combobox import QComboBox

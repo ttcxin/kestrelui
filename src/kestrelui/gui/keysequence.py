@@ -5,7 +5,7 @@ import sys
 from enum import IntEnum
 from operator import index
 
-from kiteui.core import QCoreApplication, Qt
+from kestrelui.core import QCoreApplication, Qt
 
 
 # Override sys.platform in tests. "x11" and "kde" select KDE, "gnome" selects GNOME.

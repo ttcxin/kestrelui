@@ -7,8 +7,8 @@ from functools import lru_cache
 
 import skia
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QPointF, Qt
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QPointF, Qt
 
 from .color import QColor
 from .image import QImage, QPixmap, _sampling

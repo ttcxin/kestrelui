@@ -367,8 +367,8 @@ def Slot(*types, name=None, result=None):
     """Record a slot signature while preserving the decorated callable."""
 
     def decorate(function):
-        signatures = getattr(function, "__kiteui_slots__", ())
-        function.__kiteui_slots__ = (*signatures, (types, name, result))
+        signatures = getattr(function, "__kestrelui_slots__", ())
+        function.__kestrelui_slots__ = (*signatures, (types, name, result))
         return function
 
     return decorate

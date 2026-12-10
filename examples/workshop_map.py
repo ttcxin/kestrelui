@@ -2,9 +2,9 @@
 
 from argparse import ArgumentParser
 
-from kiteui.QtCore import QAbstractTableModel, QTimer, Qt
-from kiteui.QtGui import QPalette
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QAbstractTableModel, QTimer, Qt
+from kestrelui.QtGui import QPalette
+from kestrelui.QtWidgets import (
     QApplication, QFormLayout, QGraphicsScene, QGraphicsView, QHBoxLayout,
     QLineEdit, QTableView, QVBoxLayout, QWidget,
 )

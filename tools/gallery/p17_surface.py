@@ -4,9 +4,9 @@ from html import escape
 from pathlib import Path
 
 from examples.p17_surface import SWATCHES, build_demo
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtGui import QColor, QImage, QPainter, QPalette, kiteDarkPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtGui import QColor, QImage, QPainter, QPalette, kestrelDarkPalette
+from kestrelui.test import QTest, offscreen
 
 
 OUTPUT = Path(__file__).resolve().parents[2] / "tmp/gallery/p17_surface"
@@ -40,7 +40,7 @@ def main():
             suffix = f"{'dark' if dark else 'light'}_{dpr}x"
             with offscreen(dpr) as app:
                 if dark:
-                    app.setPalette(kiteDarkPalette())
+                    app.setPalette(kestrelDarkPalette())
                 window, combo = build_demo()
                 window.show()
                 app.processEvents()

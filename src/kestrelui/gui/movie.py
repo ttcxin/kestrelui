@@ -3,7 +3,7 @@
 from enum import IntEnum
 import os
 
-from kiteui.core import QObject, QRect, QSize, QTimer, Qt, Signal
+from kestrelui.core import QObject, QRect, QSize, QTimer, Qt, Signal
 
 from .color import QColor
 from .guiapplication import QGuiApplication
@@ -145,7 +145,7 @@ class QMovie(QObject):
         self._show_frame(number)
 
     def _show_frame(self, number, *, starting=False):
-        before = None if os.getenv("KITEUI_NO_ANIMATIONS") else self._now()
+        before = None if os.getenv("KESTRELUI_NO_ANIMATIONS") else self._now()
         entry = self._cache.get(number)
         if entry is None:
             image = self._reader.read() if self._reader.jumpToImage(number) else QImage()

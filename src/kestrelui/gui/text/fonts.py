@@ -8,7 +8,7 @@ from threading import RLock
 
 import skia
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 from ._properties import _deferred_lookup
 
 __getattr__, __dir__ = _exports(

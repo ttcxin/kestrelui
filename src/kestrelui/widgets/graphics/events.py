@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QEvent, QPoint, QPointF, QSizeF, Qt
+from kestrelui.core import QEvent, QPoint, QPointF, QSizeF, Qt
 
 
 def _field(name, convert, default=None):

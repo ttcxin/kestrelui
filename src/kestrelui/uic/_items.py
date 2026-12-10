@@ -3,8 +3,8 @@
 from collections import Counter
 from functools import partial
 
-from kiteui import QtWidgets as W
-from kiteui.QtCore import Qt
+from kestrelui import QtWidgets as W
+from kestrelui.QtCore import Qt
 
 
 _ROLES = {

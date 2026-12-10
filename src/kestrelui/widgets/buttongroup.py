@@ -1,6 +1,6 @@
 """Exclusive and independent groups of abstract buttons."""
 
-from kiteui.core import QObject, Signal
+from kestrelui.core import QObject, Signal
 
 from ._buttons_properties import _ButtonProperties
 from .abstractbutton import QAbstractButton

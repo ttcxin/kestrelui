@@ -7,13 +7,13 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from kiteui import gui
-from kiteui.QtCore import QBuffer, QRectF, QSize, Qt
-from kiteui.QtGui import QColor, QIcon, QImage, QImageReader, QPainter, QPainterPath, QPixmap
-from kiteui.QtSvg import QGraphicsSvgItem, QSvgGenerator, QSvgRenderer, QSvgWidget
-from kiteui.QtWidgets import QGraphicsScene
-from kiteui.port import _scan
-from kiteui.test import QSignalSpy, grabWindow, offscreen
+from kestrelui import gui
+from kestrelui.QtCore import QBuffer, QRectF, QSize, Qt
+from kestrelui.QtGui import QColor, QIcon, QImage, QImageReader, QPainter, QPainterPath, QPixmap
+from kestrelui.QtSvg import QGraphicsSvgItem, QSvgGenerator, QSvgRenderer, QSvgWidget
+from kestrelui.QtWidgets import QGraphicsScene
+from kestrelui.port import _scan
+from kestrelui.test import QSignalSpy, grabWindow, offscreen
 
 
 SVG = b"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
@@ -111,7 +111,7 @@ def test_svg_icon_renders_at_physical_size(tmp_path, dpr, size):
 @pytest.mark.parametrize("dpr,sink,scale", tuple(product((1, 2), ("file", "bytes", "buffer"), (1, 2))))
 def test_svg_generator_roundtrip(tmp_path, dpr, sink, scale):
     generator = QSvgGenerator()
-    generator.setTitle("Kite & Sky")
+    generator.setTitle("Kestrel & Sky")
     generator.setDescription("Rectangles < circles")
     generator.setSize(QSize(32, 24))
     generator.setViewBox(QRectF(0, 0, 32, 24))
@@ -198,8 +198,8 @@ def test_svg_exports_and_scanner():
     source = "from PyQt5.QtSvg import QSvgRenderer\nfrom PyQt5 import QtSvg\nQtSvg.QSvgWidget()"
     rewrites, missing, _ = _scan(ast.parse(source))
     assert not missing
-    assert "from kiteui.QtSvg import QSvgRenderer" in rewrites[1]
-    assert "from kiteui import QtSvg" in rewrites[2]
+    assert "from kestrelui.QtSvg import QSvgRenderer" in rewrites[1]
+    assert "from kestrelui import QtSvg" in rewrites[2]
 
 
 @pytest.mark.parametrize("title", ("", "Empty drawing"))

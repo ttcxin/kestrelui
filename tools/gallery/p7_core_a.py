@@ -3,11 +3,11 @@
 from html import escape
 from pathlib import Path
 
-from kiteui.QtCore import QLocale, QPoint, QRect, Qt
-from kiteui.QtGui import QImage, QPainter, QPalette
-from kiteui.gui import kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QWidget
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QLocale, QPoint, QRect, Qt
+from kestrelui.QtGui import QImage, QPainter, QPalette
+from kestrelui.gui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import QDoubleSpinBox, QLineEdit, QSpinBox, QStyle, QWidget
+from kestrelui.test import QTest, offscreen
 
 
 DESTINATION = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p7_core_a"
@@ -106,7 +106,7 @@ def main():
     """Write the gallery's four contact sheets and linked individual captures."""
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sections = []
-    for theme, palette in (("light", kiteLightPalette()), ("dark", kiteDarkPalette())):
+    for theme, palette in (("light", kestrelLightPalette()), ("dark", kestrelDarkPalette())):
         for dpr in (1, 2):
             sheet, paths = _render(theme, dpr, palette)
             entries = "\n".join(f'<li><a href="{escape(path)}">{escape(path[:-4])}</a></li>' for path in paths)

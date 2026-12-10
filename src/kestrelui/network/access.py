@@ -1,4 +1,4 @@
-"""HTTP/1.1 requests and replies driven by KiteUI's socket notifications."""
+"""HTTP/1.1 requests and replies driven by KestrelUI's socket notifications."""
 
 from base64 import b64decode, b64encode
 from collections import defaultdict, deque

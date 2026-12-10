@@ -6,10 +6,10 @@ from enum import Enum
 from importlib.resources import files
 from pathlib import Path
 
-from kiteui.core import Qt
-from kiteui.gui import kiteDarkPalette
-from kiteui.test import QTest
-from kiteui.widgets import QApplication, QLabel, QPushButton, QStyle, QVBoxLayout, QWidget
+from kestrelui.core import Qt
+from kestrelui.gui import kestrelDarkPalette
+from kestrelui.test import QTest
+from kestrelui.widgets import QApplication, QLabel, QPushButton, QStyle, QVBoxLayout, QWidget
 
 from tools.ecosystem.examples import install_alias
 
@@ -118,7 +118,7 @@ def main():
     install_alias()
     app = QApplication([])
     if args.theme == "dark":
-        app.setPalette(kiteDarkPalette())
+        app.setPalette(kestrelDarkPalette())
     window = build_scenario(args.scenario, app, args.theme)
     if args.frames:
         for _ in range(args.frames):

@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QObject, QSize, Qt, Signal
+from kestrelui.core import QObject, QSize, Qt, Signal
 
 
 class QAbstractItemDelegate(QObject):

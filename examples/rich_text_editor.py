@@ -6,9 +6,9 @@ from functools import partial
 from pathlib import Path
 from sys import argv
 
-from kiteui.core import QSize, QTimer, Qt
-from kiteui.gui import QFont, QIcon, QImage, QPalette, QPdfWriter, QTextDocumentWriter, QTextListFormat, QTextTableFormat
-from kiteui.widgets import QApplication, QFileDialog, QFrame, QMainWindow, QMessageBox, QTextEdit
+from kestrelui.core import QSize, QTimer, Qt
+from kestrelui.gui import QFont, QIcon, QImage, QPalette, QPdfWriter, QTextDocumentWriter, QTextListFormat, QTextTableFormat
+from kestrelui.widgets import QApplication, QFileDialog, QFrame, QMainWindow, QMessageBox, QTextEdit
 
 
 ICONS = Path(__file__).resolve().with_name("rich_text_icons")

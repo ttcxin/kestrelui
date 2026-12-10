@@ -2,8 +2,8 @@
 
 from math import atan2, degrees, hypot
 
-from kiteui.core import QEvent, QPointF, Qt
-from kiteui.core.animation import _AnimationDriver
+from kestrelui.core import QEvent, QPointF, Qt
+from kestrelui.core.animation import _AnimationDriver
 
 from .gestures import (
     QGestureEvent, QGestureRecognizer, QPanGesture, QPinchGesture, QSwipeGesture,

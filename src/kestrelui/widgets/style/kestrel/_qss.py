@@ -1,9 +1,9 @@
-"""Reuse Kite control content inside stylesheet geometry."""
+"""Reuse Kestrel control content inside stylesheet geometry."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QPalette
-from kiteui.widgets._qss.computed import resolve_brush
-from kiteui.widgets._qss.render import draw_box, draw_image as _draw_image
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QPalette
+from kestrelui.widgets._qss.computed import resolve_brush
+from kestrelui.widgets._qss.render import draw_box, draw_image as _draw_image
 
 from ..base import QStyle
 from . import _buttons
@@ -13,7 +13,7 @@ from ._groupbox import _group_box, _group_box_part
 
 
 def button_size(base, kind, option, original, widget, rule):
-    """Measure the Kite button and apply stylesheet insets and size limits."""
+    """Measure the Kestrel button and apply stylesheet insets and size limits."""
     if rule.get("icon-size") is not None:
         value = rule.metrics(widget).length("icon-size")
         option.iconSize = QSize(value, value)
@@ -22,7 +22,7 @@ def button_size(base, kind, option, original, widget, rule):
 
 
 def button(base, option, painter, widget, rule, *, tool=False):
-    """Draw styled button chrome and reuse Kite text, icon and menu glyphs."""
+    """Draw styled button chrome and reuse Kestrel text, icon and menu glyphs."""
     box = rule.metrics(widget)
     palette = option.palette
     color = palette.color(QPalette.ButtonText)

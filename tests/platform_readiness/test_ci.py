@@ -52,7 +52,7 @@ def _steps(job):
 def test_matrix_runner_and_python_refs(workflow):
     header, jobs = workflow
     assert '"on":\n  push:\n  pull_request:' in header
-    assert "SDL_VIDEODRIVER: offscreen" in header and "KITEUI_PLATFORM" not in header
+    assert "SDL_VIDEODRIVER: offscreen" in header and "KESTRELUI_PLATFORM" not in header
     assert {"test", "license-audit", "benchmarks"} <= jobs.keys()
     matrix, steps = _steps(jobs["test"])
     assert "runs-on: ${{ matrix.os }}" in matrix
@@ -61,7 +61,7 @@ def test_matrix_runner_and_python_refs(workflow):
     versions = re.search(r"python-version: (\[.*\])", matrix)
     assert ast.literal_eval(versions[1]) == ["3.11", "3.12", "3.13"]
     assert all("uv" in steps[label]["run"] and "${{ matrix.python-version }}" in steps[label]["run"]
-               for label in ("Install Python", "Install KiteUI and test dependencies"))
+               for label in ("Install Python", "Install KestrelUI and test dependencies"))
     assert "python -m pytest -n auto" in steps["Run the offscreen suite"]["run"]
     assert "uv build --wheel --sdist" in steps["Build wheel and sdist"]["run"]
     for job in jobs.values():
@@ -72,9 +72,9 @@ def test_matrix_runner_and_python_refs(workflow):
 
 @pytest.mark.parametrize("platform,fragments", [
     ("Linux", ["libsdl2-2.0-0", "at-spi2-core"]),
-    ("macOS", ["brew install sdl2-compat", "libSDL2.dylib", "KITEUI_SDL2_LIBRARY", '"$GITHUB_ENV"']),
+    ("macOS", ["brew install sdl2-compat", "libSDL2.dylib", "KESTRELUI_SDL2_LIBRARY", '"$GITHUB_ENV"']),
     ("Windows", ["win32-x64.zip", "Get-FileHash", "Expand-Archive", "SDL2.dll",
-                 "KITEUI_SDL2_LIBRARY", "$env:GITHUB_ENV"]),
+                 "KESTRELUI_SDL2_LIBRARY", "$env:GITHUB_ENV"]),
 ])
 def test_os_conditioned_sdl_install(workflow, platform, fragments):
     _, steps = _steps(workflow[1]["test"])
@@ -105,7 +105,7 @@ def test_unicode_cache_and_download(workflow):
     data = steps["Download Unicode 16 test data"]
     assert cache["uses"] == "actions/cache@v4"
     assert cache["with"]["path"] == "tmp/text-ucd"
-    assert f"KITEUI_UCD_DIR: {cache['with']['path']}" in header
+    assert f"KESTRELUI_UCD_DIR: {cache['with']['path']}" in header
     assert cache["with"]["key"].startswith("ucd-16.0.0-conformance-")
     assert data["if"] == f"steps.{cache['id']}.outputs.cache-hit != 'true'"
     source = _embedded_python(data)

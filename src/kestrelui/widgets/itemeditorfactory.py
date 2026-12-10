@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, time
 
-from kiteui.core import Property, QDate, QDateTime, QTime
+from kestrelui.core import Property, QDate, QDateTime, QTime
 
 from .checkbox import QCheckBox
 from .combobox import QComboBox

@@ -3,18 +3,18 @@
 from functools import cache, partial
 import logging
 
-from kiteui import QtCore as C, QtGui as G, QtWidgets as W
+from kestrelui import QtCore as C, QtGui as G, QtWidgets as W
 
 from ._items import populate
 from ._values import UnsupportedValue, Values, boolean, flags, symbol, text
 
 
 Qt = C.Qt
-_LOG = logging.getLogger("kiteui.uic")
+_LOG = logging.getLogger("kestrelui.uic")
 _MIGRATION = {
     "QWebEngineView": "use QTextBrowser for static rich text or open the page externally",
     "QWebView": "use QTextBrowser for static rich text or open the page externally",
-    "QAxWidget": "replace the ActiveX control with a native KiteUI widget",
+    "QAxWidget": "replace the ActiveX control with a native KestrelUI widget",
     "QQuickWidget": "replace the QML surface with a QWidget-based view",
     "QVideoWidget": "replace the video surface with an application-provided player",
 }
@@ -72,7 +72,7 @@ class Builder:
         if compiled:
             retranslate = self.target.retranslateUi
             self.publish_names()
-            self.target._kiteui_uic_translation = self.retranslate
+            self.target._kestrelui_uic_translation = self.retranslate
             retranslate(self.root)
         else:
             self.retranslate(self.root)
@@ -108,7 +108,7 @@ class Builder:
 
     def publish_names(self):
         for name, obj in self.objects.items():
-            if name.startswith("_kiteui_uic_") or name.startswith("_") and hasattr(self.target, name):
+            if name.startswith("_kestrelui_uic_") or name.startswith("_") and hasattr(self.target, name):
                 warn("Designer object name %r conflicts with a private form attribute", name)
             else:
                 setattr(self.target, name, obj)

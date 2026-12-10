@@ -1,6 +1,6 @@
 """Convenience painter for the widget's active style."""
 
-from kiteui.gui import QPainter, QPalette
+from kestrelui.gui import QPainter, QPalette
 
 
 class QStylePainter(QPainter):

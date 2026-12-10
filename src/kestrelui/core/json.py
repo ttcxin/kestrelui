@@ -138,7 +138,7 @@ class QJsonValue:
         return self._value == other._value
 
     def __repr__(self):
-        return "kiteui.QtCore.QJsonValue(QJsonValue.Undefined)" if self.isUndefined() else f"kiteui.QtCore.QJsonValue({self._value!r})"
+        return "kestrelui.QtCore.QJsonValue(QJsonValue.Undefined)" if self.isUndefined() else f"kestrelui.QtCore.QJsonValue({self._value!r})"
 
 
 class QJsonParseError:

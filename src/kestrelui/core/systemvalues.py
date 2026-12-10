@@ -13,8 +13,8 @@ from functools import total_ordering
 from pathlib import Path
 import uuid
 
-from kiteui import __version__
-from kiteui._version import QT_VERSION
+from kestrelui import __version__
+from kestrelui._version import QT_VERSION
 
 from .bytearray import QByteArray, _bytes
 
@@ -148,7 +148,7 @@ class QUuid:
         return hash(self._uuid)
 
     def __repr__(self):
-        return f"kiteui.QtCore.QUuid({self.toString()!r})"
+        return f"kestrelui.QtCore.QUuid({self.toString()!r})"
 
 
 class QRandomGenerator:
@@ -335,7 +335,7 @@ class QVersionNumber:
 
     def __repr__(self):
         args = ", ".join(map(str, self._segments))
-        return f"kiteui.QtCore.QVersionNumber({args})"
+        return f"kestrelui.QtCore.QVersionNumber({args})"
 
 
 def _os_release():
@@ -564,7 +564,7 @@ del _name, _family, _version
 
 
 class QLibraryInfo:
-    """Metadata about the installed KiteUI library."""
+    """Metadata about the installed KestrelUI library."""
 
     _compat_version = None
 
@@ -589,7 +589,7 @@ class QLibraryInfo:
 
     @staticmethod
     def location(loc):
-        """Return a KiteUI installation path, or an empty string for absent locations."""
+        """Return a KestrelUI installation path, or an empty string for absent locations."""
         loc = QLibraryInfo.LibraryLocation(loc)
         if loc == QLibraryInfo.PrefixPath:
             return sys.prefix
@@ -602,7 +602,7 @@ class QLibraryInfo:
     @staticmethod
     def version():
         """Return the native or active compatibility version as segments."""
-        compat = sys.modules.get("kiteui.compat")
+        compat = sys.modules.get("kestrelui.compat")
         version = compat.QT_COMPAT_VERSION if compat and compat._finder.roots else __version__
         return QVersionNumber.fromString(QLibraryInfo._compat_version or version)[0]
 

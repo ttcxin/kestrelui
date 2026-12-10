@@ -2,7 +2,7 @@
 
 from weakref import ref
 
-from kiteui.core import QObject
+from kestrelui.core import QObject
 
 from ._textdoc_blocks import Run, coalesce
 from .color import QColor
@@ -27,7 +27,7 @@ class QSyntaxHighlighter(QObject):
         if document is not None:
             # The constructor may run before subclass attributes are initialized.
             self._attach(document)
-            from kiteui.core import QCoreApplication, QTimer
+            from kestrelui.core import QCoreApplication, QTimer
             if QCoreApplication.instance() is not None:
                 QTimer.singleShot(0, lambda: self._initial(document))
 

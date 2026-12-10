@@ -4,10 +4,10 @@ from itertools import product
 
 import pytest
 
-from kiteui.core import QPoint, QSize, Qt
-from kiteui.gui import QIcon, QPixmap
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import QTabBar, QTabWidget, QWidget
+from kestrelui.core import QPoint, QSize, Qt
+from kestrelui.gui import QIcon, QPixmap
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import QTabBar, QTabWidget, QWidget
 
 
 def _tabs(count=3, width=300, direction=Qt.LeftToRight):

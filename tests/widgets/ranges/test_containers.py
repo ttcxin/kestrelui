@@ -4,9 +4,9 @@ from itertools import product
 
 import pytest
 
-from kiteui.core import QMargins, QPoint, QSize, Qt, delete
-from kiteui.test import QSignalSpy, QTest
-from kiteui.widgets import (
+from kestrelui.core import QMargins, QPoint, QSize, Qt, delete
+from kestrelui.test import QSignalSpy, QTest
+from kestrelui.widgets import (
     QAbstractScrollArea, QGroupBox, QScrollArea, QSplitter, QStackedWidget, QWidget,
 )
 

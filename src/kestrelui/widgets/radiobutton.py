@@ -11,7 +11,7 @@ class QRadioButton(QAbstractButton):
 
     _qss_background_mode = "auto"
 
-    _kite_focus_indicator = QStyle.SE_RadioButtonIndicator, 8
+    _kestrel_focus_indicator = QStyle.SE_RadioButtonIndicator, 8
 
     def __init__(self, text="", parent=None):
         if not isinstance(text, str):

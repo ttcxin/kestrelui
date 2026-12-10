@@ -67,7 +67,7 @@ def Q_ENUM(enum):
         raise TypeError("Q_ENUM expects an Enum class")
     namespace = sys._getframe(1).f_locals
     if "__module__" in namespace and "__qualname__" in namespace:
-        namespace.setdefault("__kiteui_enums__", []).append(enum)
+        namespace.setdefault("__kestrelui_enums__", []).append(enum)
     return enum
 
 
@@ -76,10 +76,10 @@ def pyqtClassInfo(name, value):
     entry = QMetaClassInfo(name, value)
     namespace = sys._getframe(1).f_locals
     if "__module__" in namespace and "__qualname__" in namespace:
-        namespace.setdefault("__kiteui_classinfo__", []).append(entry)
+        namespace.setdefault("__kestrelui_classinfo__", []).append(entry)
 
     def decorate(cls):
-        cls.__kiteui_classinfo__ = (*vars(cls).get("__kiteui_classinfo__", ()), entry)
+        cls.__kestrelui_classinfo__ = (*vars(cls).get("__kestrelui_classinfo__", ()), entry)
         _meta_cache.pop(cls, None)
         return cls
 
@@ -380,7 +380,7 @@ class QMetaObject:
                     self._methods.append(method)
                     signals.setdefault(value, method)
             else:
-                for types, name, result in getattr(value, "__kiteui_slots__", ()):
+                for types, name, result in getattr(value, "__kestrelui_slots__", ()):
                     names = _parameters(value)[1:len(types) + 1]
                     self._methods.append(QMetaMethod(name or attr, attr, types, names, QMetaMethod.Slot, result))
         for attr, value in namespace.items():
@@ -394,8 +394,8 @@ class QMetaObject:
             self._properties.append(QMetaProperty("objectName", Property(
                 str, QObject.objectName, QObject.setObjectName, notify=QObject.objectNameChanged),
                 signals[QObject.objectNameChanged]))
-        self._enums.extend(QMetaEnum(enum, self._name) for enum in namespace.get("__kiteui_enums__", ()))
-        self._info.extend(namespace.get("__kiteui_classinfo__", ()))
+        self._enums.extend(QMetaEnum(enum, self._name) for enum in namespace.get("__kestrelui_enums__", ()))
+        self._info.extend(namespace.get("__kestrelui_classinfo__", ()))
 
     @staticmethod
     def invokeMethod(obj, member, *args):
@@ -432,7 +432,7 @@ class QMetaObject:
                 if not callable(slot):
                     continue
                 methods = tuple(group.values())
-                declarations = getattr(slot, "__kiteui_slots__", ())
+                declarations = getattr(slot, "__kestrelui_slots__", ())
                 if not declarations:
                     getattr(child, methods[0]._attr).connect(slot)
                     continue

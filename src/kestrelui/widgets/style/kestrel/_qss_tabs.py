@@ -1,7 +1,7 @@
 """Tab strip, tab pane, and individual stylesheet tab affordances."""
 
-from kiteui.core import QRect, QSize, Qt
-from kiteui.gui import QFontMetrics, QPalette
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.gui import QFontMetrics, QPalette
 
 from ..base import QStyle as S
 from . import _tabs

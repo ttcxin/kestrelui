@@ -21,8 +21,8 @@ PLOTS = ("Plotting.py", "ColorBarItem.py", "InfiniteLine.py",
 def _environment(dpr):
     env = {key: value for key, value in os.environ.items()
            if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
-    env.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen",
-               KITEUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(dpr))
+    env.update(SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen",
+               KESTRELUI_ANIMATIONS="0", QT_SCALE_FACTOR=str(dpr))
     return env
 
 
@@ -70,7 +70,7 @@ def _sheet(stem, tiles, columns, dpr, dark, *, output=OUTPUT):
 def main():
     """Write both scale variants, four contact sheets, and an index."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    os.environ.update(SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen")
+    os.environ.update(SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen")
     plots = {p.name: p for p in pyqtgraph_examples()}
     index = []
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -87,8 +87,8 @@ def main():
                 index.extend([sheet, *captures])
     links = "\n".join(f'<li><a href="{escape(path.name)}">{escape(path.stem)}</a></li>' for path in index)
     (OUTPUT / "index.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>KiteUI ecosystem gallery</title>'
-        f'<h1>KiteUI ecosystem gallery</h1><ul>{links}</ul>\n', encoding="utf-8",
+        '<!doctype html><meta charset="utf-8"><title>KestrelUI ecosystem gallery</title>'
+        f'<h1>KestrelUI ecosystem gallery</h1><ul>{links}</ul>\n', encoding="utf-8",
     )
 
 

@@ -1,8 +1,8 @@
 """Cell storage shared by the item-based widget wrappers."""
 
-from kiteui.core import Qt
-from kiteui.core._model_mime import ITEM_DATA
-from kiteui.gui import QStandardItem
+from kestrelui.core import Qt
+from kestrelui.core._model_mime import ITEM_DATA
+from kestrelui.gui import QStandardItem
 
 
 class _Cell(QStandardItem):
@@ -158,10 +158,10 @@ class _WidgetItem:
 
 
 def _items_from_mime(view, data, item_type):
-    session = view._kite_app._drag_session
+    session = view._kestrel_app._drag_session
     if session is None or session.drag.mimeData() is not data:
         return []
-    payload = getattr(data, "_kite_standard_cells", None)
+    payload = getattr(data, "_kestrel_standard_cells", None)
     if payload is None or bytes(data.data(ITEM_DATA)) != payload[0]:
         return []
     return [item for row in payload[1] for cell in row.values()

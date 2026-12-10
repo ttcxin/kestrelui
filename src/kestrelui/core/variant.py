@@ -129,7 +129,7 @@ class QMetaType:
         if type == cls.QObjectStar:
             return QObject.staticMetaObject
         if type == cls.QFont:
-            from kiteui.gui.font import QFont
+            from kestrelui.gui.font import QFont
             from .metaobject import _meta_for_class
 
             return _meta_for_class(QFont)
@@ -246,7 +246,7 @@ def _convert(value, dst):
             return value.date() if dst == _T.QDate else value.time()
         return QDateTime(value, QTime(0, 0), Qt.LocalTime)
     if dst == _T.QColor:
-        from kiteui.gui.color import QColor
+        from kestrelui.gui.color import QColor
 
         result = QColor(value)
         if not result.isValid():
@@ -298,7 +298,7 @@ class QVariant:
         self._id, self._value = id_, value
 
     def value(self):
-        """Return the wrapped Python or KiteUI value."""
+        """Return the wrapped Python or KestrelUI value."""
         if self._value is not None or not self.isValid():
             return self._value
         make_default = _DEFAULTS.get(self._id)
@@ -306,7 +306,7 @@ class QVariant:
 
     @classmethod
     def fromValue(cls, value):
-        """Construct a variant from a native or KiteUI value."""
+        """Construct a variant from a native or KestrelUI value."""
         return cls(value)
 
     def isValid(self):
@@ -404,7 +404,7 @@ def _accessor(type_, constructor, with_status=False):
 
 
 def _new_color():
-    from kiteui.gui.color import QColor
+    from kestrelui.gui.color import QColor
 
     return QColor()
 

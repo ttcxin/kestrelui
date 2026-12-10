@@ -3,7 +3,7 @@
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QEvent, QModelIndex, QObject, QPersistentModelIndex, Qt, QTimer, Signal
+from kestrelui.core import QEvent, QModelIndex, QObject, QPersistentModelIndex, Qt, QTimer, Signal
 
 from .itemeditorfactory import _read_property, _user_property, _write_property
 from .styleditemdelegate import QStyledItemDelegate

@@ -1,6 +1,6 @@
 """Application-level access to the platform text input service."""
 
-from kiteui.core import QObject, QRectF, Qt
+from kestrelui.core import QObject, QRectF, Qt
 
 
 class QInputMethod(QObject):

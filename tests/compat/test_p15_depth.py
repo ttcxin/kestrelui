@@ -7,10 +7,10 @@ import sys
 
 import pytest
 
-from kiteui.core import QEvent, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, delete, isDeleted
-from kiteui.gui import QColor, QHelpEvent, QIcon, QPainter, QPicture, QPixmap, QPolygonF
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QEvent, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, delete, isDeleted
+from kestrelui.gui import QColor, QHelpEvent, QIcon, QPainter, QPicture, QPixmap, QPolygonF
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QFrame, QGraphicsGridLayout, QGraphicsLinearLayout, QGraphicsView, QGraphicsScene,
     QGraphicsWidget, QGridLayout, QLabel, QLineEdit, QProgressBar, QProgressDialog,
     QPushButton, QScrollArea, QSizePolicy, QStackedLayout, QStackedWidget, QStyle, QToolTip,
@@ -25,7 +25,7 @@ def test_live_qthread_does_not_prevent_process_exit(start_again, parented):
     script = """
 from queue import Queue
 from threading import Event
-from kiteui.core import QObject, QThread
+from kestrelui.core import QObject, QThread
 
 class Worker(QThread):
     def run(self):

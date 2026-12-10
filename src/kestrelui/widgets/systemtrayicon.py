@@ -3,8 +3,8 @@
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QObject, QRect, Signal
-from kiteui.gui import QIcon
+from kestrelui.core import QObject, QRect, Signal
+from kestrelui.gui import QIcon
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 
@@ -47,12 +47,12 @@ class QSystemTrayIcon(_WidgetProperties, QObject):
 
     @staticmethod
     def isSystemTrayAvailable():
-        """Return whether Kite can create a native tray item."""
+        """Return whether Kestrel can create a native tray item."""
         return False
 
     @staticmethod
     def supportsMessages():
-        """Return whether Kite can deliver native tray notifications."""
+        """Return whether Kestrel can deliver native tray notifications."""
         return False
 
     def icon(self):

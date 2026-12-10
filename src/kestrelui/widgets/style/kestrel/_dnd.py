@@ -1,8 +1,8 @@
-"""Kite drop carets and item insertion indicators."""
+"""Kestrel drop carets and item insertion indicators."""
 
-from kiteui.core import QRectF, Qt
-from kiteui.gui import QPen
-from kiteui.gui.tokens import tokenColor
+from kestrelui.core import QRectF, Qt
+from kestrelui.gui import QPen
+from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
 from . import register_primitive

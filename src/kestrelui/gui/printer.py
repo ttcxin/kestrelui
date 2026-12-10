@@ -13,7 +13,7 @@ import warnings
 
 import skia
 
-from kiteui.core import QRectF
+from kestrelui.core import QRectF
 
 from .pagedpaint import QPageLayout, QPageSize, _SkiaPagedDevice, _make_pdf, _publish
 
@@ -261,7 +261,7 @@ class QPrinter(_SkiaPagedDevice):
     def setPageMargins(self, *args, **kwargs):
         """Set margins with QMarginsF or the legacy four-edge and unit overload."""
         if len(args) == 5:
-            from kiteui.core import QMarginsF
+            from kestrelui.core import QMarginsF
             return super().setPageMargins(QMarginsF(*args[:4]), args[4])
         return super().setPageMargins(*args, **kwargs)
 
@@ -383,7 +383,7 @@ class QPrinter(_SkiaPagedDevice):
         filename = self._settings.filename if self._backend is None else ""
         try:
             destination = Path(filename).absolute() if filename else None
-            fd, name = mkstemp(prefix="kiteui-print-", suffix=".pdf",
+            fd, name = mkstemp(prefix="kestrelui-print-", suffix=".pdf",
                                 dir=destination.parent if destination else None)
             self._job_path = Path(name)
             os.close(fd)

@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from ._ranges_track import _LinearSlider
 from .style import QStyle
@@ -13,7 +13,7 @@ class QSlider(_LinearSlider):
 
     _qss_background_mode = "auto"
 
-    _kite_focus_control = QStyle.CC_Slider
+    _kestrel_focus_control = QStyle.CC_Slider
 
     class TickPosition(IntEnum):
         """Select the sides of the groove that show ticks."""

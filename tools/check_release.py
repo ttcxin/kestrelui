@@ -1,4 +1,4 @@
-"""Validate KiteUI's wheel and sdist with the Python standard library."""
+"""Validate KestrelUI's wheel and sdist with the Python standard library."""
 
 import argparse
 from base64 import urlsafe_b64encode
@@ -15,7 +15,7 @@ from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LICENSES = {"LICENSE", "THIRD_PARTY_NOTICES.md", "src/kiteui/gui/text/_data/LICENSE"}
+LICENSES = {"LICENSE", "THIRD_PARTY_NOTICES.md", "src/kestrelui/gui/text/_data/LICENSE"}
 WHEEL_TAG = "py3-none-any"
 
 
@@ -76,10 +76,10 @@ def check_wheel(path, project, readme):
         names = [entry.filename for entry in wheel.infolist() if not entry.is_dir()]
         _archive_paths(names)
         needed = {f"{info}/licenses/{name}" for name in LICENSES}
-        needed |= {"kiteui/__init__.py", "kiteui/__main__.py", "kiteui/_diagnostics.py"}
+        needed |= {"kestrelui/__init__.py", "kestrelui/__main__.py", "kestrelui/_diagnostics.py"}
         require(needed <= set(names), f"Missing wheel files: {needed - set(names)}")
-        require(all(name.startswith(("kiteui/", f"{info}/")) for name in names),
-                "Wheel contains files outside kiteui or dist-info")
+        require(all(name.startswith(("kestrelui/", f"{info}/")) for name in names),
+                "Wheel contains files outside kestrelui or dist-info")
         require(not any(name.endswith((".dll", ".so", ".pyd", ".dylib")) for name in names),
                 "Wheel contains a native library")
         check_metadata(wheel.read(f"{info}/METADATA"), project, readme)
@@ -110,7 +110,7 @@ def check_sdist(path, project, readme):
         require(all(item.isdir() or item.isfile() for item in members), "Non-regular sdist member")
         relative = {item.name.removeprefix(f"{stem}/") for item in members if item.isfile()}
         needed = LICENSES | {"README.md", "CHANGELOG.md", "CONTRIBUTING.md", "pyproject.toml",
-                             "PKG-INFO", "src/kiteui/__main__.py", "examples/README.md"}
+                             "PKG-INFO", "src/kestrelui/__main__.py", "examples/README.md"}
         require(needed <= relative, f"Missing sdist files: {needed - relative}")
         require(not any(name.startswith(("tests/", "tmp/")) or "__pycache__" in name.split("/")
                         for name in relative), "Source distribution contains test or generated files")

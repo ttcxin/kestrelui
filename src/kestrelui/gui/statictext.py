@@ -3,7 +3,7 @@
 from enum import IntEnum
 from math import isfinite
 
-from kiteui.core import QSizeF, Qt
+from kestrelui.core import QSizeF, Qt
 
 from .font import QFont
 from .fontmetrics import _box

@@ -1,4 +1,4 @@
-"""SQLite connections, queries and models for KiteUI."""
+"""SQLite connections, queries and models for KestrelUI."""
 
 # --- p19_sql exports ---
 from ._database import QSqlDatabase, QSqlDriver

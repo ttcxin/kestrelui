@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from kiteui.core import QRect, QSize, Qt
+from kestrelui.core import QRect, QSize, Qt
 
 from .._layoutengine import ItemSpec, distribute
 from ..sizepolicy import QSizePolicy
@@ -14,7 +14,7 @@ ALIGN_MASKS = (Qt.AlignHorizontal_Mask, Qt.AlignVertical_Mask)
 _HORIZONTAL_MASK, _VERTICAL_MASK = map(int, ALIGN_MASKS)
 _RIGHT, _BOTTOM = int(Qt.AlignRight), int(Qt.AlignBottom)
 _HCENTER, _VCENTER = int(Qt.AlignHCenter), int(Qt.AlignVCenter)
-_axis_measurements = ContextVar("kiteui_axis_measurements", default=None)
+_axis_measurements = ContextVar("kestrelui_axis_measurements", default=None)
 _measurement_generation = 0
 
 
@@ -284,7 +284,7 @@ class QWidgetItem(QLayoutItem):
             if requested >= 0:
                 hint = minimum_hint = requested
         minimum = (minimum_hint if shrink else hint) if not ignore else 0
-        app = getattr(widget, "_kite_app", None)
+        app = getattr(widget, "_kestrel_app", None)
         strut = _dimension(app._global_strut, axis) if app is not None else 0
         minimum = min(max(explicit_minimum or minimum, strut), maximum)
         hint = _bounded(0 if ignore else max(hint, minimum_hint), minimum, maximum)

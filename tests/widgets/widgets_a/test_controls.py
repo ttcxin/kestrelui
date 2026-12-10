@@ -5,10 +5,10 @@ from time import perf_counter
 
 import pytest
 
-from kiteui.core import QPoint, QRect, QSize, Qt, delete, setAnimationsEnabled
-from kiteui.gui import QColor, QFont, QFontDatabase, QIcon, QKeySequence, QPalette, QPixmap, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QSize, Qt, delete, setAnimationsEnabled
+from kestrelui.gui import QColor, QFont, QFontDatabase, QIcon, QKeySequence, QPalette, QPixmap, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import (
     QCommandLinkButton, QDialog, QFontComboBox, QKeySequenceEdit, QLabel, QLCDNumber,
     QLineEdit, QPushButton, QToolBox, QVBoxLayout, QWidget,
 )
@@ -31,7 +31,7 @@ def scene():
 
 
 @pytest.mark.parametrize("dpr", [1, 2])
-@pytest.mark.parametrize("palette", [kiteLightPalette, kiteDarkPalette])
+@pytest.mark.parametrize("palette", [kestrelLightPalette, kestrelDarkPalette])
 @pytest.mark.parametrize("text,lit", [
     ("0", "abcdef"), ("1", "bc"), ("2", "abged"), ("3", "abcdg"), ("4", "fgbc"),
     ("5", "afgcd"), ("6", "afegcd"), ("7", "abc"), ("8", "abcdefg"), ("9", "abfgcd"),
@@ -198,7 +198,7 @@ def test_toolbox_active_disable(scene, leader):
 def test_toolbox_chevron_interpolates(scene):
     app, clock = scene
     box, _ = _toolbox(app, Qt.LeftToRight)
-    from kiteui.core.animation import _AnimationDriver
+    from kestrelui.core.animation import _AnimationDriver
     try:
         _AnimationDriver.setClock(clock)
         setAnimationsEnabled(True)
@@ -251,7 +251,7 @@ def test_shortcut_edit_records_chords(scene, count, mode, key, name):
 
 @pytest.mark.parametrize("native", ["kde", "mac", "windows"])
 def test_shortcut_native_display_and_tab_commit(scene, monkeypatch, native):
-    from kiteui.gui import keysequence
+    from kestrelui.gui import keysequence
     app, _ = scene
     monkeypatch.setattr(keysequence, "_platform_override", native)
     host = QWidget()

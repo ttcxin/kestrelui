@@ -1,7 +1,7 @@
 """In-process accessibility observer and tree walker for tests."""
 
-from kiteui.gui.accessible import QAccessible
-from kiteui.platform.a11y import AccessibilityBridge
+from kestrelui.gui.accessible import QAccessible
+from kestrelui.platform.a11y import AccessibilityBridge
 
 
 class AccessibilityObserver(AccessibilityBridge):

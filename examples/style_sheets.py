@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QTimer, Qt
-from kiteui.QtGui import kiteDarkPalette, kiteLightPalette
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QTimer, Qt
+from kestrelui.QtGui import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.QtWidgets import (
     QApplication, QFormLayout, QGroupBox, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -99,7 +99,7 @@ def main():
     if args.frames < 0:
         parser.error("--frames must be nonnegative")
     app = QApplication([])
-    app.setPalette(kiteDarkPalette() if args.theme == "dark" else kiteLightPalette())
+    app.setPalette(kestrelDarkPalette() if args.theme == "dark" else kestrelLightPalette())
     window, _, _ = build_form(args.theme)
     window.show()
     if args.frames:

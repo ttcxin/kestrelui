@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 
-from kiteui.core import Qt
-from kiteui.gui import QKeySequence
-from kiteui.gui.keysequence import _platform
+from kestrelui.core import Qt
+from kestrelui.gui import QKeySequence
+from kestrelui.gui.keysequence import _platform
 
 
 @lru_cache(maxsize=4)

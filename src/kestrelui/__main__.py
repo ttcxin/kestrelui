@@ -1,4 +1,4 @@
-"""Print the KiteUI diagnostic report with python -m kiteui."""
+"""Print the KestrelUI diagnostic report with python -m kestrelui."""
 
 from . import about
 

@@ -1,9 +1,9 @@
 """State-machine transitions that match keyboard and pointer input."""
 
-from kiteui.core.qt import Qt
-from kiteui.core.statemachine import QEventTransition
-from kiteui.gui.events import QKeyEvent, QMouseEvent
-from kiteui.gui.path import QPainterPath
+from kestrelui.core.qt import Qt
+from kestrelui.core.statemachine import QEventTransition
+from kestrelui.gui.events import QKeyEvent, QMouseEvent
+from kestrelui.gui.path import QPainterPath
 
 
 class QKeyEventTransition(QEventTransition):

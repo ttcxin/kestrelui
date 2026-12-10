@@ -2,12 +2,12 @@
 
 from dataclasses import dataclass, field
 
-from kiteui.core import QEvent, QRect, Qt
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, QRect, Qt
+from kestrelui.gui import QPainter
 
 from ._app_support import oriented
 from .style import QStyleOption
-from .style.kite._mainwindow import DOCK_DIVIDER
+from .style.kestrel._mainwindow import DOCK_DIVIDER
 from .tabbar import QTabBar
 from .tabwidget import QTabWidget
 from .widget import QWidget

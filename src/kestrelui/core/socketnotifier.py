@@ -35,7 +35,7 @@ class _ReadinessMonitor:
         self._reader, self._writer = socket.socketpair()
         self._reader.setblocking(False)
         self._writer.setblocking(False)
-        Thread(target=self._run, name="kiteui-socket-readiness", daemon=True).start()
+        Thread(target=self._run, name="kestrelui-socket-readiness", daemon=True).start()
 
     def _wake(self):
         try:

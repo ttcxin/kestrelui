@@ -2,11 +2,11 @@
 
 import pytest
 
-from kiteui.gui import (
+from kestrelui.gui import (
     QColor, QFont, QRegularExpression, QSyntaxHighlighter, QTextBlockFormat, QTextBlockUserData,
     QTextCharFormat, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption,
 )
-from kiteui.test import QSignalSpy
+from kestrelui.test import QSignalSpy
 
 
 _BUFFERS = (
@@ -255,7 +255,7 @@ def test_highlighter_reprocesses_following_block_when_deleted_boundary_changed()
 
 
 def test_block_layout_contains_syntax_highlighter_ranges():
-    from kiteui.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat, QTextDocument
+    from kestrelui.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat, QTextDocument
 
     class Keywords(QSyntaxHighlighter):
         def highlightBlock(self, text):

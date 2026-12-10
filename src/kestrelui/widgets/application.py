@@ -2,11 +2,11 @@
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEvent, QSize as _QSize, Qt, Signal, delete
-from kiteui.gui import QAccessible, QFontMetrics as _QFontMetrics, QGuiApplication
-from kiteui.platform.a11y import _start_bridge
-from kiteui.gui.window import QWindow
-from kiteui.platform.base import (
+from kestrelui.core import QEvent, QSize as _QSize, Qt, Signal, delete
+from kestrelui.gui import QAccessible, QFontMetrics as _QFontMetrics, QGuiApplication
+from kestrelui.platform.a11y import _start_bridge
+from kestrelui.gui.window import QWindow
+from kestrelui.platform.base import (
     ExternalDropEvent, FileDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent, MultiGestureEvent,
     QuitRequestedEvent, TextEditingEvent,
     TextInputEvent, WheelEvent, WindowEvent,
@@ -101,7 +101,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         self._init_keyboard()
         self._init_window_routing()
         self._init_shortcuts()
-        self.setStyle("Kite")
+        self.setStyle("Kestrel")
         from .tooltip import _controller
         _controller()
         from .whatsthis import _help
@@ -147,7 +147,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     @staticmethod
     def widgetAt(*args):
         """Return the topmost widget at a global point."""
-        from kiteui.core import QPoint
+        from kestrelui.core import QPoint
 
         for window in reversed(tuple(QApplication.instance()._shown_windows)):
             point = window.mapFromGlobal(QPoint(*args))
@@ -388,7 +388,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         elif kind is Kind.FOCUS_OUT and window is self._active_window and self.activePopupWidget() is None:
             self._set_active_window(None)
         elif kind in (Kind.MOVED, Kind.RESIZED) and event.data:
-            from kiteui.core import QRect
+            from kestrelui.core import QRect
 
             # Native acknowledgments can arrive after a newer resize or move.
             # The live client rectangle also gives the size of the backing store.
@@ -411,7 +411,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                 self._transition_hover(None, self._hover_pos)
         elif kind is Kind.ENTER and window._visible:
             if not (self._mouse_grabber or self._implicit_grabber):
-                from kiteui.core import QPointF
+                from kestrelui.core import QPointF
 
                 _, x, y = self._platform.mouseButtonsAndPosition()
                 position = QPointF(x, y)

@@ -2,8 +2,8 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QEvent, QSize, QTimer, Qt, Signal
-from kiteui.gui import QPainter, QValidator
+from kestrelui.core import QEvent, QSize, QTimer, Qt, Signal
+from kestrelui.gui import QPainter, QValidator
 
 from .layout import QSizePolicy
 from .lineedit import QLineEdit

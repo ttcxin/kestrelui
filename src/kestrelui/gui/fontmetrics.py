@@ -5,7 +5,7 @@ from functools import lru_cache
 from math import ceil
 import re
 
-from kiteui.core import QRect, QRectF, QSize, QSizeF, Qt
+from kestrelui.core import QRect, QRectF, QSize, QSizeF, Qt
 
 from .font import QFont, _capitalize, _round
 from .text import FontResolver, TextLayout, defaultLocale, elideText

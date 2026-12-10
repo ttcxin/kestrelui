@@ -8,9 +8,9 @@ from weakref import WeakSet as _WeakSet
 import re
 from enum import IntEnum
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QRect, QSize, Qt
-from kiteui.core.geometry import _round
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QRect, QSize, Qt
+from kestrelui.core.geometry import _round
 
 from .image import QImage, QPixmap, _gray
 
@@ -372,7 +372,7 @@ class QIcon:
             config = _ConfigParser(interpolation=None)
             try:
                 if directory.startswith(":/"):
-                    from kiteui.core import QFile
+                    from kestrelui.core import QFile
 
                     data = QFile(directory + "/index.theme")
                     if not data.open(QFile.ReadOnly):

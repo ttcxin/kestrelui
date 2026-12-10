@@ -4,9 +4,9 @@ import argparse
 from decimal import Decimal, DecimalException
 import operator
 
-from kiteui.QtCore import Qt, QTimer
-from kiteui.QtGui import QKeySequence
-from kiteui.QtWidgets import QApplication, QGridLayout, QLineEdit, QPushButton, QShortcut, QWidget
+from kestrelui.QtCore import Qt, QTimer
+from kestrelui.QtGui import QKeySequence
+from kestrelui.QtWidgets import QApplication, QGridLayout, QLineEdit, QPushButton, QShortcut, QWidget
 
 
 _OPERATIONS = {"+": operator.add, "−": operator.sub, "×": operator.mul, "÷": operator.truediv}

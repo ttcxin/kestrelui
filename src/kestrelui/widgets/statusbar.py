@@ -1,11 +1,11 @@
 """Transient messages and persistent indicators at the foot of a window."""
 
-from kiteui.core import QEvent, QRect, QSize, Qt, QTimer, Signal
-from kiteui.gui import QPainter
+from kestrelui.core import QEvent, QRect, QSize, Qt, QTimer, Signal
+from kestrelui.gui import QPainter
 
 from .sizegrip import QSizeGrip
 from .style import QStyle, QStyleOption
-from .style.kite._mainwindow import STATUS_PANEL
+from .style.kestrel._mainwindow import STATUS_PANEL
 from .widget import QWidget
 
 

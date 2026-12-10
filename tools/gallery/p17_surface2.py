@@ -4,9 +4,9 @@ from html import escape
 from pathlib import Path
 
 from examples.p17_surface2 import build_demo
-from kiteui.QtCore import QPoint, Qt
-from kiteui.QtGui import QImage, QPainter, QPalette, kiteDarkPalette
-from kiteui.test import QTest, offscreen
+from kestrelui.QtCore import QPoint, Qt
+from kestrelui.QtGui import QImage, QPainter, QPalette, kestrelDarkPalette
+from kestrelui.test import QTest, offscreen
 
 
 OUTPUT = Path(__file__).resolve().parents[2] / "tmp/gallery/p17_surface2"
@@ -53,7 +53,7 @@ def main():
             suffix = f"{theme}_{dpr}x"
             with offscreen(dpr=dpr) as app:
                 if theme == "dark":
-                    app.setPalette(kiteDarkPalette())
+                    app.setPalette(kestrelDarkPalette())
                 window, editor, angle, preview = build_demo()
                 window.show()
                 app.processEvents()

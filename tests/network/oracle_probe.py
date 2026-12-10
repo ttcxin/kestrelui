@@ -1,4 +1,4 @@
-"""Run original localhost behavior scenarios under KiteUI or PyQt5."""
+"""Run original localhost behavior scenarios under KestrelUI or PyQt5."""
 
 import argparse
 from contextlib import contextmanager
@@ -136,10 +136,10 @@ def probe(core, network):
 def main():
     """Select one runtime and print its probe results as JSON."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("runtime", choices=("kiteui", "PyQt5"))
+    parser.add_argument("runtime", choices=("kestrelui", "PyQt5"))
     args = parser.parse_args()
-    if args.runtime == "kiteui":
-        from kiteui import QtCore, QtNetwork
+    if args.runtime == "kestrelui":
+        from kestrelui import QtCore, QtNetwork
     else:
         from PyQt5 import QtCore, QtNetwork
     print(json.dumps(probe(QtCore, QtNetwork), indent=2, sort_keys=True))

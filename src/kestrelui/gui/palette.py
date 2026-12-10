@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import Qt
+from kestrelui.core import Qt
 
 from .brush import QBrush
 from .color import QColor
@@ -279,15 +279,15 @@ for _enum in (_ColorGroup, _ColorRole):
         setattr(QPalette, _name, _value)
 
 
-def kiteLightPalette():
-    """Return a palette populated with the Kite light theme."""
+def kestrelLightPalette():
+    """Return a palette populated with the Kestrel light theme."""
     palette = QPalette()
     palette._explicit = _ROLE_MASK
     return palette
 
 
-def kiteDarkPalette():
-    """Return a palette populated with the Kite dark theme."""
+def kestrelDarkPalette():
+    """Return a palette populated with the Kestrel dark theme."""
     palette = QPalette()
     palette._brushes = _theme_brushes(True)
     palette._explicit = _ROLE_MASK

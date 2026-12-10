@@ -505,7 +505,7 @@ class QHttpMultiPart(QObject):
             parent, contentType = contentType, self.MixedType
         super().__init__(parent)
         self._type = self.ContentType(contentType)
-        self._boundary = b"kiteui-" + secrets.token_hex(16).encode("ascii")
+        self._boundary = b"kestrelui-" + secrets.token_hex(16).encode("ascii")
         self._parts = []
 
     def append(self, part):

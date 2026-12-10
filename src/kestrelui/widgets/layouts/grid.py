@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from kiteui.core import QRect, Qt
+from kestrelui.core import QRect, Qt
 
 from .._layoutengine import ItemSpec, _weighted_sizes
 from .base import _AxisSpacedLayout

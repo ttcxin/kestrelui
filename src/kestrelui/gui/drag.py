@@ -1,6 +1,6 @@
 """Drag and drop events and the source-side drag object."""
 
-from kiteui.core import QEvent, QObject, QPoint, QPointF, QRect, Qt, Signal
+from kestrelui.core import QEvent, QObject, QPoint, QPointF, QRect, Qt, Signal
 
 from .image import QPixmap
 
@@ -177,7 +177,7 @@ class QDrag(QObject):
 
     def exec(self, supportedActions=Qt.MoveAction, defaultAction=Qt.IgnoreAction):
         """Run a nested event loop until the user drops or cancels."""
-        from kiteui.widgets import QApplication
+        from kestrelui.widgets import QApplication
 
         app = QApplication.instance()
         if self._mime is None or self.source() is None or app is None or app._drag_session is not None:
@@ -195,7 +195,7 @@ class QDrag(QObject):
     @staticmethod
     def cancel():
         """Cancel an in-process drag if one is running."""
-        from kiteui.widgets import QApplication
+        from kestrelui.widgets import QApplication
 
         app = QApplication.instance()
         if app is not None and app._drag_session is not None:

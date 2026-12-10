@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.test import offscreen
+from kestrelui.test import offscreen
 
 
 @pytest.fixture(params=[1, 2], ids=["1x", "2x"])

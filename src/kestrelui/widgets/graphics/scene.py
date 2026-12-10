@@ -9,9 +9,9 @@ from weakref import WeakSet
 
 import skia
 
-from kiteui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
-from kiteui.gui import QBrush, QFont as _QFont, QPalette as _QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
-from kiteui.gui.events import QFocusEvent
+from kestrelui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
+from kestrelui.gui import QBrush, QFont as _QFont, QPalette as _QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
+from kestrelui.gui.events import QFocusEvent
 
 from ..application import QApplication
 from ..style import QStyle, QStyleOptionGraphicsItem
@@ -394,7 +394,7 @@ class QGraphicsScene(QObject):
                                                       and not event.modifiers() & Qt.ShiftModifier))
 
     def _activate_shortcut(self, event):
-        from kiteui.gui import QKeySequence
+        from kestrelui.gui import QKeySequence
 
         pressed = event.key() | int(event.modifiers())
         matches = []
@@ -422,7 +422,7 @@ class QGraphicsScene(QObject):
             actions[0].trigger()
         if matches:
             widget, key, shortcut_id = matches[0]
-            from kiteui.gui.events import QShortcutEvent
+            from kestrelui.gui.events import QShortcutEvent
 
             self.sendEvent(widget, QShortcutEvent(QKeySequence(key), shortcut_id, len(matches) + len(actions) > 1))
         event.accept()

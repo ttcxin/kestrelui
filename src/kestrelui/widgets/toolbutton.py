@@ -2,7 +2,7 @@
 
 from enum import IntEnum
 
-from kiteui.core import QPoint, QSize, Qt, QTimer, Signal
+from kestrelui.core import QPoint, QSize, Qt, QTimer, Signal
 
 from .abstractbutton import QAbstractButton
 from .sizepolicy import QSizePolicy

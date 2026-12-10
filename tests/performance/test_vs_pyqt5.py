@@ -14,7 +14,7 @@ from tools.bench.vs_pyqt5 import __main__ as bench
 @pytest.mark.parametrize("backend", bench.BACKENDS)
 def test_invocation_uses_independent_interpreters(name, backend, monkeypatch):
     def run(command, **kwargs):
-        assert command[:6] == [sys.executable if backend == "kiteui" else str(bench.REFERENCE),
+        assert command[:6] == [sys.executable if backend == "kestrelui" else str(bench.REFERENCE),
                               "-m", "tools.bench.vs_pyqt5", "--worker", backend, name]
         assert command[6:10] == ["--warmup", "1", "--runs", "3"]
         assert ("--started-ns" in command) == (name in bench.STARTUP)
@@ -34,11 +34,11 @@ def test_environment_scrubs_desktop_and_reference_import_path(backend, monkeypat
     monkeypatch.setenv("QT_SCALE_FACTOR", "2")
     monkeypatch.setenv("PYTHONPATH", "custom")
     env = bench.child_env(backend)
-    assert env["KITEUI_PLATFORM"] == env["QT_QPA_PLATFORM"] == "offscreen"
+    assert env["KESTRELUI_PLATFORM"] == env["QT_QPA_PLATFORM"] == "offscreen"
     assert env["QT_SCALE_FACTOR"] == "1"
-    assert env["KITEUI_ANIMATIONS"] == "0"
+    assert env["KESTRELUI_ANIMATIONS"] == "0"
     assert env["PYTHONNOUSERSITE"] == "1"
-    assert env.get("PYTHONPATH") == ("custom" if backend == "kiteui" else None)
+    assert env.get("PYTHONPATH") == ("custom" if backend == "kestrelui" else None)
     assert {"DISPLAY", "WAYLAND_DISPLAY", "PYTHONHOME", "QT_PLUGIN_PATH", "XDG_SESSION_TYPE"}.isdisjoint(env)
 
 
@@ -49,12 +49,12 @@ def test_startup_samples_launch_fresh_children(warmup, runs, profile, monkeypatc
 
     def invoke(backend, name, discard, count, path=None):
         calls.append(path)
-        assert (backend, name, discard, count) == ("kiteui", "startup.form", 0, 1)
+        assert (backend, name, discard, count) == ("kestrelui", "startup.form", 0, 1)
         return {"samples_ms": [len(calls)], "binding": backend}
 
     monkeypatch.setattr(bench, "_invoke", invoke)
-    assert bench.run_backend("kiteui", "startup.form", warmup, runs, target) == {
-        "binding": "kiteui", "samples_ms": list(range(warmup + 1, warmup + runs + 1)),
+    assert bench.run_backend("kestrelui", "startup.form", warmup, runs, target) == {
+        "binding": "kestrelui", "samples_ms": list(range(warmup + 1, warmup + runs + 1)),
     }
     assert calls == [None] * (warmup + runs) + ([target] if profile else [])
 
@@ -68,15 +68,15 @@ def test_reject_invalid_timings(samples, runs):
 
 @pytest.mark.parametrize("args", [
     ["--runs", "0"], ["--warmup", "-1"], ["--scenario", "unknown"], ["--backend", "unknown"],
-    ["--worker", "other", "view.list"], ["--worker", "kiteui", "other"],
-    ["--worker", "kiteui", "startup.form"],
+    ["--worker", "other", "view.list"], ["--worker", "kestrelui", "other"],
+    ["--worker", "kestrelui", "startup.form"],
 ])
 def test_cli_rejects_invalid_arguments(args):
     with pytest.raises(SystemExit, match="2"):
         bench.main(args)
 
 
-@pytest.mark.parametrize("backend", ["kiteui", "pyqt5", None])
+@pytest.mark.parametrize("backend", ["kestrelui", "pyqt5", None])
 def test_report_includes_raw_samples_and_ratio(tmp_path, monkeypatch, backend):
     reference = tmp_path / "reference"
     reference.touch()
@@ -85,7 +85,7 @@ def test_report_includes_raw_samples_and_ratio(tmp_path, monkeypatch, backend):
 
     def run(binding, name, warmup, runs, profile):
         calls.append((binding, name, warmup, runs, profile))
-        return {"samples_ms": [4, 2, 3] if binding == "kiteui" else [2, 1, 1],
+        return {"samples_ms": [4, 2, 3] if binding == "kestrelui" else [2, 1, 1],
                 "python": "3.12", "binding": binding}
 
     monkeypatch.setattr(bench, "run_backend", run)
@@ -102,9 +102,9 @@ def test_report_includes_raw_samples_and_ratio(tmp_path, monkeypatch, backend):
     assert row["name"] == "view.table"
     assert set(report["toolkits"]) == set(backends)
     for binding, call in zip(backends, calls, strict=True):
-        profile = tmp_path / "profiles" / "view.table.prof" if binding == "kiteui" else None
+        profile = tmp_path / "profiles" / "view.table.prof" if binding == "kestrelui" else None
         assert call == (binding, "view.table", 1, 3, profile)
-        expected = {"median_ms": 3, "p95_ms": 4, "samples_ms": [4, 2, 3]} if binding == "kiteui" else {
+        expected = {"median_ms": 3, "p95_ms": 4, "samples_ms": [4, 2, 3]} if binding == "kestrelui" else {
             "median_ms": 1, "p95_ms": 2, "samples_ms": [2, 1, 1],
         }
         assert row[binding] == expected
@@ -113,7 +113,7 @@ def test_report_includes_raw_samples_and_ratio(tmp_path, monkeypatch, backend):
 
 def test_reference_worker_refuses_the_normal_test_environment():
     if Path(sys.prefix).resolve() == bench.SCRATCH.resolve():
-        pytest.fail("test suite must use the KiteUI environment")
+        pytest.fail("test suite must use the KestrelUI environment")
     with pytest.raises(RuntimeError, match="reference must run"):
         bench._worker("pyqt5", "view.table", 1, 3, None, None)
 
@@ -126,8 +126,8 @@ def test_missing_reference_is_reported(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("name", [*bench.STARTUP, "widgets.create", "view.tree_expand", "painter.image"])
-def test_kiteui_worker_executes_the_shared_api(name):
-    result = bench.run_backend("kiteui", name, 0, 1)
-    expected = "KiteUI native" if name == "startup.native" else "KiteUI runtime alias"
+def test_kestrelui_worker_executes_the_shared_api(name):
+    result = bench.run_backend("kestrelui", name, 0, 1)
+    expected = "KestrelUI native" if name == "startup.native" else "KestrelUI runtime alias"
     assert result["binding"] == expected
     assert bench._checked_summary(result["samples_ms"], 1)["median_ms"] > 0

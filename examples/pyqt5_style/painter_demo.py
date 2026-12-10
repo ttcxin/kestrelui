@@ -2,9 +2,9 @@
 
 import argparse
 
-from kiteui.QtCore import QPointF, QTimer, Qt
-from kiteui.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
-from kiteui.QtWidgets import QApplication, QWidget
+from kestrelui.QtCore import QPointF, QTimer, Qt
+from kestrelui.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from kestrelui.QtWidgets import QApplication, QWidget
 
 
 class SketchPad(QWidget):

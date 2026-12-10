@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 from ._properties import _deferred_lookup
 
 _class = _deferred_lookup("bidi", "BIDI")

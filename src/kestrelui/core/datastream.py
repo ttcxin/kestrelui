@@ -411,7 +411,7 @@ class QDataStream:
 
     def writeQColor(self, value):
         """Write a QColor spec byte and five unsigned 16-bit component fields."""
-        from kiteui.gui.color import QColor
+        from kestrelui.gui.color import QColor
 
         color = QColor(value)
         spec = color.spec()
@@ -430,7 +430,7 @@ class QDataStream:
 
     def readQColor(self):
         """Read a serialized QColor, including RGB, HSV, HSL, and extended RGB."""
-        from kiteui.gui.color import QColor
+        from kestrelui.gui.color import QColor
 
         spec = self.readInt8()
         if spec == QColor.ExtendedRgb:
@@ -480,7 +480,7 @@ class QDataStream:
 
     def writeQVariant(self, value):
         """Write values from the supported built-in Qt variant type subset."""
-        from kiteui.gui.color import QColor
+        from kestrelui.gui.color import QColor
 
         if self._variant_depth >= 64:
             raise ValueError("variant lists are nested too deeply")
@@ -506,7 +506,7 @@ class QDataStream:
             getattr(self, "write" + suffix)(value)
 
     def readQVariant(self):
-        """Read a supported Qt variant as a Python or KiteUI value."""
+        """Read a supported Qt variant as a Python or KestrelUI value."""
         type_id = self.readUInt32()
         self.readBool()
         if type_id == 0 or self._status != self.Ok:

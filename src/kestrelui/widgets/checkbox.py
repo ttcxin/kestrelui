@@ -1,7 +1,7 @@
 """Checkable indicators with an optional third state."""
 
-from kiteui.core import QSize, Qt, Signal
-from kiteui.gui.accessible import QAccessible as _Accessible
+from kestrelui.core import QSize, Qt, Signal
+from kestrelui.gui.accessible import QAccessible as _Accessible
 
 from . import _accessible_notify as _a11y
 
@@ -16,7 +16,7 @@ class QCheckBox(QAbstractButton):
     _qss_background_mode = "auto"
 
     _property_readers = QAbstractButton._property_readers | {"tristate": "isTristate"}
-    _kite_focus_indicator = QStyle.SE_CheckBoxIndicator, 4
+    _kestrel_focus_indicator = QStyle.SE_CheckBoxIndicator, 4
 
     stateChanged = Signal(int)
 

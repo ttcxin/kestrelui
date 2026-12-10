@@ -1,7 +1,7 @@
 """Base style protocol and shared style geometry."""
 
-from kiteui.core import QObject, QPoint, QRect, QSize, Qt
-from kiteui.gui import QColor, QIcon, QPainterPath, QPalette, QPixmap, kiteLightPalette
+from kestrelui.core import QObject, QPoint, QRect, QSize, Qt
+from kestrelui.gui import QColor, QIcon, QPainterPath, QPalette, QPixmap, kestrelLightPalette
 
 from ._enums import (
     ComplexControl, ContentsType, ControlElement, PixelMetric, PrimitiveElement,
@@ -75,7 +75,7 @@ class QStyle(QObject):
 
     def standardPalette(self):
         """Return the default palette supplied by the style."""
-        return kiteLightPalette()
+        return kestrelLightPalette()
 
     def standardPixmap(self, pixmap, option=None, widget=None):
         """Return a standard pixmap, if the style supplies it."""

@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from kiteui.QtCore import QDir, QMimeData, QModelIndex, QPersistentModelIndex, QPoint, QPointF, QRect, QSize, Qt, QTimer
-from kiteui.QtGui import (
+from kestrelui.QtCore import QDir, QMimeData, QModelIndex, QPersistentModelIndex, QPoint, QPointF, QRect, QSize, Qt, QTimer
+from kestrelui.QtGui import (
     QBrush, QColor, QDrag, QEnterEvent, QFont, QImage, QPainter, QPainterPath, QPixmap, QRasterWindow,
     QStandardItem, QStandardItemModel, QTextCharFormat, QWheelEvent,
 )
-from kiteui.QtWidgets import QComboBox, QListView, QListWidget, QListWidgetItem, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QWidget
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import QVBoxLayout
+from kestrelui.QtWidgets import QComboBox, QListView, QListWidget, QListWidgetItem, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QWidget
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import QVBoxLayout
 from tools.api_surface import CorpusVisitor, compare, declared_properties, describe, signal_arity
 
 
@@ -33,7 +33,7 @@ def _facts(field):
 
 def _resolve(path):
     module, *parts = path.split(".")
-    obj = import_module(f"kiteui.{module}")
+    obj = import_module(f"kestrelui.{module}")
     for part in parts:
         obj = getattr(obj, part)
     return obj
@@ -372,12 +372,12 @@ def update(source: Image):
 def test_compare_preserves_gaps_extensions_and_enum_mismatches():
     reference = {"Member": {"kind": "enum", "values": {"One": 1, "Two": 2}},
                  "put": {"kind": "callable", "arities": [[1, 2]]}}
-    kite = {"Member": {"kind": "enum", "values": {"One": -1, "Zero": 0}},
+    kestrel = {"Member": {"kind": "enum", "values": {"One": -1, "Zero": 0}},
             "other": {"kind": "property"}}
     gaps, extensions, enums, aliases = {}, {}, {}, {}
-    result = compare(kite, reference, "QtCore.Owned", gaps, extensions, enums, aliases)
+    result = compare(kestrel, reference, "QtCore.Owned", gaps, extensions, enums, aliases)
     assert gaps == {"put": reference["put"]}
-    assert extensions == {"other": kite["other"]}
+    assert extensions == {"other": kestrel["other"]}
     assert result["Member"] == {
         "enum_missing": {"Two": 2}, "enum_mismatches": {"One": [1, -1]},
         "enum_extensions": {"Zero": 0},

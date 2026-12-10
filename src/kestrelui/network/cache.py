@@ -157,7 +157,7 @@ class QNetworkDiskCache(QAbstractNetworkCache):
             type(self).expire(self)
 
     def _entry(self, url):
-        name = sha256(bytes(QUrl(url).toEncoded())).hexdigest() + ".kitecache"
+        name = sha256(bytes(QUrl(url).toEncoded())).hexdigest() + ".kestrelcache"
         return self._directory / name if self._directory is not None else None
 
     def _read_entry(self, url):
@@ -247,7 +247,7 @@ class QNetworkDiskCache(QAbstractNetworkCache):
 
     def _files(self):
         if self._directory is not None:
-            for path in self._directory.glob("*.kitecache"):
+            for path in self._directory.glob("*.kestrelcache"):
                 try:
                     stats = path.stat()
                 except OSError:
@@ -285,7 +285,7 @@ class QNetworkDiskCache(QAbstractNetworkCache):
                     continue
 
     def fileMetaData(self, fileName):
-        """Read metadata stored in a KiteUI cache file."""
+        """Read metadata stored in a KestrelUI cache file."""
         try:
             with Path(fileName).open("rb") as file:
                 return _read_metadata(file)

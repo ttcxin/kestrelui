@@ -1,10 +1,10 @@
-"""Translate SDL keyboard input into the integer values used by KiteUI."""
+"""Translate SDL keyboard input into the integer values used by KestrelUI."""
 
 from __future__ import annotations
 
 import sys
 
-from kiteui.core import QCoreApplication, Qt
+from kestrelui.core import QCoreApplication, Qt
 
 from .. import qtvalues as qt
 from ._bindings import KMOD_ALT, KMOD_CTRL, KMOD_GUI, KMOD_MODE, KMOD_SHIFT, SDLK_SCANCODE_MASK

@@ -4,15 +4,15 @@ from dataclasses import replace
 from math import ceil
 from weakref import ref
 
-from kiteui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
-from kiteui.gui import QFont, QPalette, QTextDocumentLite
-from kiteui.gui.text import LayoutOptions, TextLayout, TextSpan, WrapMode
+from kestrelui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
+from kestrelui.gui import QFont, QPalette, QTextDocumentLite
+from kestrelui.gui.text import LayoutOptions, TextLayout, TextSpan, WrapMode
 
-from kiteui.gui.windowevents import QHelpEvent
+from kestrelui.gui.windowevents import QHelpEvent
 
 from .application import QApplication
 from .style import QStyle, QStyleOption, QStylePainter
-from .style.kite._tooltip import TOOLTIP_FONT_SIZE, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
+from .style.kestrel._tooltip import TOOLTIP_FONT_SIZE, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_WIDTH
 from .widget import QWidget
 
 
@@ -62,7 +62,7 @@ class QToolTip:
 
     @staticmethod
     def setFont(font):
-        """Customize the font attributes used with Kite's fixed tooltip size."""
+        """Customize the font attributes used with Kestrel's fixed tooltip size."""
         manager = _controller()
         manager.custom_font = QFont(font)
         manager.refresh()

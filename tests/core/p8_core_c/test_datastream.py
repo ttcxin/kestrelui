@@ -5,11 +5,11 @@ import struct
 
 import pytest
 
-from kiteui.QtCore import (
+from kestrelui.QtCore import (
     QBitArray, QBuffer, QByteArray, QDataStream as Stream, QDate, QDateTime,
     QIODevice, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, QTime, QTimeZone, Qt, QUrl,
 )
-from kiteui.QtGui import QColor
+from kestrelui.QtGui import QColor
 
 
 # Field widths and component order from the public "Serializing Qt Data Types"
@@ -94,11 +94,11 @@ def test_all_qt5_stream_versions(version, number):
     stream = Stream(wire, QIODevice.ReadWrite)
     stream.setVersion(version)
     assert stream.version() == number
-    stream.writeQString("Kite")
+    stream.writeQString("Wren")
     stream.writeQDate(QDate(2024, 1, 1))
-    assert bytes(wire).hex() == "00000008004b0069007400650000000000258a97"
+    assert bytes(wire).hex() == "00000008005700720065006e0000000000258a97"
     stream.device().seek(0)
-    assert stream.readQString() == "Kite"
+    assert stream.readQString() == "Wren"
     assert stream.readQDate() == QDate(2024, 1, 1)
 
 

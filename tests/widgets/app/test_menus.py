@@ -4,9 +4,9 @@ import itertools
 
 import pytest
 
-from kiteui.core import QPoint, Qt, QTimer
-from kiteui.test import QSignalSpy, QTest, offscreen
-from kiteui.widgets import QAction, QLineEdit, QMainWindow, QMenu, QPushButton, QSpinBox, QWidget
+from kestrelui.core import QPoint, Qt, QTimer
+from kestrelui.test import QSignalSpy, QTest, offscreen
+from kestrelui.widgets import QAction, QLineEdit, QMainWindow, QMenu, QPushButton, QSpinBox, QWidget
 
 
 @pytest.mark.parametrize("initial", [None, 0, 1, 2])

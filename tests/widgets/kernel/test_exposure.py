@@ -2,14 +2,14 @@
 
 import pytest
 
-from kiteui.core import Qt, delete
-from kiteui.test import QTest
-from kiteui.widgets import QApplication, QWidget
+from kestrelui.core import Qt, delete
+from kestrelui.test import QTest
+from kestrelui.widgets import QApplication, QWidget
 
 
 @pytest.fixture
 def sdl_application(monkeypatch):
-    monkeypatch.delenv("KITEUI_PLATFORM", raising=False)
+    monkeypatch.delenv("KESTRELUI_PLATFORM", raising=False)
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     monkeypatch.setenv("SDL_VIDEODRIVER", "offscreen")
@@ -35,7 +35,7 @@ def test_wait_for_exposure_with_sdl2_offscreen_driver(sdl_application):
 def test_sdl_input_error_explains_how_to_use_offscreen(sdl_application):
     window = QWidget()
 
-    with pytest.raises(RuntimeError, match=r"KITEUI_PLATFORM=offscreen.*kiteui\.test\.offscreen_fixture"):
+    with pytest.raises(RuntimeError, match=r"KESTRELUI_PLATFORM=offscreen.*kestrelui\.test\.offscreen_fixture"):
         QTest.mouseClick(window)
 
 

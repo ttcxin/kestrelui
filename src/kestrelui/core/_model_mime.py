@@ -1,4 +1,4 @@
-"""Versioned Kite item data carried under Qt's item-model MIME name."""
+"""Versioned Kestrel item data carried under Qt's item-model MIME name."""
 
 import base64
 import binascii
@@ -67,7 +67,7 @@ def make_mime(model, indexes):
         wire.append(cells)
     mime = QMimeData()
     mime.setData(ITEM_DATA, json.dumps({"version": 1, "rows": wire}, separators=(",", ":")).encode())
-    mime._kite_model_records = (bytes(mime.data(ITEM_DATA)), records)
+    mime._kestrel_model_records = (bytes(mime.data(ITEM_DATA)), records)
     return mime
 
 
@@ -75,7 +75,7 @@ def read_mime(mime):
     if mime is None or not mime.hasFormat(ITEM_DATA):
         return None
     raw = bytes(mime.data(ITEM_DATA))
-    local = getattr(mime, "_kite_model_records", None)
+    local = getattr(mime, "_kestrel_model_records", None)
     if local is not None and raw == local[0]:
         return local[1]
     try:

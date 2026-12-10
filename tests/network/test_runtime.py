@@ -19,6 +19,6 @@ def test_run_pyqt5_style_script(tmp_path):
         "print('alias fetch')\n",
         encoding="utf-8",
     )
-    process = subprocess.run([sys.executable, "-m", "kiteui.run", str(script)], capture_output=True,
+    process = subprocess.run([sys.executable, "-m", "kestrelui.run", str(script)], capture_output=True,
                              text=True, timeout=10, check=True)
     assert process.stdout.strip() == "alias fetch"

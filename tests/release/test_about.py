@@ -10,11 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import kiteui
-from kiteui import _diagnostics
-from kiteui.QtCore import PYQT_VERSION, PYQT_VERSION_STR, QLibraryInfo
-from kiteui.platform.base import ScreenInfo
-from kiteui.test import offscreen
+import kestrelui
+from kestrelui import _diagnostics
+from kestrelui.QtCore import PYQT_VERSION, PYQT_VERSION_STR, QLibraryInfo
+from kestrelui.platform.base import ScreenInfo
+from kestrelui.test import offscreen
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,16 +28,16 @@ def report_fields(output):
 @pytest.fixture(scope="module")
 def cli_report():
     env = {
-        **os.environ, "KITEUI_PLATFORM": "offscreen", "KITEUI_ACCESSIBILITY": "0",
+        **os.environ, "KESTRELUI_PLATFORM": "offscreen", "KESTRELUI_ACCESSIBILITY": "0",
         "PYTHONPATH": str(ROOT / "src"),
     }
-    result = subprocess.run([sys.executable, "-m", "kiteui"], cwd=ROOT,
+    result = subprocess.run([sys.executable, "-m", "kestrelui"], cwd=ROOT,
                             env=env, check=True, capture_output=True, text=True, timeout=20)
     return report_fields(result.stdout)
 
 
 @pytest.mark.parametrize("label,expected", [
-    ("KiteUI", re.escape(RC2)),
+    ("KestrelUI", re.escape(RC2)),
     ("Python", r"\d+\.\d+\.\d+.*"),
     ("Platform", r"\S.*"),
     ("SDL2 library path", r"\S.*"),
@@ -47,7 +47,7 @@ def cli_report():
     ("NumPy", r"\d+\.\d+.*"),
     ("Platform backend", "offscreen"),
     ("Primary screen DPR", "offscreen"),
-    ("Accessibility bridge", r"disabled \(KITEUI_ACCESSIBILITY=0\)"),
+    ("Accessibility bridge", r"disabled \(KESTRELUI_ACCESSIBILITY=0\)"),
     ("Licence audit", r"NumPy-bundled libgfortran accepted \(owner decision 2026-12-09, Option A\)"),
 ])
 def test_cli_field(cli_report, label, expected):
@@ -55,9 +55,9 @@ def test_cli_field(cli_report, label, expected):
 
 
 def test_about_prints_same_block_as_cli(cli_report, monkeypatch, capsys):
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
-    monkeypatch.setenv("KITEUI_ACCESSIBILITY", "0")
-    assert kiteui.about() is None
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
+    monkeypatch.setenv("KESTRELUI_ACCESSIBILITY", "0")
+    assert kestrelui.about() is None
     assert report_fields(capsys.readouterr().out) == cli_report
 
 
@@ -67,7 +67,7 @@ def test_reports_loaded_dependency_versions(cli_report):
 
 
 def test_pyqt_version_mapping():
-    assert PYQT_VERSION_STR == kiteui.__version__ == RC2
+    assert PYQT_VERSION_STR == kestrelui.__version__ == RC2
     assert PYQT_VERSION == 0x000100
     assert QLibraryInfo.version().toString() == "0.1.0"
 
@@ -80,13 +80,13 @@ def test_release_document_advertises_candidate(source):
 
 
 def test_about_reuses_active_application(monkeypatch, capsys):
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
-    monkeypatch.setenv("KITEUI_ACCESSIBILITY", "0")
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
+    monkeypatch.setenv("KESTRELUI_ACCESSIBILITY", "0")
     with offscreen() as app:
         # An injected platform takes precedence over the environment.
         app._platform.name = "injected"
         app._platform._screens = [ScreenInfo((0, 0, 100, 100), (0, 0, 100, 100), 1.75, 60, "Primary")]
-        kiteui.about()
+        kestrelui.about()
         fields = report_fields(capsys.readouterr().out)
         assert fields["Platform backend"] == "injected"
         assert fields["Primary screen DPR"] == "1.75"
@@ -94,14 +94,14 @@ def test_about_reuses_active_application(monkeypatch, capsys):
 
 
 def test_no_sdl_library_still_reports_offscreen(monkeypatch, capsys):
-    from kiteui.platform.sdl2 import _lib
+    from kestrelui.platform.sdl2 import _lib
 
     def unavailable():
         raise RuntimeError("SDL missing")
 
     monkeypatch.setattr(_lib, "load_sdl", unavailable)
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
-    kiteui.about()
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
+    kestrelui.about()
     fields = report_fields(capsys.readouterr().out)
     assert fields["SDL2 library path"] == "unavailable (SDL missing)"
     assert fields["SDL2 version"] == "unavailable"
@@ -109,10 +109,10 @@ def test_no_sdl_library_still_reports_offscreen(monkeypatch, capsys):
 
 
 def test_default_sdl_probe_leaves_backend_available(monkeypatch, capsys):
-    from kiteui.platform import createPlatform
+    from kestrelui.platform import createPlatform
 
-    monkeypatch.delenv("KITEUI_PLATFORM", raising=False)
-    kiteui.about()
+    monkeypatch.delenv("KESTRELUI_PLATFORM", raising=False)
+    kestrelui.about()
     fields = report_fields(capsys.readouterr().out)
     assert fields["Platform backend"] == "sdl2"
     assert float(fields["Primary screen DPR"]) > 0
@@ -124,10 +124,10 @@ def test_default_sdl_probe_leaves_backend_available(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("platform,configured,available,app,status", [
-    ("linux", "0", True, None, "disabled (KITEUI_ACCESSIBILITY=0)"),
+    ("linux", "0", True, None, "disabled (KESTRELUI_ACCESSIBILITY=0)"),
     ("win32", None, True, None, "unavailable on this platform"),
     ("darwin", None, True, None, "unavailable on this platform"),
-    ("linux", None, False, None, "unavailable (install kiteui[a11y] for AT-SPI2)"),
+    ("linux", None, False, None, "unavailable (install kestrelui[a11y] for AT-SPI2)"),
     ("linux", None, True, None, "inactive (AT-SPI2 available, no GUI application)"),
     ("linux", None, True, SimpleNamespace(), "inactive (AT-SPI2 did not connect)"),
     ("linux", None, True, SimpleNamespace(_accessibility_bridge=object()), "active (AT-SPI2)"),
@@ -136,16 +136,16 @@ def test_accessibility_status(monkeypatch, platform, configured, available, app,
     monkeypatch.setattr(_diagnostics, "sys", SimpleNamespace(platform=platform))
     monkeypatch.setattr(_diagnostics.util, "find_spec", lambda _: object() if available else None)
     if configured is None:
-        monkeypatch.delenv("KITEUI_ACCESSIBILITY", raising=False)
+        monkeypatch.delenv("KESTRELUI_ACCESSIBILITY", raising=False)
     else:
-        monkeypatch.setenv("KITEUI_ACCESSIBILITY", configured)
+        monkeypatch.setenv("KESTRELUI_ACCESSIBILITY", configured)
     assert _diagnostics._accessibility_status(app) == status
 
 
 def test_explicit_sdl_path_is_reported(monkeypatch, cli_report, capsys):
     path = Path(cli_report["SDL2 library path"])
     assert path.is_file()
-    monkeypatch.setenv("KITEUI_SDL2_LIBRARY", str(path))
-    monkeypatch.setenv("KITEUI_PLATFORM", "offscreen")
-    kiteui.about()
+    monkeypatch.setenv("KESTRELUI_SDL2_LIBRARY", str(path))
+    monkeypatch.setenv("KESTRELUI_PLATFORM", "offscreen")
+    kestrelui.about()
     assert Path(report_fields(capsys.readouterr().out)["SDL2 library path"]).samefile(path)

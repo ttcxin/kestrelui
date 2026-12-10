@@ -1,8 +1,8 @@
 """Exercise application components through their normal entry points."""
 
-from kiteui.core import Qt, QTimer
-from kiteui.test import QTest
-from kiteui.widgets import QDockWidget, QInputDialog, QLabel, QMainWindow, QMessageBox
+from kestrelui.core import Qt, QTimer
+from kestrelui.test import QTest
+from kestrelui.widgets import QDockWidget, QInputDialog, QLabel, QMainWindow, QMessageBox
 
 
 def test_application_shell(app):

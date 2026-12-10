@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.core import QEasingCurve, QPointF
+from kestrelui.core import QEasingCurve, QPointF
 
 
 @pytest.mark.parametrize("kind", [kind for kind in QEasingCurve.Type if kind != QEasingCurve.NCurveTypes])

@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QEvent, Qt, Signal, delete
-from kiteui.gui import QFont, QPalette
-from kiteui.gui.keysequence import _platform
+from kestrelui.core import QEvent, Qt, Signal, delete
+from kestrelui.gui import QFont, QPalette
+from kestrelui.gui.keysequence import _platform
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
 from .abstractbutton import QAbstractButton
@@ -428,7 +428,7 @@ class QWizard(_WidgetProperties, QDialog):
             label.setFont(font)
 
     def setStepPanelVisible(self, visible):
-        """Toggle Kite's built-in list of page titles."""
+        """Toggle Kestrel's built-in list of page titles."""
         self._steps = bool(visible)
         self._refresh_steps()
 
@@ -666,7 +666,7 @@ class QWizard(_WidgetProperties, QDialog):
         return self._wizard_style
 
     def setWizardStyle(self, style):
-        """Store a Qt style preference while using Kite's visual treatment."""
+        """Store a Qt style preference while using Kestrel's visual treatment."""
         self._wizard_style = self.WizardStyle(style)
 
     def titleFormat(self):

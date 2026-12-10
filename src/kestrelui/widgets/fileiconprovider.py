@@ -3,15 +3,15 @@
 import os
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QFileInfo
-from kiteui.gui import QIcon, QPalette, kiteLightPalette
+from kestrelui.core import QFileInfo
+from kestrelui.gui import QIcon, QPalette, kestrelLightPalette
 
 from .application import QApplication
-from .style.kite._extras import file_glyph_icon
+from .style.kestrel._extras import file_glyph_icon
 
 
 class QFileIconProvider:
-    """Provide Kite icons for filesystem entries and common locations."""
+    """Provide Kestrel icons for filesystem entries and common locations."""
 
     class IconType(IntEnum):
         """Recognized classes of filesystem icons."""
@@ -46,7 +46,7 @@ class QFileIconProvider:
             kind = self.IconType(type)
             name = ("computer", "home", "folder", "computer", "computer", "folder", "file")[kind]
         app = QApplication.instance()
-        palette = app.palette() if app else kiteLightPalette()
+        palette = app.palette() if app else kestrelLightPalette()
         key = name, palette.color(QPalette.Text).rgba(), palette.color(QPalette.Disabled, QPalette.Text).rgba()
         if key not in self._icons:
             self._icons[key] = file_glyph_icon(name, palette)

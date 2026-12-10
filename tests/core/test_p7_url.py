@@ -2,9 +2,9 @@
 
 import pytest
 
-from kiteui.QtCore import QByteArray, QUrl, QUrlQuery
-from kiteui.QtGui import QDesktopServices
-from kiteui.gui import desktopservices
+from kestrelui.QtCore import QByteArray, QUrl, QUrlQuery
+from kestrelui.QtGui import QDesktopServices
+from kestrelui.gui import desktopservices
 
 
 @pytest.mark.parametrize("reference,expected", (
@@ -62,7 +62,7 @@ def test_rfc3986_examples(reference, expected):
 
 @pytest.mark.parametrize("path,normalized,encoded", (
     ("/tmp/a b#c", "/tmp/a b#c", b"file:///tmp/a%20b%23c"),
-    ("C:\\Kite UI\\a#b", "C:/Kite UI/a#b", b"file:///C:/Kite%20UI/a%23b"),
+    ("C:\\Kestrel UI\\a#b", "C:/Kestrel UI/a#b", b"file:///C:/Kestrel%20UI/a%23b"),
     ("\\\\host\\share\\a b", "//host/share/a b", b"file://host/share/a%20b"),
     ("relative/a?#", "relative/a?#", b"file:relative/a%3F%23"),
     ("/tmp/%20", "/tmp/%20", b"file:///tmp/%2520"),

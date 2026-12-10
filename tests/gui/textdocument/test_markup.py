@@ -2,7 +2,7 @@
 
 import pytest
 
-from kiteui.gui import QColor, QFont, QTextDocument
+from kestrelui.gui import QColor, QFont, QTextDocument
 
 
 def _runs(document):
@@ -81,7 +81,7 @@ def test_markdown_keeps_supported_html_styles_and_entities():
 
 
 def test_lite_reader_preserves_new_inline_aliases_and_font_css():
-    from kiteui.gui import QTextDocumentLite
+    from kestrelui.gui import QTextDocumentLite
 
     document = QTextDocumentLite('<p><strong>Bold</strong> <em>Italic</em> '
                                  '<span style="font-family:monospace;text-decoration:underline">Code</span></p>')

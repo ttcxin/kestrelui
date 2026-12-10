@@ -3,7 +3,7 @@
 from bisect import bisect_left, bisect_right
 from enum import IntEnum
 
-from kiteui.core import QEvent as _QEvent, QModelIndex, QPersistentModelIndex, QPoint as _QPoint, QRect as _QRect, QSize, Qt, Signal as _Signal
+from kestrelui.core import QEvent as _QEvent, QModelIndex, QPersistentModelIndex, QPoint as _QPoint, QRect as _QRect, QSize, Qt, Signal as _Signal
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
@@ -148,7 +148,7 @@ class QListView(QAbstractItemView):
                 index = self._item_move_index
                 if origin is not None and index.isValid():
                     delta = event.pos() - origin
-                    if delta.manhattanLength() >= self._kite_app.startDragDistance():
+                    if delta.manhattanLength() >= self._kestrel_app.startDragDistance():
                         self.setPositionForIndex(self.rectForIndex(index).topLeft() + delta, index)
                         self.indexesMoved.emit([index])
         return super().viewportEvent(event)

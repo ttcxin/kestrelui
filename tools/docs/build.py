@@ -1,4 +1,4 @@
-"""Build the KiteUI documentation site from repository sources and live exports."""
+"""Build the KestrelUI documentation site from repository sources and live exports."""
 
 import argparse
 import ast
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 if __package__ in {None, ""}:
     sys.path.insert(0, str(ROOT))
 
-from kiteui.gui.tokens import DARK, LIGHT
+from kestrelui.gui.tokens import DARK, LIGHT
 from tools.docs import reference
 from tools.docs.markup import code_html, inline, markdown
 
@@ -110,7 +110,7 @@ def _theme_tokens(tokens):
 
 
 def stylesheet():
-    """Combine the two Kite palettes with the site layout and editor colours."""
+    """Combine the two Kestrel palettes with the site layout and editor colours."""
     layout = (HERE / "site.css").read_text(encoding="utf-8")
     return (
         f":root {{\n  color-scheme: light;\n{_theme_tokens(LIGHT)}\n}}\n"
@@ -175,7 +175,7 @@ class Site:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} | KiteUI</title>
+<title>{escape(title)} | KestrelUI</title>
 <link rel="stylesheet" href="{href('assets/site.css')}">
 <script defer src="{href('assets/search.js')}"></script>
 </head>
@@ -183,7 +183,7 @@ class Site:
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <div class="top-inner">
-    <a class="brand" href="{href('index.html')}">KiteUI</a>
+    <a class="brand" href="{href('index.html')}">KestrelUI</a>
     <form role="search" data-index="{href('search-index.json')}">
       <label class="visually-hidden" for="search">Search documentation</label>
       <input id="search" type="search" placeholder="Search documentation" autocomplete="off"
@@ -240,14 +240,14 @@ def _prose(site, tutorials):
 </div>
 <figure>
   <a href="examples/widgets_tour.html">
-    <img src="examples/widgets_tour.png" alt="KiteUI widgets tour">
+    <img src="examples/widgets_tour.png" alt="KestrelUI widgets tour">
   </a>
   <figcaption>Widgets tour</figcaption>
 </figure>
 <h2 id="features">Features</h2>
 {markdown(feature_list, lambda url: site.link("index.html", url, "README.md"))}
 """
-    site.page("index.html", "KiteUI documentation", home)
+    site.page("index.html", "KestrelUI documentation", home)
     route = "getting-started.html"
     starting = "\n\n".join(f"## {section}\n\n{_readme_section(readme, section)}"
                             for section in ("Install", "Quick start", "Platforms and development"))
@@ -282,7 +282,7 @@ def _reference(site):
     groups = {}
     for module, exports in modules:
         route = reference.module_path(module)
-        links.append(f'<li><a href="{relative("api/index.html", route)}">kiteui.{module}</a></li>')
+        links.append(f'<li><a href="{relative("api/index.html", route)}">kestrelui.{module}</a></li>')
         sections = defaultdict(list)
         for name, value in exports:
             if isclass(value):
@@ -295,22 +295,22 @@ def _reference(site):
                     module, name, value, grouped, class_routes, coverage, bullets,
                     lambda url, source=None: site.link(class_route, url, source),
                 )
-                site.page(class_route, name, body, kind="Class", context=f"kiteui.{module}")
+                site.page(class_route, name, body, kind="Class", context=f"kestrelui.{module}")
                 for method, *_ in grouped["Methods"]:
-                    site.add_search(f"{name}.{method}", f"{class_route}#{method}", "Method", f"kiteui.{module}")
+                    site.add_search(f"{name}.{method}", f"{class_route}#{method}", "Method", f"kestrelui.{module}")
             elif callable(value):
                 sections["Functions"].append(
                     f'<li id="{name}"><code>{escape(name + reference.signature(value))}</code>'
                     f'<p>{inline(reference.summary(value))}</p></li>'
                 )
-                site.add_search(name, f"{route}#{name}", "Function", f"kiteui.{module}")
+                site.add_search(name, f"{route}#{name}", "Function", f"kestrelui.{module}")
             else:
                 sections["Constants"].append(f'<li><code>{escape(name)}</code></li>')
         body = "".join(
             f'<h2>{heading}</h2><ul class="navigation-list">{ "".join(sections[heading]) }</ul>'
             for heading in ("Classes", "Functions", "Constants") if sections[heading]
         )
-        site.page(route, f"kiteui.{module}", body, kind="Module")
+        site.page(route, f"kestrelui.{module}", body, kind="Module")
     site.page("api/index.html", "API reference", f'<ul class="navigation-list">{"".join(links)}</ul>')
 
 
@@ -323,7 +323,7 @@ def _capture_environment(sandbox):
     variables.update(
         HOME=sandbox, USERPROFILE=sandbox, APPDATA=sandbox, LOCALAPPDATA=sandbox,
         XDG_CONFIG_HOME=sandbox, XDG_DATA_HOME=sandbox, XDG_CACHE_HOME=sandbox,
-        SDL_VIDEODRIVER="offscreen", KITEUI_PLATFORM="offscreen", KITEUI_ANIMATIONS="0",
+        SDL_VIDEODRIVER="offscreen", KESTRELUI_PLATFORM="offscreen", KESTRELUI_ANIMATIONS="0",
         PYTHONUTF8="1", PYTHONPATH=os.pathsep.join(str(Path(p).resolve()) for p in sys.path if p),
     )
     return variables
@@ -358,7 +358,7 @@ def _examples(site, examples):
                 site.asset(ROOT / "docs/screenshots" / image, image)
             else:
                 _capture_example(site, file, slug, demo, variables, image)
-            alt = f"{title} running in KiteUI"
+            alt = f"{title} running in KestrelUI"
             screenshot = lambda page: (
                 f'<img src="{relative(page, image)}" alt="{escape(alt)}" loading="lazy">'
             )
@@ -383,7 +383,7 @@ def _capture_example(site, file, slug, demo, variables, image):
     image_file.unlink(missing_ok=True)
     capture = subprocess.run(
         [sys.executable, str(HERE / "capture.py"), str(file), str(image_file),
-         *(("--theme", "Kite Midnight") if slug == "theme_switcher" else ())],
+         *(("--theme", "Kestrel Midnight") if slug == "theme_switcher" else ())],
         cwd=demo, env=variables, capture_output=True, text=True, encoding="utf-8",
         errors="replace", timeout=12,
     )
@@ -400,7 +400,7 @@ def example_sources(*, include_ecosystem=False):
             continue
         with tokenize.open(file) as stream:
             first_line = stream.readline()
-        if not first_line.startswith(("# Generated by kiteui.uic.", "# Generated by kiteui.rcc.")):
+        if not first_line.startswith(("# Generated by kestrelui.uic.", "# Generated by kestrelui.rcc.")):
             yield file
 
 

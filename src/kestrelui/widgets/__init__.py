@@ -1,6 +1,6 @@
-"""KiteUI widgets, layouts, and styles."""
+"""KestrelUI widgets, layouts, and styles."""
 
-from kiteui._lazy import exports as _exports
+from kestrelui._lazy import exports as _exports
 
 _GROUPS = {
     '.layout': (
@@ -13,7 +13,7 @@ _GROUPS = {
     '.shortcut': ('QShortcut',),
     '.widget': ('QWidget',),
     '.style': (
-        'KiteStyle', 'QCommonStyle', 'QProxyStyle', 'QStyle', 'QStyleFactory', 'QStylePainter',
+        'KestrelStyle', 'QCommonStyle', 'QProxyStyle', 'QStyle', 'QStyleFactory', 'QStylePainter',
         'QStyleOption', 'QStyleOptionButton', 'QStyleOptionComboBox', 'QStyleOptionComplex',
         'QStyleOptionDockWidget', 'QStyleOptionFocusRect', 'QStyleOptionFrame',
         'QStyleOptionGraphicsItem', 'QStyleOptionGroupBox', 'QStyleOptionHeader', 'QStyleOptionMenuItem',
@@ -155,11 +155,11 @@ _SUBMODULES = (
 )
 
 _ALIASES = {
-    '_kite_buttons': ('.style.kite._buttons', None),
-    '_ranges': ('.style.kite._ranges', None),
-    '_tabs': ('.style.kite._tabs', None),
-    '_groupbox': ('.style.kite._groupbox', None),
-    '_splitter': ('.style.kite._splitter', None),
+    '_kestrel_buttons': ('.style.kestrel._buttons', None),
+    '_ranges': ('.style.kestrel._ranges', None),
+    '_tabs': ('.style.kestrel._tabs', None),
+    '_groupbox': ('.style.kestrel._groupbox', None),
+    '_splitter': ('.style.kestrel._splitter', None),
 }
 
 __getattr__, __dir__ = _exports(globals(), _GROUPS, _SUBMODULES, aliases=_ALIASES, wildcard=True)

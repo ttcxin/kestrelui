@@ -30,7 +30,7 @@ class _AliasLoader:
             module = importlib.import_module(self.target)
             sys.modules[name] = module
             if name == "PyQt5.QtWidgets":
-                toolbar_module = sys.modules.get("kiteui.widgets.toolbar")
+                toolbar_module = sys.modules.get("kestrelui.widgets.toolbar")
                 if toolbar_module is not None:
                     toolbar = vars(toolbar_module).get("QToolBar")
                     if toolbar is not None:
@@ -38,7 +38,7 @@ class _AliasLoader:
         else:
             module.__version__ = __version__
             if name == "qtpy":
-                module.API_NAME = module.QT_API = "KiteUI"
+                module.API_NAME = module.QT_API = "KestrelUI"
                 module.QT_VERSION = QT_COMPAT_VERSION
                 module.PYQT5 = module.PYSIDE2 = False
                 module.PYQT6 = module.PYSIDE6 = False
@@ -53,7 +53,7 @@ class _AliasFinder:
 
     def find_spec(self, fullname, path=None, target=None):
         if fullname == "sip" and "PyQt5" in self.roots:
-            return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kiteui.sip"))
+            return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kestrelui.sip"))
         root, dot, submodule = fullname.partition(".")
         if root not in self.roots:
             return None
@@ -64,9 +64,9 @@ class _AliasFinder:
             from ._glversions import MODULES
 
             if submodule in MODULES:
-                return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kiteui._glversions"))
+                return importlib.util.spec_from_loader(fullname, _AliasLoader(self, "kestrelui._glversions"))
         if submodule in _MODULES:
-            canonical = f"kiteui.{submodule}"
+            canonical = f"kestrelui.{submodule}"
             if importlib.util.find_spec(canonical) is not None:
                 return importlib.util.spec_from_loader(fullname, _AliasLoader(self, canonical))
         return None
@@ -78,7 +78,7 @@ _finder = _AliasFinder()
 def _mark_toolbar(toolbar):
     # Backend dispatchers inspect the first binding class in the MRO.
     aliased = sys.modules.get("PyQt5.QtWidgets")
-    if (aliased is not None and aliased is sys.modules.get("kiteui.QtWidgets")
+    if (aliased is not None and aliased is sys.modules.get("kestrelui.QtWidgets")
             and "PyQt5" in _finder.roots and _finder.toolbar_origin is None):
         _finder.toolbar_origin = toolbar, toolbar.__module__
         toolbar.__module__ = "PyQt5.QtWidgets"
@@ -86,7 +86,7 @@ def _mark_toolbar(toolbar):
 
 def _update_versions(enabled):
     # An alias install alone must not initialize QtCore or the core package.
-    module = sys.modules.get("kiteui.QtCore")
+    module = sys.modules.get("kestrelui.QtCore")
     setter = getattr(module, "_set_compat_versions", None)
     if setter is not None:
         setter(QT_COMPAT_VERSION if enabled else None)
@@ -115,7 +115,7 @@ def install(names=("PyQt5",), qtpy=True):
                 continue
             if name not in _finder.loaded or _finder.loaded[name] is not module:
                 raise RuntimeError(
-                    f"Cannot install KiteUI compatibility imports: {name} is already imported. "
+                    f"Cannot install KestrelUI compatibility imports: {name} is already imported. "
                     "Enable the alias before importing the original package."
                 )
         first_install = not _finder.roots
@@ -126,7 +126,7 @@ def install(names=("PyQt5",), qtpy=True):
 
 
 def uninstall():
-    """Remove installed aliases and restore KiteUI's native version reporting."""
+    """Remove installed aliases and restore KestrelUI's native version reporting."""
     with _lock:
         if not _finder.roots:
             return

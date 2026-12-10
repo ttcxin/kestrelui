@@ -8,22 +8,22 @@ import sys
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from examples.polished_widgets import colour_chooser, drafts, sections
 from examples.pyqt5_style.table_editor import TableEditor
-from kiteui.core import QPoint, Qt, delete
-from kiteui.gui import QIcon, keysequence, kiteDarkPalette, kiteLightPalette
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import QLabel, QPushButton, QSlider, QTabWidget, QWidget
-from kiteui.widgets.style import QStyle, QStyleOptionSlider
+from kestrelui.core import QPoint, Qt, delete
+from kestrelui.gui import QIcon, keysequence, kestrelDarkPalette, kestrelLightPalette
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import QLabel, QPushButton, QSlider, QTabWidget, QWidget
+from kestrelui.widgets.style import QStyle, QStyleOptionSlider
 
 from p7_widgets_a import _compose
 from p7_widgets_b import _sheet
 
-OUTPUT = ROOT.parents[1] / "gallery" / "p8_polish"
+OUTPUT = ROOT / "tmp" / "gallery" / "p8_polish"
 INTERACTIVE = ("Rest", "Hover", "Pressed", "Focused", "Disabled", "RTL")
 STATES = {
     "QTabWidget": (*INTERACTIVE, "macOS centre", "Document mode", "Icon", "Overflow"),
@@ -187,7 +187,7 @@ def main():
     """Save captures, four labeled contact sheets, and an HTML index."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
     sections_html = []
-    for theme, palette in (("light", kiteLightPalette), ("dark", kiteDarkPalette)):
+    for theme, palette in (("light", kestrelLightPalette), ("dark", kestrelDarkPalette)):
         for dpr in (1, 2):
             variant = f"{theme}_{dpr}x"
             folder = OUTPUT / variant
@@ -210,10 +210,10 @@ def main():
             sections_html.append(f'<section><h2>{theme.title()} {dpr}×</h2><a href="{sheet}">Contact sheet</a>'
                                  f'<table>{"".join(rows)}</table></section>')
     (OUTPUT / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kite design review</title>'
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Kestrel design review</title>'
         '<style>body{font:16px system-ui;max-width:75rem;margin:2rem auto;padding:0 1rem}'
         'th,td{text-align:left;padding:.3rem .75rem}section{margin-block:2rem}</style>'
-        '<h1>Kite design review</h1>' + "\n".join(sections_html) + "</html>\n", encoding="utf-8")
+        '<h1>Kestrel design review</h1>' + "\n".join(sections_html) + "</html>\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

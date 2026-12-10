@@ -13,11 +13,11 @@ _RICH_TEXT = re.compile(
 
 
 class Qt:
-    """Namespace for enums shared across KiteUI layers."""
+    """Namespace for enums shared across KestrelUI layers."""
 
     @staticmethod
     def mightBeRichText(text):
-        """Return whether the text contains markup recognized by KiteUI."""
+        """Return whether the text contains markup recognized by KestrelUI."""
         return _RICH_TEXT.search(text) is not None or "&lt;" in text
 
 
@@ -378,7 +378,7 @@ _enum("UIEffect", "UI_General UI_AnimateMenu UI_FadeMenu UI_AnimateCombo "
       "UI_AnimateTooltip UI_FadeTooltip UI_AnimateToolBox")
 
 # PyQt5 exposes a QFlags type next to each flag enum (e.g. ``Qt.Alignment(Qt.AlignLeft)``).
-# In KiteUI the IntFlag enum already combines, so the QFlags names are aliases of it.
+# In KestrelUI the IntFlag enum already combines, so the QFlags names are aliases of it.
 for _flags_name, _enum_name in {
     "Alignment": "AlignmentFlag", "ApplicationStates": "ApplicationState", "DockWidgetAreas": "DockWidgetArea",
     "Edges": "Edge", "FindChildOptions": "FindChildOption", "InputMethodQueries": "InputMethodQuery",

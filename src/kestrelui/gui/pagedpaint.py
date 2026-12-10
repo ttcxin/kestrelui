@@ -8,7 +8,7 @@ from weakref import ref
 
 import skia
 
-from kiteui.core import QObject as _QObject, QMarginsF, QRect, QRectF, QSize, QSizeF
+from kestrelui.core import QObject as _QObject, QMarginsF, QRect, QRectF, QSize, QSizeF
 
 from .font import QFont
 from .paintdevice import QPaintDevice
@@ -456,12 +456,12 @@ class QPageLayout:
 
     def marginsPoints(self):
         """Return the four margins rounded to points."""
-        from kiteui.core import QMargins
+        from kestrelui.core import QMargins
         return QMargins(*map(_rounded, _margins(self.margins(self.Point))))
 
     def marginsPixels(self, resolution):
         """Return the four margins rounded to pixels at the supplied DPI."""
-        from kiteui.core import QMargins
+        from kestrelui.core import QMargins
         return QMargins(*(_rounded(v * resolution / 72) for v in _margins(self.margins(self.Point))))
 
     def minimumMargins(self):

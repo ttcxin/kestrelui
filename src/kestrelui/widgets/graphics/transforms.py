@@ -3,8 +3,8 @@
 from math import isfinite
 from weakref import WeakSet
 
-from kiteui.core import QObject, Qt, Signal
-from kiteui.gui import QMatrix4x4, QVector3D
+from kestrelui.core import QObject, Qt, Signal
+from kestrelui.gui import QMatrix4x4, QVector3D
 
 
 class QGraphicsTransform(QObject):

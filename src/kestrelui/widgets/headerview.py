@@ -4,14 +4,14 @@ from bisect import bisect_left, bisect_right
 from enum import IntEnum
 import json
 
-from kiteui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
-from kiteui.gui import QIcon, QPainter
+from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
+from kestrelui.gui import QIcon, QPainter
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
-from .style import KiteStyle as _KiteStyle
+from .style import KestrelStyle as _KestrelStyle
 from .style import QStyle, QStyleOptionHeader
-from .style.kite._views import HEADER_BASELINE
+from .style.kestrel._views import HEADER_BASELINE
 
 
 class _SectionGeometry:
@@ -363,7 +363,7 @@ class QHeaderView(QAbstractItemView):
         """Return the standard header height and a compact vertical width."""
         natural = QSize(44, 30) if self._orientation == Qt.Vertical else QSize(100, 30)
         if self._qss_context is not None:
-            from .style.kite._qss_parts import dimensions
+            from .style.kestrel._qss_parts import dimensions
 
             return dimensions(self, self._qss_rule("section"), natural)
         return natural
@@ -447,7 +447,7 @@ class QHeaderView(QAbstractItemView):
         natural = (QSize(max(label, measured), 30) if self._orientation == Qt.Horizontal else
                    QSize(label, max(28, measured)))
         if self._qss_context is not None:
-            from .style.kite._qss_parts import dimensions
+            from .style.kestrel._qss_parts import dimensions
 
             return dimensions(self, self._qss_rule("section"), natural)
         return natural
@@ -823,7 +823,7 @@ class QHeaderView(QAbstractItemView):
         style = self.style()
         attributes = vars(self)
         reuse_section = (type(self) is QHeaderView and "paintSection" not in attributes
-                         and "initStyleOption" not in attributes and type(style) is _KiteStyle
+                         and "initStyleOption" not in attributes and type(style) is _KestrelStyle
                          and "drawControl" not in vars(style))
         section_option = QStyleOptionHeader() if reuse_section else None
         with QPainter(viewport) as painter:

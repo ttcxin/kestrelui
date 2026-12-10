@@ -1,6 +1,6 @@
-"""Run public QtSql behavior probes with PyQt5 and with the KiteUI alias.
+"""Run public QtSql behavior probes with PyQt5 and with the KestrelUI alias.
 
-Install PyQt5 into tmp/pyqt5-venv, then run with the KiteUI interpreter
+Install PyQt5 into tmp/pyqt5-venv, then run with the KestrelUI interpreter
 and PYTHONPATH=src. The worker treats QtSql as a black box.
 """
 
@@ -201,11 +201,11 @@ def main():
     here = str(Path(__file__).resolve())
     ref = json.loads(subprocess.check_output(
         [_ROOT / "tmp/pyqt5-venv/bin/python", "-I", here, "--worker"], env=env, text=True))
-    kite = json.loads(subprocess.check_output(
-        [sys.executable, "-m", "kiteui.run", here, "--worker"], env=env, text=True))
-    differences = {key for key in ref.keys() | kite.keys() if ref.get(key) != kite.get(key)}
+    kestrel = json.loads(subprocess.check_output(
+        [sys.executable, "-m", "kestrelui.run", here, "--worker"], env=env, text=True))
+    differences = {key for key in ref.keys() | kestrel.keys() if ref.get(key) != kestrel.get(key)}
     for key in sorted(differences):
-        print(f"{key}\n  PyQt5: {ref.get(key)!r}\n  KiteUI: {kite.get(key)!r}")
+        print(f"{key}\n  PyQt5: {ref.get(key)!r}\n  KestrelUI: {kestrel.get(key)!r}")
     print(f"{len(ref) - len(differences)}/{len(ref)} matching scenarios")
     return bool(differences - _EXPECTED_DIFFERENCES)
 

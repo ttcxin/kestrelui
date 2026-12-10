@@ -17,7 +17,7 @@
   [
     "QtWidgets.QTableWidget.items",
     2,
-    272
+    274
   ],
   [
     "QtWidgets.QComboBox.view",
@@ -42,7 +42,7 @@
   [
     "QtGui.QPainterPath.clear",
     1,
-    132
+    131
   ],
   [
     "QtGui.QScreen.size",
@@ -147,7 +147,7 @@
   [
     "QtWidgets.QListWidget.items",
     0,
-    272
+    274
   ],
   [
     "QtGui.QEnterEvent.x",
@@ -172,17 +172,17 @@
   [
     "QtGui.QPolygon.value",
     0,
-    212
+    217
   ],
   [
     "QtGui.QPolygonF.value",
     0,
-    212
+    217
   ],
   [
     "QtCore.QMetaType.name",
     0,
-    208
+    204
   ],
   [
     "QtGui.QImage.setText",
@@ -207,22 +207,22 @@
   [
     "QtCore.QEventLoop.children",
     0,
-    151
+    149
   ],
   [
     "QtCore.QResource.children",
     0,
-    151
+    149
   ],
   [
     "QtCore.QXmlStreamAttributes.data",
     0,
-    146
+    145
   ],
   [
     "QtGui.QPolygon.data",
     0,
-    146
+    145
   ],
   [
     "QtGui.QImage.text",
@@ -242,27 +242,27 @@
   [
     "QtWidgets.QGraphicsScene.style",
     0,
-    107
+    105
   ],
   [
     "QtWidgets.QGraphicsWidget.style",
     0,
-    107
+    105
   ],
   [
     "QtCore.QTime.start",
     0,
-    92
-  ],
-  [
-    "QtCore.QDir.count",
-    0,
-    80
+    94
   ],
   [
     "QtCore.QFileDevice.map",
     0,
     80
+  ],
+  [
+    "QtCore.QDir.count",
+    0,
+    79
   ],
   [
     "QtCore.QSettings.format",
@@ -285,14 +285,14 @@
     77
   ],
   [
-    "QtWidgets.QGraphicsWidget.addAction",
-    0,
-    76
-  ],
-  [
     "QtCore.QObject.disconnect",
     0,
-    69
+    75
+  ],
+  [
+    "QtWidgets.QGraphicsWidget.addAction",
+    0,
+    75
   ],
   [
     "QtWidgets.QGraphicsWidget.close",
@@ -305,12 +305,12 @@
     67
   ],
   [
-    "QtCore.QRandomGenerator.max",
+    "QtCore.QItemSelection.replace",
     0,
-    63
+    62
   ],
   [
-    "QtCore.QItemSelection.replace",
+    "QtCore.QRandomGenerator.max",
     0,
     62
   ],
@@ -332,7 +332,7 @@
   [
     "QtCore.QRandomGenerator.min",
     0,
-    60
+    59
   ],
   [
     "QtGui.QClipboard.image",
@@ -363,11 +363,6 @@
     "QtWidgets.QTableWidgetItem.setFont",
     0,
     52
-  ],
-  [
-    "QtCore.QMetaProperty.type",
-    0,
-    51
   ],
   [
     "QtCore.pyqtProperty.write",
@@ -415,27 +410,32 @@
     51
   ],
   [
+    "QtCore.QMetaProperty.type",
+    0,
+    50
+  ],
+  [
     "QtCore.QDir.remove",
     0,
-    48
+    47
   ],
   [
     "QtWidgets.QFileSystemModel.remove",
     0,
-    48
+    47
   ],
   [
     "QtCore.QEventLoop.parent",
     0,
-    46
-  ],
-  [
-    "QtWidgets.QGraphicsWidget.actions",
-    0,
-    46
+    45
   ],
   [
     "QtGui.QScreen.model",
+    0,
+    45
+  ],
+  [
+    "QtWidgets.QGraphicsWidget.actions",
     0,
     45
   ],
@@ -447,32 +447,32 @@
   [
     "QtGui.QFontDatabase.font",
     0,
-    41
+    40
   ],
   [
     "QtGui.QStandardItem.font",
     0,
-    41
+    40
   ],
   [
     "QtWidgets.QGraphicsScene.font",
     0,
-    41
+    40
   ],
   [
     "QtWidgets.QGraphicsWidget.font",
     0,
-    41
+    40
   ],
   [
     "QtWidgets.QListWidgetItem.font",
     0,
-    41
+    40
   ],
   [
     "QtWidgets.QTableWidgetItem.font",
     0,
-    41
+    40
   ],
   [
     "QtCore.QModelIndex.child",
@@ -525,19 +525,19 @@
     31
   ],
   [
+    "QtWidgets.QGraphicsScene.setFocus",
+    0,
+    29
+  ],
+  [
     "QtWidgets.QGraphicsScene.palette",
     0,
-    31
+    28
   ],
   [
     "QtWidgets.QGraphicsWidget.palette",
     0,
-    31
-  ],
-  [
-    "QtWidgets.QGraphicsScene.setFocus",
-    0,
-    29
+    28
   ],
   [
     "QtWidgets.QGraphicsWidget.setAttribute",
@@ -590,12 +590,12 @@
     22
   ],
   [
-    "QtCore.QDir.match",
+    "QtGui.QPictureIO.parameters",
     0,
-    20
+    22
   ],
   [
-    "QtGui.QPictureIO.parameters",
+    "QtCore.QDir.match",
     0,
     20
   ],
@@ -830,6 +830,11 @@
     12
   ],
   [
+    "QtGui.QPictureIO.description",
+    0,
+    12
+  ],
+  [
     "QtWidgets.QWizard.setPixmap",
     0,
     12
@@ -931,11 +936,6 @@
   ],
   [
     "QtCore.QEventLoop.deleteLater",
-    0,
-    9
-  ],
-  [
-    "QtGui.QPictureIO.description",
     0,
     9
   ],

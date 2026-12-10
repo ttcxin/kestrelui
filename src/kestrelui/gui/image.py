@@ -10,9 +10,9 @@ from enum import IntEnum
 
 import skia
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QPoint, QRect, QRectF, QSize, Qt
-from kiteui.core.geometry import _round
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QPoint, QRect, QRectF, QSize, Qt
+from kestrelui.core.geometry import _round
 
 from .color import QColor
 from .colorspace import QColorSpace, _png_profile
@@ -171,7 +171,7 @@ class QImage(QPaintDevice):
         else:
             full = stride * height
             if isinstance(pixels, int):
-                from kiteui._pointer import voidptr
+                from kestrelui._pointer import voidptr
 
                 if not pixels:
                     return
@@ -430,7 +430,7 @@ class QImage(QPaintDevice):
 
     def bits(self):
         """Return a writable view of the full pixel buffer."""
-        from kiteui._pointer import voidptr
+        from kestrelui._pointer import voidptr
 
         self._sync_staged()
         self._changed()
@@ -438,7 +438,7 @@ class QImage(QPaintDevice):
 
     def constBits(self):
         """Return a read-only view of the full pixel buffer."""
-        from kiteui._pointer import _ConstImageBytes
+        from kestrelui._pointer import _ConstImageBytes
 
         self._sync_staged()
         return _ConstImageBytes(memoryview(self._data).toreadonly())
@@ -1030,7 +1030,7 @@ class QImage(QPaintDevice):
 
     def load(self, filename, format=None, *, size=None, devicePixelRatio=1.):
         """Read a file, optionally choosing an SVG raster size and device-pixel ratio."""
-        from kiteui.core import QDir
+        from kestrelui.core import QDir
 
         if self.paintingActive():
             return False
@@ -1039,7 +1039,7 @@ class QImage(QPaintDevice):
             format = b"svg"
         try:
             if filename.startswith(":"):
-                from kiteui.core.resource import QResource
+                from kestrelui.core.resource import QResource
 
                 return self.loadFromData(QResource._read(filename), format, size=size,
                                          devicePixelRatio=devicePixelRatio)

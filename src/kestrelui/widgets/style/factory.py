@@ -7,12 +7,12 @@ class QStyleFactory:
     @staticmethod
     def keys():
         """Return the names accepted by the style factory."""
-        return ["Kite"]
+        return ["Kestrel"]
 
     @staticmethod
     def create(name):
         """Create a named style using case-insensitive matching."""
-        if str(name).casefold() == "kite":
-            from .kite import KiteStyle
-            return KiteStyle()
+        if str(name).casefold() == "kestrel":
+            from .kestrel import KestrelStyle
+            return KestrelStyle()
         return None

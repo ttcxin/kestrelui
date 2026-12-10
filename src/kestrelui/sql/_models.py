@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
-from kiteui.core import QAbstractTableModel, QModelIndex, Qt, Signal, QVariant
+from kestrelui.core import QAbstractTableModel, QModelIndex, Qt, Signal, QVariant
 
 from ._database import QSqlDatabase, QSqlDriver
 from ._query import QSqlQuery, _parameter, _value

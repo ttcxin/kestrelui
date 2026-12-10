@@ -19,10 +19,10 @@ SNAPSHOT = json.loads(
 @pytest.mark.parametrize("module_name", SNAPSHOT)
 def test_fresh_directory_matches_main(module_name):
     expected = SNAPSHOT[module_name]
-    if module_name == "kiteui.Qt":
+    if module_name == "kestrelui.Qt":
         audit = Path(__file__).resolve().parents[2] / "docs/api_surface/QtNetwork.json"
         networking = json.loads(audit.read_text(encoding="utf-8"))["shared_exports"]
-        from kiteui.QtSql import __all__ as sql_exports
+        from kestrelui.QtSql import __all__ as sql_exports
 
         expected = sorted({*expected, "QtNetwork", *networking, "QtSql", *sql_exports})
     result = subprocess.check_output(
@@ -57,16 +57,16 @@ def test_submodules_keep_their_cold_directory_and_import_behavior():
         from importlib import import_module
         import sys
 
-        import kiteui.core as core
-        import kiteui.gui as gui
+        import kestrelui.core as core
+        import kestrelui.gui as gui
 
         assert "bitarray" in dir(core)
-        assert "kiteui.core.bitarray" not in sys.modules
-        assert core.bitarray is import_module("kiteui.core.bitarray")
+        assert "kestrelui.core.bitarray" not in sys.modules
+        assert core.bitarray is import_module("kestrelui.core.bitarray")
 
         assert "glyphs" not in dir(gui)
-        assert "kiteui.gui.glyphs" not in sys.modules
-        from kiteui.gui import glyphs
-        assert gui.glyphs is glyphs is import_module("kiteui.gui.glyphs")
+        assert "kestrelui.gui.glyphs" not in sys.modules
+        from kestrelui.gui import glyphs
+        assert gui.glyphs is glyphs is import_module("kestrelui.gui.glyphs")
         assert "glyphs" in dir(gui)
     """)], check=True, timeout=30)

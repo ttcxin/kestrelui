@@ -2,8 +2,8 @@
 
 from enum import IntEnum, IntFlag
 
-from kiteui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
-from kiteui.gui import QCursor, QPainterPath, QPolygonF, QRegion as _QRegion, QTransform
+from kestrelui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
+from kestrelui.gui import QCursor, QPainterPath, QPolygonF, QRegion as _QRegion, QTransform
 
 
 _ZERO_POINT = QPointF()
@@ -286,7 +286,7 @@ class QGraphicsItem:
         if self.hasFocus():
             for view in self._scene.views():
                 if view.hasFocus():
-                    view._kite_app.inputMethod().update(query)
+                    view._kestrel_app.inputMethod().update(query)
 
     def advance(self, phase):
         """Receive a scene animation phase and refresh painted state on phase one."""
@@ -322,7 +322,7 @@ class QGraphicsItem:
     def boundingRegion(self, itemToDeviceTransform):
         """Return device coverage, optionally using painted alpha at reduced scale."""
         from math import ceil
-        from kiteui.gui import QPainter, QPixmap
+        from kestrelui.gui import QPainter, QPixmap
         from ..style import QStyleOptionGraphicsItem
 
         bounds = itemToDeviceTransform.mapRect(self.boundingRect()).toAlignedRect()
@@ -340,7 +340,7 @@ class QGraphicsItem:
             self.paint(painter, QStyleOptionGraphicsItem())
         raster = image.toImage()
         rects = []
-        from kiteui.core import QRect
+        from kestrelui.core import QRect
 
         for y in range(height):
             start = None
@@ -664,7 +664,7 @@ class QGraphicsItem:
         if self._local_cache is None:
             matrix = self._transform
             if self._transformations:
-                from kiteui.gui import QMatrix4x4
+                from kestrelui.gui import QMatrix4x4
 
                 combined = QMatrix4x4()
                 for transform in self._transformations:

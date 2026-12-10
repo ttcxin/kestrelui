@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass, replace
 
-from kiteui._lazy import exports as _exports
-from kiteui.core import QPointF, Qt
+from kestrelui._lazy import exports as _exports
+from kestrelui.core import QPointF, Qt
 
 from .color import QColor
 from .font import QFont, _capitalize

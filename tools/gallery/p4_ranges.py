@@ -10,21 +10,21 @@ from pathlib import Path
 os.environ.pop("DISPLAY", None)
 os.environ.pop("WAYLAND_DISPLAY", None)
 os.environ["SDL_VIDEODRIVER"] = "offscreen"
-os.environ["KITEUI_ANIMATIONS"] = "0"
+os.environ["KESTRELUI_ANIMATIONS"] = "0"
 
-from kiteui.core import QPoint, QRect, QRectF, Qt, delete, setAnimationsEnabled
-from kiteui.core.animation import _AnimationDriver
-from kiteui.gui import QFont, QIcon, QImage, QPainter, QPalette, QPixmap
-from kiteui.gui.palette import kiteDarkPalette, kiteLightPalette
-from kiteui.gui.tokens import tokenColor
-from kiteui.test import QTest, offscreen
-from kiteui.widgets import (
+from kestrelui.core import QPoint, QRect, QRectF, Qt, delete, setAnimationsEnabled
+from kestrelui.core.animation import _AnimationDriver
+from kestrelui.gui import QFont, QIcon, QImage, QPainter, QPalette, QPixmap
+from kestrelui.gui.palette import kestrelDarkPalette, kestrelLightPalette
+from kestrelui.gui.tokens import tokenColor
+from kestrelui.test import QTest, offscreen
+from kestrelui.widgets import (
     QAbstractScrollArea, QAbstractSlider, QDial, QGroupBox, QProgressBar, QScrollArea,
     QScrollBar, QSlider, QSplitter, QStackedWidget, QStyle, QTabBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 
-OUTPUT = Path("tmp/gallery/p4_ranges")
+OUTPUT = Path(__file__).resolve().parents[2] / "tmp" / "gallery" / "p4_ranges"
 COLUMNS = (
     "Rest", "Hover", "Pressed", "Keyboard focus", "Disabled",
     "Vertical", "RTL", "Alternate", "Alternate 2", "Overflow / elided", "Icon / no text", "Empty", "Area focus",
@@ -434,7 +434,7 @@ def main():
             pictures = {}
             rows = []
             with offscreen(dpr=dpr) as app:
-                app.setPalette(kiteDarkPalette() if dark else kiteLightPalette())
+                app.setPalette(kestrelDarkPalette() if dark else kestrelLightPalette())
                 for row, (name, columns) in enumerate(STATES):
                     links = []
                     for column, label in columns.items():
@@ -451,13 +451,13 @@ def main():
                             f'<table>{"".join(rows)}</table></section>')
     page = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Kite range controls</title>
+<title>Kestrel range controls</title>
 <style>
 body { font: 16px system-ui, sans-serif; margin: 2rem auto; padding: 0 1rem; max-width: 70rem; }
 th, td { text-align: left; padding: .25rem .6rem; vertical-align: top; }
 h2 { margin-top: 2rem; }
 </style>
-<h1>Kite range controls</h1>
+<h1>Kestrel range controls</h1>
 <p>Each contact sheet shows the controls at one theme and pixel density. The links open the original widget captures.</p>
 """ + "\n".join(sections) + "\n</html>\n"
     (OUTPUT / "index.html").write_text(page, encoding="utf-8")

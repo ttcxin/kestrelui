@@ -2,14 +2,14 @@
 
 import pytest
 
-from kiteui.QtCore import QRectF, QSizeF, Qt
-from kiteui.QtGui import QBrush, QColor, QPalette
-from kiteui.QtWidgets import (
+from kestrelui.QtCore import QRectF, QSizeF, Qt
+from kestrelui.QtGui import QBrush, QColor, QPalette
+from kestrelui.QtWidgets import (
     QGraphicsAnchorLayout, QGraphicsBlurEffect, QGraphicsColorizeEffect,
     QGraphicsDropShadowEffect, QGraphicsGridLayout, QGraphicsLinearLayout, QGraphicsOpacityEffect,
     QGraphicsScene, QGraphicsWidget, QPushButton, QWidget,
 )
-from kiteui.test import QSignalSpy, QTest, grabWindow
+from kestrelui.test import QSignalSpy, QTest, grabWindow
 from .test_view import show_view, viewport_pos
 
 

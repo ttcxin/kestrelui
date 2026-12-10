@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from kiteui.QtCore import QDate, QDateTime, QFileInfo, QLocale, QTime, QTimeZone, Qt
+from kestrelui.QtCore import QDate, QDateTime, QFileInfo, QLocale, QTime, QTimeZone, Qt
 
 
 @pytest.mark.parametrize("day", (
@@ -82,7 +82,7 @@ def test_calendar_metadata():
     assert QDate(1582, 10, 15).toJulianDay() == 2299161
     assert QDate(1582, 10, 4).addDays(1) == QDate(1582, 10, 5)
     assert QDate(2023, 2, 29).isNull()
-    assert repr(QDate(2024, 1, 31)) == "kiteui.QtCore.QDate(2024, 1, 31)"
+    assert repr(QDate(2024, 1, 31)) == "kestrelui.QtCore.QDate(2024, 1, 31)"
 
 
 def test_time_wrap_and_precision():
@@ -225,9 +225,9 @@ def test_pyqt_datetime_repr_and_component_constructor():
     local = QDateTime(2024, 3, 5, 12, 30)
     assert local.date() == QDate(2024, 3, 5)
     assert local.time() == QTime(12, 30)
-    assert repr(local) == "kiteui.QtCore.QDateTime(2024, 3, 5, 12, 30, 0, 0)"
+    assert repr(local) == "kestrelui.QtCore.QDateTime(2024, 3, 5, 12, 30, 0, 0)"
     utc = QDateTime(2024, 3, 5, 12, 30, 1, 2, Qt.UTC)
-    assert repr(utc) == "kiteui.QtCore.QDateTime(2024, 3, 5, 12, 30, 1, 2, kiteui.QtCore.Qt.TimeSpec(1))"
+    assert repr(utc) == "kestrelui.QtCore.QDateTime(2024, 3, 5, 12, 30, 1, 2, kestrelui.QtCore.Qt.TimeSpec(1))"
     fixed = QDateTime(2024, 3, 5, 12, 30, 1, 2, Qt.OffsetFromUTC, 3600)
     assert fixed.offsetFromUtc() == 3600
     assert fixed.date() == local.date()

@@ -1,7 +1,7 @@
 """An item-based table backed by an in-memory cell model."""
 
-from kiteui.core import QItemSelection, QItemSelectionModel, QModelIndex, QPoint, Qt, Signal
-from kiteui.gui import QIcon, QStandardItem, QStandardItemModel
+from kestrelui.core import QItemSelection, QItemSelectionModel, QModelIndex, QPoint, Qt, Signal
+from kestrelui.gui import QIcon, QStandardItem, QStandardItemModel
 
 from ._views_items import _WidgetItem, _items_from_mime
 from .itemhelpers import QTableWidgetSelectionRange

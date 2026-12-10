@@ -1,7 +1,7 @@
-"""Kite rendering for accordion headers, command links, and utility displays."""
+"""Kestrel rendering for accordion headers, command links, and utility displays."""
 
-from kiteui.core import QRect, QRectF, Qt
-from kiteui.gui import QFont, QPalette, QPen
+from kestrelui.core import QRect, QRectF, Qt
+from kestrelui.gui import QFont, QPalette, QPen
 
 from ..base import QStyle
 from . import register_control, register_primitive

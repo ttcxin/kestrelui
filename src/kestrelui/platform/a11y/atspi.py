@@ -43,9 +43,9 @@ class AtSpiBridge(AccessibilityBridge):
 
     def start(self):
         """Discover the bus and start the asynchronous registry handshake."""
-        from kiteui.core import QSocketNotifier, QTimer
+        from kestrelui.core import QSocketNotifier, QTimer
 
-        forced = os.environ.get("KITEUI_ACCESSIBILITY") == "1"
+        forced = os.environ.get("KESTRELUI_ACCESSIBILITY") == "1"
         address = os.environ.get("AT_SPI_BUS_ADDRESS")
         if not forced or not address:
             with open_dbus_connection("SESSION", auth_timeout=0.35) as session:
@@ -82,7 +82,7 @@ class AtSpiBridge(AccessibilityBridge):
 
     def close(self):
         """Disconnect the bus and release exported nodes and socket notifiers."""
-        from kiteui.core import delete
+        from kestrelui.core import delete
 
         self.model._detach(self)
         for name in ("reader", "writer", "_startup_timer"):
@@ -170,7 +170,7 @@ class AtSpiBridge(AccessibilityBridge):
         self.writer.setEnabled(bool(self._pending))
 
     def _read(self):
-        from kiteui.core import QTimer
+        from kestrelui.core import QTimer
 
         try:
             # Limit the amount of traffic processed in a single GUI turn.

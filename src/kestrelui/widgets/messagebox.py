@@ -2,8 +2,8 @@
 
 from enum import IntEnum
 
-from kiteui.core import QSize, Qt, Signal
-from kiteui.gui import QFont, QPainter, QPixmap
+from kestrelui.core import QSize, Qt, Signal
+from kestrelui.gui import QFont, QPainter, QPixmap
 
 from .dialog import QDialog
 from .dialogbuttonbox import QDialogButtonBox
@@ -12,7 +12,7 @@ from .layout import QHBoxLayout, QVBoxLayout
 from .pushbutton import QPushButton
 from .scrollarea import QScrollArea
 from .style import QStyleOption
-from .style.kite._dialogs import MESSAGE_ICON
+from .style.kestrel._dialogs import MESSAGE_ICON
 from .widget import QWidget
 
 
@@ -377,6 +377,6 @@ class QMessageBox(QDialog):
         QMessageBox.information(parent, title, text)
 
     @staticmethod
-    def aboutQt(parent, title="About KiteUI"):
-        """Display an about dialog for the KiteUI toolkit."""
-        QMessageBox.about(parent, title or "About KiteUI", "About KiteUI\nA Python GUI toolkit.")
+    def aboutQt(parent, title="About KestrelUI"):
+        """Display an about dialog for the KestrelUI toolkit."""
+        QMessageBox.about(parent, title or "About KestrelUI", "About KestrelUI\nA Python GUI toolkit.")
