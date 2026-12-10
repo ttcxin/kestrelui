@@ -20,6 +20,12 @@ class QProxyStyle(QStyle):
         """Return the style currently providing default behavior."""
         return self._base_style
 
+    def __getattr__(self, name):
+        # Stylesheet renderers also use these Kite drawing and animation hooks.
+        if name in ("drawGlyph", "hoverProgress", "pressProgress"):
+            return getattr(self._base_style, name)
+        raise AttributeError(name)
+
     def setBaseStyle(self, style):
         """Take ownership of a base style or choose one by name."""
         from .factory import QStyleFactory

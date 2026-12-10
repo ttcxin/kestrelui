@@ -1,12 +1,12 @@
 import pytest
 
 from kiteui.core import QPoint, QRect, QSize, Qt
-from kiteui.gui import QColor, QPainter, QPixmap
+from kiteui.gui import QColor, QIcon, QPainter, QPixmap
 from kiteui.gui.glyphs import GLYPHS
-from kiteui.test import QTest
+from kiteui.test import QTest, grabWindow
 from kiteui.widgets import (
     KiteStyle, QCommonStyle, QProxyStyle, QStyle, QStyleFactory, QStyleOption,
-    QStyleOptionButton, QStyleOptionComplex, QStyleOptionFocusRect, QWidget,
+    QStyleOptionButton, QStyleOptionComplex, QStyleOptionFocusRect, QToolButton, QWidget,
 )
 from kiteui.widgets.style import kite
 from kiteui.widgets.style.kite._glyphs import _paths
@@ -150,3 +150,33 @@ def test_focus_primitive(offscreen, focus, keyboard):
     image = pixmap.toImage()
     assert (image.pixelColor(20, 0).alpha() > 0) is (focus and keyboard)
     assert image.pixelColor(20, 16) == QColor(Qt.transparent)
+
+
+@pytest.mark.parametrize("offscreen", (1, 2), indirect=True)
+@pytest.mark.parametrize("nested", (False, True))
+def test_stylesheet_paints_tool_arrow_through_standard_icon_proxy(offscreen, nested):
+    dpr = int(offscreen.primaryScreen().devicePixelRatio())
+
+    class IconStyle(QProxyStyle):
+        def standardIcon(self, icon, option=None, widget=None):
+            if icon == QStyle.SP_DialogApplyButton:
+                pixmap = QPixmap(16, 16)
+                pixmap.fill(QColor("#277ddd"))
+                return QIcon(pixmap)
+            return super().standardIcon(icon, option, widget)
+
+    host = QWidget()
+    host.resize(132, 70)
+    button = QToolButton(host)
+    button.setGeometry(10, 10, 100, 40)
+    button.setArrowType(Qt.DownArrow)
+    offscreen.setStyleSheet("QToolButton { background:#275b33; border:none; color:white }")
+    offscreen.setStyle(IconStyle(QProxyStyle()) if nested else IconStyle())
+    host.show()
+    offscreen.processEvents()
+    image = grabWindow(host)
+    assert image.pixelColor(14 * dpr, 14 * dpr).name() == "#275b33"
+    assert any(image.pixelColor(x, y).lightness() > 180
+               for x in range(50 * dpr, 70 * dpr) for y in range(20 * dpr, 40 * dpr))
+    icon = button.style().standardIcon(QStyle.SP_DialogApplyButton, None, button)
+    assert icon.pixmap(16, 16).toImage().pixelColor(8, 8).name() == "#277ddd"

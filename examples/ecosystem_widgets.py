@@ -97,8 +97,12 @@ def build_scenario(name, app, theme):
         import qdarktheme
         from examples.theme_switcher import build_showcase
 
+        window, selector = build_showcase(app)
+        selector.currentTextChanged.disconnect()
+        selector.clear()
+        selector.addItem(f"PyQtDarkTheme {theme.capitalize()}")
+        selector.setEnabled(False)
         qdarktheme.setup_theme(theme)
-        window, _ = build_showcase(app)
     window.show()
     return window
 
