@@ -55,7 +55,7 @@ class QLineEdit(QWidget):
     editingFinished = Signal()
     inputRejected = Signal()
 
-    def __init__(self, text="", parent=None):
+    def __init__(self, text="", parent=None, *, echoMode=EchoMode.Normal):
         if isinstance(text, QWidget) or text is None:
             parent, text = text, ""
         super().__init__(parent)
@@ -65,7 +65,7 @@ class QLineEdit(QWidget):
         self._mask = None
         self._mask_source = ""
         self._placeholder = ""
-        self._echo = self.Normal
+        self._echo = self.EchoMode(echoMode)
         self._revealed = self._read_only = self._drag_enabled = False
         self._password_index = None
         self._password_timer = None

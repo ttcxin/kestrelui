@@ -33,6 +33,35 @@ class QIcon:
 
         On, Off = range(2)
 
+    ThemeIcon = IntEnum("ThemeIcon", """
+        AddressBookNew ApplicationExit AppointmentNew CallStart CallStop ContactNew DocumentNew
+        DocumentOpen DocumentOpenRecent DocumentPageSetup DocumentPrint DocumentPrintPreview
+        DocumentProperties DocumentRevert DocumentSave DocumentSaveAs DocumentSend EditClear
+        EditCopy EditCut EditDelete EditFind EditPaste EditRedo EditSelectAll EditUndo FolderNew
+        FormatIndentLess FormatIndentMore FormatJustifyCenter FormatJustifyFill FormatJustifyLeft
+        FormatJustifyRight FormatTextDirectionLtr FormatTextDirectionRtl FormatTextBold
+        FormatTextItalic FormatTextUnderline FormatTextStrikethrough GoDown GoHome GoNext
+        GoPrevious GoUp HelpAbout HelpFaq InsertImage InsertLink InsertText ListAdd ListRemove
+        MailForward MailMarkImportant MailMarkRead MailMarkUnread MailMessageNew MailReplyAll
+        MailReplySender MailSend MediaEject MediaPlaybackPause MediaPlaybackStart
+        MediaPlaybackStop MediaRecord MediaSeekBackward MediaSeekForward MediaSkipBackward
+        MediaSkipForward ObjectRotateLeft ObjectRotateRight ProcessStop SystemLockScreen
+        SystemLogOut SystemSearch SystemReboot SystemShutdown ToolsCheckSpelling ViewFullscreen
+        ViewRefresh ViewRestore WindowClose WindowNew ZoomFitBest ZoomIn ZoomOut AudioCard
+        AudioInputMicrophone Battery CameraPhoto CameraVideo CameraWeb Computer DriveHarddisk
+        DriveOptical InputGaming InputKeyboard InputMouse InputTablet MediaFlash MediaOptical
+        MediaTape MultimediaPlayer NetworkWired NetworkWireless Phone Printer Scanner VideoDisplay
+        AppointmentMissed AppointmentSoon AudioVolumeHigh AudioVolumeLow AudioVolumeMedium
+        AudioVolumeMuted BatteryCaution BatteryLow DialogError DialogInformation DialogPassword
+        DialogQuestion DialogWarning FolderDragAccept FolderOpen FolderVisiting ImageLoading
+        ImageMissing MailAttachment MailUnread MailRead MailReplied MediaPlaylistRepeat
+        MediaPlaylistShuffle NetworkOffline PrinterPrinting SecurityHigh SecurityLow
+        SoftwareUpdateAvailable SoftwareUpdateUrgent SyncError SyncSynchronizing UserAvailable
+        UserOffline WeatherClear WeatherClearNight WeatherFewClouds WeatherFewCloudsNight
+        WeatherFog WeatherShowers WeatherSnow WeatherStorm
+    """, module=__name__, qualname="QIcon.ThemeIcon", start=0)
+    ThemeIcon.__doc__ = "Standard icon identifiers in the freedesktop icon naming scheme."
+
     Normal, Disabled, Active, Selected = Mode
     On, Off = State
 
@@ -415,6 +444,8 @@ class QIcon:
     @classmethod
     def fromTheme(cls, name, fallback=None):
         """Look up a named icon in the registry, theme inheritance and fallbacks."""
+        if isinstance(name, cls.ThemeIcon):
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])", "-", name.name).lower()
         if not name or "/" in name or "\\" in name or name in (".", ".."):
             return cls(fallback)
         if name in cls._themes:

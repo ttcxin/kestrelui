@@ -203,6 +203,7 @@ _cursor_shapes.update(LastCursor=21, BitmapCursor=24, CustomCursor=25)
 _install("CursorShape", _cursor_shapes)
 _install("TabFocusBehavior", dict(NoTabFocus=0, TabFocusTextControls=1,
                                   TabFocusListControls=2, TabFocusAllControls=255))
+_enum("ColorScheme", "Unknown Light Dark")
 _install("FocusPolicy", dict(NoFocus=0, TabFocus=1, ClickFocus=2, StrongFocus=11, WheelFocus=15))
 _enum("FocusReason", """
       MouseFocusReason TabFocusReason BacktabFocusReason ActiveWindowFocusReason

@@ -1,12 +1,15 @@
 """Application style hints and their change notifications."""
 
-from kestrelui.core._dispatch import _signal
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, Qt, Signal
+
+from .palette import _dark_palette, kestrelDarkPalette as _dark_theme, kestrelLightPalette as _light_theme
 
 
 class QStyleHints(QObject):
     """Expose the current GUI application's interaction settings."""
 
+    colorSchemeChanged = Signal(Qt.ColorScheme)
     cursorFlashTimeChanged = Signal(int)
     keyboardInputIntervalChanged = Signal(int)
     mouseDoubleClickIntervalChanged = Signal(int)
@@ -28,6 +31,41 @@ class QStyleHints(QObject):
         "tabFocusBehavior": Qt.TabFocusAllControls,
         "wheelScrollLines": 3,
     }
+
+    @staticmethod
+    def _color_scheme(palette):
+        return Qt.ColorScheme.Dark if _dark_palette(palette) else Qt.ColorScheme.Light
+
+    def colorScheme(self):
+        """Return the effective color scheme of the application's palette."""
+        app = type(self).parent(self)
+        return self._color_scheme(app._palette) if app is not None else Qt.ColorScheme.Unknown
+
+    def setColorScheme(self, scheme):
+        """Select a Kestrel palette or restore the default with Unknown."""
+        from .guiapplication import QGuiApplication
+
+        scheme = Qt.ColorScheme(scheme)
+        app = type(self).parent(self)
+        if app is None:
+            return
+        if scheme == Qt.ColorScheme.Unknown:
+            style = getattr(app, "_style", None)
+            palette = _virtual(style, "standardPalette")() if style is not None else _light_theme()
+            app._set_application_palette(palette, explicit=False)
+        else:
+            palette = _dark_theme if scheme == Qt.ColorScheme.Dark else _light_theme
+            QGuiApplication.setPalette(palette())
+
+    def unsetColorScheme(self):
+        """Restore the application's default color scheme."""
+        type(self).setColorScheme(self, Qt.ColorScheme.Unknown)
+
+    def _notify_color_scheme(self, old):
+        before = self._color_scheme(old)
+        current = type(self).colorScheme(self)
+        if current != before:
+            _signal(self, "colorSchemeChanged").emit(current)
 
     @classmethod
     def _set(cls, name, value):

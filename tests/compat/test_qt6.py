@@ -190,3 +190,88 @@ def test_quiloader_reuses_designer_builder_for_paths_and_devices(aliases, tmp_pa
         compiled = base()
         ui().setupUi(compiled)
         assert compiled.objectName() == widget.objectName()
+
+
+def test_color_scheme_follows_palette_and_restores_default(aliases):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor, QGuiApplication, QPalette
+    from kestrelui.test import QSignalSpy
+
+    assert {scheme.name: scheme.value for scheme in Qt.ColorScheme} == {
+        "Unknown": 0, "Light": 1, "Dark": 2}
+    with offscreen():
+        hints = QGuiApplication.styleHints()
+        changes = QSignalSpy(hints.colorSchemeChanged)
+        assert hints.colorScheme() == Qt.ColorScheme.Light
+        hints.setColorScheme(Qt.ColorScheme.Dark)
+        assert hints.colorScheme() == Qt.ColorScheme.Dark
+        palette = QGuiApplication.palette()
+        assert palette.color(QPalette.ColorRole.Window).lightness() < 128
+        hints.setColorScheme(Qt.ColorScheme.Dark)
+        assert changes == [[Qt.ColorScheme.Dark]]
+        palette.setColor(QPalette.ColorRole.Window, QColor("#f0f0f0"))
+        QGuiApplication.setPalette(palette)
+        assert hints.colorScheme() == Qt.ColorScheme.Light
+        hints.setColorScheme(Qt.ColorScheme.Dark)
+        hints.unsetColorScheme()
+        assert hints.colorScheme() == Qt.ColorScheme.Light
+        assert changes == [[Qt.ColorScheme.Dark], [Qt.ColorScheme.Light],
+                           [Qt.ColorScheme.Dark], [Qt.ColorScheme.Light]]
+
+
+def test_pyqt6_color_scheme_demo_paints_both_schemes(aliases, monkeypatch):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor
+    from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "examples/qt6_style"))
+    from color_scheme import create_window
+
+    with offscreen():
+        app = QApplication.instance()
+        for scheme, text, color in ((Qt.ColorScheme.Light, "Light scheme", "#e1f5f1"),
+                                    (Qt.ColorScheme.Dark, "Dark scheme", "#183944")):
+            app.styleHints().setColorScheme(scheme)
+            window = create_window(app)
+            window.resize(300, 140)
+            window.show()
+            app.processEvents()
+            label = window.findChild(QLabel)
+            assert label.text() == text
+            assert label.grab().toImage().pixelColor(8, 8) == QColor(color)
+            QTest.mouseClick(window.findChild(QPushButton))
+            assert label.text() != text
+            assert label.grab().toImage().pixelColor(8, 8) != QColor(color)
+            window.close()
+
+
+def test_svg_option_namespace_has_qt6_scoped_flags(aliases):
+    from PyQt6.QtSvg import QtSvg
+    from PySide6.QtSvg import QtSvg as SideSvg
+
+    assert SideSvg is QtSvg
+    assert QtSvg.Option.NoOption.value == 0
+    assert (QtSvg.Option.Tiny12FeaturesOnly | QtSvg.Option.AssumeTrustedSource).value == 3
+
+
+def test_theme_icon_enum_uses_existing_icon_lookup(aliases, monkeypatch):
+    from PySide6.QtGui import QColor, QIcon, QPixmap
+
+    pixmap = QPixmap(12, 12)
+    pixmap.fill(QColor("red"))
+    monkeypatch.setattr(QIcon, "_themes", {"document-properties": QIcon(pixmap)})
+    assert QIcon.ThemeIcon.DocumentProperties.value == 12
+    assert QIcon.hasThemeIcon(QIcon.ThemeIcon.DocumentProperties)
+    icon = QIcon.fromTheme(QIcon.ThemeIcon.DocumentProperties)
+    assert icon.name() == "document-properties"
+    assert icon.pixmap(12, 12).toImage().pixelColor(5, 5) == QColor("red")
+
+
+def test_pyside6_line_edit_echo_mode_constructor(aliases):
+    from PySide6.QtWidgets import QLineEdit
+
+    with offscreen():
+        edit = QLineEdit("secret", echoMode=QLineEdit.EchoMode.Password)
+        assert edit.echoMode() == QLineEdit.EchoMode.Password
+        assert edit.text() == "secret"
+        assert "secret" not in edit.displayText()

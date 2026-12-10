@@ -35,6 +35,17 @@ or `widget.screen()`, respectively. The Qt5 runtime identity remains
 
 ## Shared APIs
 
+- `QGuiApplication.styleHints().colorScheme()` reports the scheme of the
+  effective Kestrel palette. The hint emits `colorSchemeChanged` after
+  installing a palette that changes the scheme. `setColorScheme(Light)`
+  and `setColorScheme(Dark)` select the matching Kestrel palette.
+  `setColorScheme(Unknown)` and `unsetColorScheme()` restore the default
+  palette of the active style. KestrelUI uses its own palette selection
+  and notification timing.
+- `QIcon.fromTheme(QIcon.ThemeIcon.DocumentProperties)` resolves the
+  freedesktop icon name through the existing theme and fallback lookup.
+- `QtSvg.QtSvg.Option` exposes scoped SVG option flags. KestrelUI's
+  renderer uses its static SVG subset and existing resource policy.
 - Use scoped enums such as `Qt.MouseButton.MiddleButton`,
   `QEvent.Type.MouseMove` and `QSizePolicy.Policy.Expanding`.
   Enums expose `.value` and `.name`. Flags combine with `|`.

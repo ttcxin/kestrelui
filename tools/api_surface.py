@@ -598,10 +598,14 @@ def qt6_reference(package, requested):
         result[name] = facts
     core = importlib.import_module(f"{package}.QtCore")
     version = core.PYQT_VERSION_STR if package == "PyQt6" else core.__version__
+    corpus = ROOT / "tmp/qt6-corpus"
+    manifest = json.loads((ROOT / "tools/gallery/p22_qt6_corpus.json").read_text(encoding="utf-8"))
+    sources = {corpus / path for program in manifest for path in program["hashes"]
+               if path.endswith(".py")}
     paths = [
         *corpus_files(metadata.distribution("pyqtgraph"), ("pyqtgraph",)),
         *(ROOT / "examples/qt6_style").glob("*.py"),
-        *(ROOT / "tmp/qt6-corpus").glob("*.py"),
+        *sources,
     ]
     exports, members = qt6_frequency(paths, result)
     return {
@@ -703,8 +707,9 @@ def qt6_report(check):
         "are present. Partial includes shared classes with missing member names or",
         "known compatibility limits. Counts measure API shape, not behavioral parity.",
         "The ranking counts export name occurrences and member accesses with a resolved",
-        "receiver across the original examples, six fetched examples, and the PyQtGraph",
-        "0.14.0 wheel. A dash means the corpus did not provide a ranked match.",
+        "receiver across the original examples, 28 pinned third-party programs and their",
+        "Python support files, and the PyQtGraph 0.14.0 wheel. A dash means the corpus",
+        "did not provide a ranked match.",
         "",
     ]
     for package, supported in BINDING_MODULES.items():
@@ -750,6 +755,20 @@ def qt6_report(check):
         lines.extend(["", f"Enum walk: {audit['classes']} classes, {audit['enums']} enum types, "
                       f"{audit['scoped_members']} scoped member spellings and "
                       f"{audit['flat_members']} flat member occurrences.", ""])
+    lines.extend([
+        "## Corpus compatibility notes",
+        "",
+        "- The previous `QtSvg` count of six came from five imports of the module",
+        "  and one module qualifier in PyQtGraph. The exporter uses the existing",
+        "  `QSvgGenerator`. The nested Qt 6 `QtSvg.QtSvg` namespace was a real",
+        "  unexercised gap and is now exported with `Option`. The renderer retains",
+        "  KestrelUI's static SVG parser and resource policy.",
+        "- The Qt for Python anchor-layout example exposes a behavioral gap.",
+        "  The anchor layout derives host size from individual child hints.",
+        "  Its solver does not include aggregate minimum sizes along constrained",
+        "  chains, so an automatically sized host can clip and overlap items.",
+        "",
+    ])
     contents = "\n".join(lines)
     if check:
         return QT6_COVERAGE.read_text(encoding="utf-8") != contents

@@ -1,0 +1,407 @@
+[
+  {
+    "name": "zet-calendar",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "widgets/calendar.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/widgets/calendar.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/widgets/calendar.py": "3889d896edb36476291319041be3578633b7efc089b428f81d766264528b155e"
+    }
+  },
+  {
+    "name": "zet-event-sender",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "events/event_sender.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/events/event_sender.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/events/event_sender.py": "663bcc77a69ac92532d8464894bf2ee7e79318a469cb02276956e32b25c67063"
+    }
+  },
+  {
+    "name": "zet-combobox",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "widgets2/combobox.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/widgets2/combobox.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/widgets2/combobox.py": "d24ca08215e61edfadb5cd7dbe31f0d55385e1d3bf8c8fd586fa6dc5e75b4221"
+    }
+  },
+  {
+    "name": "zet-line-edit",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "widgets2/line_edit.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/widgets2/line_edit.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/widgets2/line_edit.py": "1a4963365a944a3531a78a642f40941eae5cc60f3240854e5da8fb60ee3c3dec"
+    }
+  },
+  {
+    "name": "zet-menu",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "menustoolbars/check_menu.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/menustoolbars/check_menu.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/menustoolbars/check_menu.py": "2358d6d97358c04c00d14aeee63329b93eef8bed57c0fb2fedeea844243fdcee"
+    }
+  },
+  {
+    "name": "zet-input-dialog",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "dialogs/input_dialog.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/dialogs/input_dialog.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/dialogs/input_dialog.py": "6079aaa8d66356ac60fd11530ed3daebcd7639ebc639902577547e1f81d4e7dd"
+    }
+  },
+  {
+    "name": "zet-tetris",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "tetris/tetris.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/tetris/tetris.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/tetris/tetris.py": "e7696456f0ac6972f4103436a2a1f9942ba3adf1a6e37d041326d8c2ee1aca15"
+    }
+  },
+  {
+    "name": "zet-brushes",
+    "binding": "PyQt6",
+    "repo": "janbodnar/PyQt6-Tutorial-Examples",
+    "commit": "a65d1603f4b6c20eb9a39b80d3fe02f7c472ed4f",
+    "path": "painting/brushes.py",
+    "license": "BSD-2-Clause",
+    "evidence": "LICENSE",
+    "local": "PyQt6-Tutorial-Examples/painting/brushes.py",
+    "support": [],
+    "hashes": {
+      "PyQt6-Tutorial-Examples/painting/brushes.py": "036c93e86413f7142a7cb47e862a0da5ccf5bbecc6727107021c53245c68d54c"
+    }
+  },
+  {
+    "name": "pguis-calculator",
+    "binding": "PyQt6",
+    "repo": "pythonguis/pythonguis-examples",
+    "commit": "bda76cd13357b8e6b06041a2f4a7e9d90abba17e",
+    "path": "pyqt6/demos/calculator/main.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pythonguis-examples/pyqt6/demos/calculator/main.py",
+    "support": [
+      "pythonguis-examples/pyqt6/demos/calculator/MainWindow.py"
+    ],
+    "hashes": {
+      "pythonguis-examples/pyqt6/demos/calculator/main.py": "35ec99b769c9be8d4f7a472bbb16361ad1f6141ae26638decd89549851d1b36b",
+      "pythonguis-examples/pyqt6/demos/calculator/MainWindow.py": "dfc7dc0eb70c139e87dd3a307dca29e0d25ae6f3fa3643ba4661fc92575e7509"
+    }
+  },
+  {
+    "name": "pguis-modelview",
+    "binding": "PyQt6",
+    "repo": "pythonguis/pythonguis-examples",
+    "commit": "bda76cd13357b8e6b06041a2f4a7e9d90abba17e",
+    "path": "pyqt6/tutorials/modelview-architecture/example_01.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pythonguis-examples/pyqt6/tutorials/modelview-architecture/example_01.py",
+    "support": [
+      "pythonguis-examples/pyqt6/tutorials/modelview-architecture/mainwindow.ui",
+      "pythonguis-examples/pyqt6/tutorials/modelview-architecture/tick.png"
+    ],
+    "hashes": {
+      "pythonguis-examples/pyqt6/tutorials/modelview-architecture/example_01.py": "4bef49728733980355b9e47d1e4fee065bac02c1cc8204f331d452aef9c74f7b",
+      "pythonguis-examples/pyqt6/tutorials/modelview-architecture/mainwindow.ui": "83b9c313015e14d22ae361d5fa5cd92d6e3c405d9e91daebe16e0cb8d47ce1ca",
+      "pythonguis-examples/pyqt6/tutorials/modelview-architecture/tick.png": "677884f554a95b0865a8d6ac0e9b7739245597fbf7d0f2a74f33a05933b10b1b"
+    }
+  },
+  {
+    "name": "pguis-dialog",
+    "binding": "PyQt6",
+    "repo": "pythonguis/pythonguis-examples",
+    "commit": "bda76cd13357b8e6b06041a2f4a7e9d90abba17e",
+    "path": "pyqt6/tutorials/dialogs/example_006.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pythonguis-examples/pyqt6/tutorials/dialogs/example_006.py",
+    "support": [],
+    "hashes": {
+      "pythonguis-examples/pyqt6/tutorials/dialogs/example_006.py": "195aa87d5ca34c68ab9193bdea6c6d47007c2dd649132a311c439e12526ea9ea"
+    }
+  },
+  {
+    "name": "qt-tab-dialog",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/dialogs/tabdialog/tabdialog.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/dialogs/tabdialog/tabdialog.py",
+    "local": "pyside-setup/examples/widgets/dialogs/tabdialog/tabdialog.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/dialogs/tabdialog/tabdialog.py": "67f1ed87c0ed68945d745f4db338906cf485e4c43086f95e5a3644381be92beb"
+    }
+  },
+  {
+    "name": "qt-wizard",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/dialogs/trivialwizard/trivialwizard.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/dialogs/trivialwizard/trivialwizard.py",
+    "local": "pyside-setup/examples/widgets/dialogs/trivialwizard/trivialwizard.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/dialogs/trivialwizard/trivialwizard.py": "7ccaf79ca04f5334acd79f88471dbfa305f4583f3438fead8de24ad4c4ded83c"
+    }
+  },
+  {
+    "name": "qt-layouts",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/layouts/basiclayouts/basiclayouts.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/layouts/basiclayouts/basiclayouts.py",
+    "local": "pyside-setup/examples/widgets/layouts/basiclayouts/basiclayouts.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/layouts/basiclayouts/basiclayouts.py": "f7e33ae9ed96ca1675a0ea9cb032b40749a14f59c9abf6662a3e49174a8b7c64"
+    }
+  },
+  {
+    "name": "qt-anchor-layout",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/graphicsview/anchorlayout/anchorlayout.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/graphicsview/anchorlayout/anchorlayout.py",
+    "local": "pyside-setup/examples/widgets/graphicsview/anchorlayout/anchorlayout.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/graphicsview/anchorlayout/anchorlayout.py": "339d5613fc7ca4828a4b88fa567cc2971a1d24dd29d028a965fc6c9242f40121"
+    }
+  },
+  {
+    "name": "qt-spin-delegate",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/itemviews/spinboxdelegate/spinboxdelegate.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/itemviews/spinboxdelegate/spinboxdelegate.py",
+    "local": "pyside-setup/examples/widgets/itemviews/spinboxdelegate/spinboxdelegate.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/itemviews/spinboxdelegate/spinboxdelegate.py": "ebcf15b1a9a1193059a6ab58714819b35f96c95ccc1f2ce60fc6902b8086b996"
+    }
+  },
+  {
+    "name": "qt-clock",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/widgets/digitalclock/digitalclock.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/widgets/digitalclock/digitalclock.py",
+    "local": "pyside-setup/examples/widgets/widgets/digitalclock/digitalclock.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/widgets/digitalclock/digitalclock.py": "7d00c2e4819b1421d2d99490660ca2d052021eefce2fda737ff5fb253505f03d"
+    }
+  },
+  {
+    "name": "qt-order-form",
+    "binding": "PySide6",
+    "repo": "pyside/pyside-setup",
+    "commit": "9a5c9f0c165341c4501a25999aaaadb953f24a8a",
+    "path": "examples/widgets/richtext/orderform/orderform.py",
+    "license": "BSD-3-Clause",
+    "evidence": "examples/widgets/richtext/orderform/orderform.py",
+    "local": "pyside-setup/examples/widgets/richtext/orderform/orderform.py",
+    "support": [],
+    "hashes": {
+      "pyside-setup/examples/widgets/richtext/orderform/orderform.py": "da35bf06b5894a7a5a7e6c7ba118e92b64d2598058d1d3e97d16e1c5bd719bc4"
+    }
+  },
+  {
+    "name": "erriez-settings",
+    "binding": "PySide6",
+    "repo": "Erriez/pyside6-getting-started",
+    "commit": "e7da3f766aa654694c16dab8830520bb91c088b4",
+    "path": "17_desktop_apps/03_settings.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pyside6-getting-started/17_desktop_apps/03_settings.py",
+    "support": [],
+    "hashes": {
+      "pyside6-getting-started/17_desktop_apps/03_settings.py": "9ec309215c9014827abcdae4e6fcb8db0171b79c5fc91b34e7a515f73f369736"
+    }
+  },
+  {
+    "name": "erriez-clipboard",
+    "binding": "PySide6",
+    "repo": "Erriez/pyside6-getting-started",
+    "commit": "e7da3f766aa654694c16dab8830520bb91c088b4",
+    "path": "17_desktop_apps/02_clipboard.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pyside6-getting-started/17_desktop_apps/02_clipboard.py",
+    "support": [],
+    "hashes": {
+      "pyside6-getting-started/17_desktop_apps/02_clipboard.py": "3238ac10ad2079cccd8b870917643f431d6acaae9906826ba9a7cc0b2f7688d1"
+    }
+  },
+  {
+    "name": "erriez-login",
+    "binding": "PySide6",
+    "repo": "Erriez/pyside6-getting-started",
+    "commit": "e7da3f766aa654694c16dab8830520bb91c088b4",
+    "path": "06_dialogs/07_dialog_username_password.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "pyside6-getting-started/06_dialogs/07_dialog_username_password.py",
+    "support": [
+      "pyside6-getting-started/images/eye_red.png",
+      "pyside6-getting-started/images/eye_green.png"
+    ],
+    "hashes": {
+      "pyside6-getting-started/06_dialogs/07_dialog_username_password.py": "2a8e747bb04fe37d4ca4f044c727a9793789b765a1bbbf8433c277feb6df3dc8",
+      "pyside6-getting-started/images/eye_red.png": "6d752d957df0dcb409e3a6c5d0b55f86f1b26cf52d9d6a43cb103f6174e8dcc4",
+      "pyside6-getting-started/images/eye_green.png": "8fdf6b13d1ce0a0757f7ec8b738030b8d4ca3174598f14905952cee7113a6328"
+    }
+  },
+  {
+    "name": "smith-calculator",
+    "binding": "PySide6",
+    "repo": "smitht06/Calculator-ChatGPT",
+    "commit": "9b1b727f83c270e8f46c67f9d5f578e12a87f997",
+    "path": "calc.py",
+    "license": "MIT",
+    "evidence": "LICENSE",
+    "local": "Calculator-ChatGPT/calc.py",
+    "support": [],
+    "hashes": {
+      "Calculator-ChatGPT/calc.py": "7b8bb5110333302c79872f32aff0b16f369ad6490f987be01b3d7a37320d4a66"
+    }
+  },
+  {
+    "name": "BarGraphItem",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/BarGraphItem.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "BarGraphItem.py",
+    "support": [],
+    "hashes": {
+      "BarGraphItem.py": "7316e027dfdae552e20b34f2c6e2b01dd42b83a64b07b8f4a665288a19fa5e2d"
+    }
+  },
+  {
+    "name": "BoxplotItem",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/BoxplotItem.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "BoxplotItem.py",
+    "support": [],
+    "hashes": {
+      "BoxplotItem.py": "c90489e9d3192abd558bebc3938841504b639b58f15c621c80dc852e1d0e950b"
+    }
+  },
+  {
+    "name": "ErrorBarItem",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/ErrorBarItem.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "ErrorBarItem.py",
+    "support": [],
+    "hashes": {
+      "ErrorBarItem.py": "ba427413c0963c25f36753c7ea6b96cc578fdcf8de57c4c690b1c52e57d95d6f"
+    }
+  },
+  {
+    "name": "Legend",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/Legend.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "Legend.py",
+    "support": [],
+    "hashes": {
+      "Legend.py": "e1aace9b97477862da3547e9f74ab513babc7518be248ea27e90dbdaf5ee63b2"
+    }
+  },
+  {
+    "name": "MultiplePlotAxes",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/MultiplePlotAxes.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "MultiplePlotAxes.py",
+    "support": [],
+    "hashes": {
+      "MultiplePlotAxes.py": "04d3fe24646b64b089f68a6de8748ac8da30b205f7f92f13cb2e0aba57ffe852"
+    }
+  },
+  {
+    "name": "Symbols",
+    "binding": "PyQt6 (PyQtGraph)",
+    "repo": "pyqtgraph/pyqtgraph",
+    "commit": "a20028b98294b9cc8770f2015a92eb342224b788",
+    "path": "pyqtgraph/examples/Symbols.py",
+    "license": "MIT",
+    "evidence": "LICENSE.txt",
+    "local": "Symbols.py",
+    "support": [],
+    "hashes": {
+      "Symbols.py": "d5230df7270d6c3b97509d82493f2ef9eceda7dbdd813694cd20f105e7566b5e"
+    }
+  }
+]

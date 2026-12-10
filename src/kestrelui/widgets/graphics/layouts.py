@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from itertools import count as _count
 
 from kestrelui.core._dispatch import _signal, _virtual
+from kestrelui.core import QCoreApplication as _QCoreApplication
 from kestrelui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
 from kestrelui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
 from kestrelui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
@@ -954,6 +955,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def __init__(self, parent=None, wFlags=Qt.Widget):
         self._graphics_layout = None
+        self._layout_request_pending = False
         self._widget_margins = (0., 0., 0., 0.)
         self._widget_size = QSizeF(0, 0)
         self._window_flags = self._normalized_window_flags(wFlags)
@@ -1455,7 +1457,24 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         super().updateGeometry()
         if self._graphics_layout is not None:
             self._graphics_layout._activated = False
+            if not self._layout_request_pending:
+                self._layout_request_pending = True
+                _QCoreApplication.postEvent(self, QEvent(QEvent.LayoutRequest))
         type(self).update(self)
+
+    def event(self, event):
+        """Apply a pending layout request before scene painting."""
+        if event.type() != QEvent.LayoutRequest:
+            return super().event(event)
+        try:
+            if self._graphics_layout is not None and not self._graphics_layout.isActivated():
+                size = self._widget_size
+                if size.isEmpty():
+                    size = type(self).preferredSize(self)
+                _virtual(self, "setGeometry")(QRectF(self.pos(), size))
+        finally:
+            self._layout_request_pending = False
+        return True
 
     def setContentsMargins(self, left, top, right, bottom):
         """Reserve space between the widget edge and its contents."""

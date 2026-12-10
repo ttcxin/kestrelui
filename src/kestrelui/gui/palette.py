@@ -279,6 +279,10 @@ for _enum in (_ColorGroup, _ColorRole):
         setattr(QPalette, _name, _value)
 
 
+def _dark_palette(palette):
+    return palette.color(QPalette.Window).lightness() < 128
+
+
 def kestrelLightPalette():
     """Return a palette populated with the Kestrel light theme."""
     palette = QPalette()

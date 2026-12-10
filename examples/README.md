@@ -76,6 +76,7 @@ Use the same launcher for the PySide6 examples. See the
 | Example | What it demonstrates |
 | --- | --- |
 | [Checkpoint](qt6_style/checkpoint.py) | Inspect the lifetime of an object with Shiboken's validity helper. |
+| [Color scheme](qt6_style/color_scheme.py) | Switch the application palette and update a sample using QStyleHints. |
 | [Command pad](qt6_style/command_pad.py) | Bind a keyboard command using a Qt 6 key combination. |
 | [Display info](qt6_style/display_info.py) | Read display information through QScreen and QStyleHints. |
 | [Drop notes](qt6_style/drop_notes.py) | Drag a note from the list to the receiving panel. |

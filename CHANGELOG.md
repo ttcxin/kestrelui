@@ -8,6 +8,10 @@
   scanner and the freeze alias option. Add a Qt6 migration guide, API audit,
   and examples.
 
+- Expose Qt6 color-scheme hints and theme icon identifiers. Activate
+  graphics layouts before painting custom graphics widgets and keep recorded
+  one-pixel cosmetic strokes thin when replayed at plot scale.
+
 - Ship PyInstaller hooks for lazy imports, package data, and optional
   bundled SDL2. Default to system SDL2 on Linux and other POSIX systems
   outside macOS, and bundle it by default on Windows and macOS. Warn

@@ -80,6 +80,7 @@ _EXTRA = {
         "QPointerEvent": ("gui", "QPointerEvent"),
         "QSinglePointEvent": ("gui", "QSinglePointEvent"),
     },
+    "QtSvg": {"QtSvg": ("gui.svg", "QtSvg")},
 }
 
 

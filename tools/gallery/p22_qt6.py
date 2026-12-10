@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = "https://raw.githubusercontent.com/pyqtgraph/pyqtgraph/a20028b98294b9cc8770f2015a92eb342224b788"
 THIRD_PARTY = ("BarGraphItem", "BoxplotItem", "ErrorBarItem", "Legend", "MultiplePlotAxes", "Symbols")
 ORIGINALS = {
+    "color_scheme": (12, 12, 280, 116),
     "checkpoint": (15, 12, 280, 120), "command_pad": (15, 12, 280, 145),
     "display_info": (10, 10, 290, 150), "drop_notes": (220, 5, 445, 260),
     "greenhouse_timer": (12, 10, 430, 160), "lab_checklist": (10, 5, 330, 179),
@@ -68,6 +69,8 @@ def bootstrap():
                 mime.setText("Label samples")
                 simulateExternalDrop(window, panel.geometry().center(), mime)
                 assert panel.text().startswith("Label samples\nReceived at")
+            if name == "Legend":
+                verify_legend(window)
             if not type(window).grab(window).save(os.environ["P22_CAPTURE"]):
                 raise AssertionError("Could not capture window")
             app.quit()
@@ -97,6 +100,42 @@ def bootstrap():
 
     sys.excepthook = handle_exception
     np.random.seed(197)
+
+
+def verify_legend(window):
+    """Require distinct ink bands for each named label and its sample."""
+    from pyqtgraph import LegendItem
+
+    legend, = (item for item in window.scene().items() if isinstance(item, LegendItem))
+    expected = ("bar", "curve1", "curve2", "scatter")
+    assert tuple(label.text for sample, label in legend.items) == expected
+    view = window.viewport()
+
+    def capture():
+        image = view.grab().toImage()
+        return np.frombuffer(image.bits(), dtype=np.uint8).reshape(image.height(), image.width(), 4)
+
+    original = capture()
+    frame = legend.deviceTransform(window.viewportTransform()).mapRect(legend.boundingRect())
+    dpr = view.devicePixelRatio()
+    previous_bottom = -1
+    for sample, label in legend.items:
+        bands = []
+        for item in (label, sample):
+            item.hide()
+            try:
+                rows = np.flatnonzero(np.any(original != capture(), axis=(1, 2)))
+            finally:
+                item.show()
+            assert len(rows) >= 2, f"Legend: {label.text} is missing label or sample ink"
+            bands.append((int(rows[0]), int(rows[-1])))
+        top = min(band[0] for band in bands)
+        bottom = max(band[1] for band in bands)
+        assert top > previous_bottom, (f"Legend: {label.text} overlaps an earlier row "
+                                       f"(ink {top}–{bottom}, previous ends at {previous_bottom})")
+        assert frame.top() * dpr - 1 <= top <= bottom <= frame.bottom() * dpr + 1, (
+            f"Legend: {label.text} extends outside the legend frame")
+        previous_bottom = bottom
 
 
 def verify(path, name, theme, dpr):
@@ -139,7 +178,16 @@ def verify(path, name, theme, dpr):
         elif name == "Symbols":
             assert min(has_red, has_blue, has_yellow) > 45 * dpr ** 2, "Symbols: missing colored symbols"
         elif name == "BoxplotItem":
-            assert has_yellow > 2000 * dpr ** 2 and has_green > 100 * dpr ** 2, "BoxplotItem: missing boxes or outliers"
+            assert has_yellow > 350 * dpr ** 2 and has_green > 100 * dpr ** 2, "BoxplotItem: missing boxes or outliers"
+            # Five boxes have ten vertical outlines in each of the top panels.
+            # Five horizontal boxes have ten horizontal outlines below them.
+            yellow = (rgb[:, :, 0] < 75) & (rgb[:, :, 1] > 150) & (rgb[:, :, 2] > 150)
+            for y1, y2, x1, x2, axis in ((175, 205, 50, 435, 0), (175, 205, 510, 985, 0),
+                                          (440, 762, 223, 263, 1), (438, 774, 729, 790, 1)):
+                counts = yellow[y1*dpr:y2*dpr, x1*dpr:x2*dpr].sum(axis=axis)
+                bands = counts > 20 * dpr
+                assert np.count_nonzero(bands & ~np.r_[False, bands[:-1]]) == 10, (
+                    "BoxplotItem: expected five separate box outlines per panel")
         else:
             y, x = np.where(bright)
             assert len(x) > 400 * dpr ** 2 and np.ptp(x) > width // 2 and np.ptp(y) > height // 2
@@ -252,8 +300,11 @@ def main():
     (output / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     _make_sheets(output, names, themes, dprs)
     files = sorted(output.glob("*.png"))
+    third_party = ('<p><a href="third_party/index.html">Third-party Qt 6 corpus</a></p>'
+                   if (output / "third_party/index.html").is_file() else "")
     (output / "index.html").write_text(
         '<!doctype html><meta charset="utf-8"><title>Qt 6 examples</title><h1>Qt 6 examples</h1>'
+        + third_party
         + "".join(f'<div><a href="{path.name}">{path.stem}</a></div>' for path in files), encoding="utf-8")
     for name, theme, dpr, error in results:
         print(f"{name} {theme} {dpr}x {'PASS' if error is None else error}")

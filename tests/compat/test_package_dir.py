@@ -25,6 +25,7 @@ QT6_ADDITIONS = {
     "kestrelui.gui": {"QPointerEvent", "QSinglePointEvent"},
     "kestrelui.gui.events": {"QPointerEvent", "QSinglePointEvent"},
     "kestrelui.gui.miscevents": {"QSinglePointEvent"},
+    "kestrelui.gui.svg": {"QtSvg"},
 }
 
 
