@@ -1,5 +1,6 @@
 """Push buttons with optional primary and menu presentation."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QSize
 from kestrelui.gui import QIcon
 
@@ -31,11 +32,11 @@ class QPushButton(QAbstractButton):
         self._auto_default = None
         self._menu = None
         self._preferred_size = None
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.PushButton)
-        self.setText(text)
+        type(self).setSizePolicy(self, QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.PushButton)
+        type(self).setText(self, text)
         if icon is not None:
-            self.setIcon(icon)
-        self.clicked.connect(self._show_assigned_menu)
+            type(self).setIcon(self, icon)
+        _signal(self, "clicked").connect(self._show_assigned_menu)
 
     def isDefault(self):
         """Return whether the button has primary presentation."""
@@ -53,7 +54,7 @@ class QPushButton(QAbstractButton):
         self._request_update()
 
     def _dialog(self):
-        window = self.window()
+        window = type(self).window(self)
         return window if getattr(window, "_is_dialog_window", False) else None
 
     def autoDefault(self):
@@ -90,22 +91,22 @@ class QPushButton(QAbstractButton):
     def setMenu(self, menu):
         """Attach a menu object or clear the association with None."""
         if self._menu is not None and hasattr(self._menu, "menuAction"):
-            self.removeAction(self._menu.menuAction())
+            type(self).removeAction(self, self._menu.menuAction())
         self._menu = menu
         if menu is not None and hasattr(menu, "menuAction"):
-            self.addAction(menu.menuAction())
+            type(self).addAction(self, menu.menuAction())
         self._content_changed()
 
     def _show_assigned_menu(self):
-        if self._menu is not None and self.isVisible():
-            self.showMenu()
+        if self._menu is not None and type(self).isVisible(self):
+            type(self).showMenu(self)
 
     def showMenu(self):
         """Open the menu through its P5 popup(globalPosition) hook, if available."""
         popup = getattr(self._menu, "popup", None)
         if callable(popup):
-            rect = self.rect()
-            rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
+            rect = type(self).rect(self)
+            rect.moveTopLeft(type(self).mapToGlobal(self, rect.topLeft()))
             pos = rect.bottomLeft() + QPoint(0, 1)
             if hasattr(self._menu, "_popup_at"):
                 self._menu._popup_at(pos, anchor=rect)
@@ -119,8 +120,8 @@ class QPushButton(QAbstractButton):
         option.features = features.None_
         for active, feature in (
             (self._flat, features.Flat), (self._menu is not None, features.HasMenu),
-            (self.isDefault(), features.DefaultButton),
-            (self.autoDefault(), features.AutoDefaultButton),
+            (type(self).isDefault(self), features.DefaultButton),
+            (type(self).autoDefault(self), features.AutoDefaultButton),
         ):
             if active:
                 option.features |= feature
@@ -139,10 +140,10 @@ class QPushButton(QAbstractButton):
         """Return the style's preferred button size."""
         if self._preferred_size is not None:
             return QSize(self._preferred_size)
-        style = self.style()
+        style = type(self).style(self)
         option = QStyleOptionButton()
-        self.initStyleOption(option)
-        size = style.sizeFromContents(QStyle.CT_PushButton, option,
+        type(self).initStyleOption(self, option)
+        size = _virtual(style, "sizeFromContents")(QStyle.CT_PushButton, option,
                                       QSize(64 if self._text else 32, 32), self)
         if type(style) is KestrelStyle:
             self._preferred_size = QSize(size)
@@ -150,11 +151,11 @@ class QPushButton(QAbstractButton):
 
     def minimumSizeHint(self):
         """Return the preferred height and minimum usable text or icon width."""
-        return self.sizeHint()
+        return _virtual(self, "sizeHint")()
 
     def paintEvent(self, event):
         """Draw the button through the widget's current style."""
         option = QStyleOptionButton()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawControl(QStyle.CE_PushButton, option)

@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QDate, QEvent, QLocale, QRect, QSize, Qt, Signal
 from kestrelui.gui import QPainter, QTextCharFormat
 
@@ -76,41 +77,41 @@ class QCalendarWidget(QWidget):
 
         self._navigation_bar = QWidget(self)
         self._navigation_bar._qss_background_mode = "auto"
-        self._navigation_bar.setObjectName("qt_calendar_navigationbar")
+        type(self._navigation_bar).setObjectName(self._navigation_bar, "qt_calendar_navigationbar")
         self._calendar_view = _CalendarView(self)
-        self._calendar_view.setObjectName("qt_calendar_calendarview")
-        self._calendar_view.hide()
+        type(self._calendar_view).setObjectName(self._calendar_view, "qt_calendar_calendarview")
+        type(self._calendar_view).hide(self._calendar_view)
         self._previous = QToolButton(self._navigation_bar)
-        self._previous.setObjectName("qt_calendar_prevmonth")
-        self._previous.setArrowType(Qt.LeftArrow)
-        self._previous.setToolTip("Previous month")
-        self._previous.clicked.connect(self.showPreviousMonth)
+        type(self._previous).setObjectName(self._previous, "qt_calendar_prevmonth")
+        type(self._previous).setArrowType(self._previous, Qt.LeftArrow)
+        type(self._previous).setToolTip(self._previous, "Previous month")
+        _signal(self._previous, "clicked").connect(_class_method(self, "showPreviousMonth"))
         self._next = QToolButton(self._navigation_bar)
-        self._next.setObjectName("qt_calendar_nextmonth")
-        self._next.setArrowType(Qt.RightArrow)
-        self._next.setToolTip("Next month")
-        self._next.clicked.connect(self.showNextMonth)
+        type(self._next).setObjectName(self._next, "qt_calendar_nextmonth")
+        type(self._next).setArrowType(self._next, Qt.RightArrow)
+        type(self._next).setToolTip(self._next, "Next month")
+        _signal(self._next, "clicked").connect(_class_method(self, "showNextMonth"))
         self._month = QToolButton(self._navigation_bar)
-        self._month.setObjectName("qt_calendar_monthbutton")
+        type(self._month).setObjectName(self._month, "qt_calendar_monthbutton")
         self._year = QToolButton(self._navigation_bar)
-        self._year.setObjectName("qt_calendar_yearbutton")
+        type(self._year).setObjectName(self._year, "qt_calendar_yearbutton")
         self._year_edit = QSpinBox(self._navigation_bar)
-        self._year_edit.setObjectName("qt_calendar_yearedit")
-        self._year_edit.setToolTip("Year")
-        self._year_edit.hide()
-        self._year_edit.editingFinished.connect(self._commit_year_edit)
+        type(self._year_edit).setObjectName(self._year_edit, "qt_calendar_yearedit")
+        type(self._year_edit).setToolTip(self._year_edit, "Year")
+        type(self._year_edit).hide(self._year_edit)
+        _signal(self._year_edit, "editingFinished").connect(self._commit_year_edit)
         self._month_menu = QMenu(self._month)
-        self._month_menu.setObjectName("qt_calendar_monthmenu")
+        type(self._month_menu).setObjectName(self._month_menu, "qt_calendar_monthmenu")
         self._year_menu = QMenu(self._year)
         for button, menu in ((self._month, self._month_menu), (self._year, self._year_menu)):
-            button.setToolButtonStyle(Qt.ToolButtonTextOnly)
-            button.setPopupMode(QToolButton.InstantPopup)
-            button.setMenu(menu)
-        self._month_menu.aboutToShow.connect(self._populate_month_menu)
-        self._year_menu.aboutToShow.connect(self._populate_year_menu)
+            type(button).setToolButtonStyle(button, Qt.ToolButtonTextOnly)
+            type(button).setPopupMode(button, QToolButton.InstantPopup)
+            type(button).setMenu(button, menu)
+        _signal(self._month_menu, "aboutToShow").connect(self._populate_month_menu)
+        _signal(self._year_menu, "aboutToShow").connect(self._populate_year_menu)
         for button in self._nav_buttons():
-            button.setFocusPolicy(Qt.NoFocus)
-        self.setFocusPolicy(Qt.StrongFocus)
+            type(button).setFocusPolicy(button, Qt.NoFocus)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
         self._sync_navigation()
 
     def _nav_buttons(self):
@@ -131,10 +132,10 @@ class QCalendarWidget(QWidget):
 
     def _select(self, date):
         old, self._selected = self._selected, date
-        self.setCurrentPage(date.year(), date.month())
+        type(self).setCurrentPage(self, date.year(), date.month())
         if old != date:
             self._request_update()
-            self.selectionChanged.emit()
+            _signal(self, "selectionChanged").emit()
 
     def minimumDate(self):
         """Return the earliest selectable date."""
@@ -144,7 +145,7 @@ class QCalendarWidget(QWidget):
         """Set the lower bound and expand the upper bound if needed."""
         date = QDate(date)
         if date.isValid():
-            self.setDateRange(date, max(date, self._max_date))
+            type(self).setDateRange(self, date, max(date, self._max_date))
 
     def maximumDate(self):
         """Return the latest selectable date."""
@@ -154,7 +155,7 @@ class QCalendarWidget(QWidget):
         """Set the upper bound and expand the lower bound if needed."""
         date = QDate(date)
         if date.isValid():
-            self.setDateRange(min(date, self._min_date), date)
+            type(self).setDateRange(self, min(date, self._min_date), date)
 
     def setDateRange(self, minimum, maximum):
         """Restrict selection and page navigation to a date interval."""
@@ -165,7 +166,7 @@ class QCalendarWidget(QWidget):
             if selected != self._selected:
                 self._select(selected)
             else:
-                self.setCurrentPage(self._page.year(), self._page.month())
+                type(self).setCurrentPage(self, self._page.year(), self._page.month())
             self._sync_navigation()
             self._request_update()
 
@@ -173,7 +174,7 @@ class QCalendarWidget(QWidget):
         """Return the first weekday, using the locale until explicitly set."""
         if self._first_day is not None:
             return self._first_day
-        country = self.locale().country()
+        country = type(self).locale(self).country()
         if country == QLocale.Egypt:
             return Qt.Saturday
         if country in (QLocale.Brazil, QLocale.India, QLocale.Israel, QLocale.Japan,
@@ -193,7 +194,7 @@ class QCalendarWidget(QWidget):
     def setHorizontalHeaderFormat(self, format):
         """Choose the weekday header format and visibility."""
         self._horizontal_header = self.HorizontalHeaderFormat(format)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def verticalHeaderFormat(self):
@@ -203,7 +204,7 @@ class QCalendarWidget(QWidget):
     def setVerticalHeaderFormat(self, format):
         """Show or hide the ISO week number column."""
         self._vertical_header = self.VerticalHeaderFormat(format)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def isGridVisible(self):
@@ -232,7 +233,7 @@ class QCalendarWidget(QWidget):
         """Show or hide the month and year controls."""
         self._navigation = bool(visible)
         self._sync_navigation()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def headerTextFormat(self):
@@ -288,7 +289,7 @@ class QCalendarWidget(QWidget):
             self._page = page
             self._sync_navigation()
             self._request_update()
-            self.currentPageChanged.emit(page.year(), page.month())
+            _signal(self, "currentPageChanged").emit(page.year(), page.month())
 
     def showNextMonth(self):
         """Display the next month."""
@@ -315,54 +316,54 @@ class QCalendarWidget(QWidget):
         self._show(self._selected)
 
     def _show(self, date):
-        self.setCurrentPage(date.year(), date.month())
+        type(self).setCurrentPage(self, date.year(), date.month())
 
     def _sync_navigation(self):
-        locale = self.locale()
-        self._month.setText(locale.standaloneMonthName(self.monthShown()))
-        self._year.setText(str(self.yearShown()))
-        self._previous.setEnabled(self._page > _first_of_month(self._min_date))
-        self._next.setEnabled(self._page < _first_of_month(self._max_date))
-        rtl = self.layoutDirection() == Qt.RightToLeft
-        self._previous.setArrowType(Qt.RightArrow if rtl else Qt.LeftArrow)
-        self._next.setArrowType(Qt.LeftArrow if rtl else Qt.RightArrow)
-        self._navigation_bar.setVisible(self._navigation)
+        locale = type(self).locale(self)
+        type(self._month).setText(self._month, locale.standaloneMonthName(type(self).monthShown(self)))
+        type(self._year).setText(self._year, str(type(self).yearShown(self)))
+        type(self._previous).setEnabled(self._previous, self._page > _first_of_month(self._min_date))
+        type(self._next).setEnabled(self._next, self._page < _first_of_month(self._max_date))
+        rtl = type(self).layoutDirection(self) == Qt.RightToLeft
+        type(self._previous).setArrowType(self._previous, Qt.RightArrow if rtl else Qt.LeftArrow)
+        type(self._next).setArrowType(self._next, Qt.LeftArrow if rtl else Qt.RightArrow)
+        _virtual(self._navigation_bar, "setVisible")(self._navigation)
         for button in self._nav_buttons():
-            button.setVisible(self._navigation)
+            _virtual(button, "setVisible")(self._navigation)
         self._layout_navigation()
-        if self._year_edit.isVisible():
+        if type(self._year_edit).isVisible(self._year_edit):
             self._year.hide()
 
     def _layout_navigation(self):
-        width = self.width()
-        self._navigation_bar.setGeometry(0, 0, width, _NAV)
-        self._previous.setGeometry(QRect(2, 2, _CELL, _CELL))
-        self._next.setGeometry(QRect(width - _CELL - 2, 2, _CELL, _CELL))
+        width = type(self).width(self)
+        type(self._navigation_bar).setGeometry(self._navigation_bar, 0, 0, width, _NAV)
+        type(self._previous).setGeometry(self._previous, QRect(2, 2, _CELL, _CELL))
+        type(self._next).setGeometry(self._next, QRect(width - _CELL - 2, 2, _CELL, _CELL))
         middle = max(0, width - 2 * (_CELL + 4))
         year_width = min(68, middle // 2)
         month_width = max(0, middle - year_width)
-        self._month.setGeometry(_CELL + 4, 2, month_width, _CELL)
-        self._year.setGeometry(_CELL + 4 + month_width, 2, year_width, _CELL)
-        if self.layoutDirection() == Qt.RightToLeft:
+        type(self._month).setGeometry(self._month, _CELL + 4, 2, month_width, _CELL)
+        type(self._year).setGeometry(self._year, _CELL + 4 + month_width, 2, year_width, _CELL)
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             for button in self._nav_buttons():
                 rect = button.geometry()
                 button.move(width - rect.right() - 1, rect.y())
-        self._year_edit.setGeometry(self._year.geometry())
+        type(self._year_edit).setGeometry(self._year_edit, type(self._year).geometry(self._year))
 
     def _populate_month_menu(self):
         self._month_menu.clear()
-        locale, year = self.locale(), self.yearShown()
+        locale, year = type(self).locale(self), type(self).yearShown(self)
         for month in range(1, 13):
             action = self._month_menu.addAction(locale.standaloneMonthName(month))
             action.setEnabled(_first_of_month(self._min_date) <= QDate(year, month, 1)
                               <= _first_of_month(self._max_date))
             action.setCheckable(True)
-            action.setChecked(month == self.monthShown())
-            action.triggered.connect(lambda _checked=False, value=month: self.setCurrentPage(year, value))
+            action.setChecked(month == type(self).monthShown(self))
+            action.triggered.connect(lambda _checked=False, value=month: type(self).setCurrentPage(self, year, value))
 
     def _open_year_edit(self):
         self._year_edit.setRange(self._min_date.year(), self._max_date.year())
-        self._year_edit.setValue(self.yearShown())
+        self._year_edit.setValue(type(self).yearShown(self))
         self._year.hide()
         self._year_edit.show()
         self._year_edit.setFocus()
@@ -375,27 +376,27 @@ class QCalendarWidget(QWidget):
         self._year_edit.hide()
         self._year.setVisible(self._navigation)
         if year:
-            self.setCurrentPage(year, self.monthShown())
+            type(self).setCurrentPage(self, year, type(self).monthShown(self))
 
     def _populate_year_menu(self):
         self._year_menu.clear()
-        year = self.yearShown()
+        year = type(self).yearShown(self)
         for value in range(max(self._min_date.year(), year - 6), min(self._max_date.year(), year + 6) + 1):
             if value == 0:
                 continue
             action = self._year_menu.addAction(str(value))
             action.setCheckable(True)
             action.setChecked(value == year)
-            action.triggered.connect(lambda _checked=False, target=value: self.setCurrentPage(target, self.monthShown()))
+            action.triggered.connect(lambda _checked=False, target=value: type(self).setCurrentPage(self, target, type(self).monthShown(self)))
 
     def _grid_rect(self):
-        return self.rect().adjusted(0, _NAV if self._navigation else 0, 0, 0)
+        return type(self).rect(self).adjusted(0, _NAV if self._navigation else 0, 0, 0)
 
     def _cell_rect(self, column, row):
         grid = self._grid_rect()
         columns = 7 + bool(self._vertical_header)
         rows = 6 + bool(self._horizontal_header)
-        if self.layoutDirection() == Qt.RightToLeft:
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             column = columns - 1 - column
         left = grid.x() + column * grid.width() // columns
         right = grid.x() + (column + 1) * grid.width() // columns
@@ -404,7 +405,7 @@ class QCalendarWidget(QWidget):
         return QRect(left, top, right - left, bottom - top)
 
     def _first_visible(self):
-        return self._page.addDays(-((self._page.dayOfWeek() - self.firstDayOfWeek()) % 7))
+        return self._page.addDays(-((self._page.dayOfWeek() - type(self).firstDayOfWeek(self)) % 7))
 
     def _day_rect(self, date):
         offset = self._first_visible().daysTo(date)
@@ -429,7 +430,7 @@ class QCalendarWidget(QWidget):
 
     def minimumSizeHint(self):
         """Keep the displayed month at its preferred cell size."""
-        return self.sizeHint()
+        return _virtual(self, "sizeHint")()
 
     def resizeEvent(self, event):
         """Reposition the navigation bar above the grid."""
@@ -446,18 +447,18 @@ class QCalendarWidget(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         option.rect, option.text, option.text_format = rect, text, format
-        option.header, option.cell_font = header, self.font()
-        option.disabled = not self.isEnabled() or (date is not None and not self._selectable(date))
-        option.other_month = date is not None and date.month() != self.monthShown()
+        option.header, option.cell_font = header, type(self).font(self)
+        option.disabled = not type(self).isEnabled(self) or (date is not None and not self._selectable(date))
+        option.other_month = date is not None and date.month() != type(self).monthShown(self)
         option.selected = (date is not None and not option.disabled and date == self._selected
                            and self._selection_mode == self.SingleSelection)
         option.today = date is not None and date == self._paint_today
         option.grid = self._grid
-        self.style().drawPrimitive(CALENDAR_CELL, option, painter, self)
+        _virtual(type(self).style(self), "drawPrimitive")(CALENDAR_CELL, option, painter, self)
 
     def paintCell(self, painter, rect, date):
         """Paint a day cell using weekday formatting and date-specific overrides."""
-        format = self.weekdayTextFormat(date.dayOfWeek())
+        format = type(self).weekdayTextFormat(self, date.dayOfWeek())
         special = self._date_formats.get(date)
         if special is not None:
             format.merge(special)
@@ -475,18 +476,18 @@ class QCalendarWidget(QWidget):
         """Draw weekday names, ISO week numbers and all visible days."""
         option = QStyleOption()
         option.initFrom(self)
-        option.navigation = QRect(0, 0, self.width(), _NAV) if self._navigation else QRect()
+        option.navigation = QRect(0, 0, type(self).width(self), _NAV) if self._navigation else QRect()
         self._paint_today = QDate.currentDate()
         first = self._first_visible()
         horizontal, vertical = bool(self._horizontal_header), bool(self._vertical_header)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(CALENDAR_PANEL, option, painter, self)
+            _virtual(type(self).style(self), "drawPrimitive")(CALENDAR_PANEL, option, painter, self)
             if horizontal:
-                locale = self.locale()
+                locale = type(self).locale(self)
                 form = {self.SingleLetterDayNames: QLocale.NarrowFormat, self.ShortDayNames: QLocale.ShortFormat,
                         self.LongDayNames: QLocale.LongFormat}[self._horizontal_header]
                 for column in range(7):
-                    name = locale.dayName((self.firstDayOfWeek() + column - 1) % 7 + 1, form)
+                    name = locale.dayName((type(self).firstDayOfWeek(self) + column - 1) % 7 + 1, form)
                     self._draw_cell(painter, self._cell_rect(column + vertical, 0), name, self._header_format, header=True)
             for row in range(6):
                 start = first.addDays(row * 7)
@@ -498,7 +499,7 @@ class QCalendarWidget(QWidget):
                 for column in range(7):
                     rect = self._cell_rect(column + vertical, row + horizontal)
                     if rect.intersects(event.rect()):
-                        self.paintCell(painter, rect, start.addDays(column))
+                        type(self).paintCell(self, painter, rect, start.addDays(column))
 
     def _selectable(self, date):
         return date.isValid() and self._min_date <= date <= self._max_date
@@ -519,7 +520,7 @@ class QCalendarWidget(QWidget):
         if event.button() == Qt.LeftButton and self._selectable(date) and date == pressed:
             if self._selection_mode == self.SingleSelection:
                 self._select(date)
-            self.clicked.emit(QDate(date))
+            _signal(self, "clicked").emit(QDate(date))
             event.accept()
         else:
             event.ignore()
@@ -530,7 +531,7 @@ class QCalendarWidget(QWidget):
         if event.button() == Qt.LeftButton and self._selectable(date):
             if self._selection_mode == self.SingleSelection:
                 self._select(date)
-            self.activated.emit(QDate(date))
+            _signal(self, "activated").emit(QDate(date))
             event.accept()
         else:
             event.ignore()
@@ -544,10 +545,10 @@ class QCalendarWidget(QWidget):
         key = event.key()
         if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             if self._selection_mode == self.SingleSelection:
-                self.activated.emit(self.selectedDate())
+                _signal(self, "activated").emit(type(self).selectedDate(self))
             event.accept()
             return
-        rtl = self.layoutDirection() == Qt.RightToLeft
+        rtl = type(self).layoutDirection(self) == Qt.RightToLeft
         offsets = {Qt.Key_Left: 1 if rtl else -1, Qt.Key_Right: -1 if rtl else 1,
                    Qt.Key_Up: -7, Qt.Key_Down: 7}
         date = self._selected if _first_of_month(self._selected) == self._page else self._bounded(self._page)

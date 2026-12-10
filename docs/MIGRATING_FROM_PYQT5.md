@@ -154,6 +154,24 @@ Without the [runtime alias](#runtime-alias),
   Garbage collection prunes weak connections without running Python callbacks.
   The default hooks carry no additional policy.
 
+### Instance attributes with Qt names
+
+Application attributes can share names with Qt methods. A Designer child
+called `metric`, for example, is available as `form.metric` while the
+paint system continues to query the form's paint-device metrics. Internal
+calls to non-virtual methods use the class implementation. For virtual
+methods such as `paintEvent`, `sizeHint`, or model `data`, KestrelUI
+honors callable instance attributes and otherwise uses the class
+implementation, including overrides defined on Python subclasses.
+
+Python attribute access still returns the assigned value. Use the class
+directly if you need to call a shadowed method, for example
+`QWidget.layout(window)`. KestrelUI emits through the signal descriptor
+on the class, so existing connections survive a shadowed signal name.
+To connect through the descriptor after shadowing, use
+`QPushButton.clicked.__get__(button).connect(slot)`. This is explicit
+Python descriptor binding on KestrelUI's `Signal`.
+
 ### Windows, focus, and widgets
 
 - `QMainWindow.layout().sizeHint()` exposes the content-based window

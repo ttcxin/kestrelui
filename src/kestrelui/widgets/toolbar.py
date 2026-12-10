@@ -1,5 +1,6 @@
 """Rows or columns of shared command presentations."""
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
 from kestrelui.gui import QPainter
 
@@ -45,49 +46,49 @@ class QToolBar(QWidget):
         self._overflowed = []
         self._overflow = QMenu(self)
         self._borrowed = {}
-        self._overflow.aboutToHide.connect(self._restore_embeds)
+        _signal(self._overflow, "aboutToHide").connect(self._restore_embeds)
         self._extension = ChromeButton("more", self)
-        self._extension.setFocusPolicy(Qt.NoFocus)
-        self._extension.setObjectName("qt_toolbar_ext_button")
-        self._extension.setToolTip("More")
-        self._extension.clicked.connect(self._show_overflow)
-        self._extension.hide()
-        self.setWindowTitle(title)
+        type(self._extension).setFocusPolicy(self._extension, Qt.NoFocus)
+        type(self._extension).setObjectName(self._extension, "qt_toolbar_ext_button")
+        type(self._extension).setToolTip(self._extension, "More")
+        _signal(self._extension, "clicked").connect(self._show_overflow)
+        type(self._extension).hide(self._extension)
+        type(self).setWindowTitle(self, title)
         self._toggle = view_action(self, title)
-        self.windowTitleChanged.connect(self._toggle.setText)
+        _signal(self, "windowTitleChanged").connect(_class_method(self._toggle, "setText"))
 
     def addAction(self, *args):
         """Append an existing action or create one with optional icon and receiver."""
         action = action_args(self, args)
-        self.insertAction(None, action)
+        type(self).insertAction(self, None, action)
         return action
 
     def addWidget(self, widget):
         """Append a widget and return the action that owns it."""
-        return self.insertWidget(None, widget)
+        return type(self).insertWidget(self, None, widget)
 
     def insertWidget(self, before, widget):
         """Insert a custom widget before the given action."""
         action = QWidgetAction(self)
         action.setDefaultWidget(widget)
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def addSeparator(self):
         """Append a separator and return its action."""
-        return self.insertSeparator(None)
+        return type(self).insertSeparator(self, None)
 
     def insertSeparator(self, before):
         """Insert a separator before the given action."""
         action = QAction(self)
         action.setSeparator(True)
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def clear(self):
         """Remove all toolbar actions."""
-        for action in self.actions():
-            self.removeAction(action)
+        for action in type(self).actions(self):
+            type(self).removeAction(self, action)
             if action.parent() is self and not action.associatedWidgets():
                 action.deleteLater()
 
@@ -101,7 +102,7 @@ class QToolBar(QWidget):
         if orientation != self._orientation:
             self._orientation = orientation
             self._refresh()
-            self.orientationChanged.emit(orientation)
+            _signal(self, "orientationChanged").emit(orientation)
 
     def iconSize(self):
         """Return the preferred action icon dimensions."""
@@ -119,7 +120,7 @@ class QToolBar(QWidget):
                 if isinstance(widget, QToolButton):
                     widget.setIconSize(size)
             self._refresh()
-            self.iconSizeChanged.emit(self.iconSize())
+            _signal(self, "iconSizeChanged").emit(type(self).iconSize(self))
 
     def toolButtonStyle(self):
         """Return the toolbar's icon and text arrangement."""
@@ -138,7 +139,7 @@ class QToolBar(QWidget):
                 if isinstance(widget, QToolButton):
                     widget.setToolButtonStyle(style)
             self._refresh()
-            self.toolButtonStyleChanged.emit(style)
+            _signal(self, "toolButtonStyleChanged").emit(style)
 
     def isMovable(self):
         """Return whether movement has been enabled."""
@@ -148,7 +149,7 @@ class QToolBar(QWidget):
         """Store the preference for user-driven movement."""
         if bool(movable) != self._movable:
             self._movable = bool(movable)
-            self.movableChanged.emit(self._movable)
+            _signal(self, "movableChanged").emit(self._movable)
 
     def isFloatable(self):
         """Return the stored floating preference."""
@@ -171,7 +172,7 @@ class QToolBar(QWidget):
         areas = Qt.ToolBarArea(areas)
         if areas != self._allowed_areas:
             self._allowed_areas = areas
-            self.allowedAreasChanged.emit(areas)
+            _signal(self, "allowedAreasChanged").emit(areas)
 
     def isAreaAllowed(self, area):
         """Return whether the requested area is allowed."""
@@ -201,7 +202,7 @@ class QToolBar(QWidget):
         kind = event.type()
         if kind == QEvent.ActionAdded:
             def trigger(checked=False):
-                self.actionTriggered.emit(action)
+                _signal(self, "actionTriggered").emit(action)
 
             action.triggered.connect(trigger)
             self._links[action] = trigger
@@ -237,12 +238,12 @@ class QToolBar(QWidget):
         self._refresh()
 
     def _refresh(self):
-        if self._overflow.isVisible():
+        if type(self._overflow).isVisible(self._overflow):
             self._overflow.hide()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._layout_strip()
         self._request_update()
-        owner = self.parentWidget()
+        owner = type(self).parentWidget(self)
         if owner is not None and hasattr(owner, "_toolbar_contents_changed"):
             owner._toolbar_contents_changed(self)
 
@@ -291,7 +292,7 @@ class QToolBar(QWidget):
         return rect.width() if self._orientation == Qt.Horizontal else rect.height()
 
     def _layout_strip(self):
-        length, breadth = oriented(self._orientation, self.width(), self.height())
+        length, breadth = oriented(self._orientation, type(self).width(self), type(self).height(self))
         entries = list(self._entries())
         handle = self._handle_extent()
         total = 8 + handle + sum(extent + 4 for _, _, extent, _ in entries)
@@ -326,7 +327,7 @@ class QToolBar(QWidget):
             rect = self._strip_rect(max(0, length - 36), max(0, (breadth - 32) // 2), 32, 32)
             if self._extension.geometry() != rect:
                 self._extension.setGeometry(rect)
-        if self._extension.isHidden() == show_extension:
+        if type(self._extension).isHidden(self._extension) == show_extension:
             self._extension.setVisible(show_extension)
 
     def _strip_rect(self, length, breadth, extent, cross):
@@ -334,7 +335,7 @@ class QToolBar(QWidget):
         w, h = oriented(self._orientation, extent, cross)
         rect = QRect(x, y, w, h)
         if self._orientation == Qt.Horizontal:
-            return QStyle.visualRect(self.layoutDirection(), self.rect(), rect)
+            return QStyle.visualRect(type(self).layoutDirection(self), type(self).rect(self), rect)
         return rect
 
     def _show_overflow(self):
@@ -347,7 +348,7 @@ class QToolBar(QWidget):
                     self._borrowed[action] = widget
             self._overflow.addAction(action)
         rect = self._extension.geometry()
-        rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
+        rect.moveTopLeft(type(self).mapToGlobal(self, rect.topLeft()))
         self._overflow._popup_at(rect.bottomLeft() + QPoint(0, 1), anchor=rect)
 
     def _restore_embeds(self):
@@ -366,14 +367,14 @@ class QToolBar(QWidget):
 
     def showEvent(self, event):
         """Update the action controlling visibility."""
-        self._toggle.setChecked(True)
-        self.visibilityChanged.emit(True)
+        type(self._toggle).setChecked(self._toggle, True)
+        _signal(self, "visibilityChanged").emit(True)
 
     def hideEvent(self, event):
         """Dismiss the extension popup and update visibility state."""
-        self._overflow.hide()
-        self._toggle.setChecked(False)
-        self.visibilityChanged.emit(False)
+        type(self._overflow).hide(self._overflow)
+        type(self._toggle).setChecked(self._toggle, False)
+        _signal(self, "visibilityChanged").emit(False)
 
     def changeEvent(self, event):
         """Remeasure the toolbar after presentation settings change."""
@@ -383,7 +384,7 @@ class QToolBar(QWidget):
 
     def resizeEvent(self, event):
         """Relayout visible presentations and the overflow button."""
-        if self._overflow.isVisible():
+        if type(self._overflow).isVisible(self._overflow):
             self._overflow.hide()
         self._layout_strip()
 
@@ -392,7 +393,7 @@ class QToolBar(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawControl(QStyle.CE_ToolBar, option, painter, self)
+            _virtual(type(self).style(self), "drawControl")(QStyle.CE_ToolBar, option, painter, self)
 
 
 def _register_alias():

@@ -3,6 +3,8 @@
 import math
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _virtual
+
 
 class QPaintDevice:
     """Base class for targets that can supply a canvas to a painter."""
@@ -48,7 +50,7 @@ class QPaintDevice:
 
     def devicePixelRatioF(self):
         """Return the device-pixel ratio as a float."""
-        return float(self.devicePixelRatio())
+        return float(type(self).devicePixelRatio(self))
 
     @staticmethod
     def devicePixelRatioFScale():
@@ -58,54 +60,54 @@ class QPaintDevice:
     def metric(self, metric):
         """Read a measurement, using logical 96 dpi for generic raster devices."""
         if metric == self.PdmWidth:
-            return self.width()
+            return type(self).width(self)
         if metric == self.PdmHeight:
-            return self.height()
+            return type(self).height(self)
         if metric == self.PdmWidthMM:
-            return math.floor(self.width() * 25.4 / 96 + .5)
+            return math.floor(type(self).width(self) * 25.4 / 96 + .5)
         if metric == self.PdmHeightMM:
-            return math.floor(self.height() * 25.4 / 96 + .5)
+            return math.floor(type(self).height(self) * 25.4 / 96 + .5)
         if metric == self.PdmDepth:
             return 32
         if metric in (self.PdmDpiX, self.PdmDpiY, self.PdmPhysicalDpiX, self.PdmPhysicalDpiY):
             return 96
         if metric == self.PdmDevicePixelRatio:
-            return int(self.devicePixelRatio())
+            return int(type(self).devicePixelRatio(self))
         if metric == self.PdmDevicePixelRatioScaled:
-            return math.floor(self.devicePixelRatio() * self.devicePixelRatioFScale() + .5)
+            return math.floor(type(self).devicePixelRatio(self) * type(self).devicePixelRatioFScale() + .5)
         return 0
 
     def depth(self):
         """Return the number of bits per pixel."""
-        return self.metric(self.PdmDepth)
+        return _virtual(self, "metric")(self.PdmDepth)
 
     def colorCount(self):
         """Return the number of palette colors reported by this device."""
-        return self.metric(self.PdmNumColors)
+        return _virtual(self, "metric")(self.PdmNumColors)
 
     def widthMM(self):
         """Return the device width in whole millimeters."""
-        return self.metric(self.PdmWidthMM)
+        return _virtual(self, "metric")(self.PdmWidthMM)
 
     def heightMM(self):
         """Return the device height in whole millimeters."""
-        return self.metric(self.PdmHeightMM)
+        return _virtual(self, "metric")(self.PdmHeightMM)
 
     def logicalDpiX(self):
         """Return the horizontal layout resolution in dots per inch."""
-        return self.metric(self.PdmDpiX)
+        return _virtual(self, "metric")(self.PdmDpiX)
 
     def logicalDpiY(self):
         """Return the vertical layout resolution in dots per inch."""
-        return self.metric(self.PdmDpiY)
+        return _virtual(self, "metric")(self.PdmDpiY)
 
     def physicalDpiX(self):
         """Return the horizontal physical resolution in dots per inch."""
-        return self.metric(self.PdmPhysicalDpiX)
+        return _virtual(self, "metric")(self.PdmPhysicalDpiX)
 
     def physicalDpiY(self):
         """Return the vertical physical resolution in dots per inch."""
-        return self.metric(self.PdmPhysicalDpiY)
+        return _virtual(self, "metric")(self.PdmPhysicalDpiY)
 
     def _begin_paint(self):
         raise NotImplementedError

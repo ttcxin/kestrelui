@@ -7,6 +7,7 @@ import base64
 from urllib.parse import unquote_to_bytes
 from weakref import WeakSet
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, QPointF, QRectF, QSizeF, Qt, Signal
 
 from ._textdoc_blocks import LIST_KIND, LIST_NUMBER, Run, at_format, full_runs
@@ -254,13 +255,13 @@ class QAbstractTextDocumentLayout(QObject):
     def _connect_viewport_size(self, slot):
         # Editors already lay out visible rows lazily. Their own connection
         # must not force measurement of the rest of the document on edits.
-        connection = self.documentSizeChanged.connect(slot)
+        connection = _signal(self, "documentSizeChanged").connect(slot)
         self._lazy_size_connections.add(connection)
         return connection
 
     def _has_size_observers(self):
-        size = self._signal_connections.get(self.documentSizeChanged._key, ())
-        pages = self._signal_connections.get(self.pageCountChanged._key, ())
+        size = self._signal_connections.get(_signal(self, "documentSizeChanged")._key, ())
+        pages = self._signal_connections.get(_signal(self, "pageCountChanged")._key, ())
         return any(pages) or any(c and c not in self._lazy_size_connections for c in size)
 
     def document(self):
@@ -295,7 +296,7 @@ class QAbstractTextDocumentLayout(QObject):
         return self._handlers.get(int(objectType))
 
     def _invalidate(self):
-        self.update.emit(QRectF())
+        _signal(self, "update").emit(QRectF())
 
     def documentChanged(self, from_, charsRemoved, charsAdded):
         """Handle a notification that document content changed."""
@@ -303,7 +304,7 @@ class QAbstractTextDocumentLayout(QObject):
 
     def resizeInlineObject(self, item, posInDocument, format):
         """Set an inline object's dimensions through its registered handler."""
-        handler = self.handlerForObject(format.objectType())
+        handler = type(self).handlerForObject(self, format.objectType())
         if handler is not None:
             size = handler.intrinsicSize(self._document, posInDocument, format)
             item.setWidth(max(0., size.width()))
@@ -315,7 +316,7 @@ class QAbstractTextDocumentLayout(QObject):
 
     def drawInlineObject(self, painter, rect, item, posInDocument, format):
         """Paint an inline object through its registered handler."""
-        handler = self.handlerForObject(format.objectType())
+        handler = type(self).handlerForObject(self, format.objectType())
         if handler is not None:
             handler.drawObject(painter, rect, self._document, posInDocument, format)
 
@@ -327,15 +328,15 @@ class QAbstractTextDocumentLayout(QObject):
 
     def formatAt(self, point):
         """Return the character format hit by a document-relative point."""
-        return self._format_at_position(self.hitTest(point, Qt.ExactHit))
+        return self._format_at_position(_virtual(self, "hitTest")(point, Qt.ExactHit))
 
     def anchorAt(self, point):
         """Return the URL of the anchor hit by the point."""
-        return self.formatAt(point).anchorHref()
+        return type(self).formatAt(self, point).anchorHref()
 
     def imageAt(self, point):
         """Return the name of the image hit by the point."""
-        fmt = self.formatAt(point)
+        fmt = type(self).formatAt(self, point)
         return fmt.property(fmt.ImageName) or ""
 
     def draw(self, painter, context):
@@ -393,25 +394,25 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
     def documentChanged(self, from_, charsRemoved, charsAdded):
         """Notify observers about text changes and remeasure subscribed extents."""
         doc = self._document
-        block = doc.findBlock(min(from_, doc.characterCount() - 1))
+        block = type(doc).findBlock(doc, min(from_, type(doc).characterCount(doc) - 1))
         if block.isValid():
-            self.updateBlock.emit(block)
-        self.update.emit(QRectF())
+            _signal(self, "updateBlock").emit(block)
+        _signal(self, "update").emit(QRectF())
         if self._has_size_observers():
-            self.documentSize()
+            _virtual(self, "documentSize")()
 
     def _invalidate(self):
         self._cache.clear()
         self._format_cache.clear()
         self._generation += 1
         self._invalidate_measurement()
-        self.update.emit(QRectF())
+        _signal(self, "update").emit(QRectF())
         if self._has_size_observers():
-            self.documentSize()
+            _virtual(self, "documentSize")()
 
     def _options(self, width, fmt, preedit, direction=None):
         document = self._document
-        option = document.defaultTextOption()
+        option = type(document).defaultTextOption(document)
         if fmt.hasProperty(fmt.BlockAlignment):
             option.setAlignment(fmt.alignment())
         if fmt.layoutDirection() != Qt.LayoutDirectionAuto:
@@ -425,7 +426,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
         document = self._document
         data = record.data
         fmt = data.block_format()
-        left = max(0., document.indentWidth() * fmt.indent())
+        left = max(0., type(document).indentWidth(document) * fmt.indent())
         list_kind = fmt.property(LIST_KIND)
         listing = data.listing
         bullet = (f"{fmt.property(LIST_NUMBER) or 1}." if list_kind == "ol" else "•") if list_kind else ""
@@ -488,7 +489,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
                 color = None
             # Each replacement character gets its own metrics. A handler can
             # vary them by position even when adjacent objects share a format.
-            handler = self.handlerForObject(style.objectType())
+            handler = type(self).handlerForObject(self, style.objectType())
             name = style.property(style.ImageName)
             if name is not None:
                 image = _image(document, name)
@@ -515,7 +516,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
                         item._position = offset
                         item._format = QTextCharFormat(style)
                         item._format_index = document._format_index(item._format)
-                        self.resizeInlineObject(item, pos, item.format())
+                        type(self).resizeInlineObject(self, item, pos, item.format())
                         size = item.width(), item.height()
                         custom = (self, item, record, offset, style)
                     w, h = size
@@ -533,7 +534,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
             if custom is not None:
                 _, item, _, index, style = custom
                 item._direction = Qt.RightToLeft if lines[engine.lineForIndex(offset)].is_rtl else Qt.LeftToRight
-                self.positionInlineObject(item, document._positions.start(record.number) + index, QTextCharFormat(style))
+                type(self).positionInlineObject(self, item, document._positions.start(record.number) + index, QTextCharFormat(style))
         marker = TextLayout(bullet, spec) if bullet else None
         if marker is not None and lines[0].is_rtl:
             marker_x = (width if width is not None else engine.width) + left + 6.
@@ -554,7 +555,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
 
     def _width(self):
         doc = self._document
-        return None if doc.textWidth() < 0 else max(1., doc.textWidth() - 2 * doc.documentMargin())
+        return None if type(doc).textWidth(doc) < 0 else max(1., doc.textWidth() - 2 * doc.documentMargin())
 
     def _flow(self, width=None, link=None, direction=None, *, nowrap=False):
         key = width, link, direction, nowrap
@@ -595,21 +596,21 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
     def _report(self, size, pages):
         if size != self._reported_size:
             self._reported_size = QSizeF(size)
-            self.documentSizeChanged.emit(size)
+            _signal(self, "documentSizeChanged").emit(size)
         if pages != self._reported_pages:
             self._reported_pages = pages
-            self.pageCountChanged.emit(pages)
+            _signal(self, "pageCountChanged").emit(pages)
 
     def documentSize(self):
         """Return the laid-out extent including document margins."""
         size, _, pages = self._measure()
-        result = QSizeF(size.width() if self._document.textWidth() < 0 else self._document.textWidth(), size.height())
+        result = QSizeF(size.width() if type(self._document).textWidth(self._document) < 0 else self._document.textWidth(), size.height())
         self._report(result, pages)
         return result
 
     def pageCount(self):
         """Return the number of pages occupied by the document."""
-        self.documentSize()
+        _virtual(self, "documentSize")()
         return self._measure()[2]
 
     def blockBoundingRect(self, block):
@@ -624,7 +625,7 @@ class QTextDocumentLayout(QAbstractTextDocumentLayout):
         if frame.document() is not self._document:
             return QRectF()
         if frame is self._document.rootFrame():
-            size = self.documentSize()
+            size = _virtual(self, "documentSize")()
             return QRectF(0., 0., size.width(), size.height())
         flow = self._flow(self._width())
         members = frame._members()
@@ -747,8 +748,8 @@ class QPlainTextDocumentLayout(QTextDocumentLayout):
     def setCursorWidth(self, width):
         """Set the plain-text caret width."""
         self._cursor_width = max(0, int(width))
-        self.update.emit(QRectF())
+        _signal(self, "update").emit(QRectF())
 
     def requestUpdate(self):
         """Request a redraw of the document."""
-        self.update.emit(QRectF())
+        _signal(self, "update").emit(QRectF())

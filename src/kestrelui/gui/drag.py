@@ -129,7 +129,7 @@ class QDrag(QObject):
 
     def source(self):
         """Return the object that started the drag."""
-        return self.parent()
+        return type(self).parent(self)
 
     def target(self):
         """Return the current target, or the target of the completed drop."""
@@ -180,7 +180,7 @@ class QDrag(QObject):
         from kestrelui.widgets import QApplication
 
         app = QApplication.instance()
-        if self._mime is None or self.source() is None or app is None or app._drag_session is not None:
+        if self._mime is None or type(self).source(self) is None or app is None or app._drag_session is not None:
             return Qt.IgnoreAction
         self._actions = Qt.DropActions(supportedActions)
         if not self._actions:

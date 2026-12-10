@@ -3,6 +3,7 @@
 from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import Qt, Signal
 from kestrelui.gui import QTextDocument
 
@@ -21,8 +22,8 @@ class QTextBrowser(QTextEdit):
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
-        self.setReadOnly(True)
-        self.setUndoRedoEnabled(False)
+        type(self).setReadOnly(self, True)
+        type(self).setUndoRedoEnabled(self, False)
         self._open_links = True
         self._open_external = False
         self._source = ""
@@ -50,15 +51,15 @@ class QTextBrowser(QTextEdit):
             return
         source = urljoin(self._source, source)
         if source == self._source:
-            self.reload()
+            self.__class__.reload(self)
             return
-        before = self.isBackwardAvailable(), self.isForwardAvailable()
+        before = self.__class__.isBackwardAvailable(self), self.__class__.isForwardAvailable(self)
         if not self._show_source(source, type):
             return
         del self._history[self._history_index + 1:]
         self._history.append((source, type))
         self._history_index = len(self._history) - 1
-        self.sourceChanged.emit(source)
+        _signal(self, "sourceChanged").emit(source)
         self._history_changed(before)
 
     def _show_source(self, name, type):
@@ -66,18 +67,18 @@ class QTextBrowser(QTextEdit):
         if type == QTextDocument.UnknownResource:
             type = QTextDocument.MarkdownResource if urlsplit(source).path.lower().endswith(
                 (".md", ".markdown")) else QTextDocument.HtmlResource
-        data = self.loadResource(type, source)
+        data = _virtual(self, "loadResource")(type, source)
         if data is None:
             return False
         if isinstance(data, (bytes, bytearray)):
             data = bytes(data).decode("utf-8-sig", errors="replace")
-        self.document().setBaseUrl(source)
+        self.__class__.document(self).setBaseUrl(source)
         if type == QTextDocument.MarkdownResource:
-            self.setMarkdown(str(data))
+            self.__class__.setMarkdown(self, str(data))
         else:
-            self.setHtml(str(data))
+            self.__class__.setHtml(self, str(data))
         if fragment:
-            self.scrollToAnchor(unquote(fragment))
+            self.__class__.scrollToAnchor(self, unquote(fragment))
         self._source = name
         return True
 
@@ -118,9 +119,9 @@ class QTextBrowser(QTextEdit):
                         offset = run.start
                         break
             if offset is not None:
-                cursor = self.textCursor()
+                cursor = type(self).textCursor(self)
                 cursor.setPosition(self._doc._positions.start(record.number) + offset)
-                self.setTextCursor(cursor)
+                type(self).setTextCursor(self, cursor)
                 return
 
     def openLinks(self):
@@ -142,7 +143,7 @@ class QTextBrowser(QTextEdit):
     def createStandardContextMenu(self, position=None):
         """Add a clipboard command when the viewport position lies on a link."""
         menu = super().createStandardContextMenu(position)
-        href = self.anchorAt(position) if position is not None else ""
+        href = type(self).anchorAt(self, position) if position is not None else ""
         if href:
             location = urljoin(self._source, href)
             menu.addAction("Copy Link &Location", lambda: self._kestrel_app.clipboard().setText(location))
@@ -155,30 +156,30 @@ class QTextBrowser(QTextEdit):
             from kestrelui.gui import QDesktopServices
             QDesktopServices.openUrl(resolved)
         else:
-            self.anchorClicked.emit(resolved)
+            _signal(self, "anchorClicked").emit(resolved)
             if self._open_links and source == self._source:
-                self.setSource(resolved)
+                type(self).setSource(self, resolved)
 
     def _pointer_moved(self, href):
         resolved = urljoin(self._source, href) if href else ""
         if resolved != self._highlight:
             self._highlight = resolved
-            self.viewport().setCursor(Qt.PointingHandCursor if href else Qt.IBeamCursor)
-            self.highlighted.emit(resolved)
+            _class_method(type(self).viewport(self), "setCursor")(Qt.PointingHandCursor if href else Qt.IBeamCursor)
+            _signal(self, "highlighted").emit(resolved)
 
     def _history_changed(self, before):
-        if before[0] != self.isBackwardAvailable():
-            self.backwardAvailable.emit(self.isBackwardAvailable())
-        if before[1] != self.isForwardAvailable():
-            self.forwardAvailable.emit(self.isForwardAvailable())
-        self.historyChanged.emit()
+        if before[0] != type(self).isBackwardAvailable(self):
+            _signal(self, "backwardAvailable").emit(type(self).isBackwardAvailable(self))
+        if before[1] != type(self).isForwardAvailable(self):
+            _signal(self, "forwardAvailable").emit(type(self).isForwardAvailable(self))
+        _signal(self, "historyChanged").emit()
 
     def _navigate(self, index):
         if 0 <= index < len(self._history) and index != self._history_index:
-            before = self.isBackwardAvailable(), self.isForwardAvailable()
+            before = type(self).isBackwardAvailable(self), type(self).isForwardAvailable(self)
             if self._show_source(*self._history[index]):
                 self._history_index = index
-                self.sourceChanged.emit(self._source)
+                _signal(self, "sourceChanged").emit(self._source)
                 self._history_changed(before)
 
     def isBackwardAvailable(self):
@@ -204,7 +205,7 @@ class QTextBrowser(QTextEdit):
 
     def clearHistory(self):
         """Discard history entries except for the current source."""
-        before = self.isBackwardAvailable(), self.isForwardAvailable()
+        before = type(self).isBackwardAvailable(self), type(self).isForwardAvailable(self)
         if self._history_index >= 0:
             self._history[:] = [self._history[self._history_index]]
             self._history_index = 0
@@ -230,7 +231,7 @@ class QTextBrowser(QTextEdit):
     def keyPressEvent(self, event):
         """Use Alt+Left and Alt+Right to navigate browser history."""
         if event.modifiers() == Qt.AltModifier and event.key() in (Qt.Key_Left, Qt.Key_Right):
-            (self.backward if event.key() == Qt.Key_Left else self.forward)()
+            (_class_method(self, 'backward') if event.key() == Qt.Key_Left else _class_method(self, "forward"))()
             event.accept()
         else:
             super().keyPressEvent(event)

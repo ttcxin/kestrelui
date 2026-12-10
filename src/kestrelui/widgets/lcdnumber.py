@@ -3,6 +3,7 @@
 from enum import IntEnum
 from math import ceil, floor, isfinite
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QSize, Signal
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
@@ -55,7 +56,7 @@ class QLCDNumber(_WidgetProperties, QFrame):
         self._number = 0
         self._input = 0
         self._display_text = "0"
-        self.setDigitCount(numDigits)
+        type(self).setDigitCount(self, numDigits)
 
     def digitCount(self):
         """Return the number of digit positions."""
@@ -65,7 +66,7 @@ class QLCDNumber(_WidgetProperties, QFrame):
         """Set the number of digit positions, up to 99."""
         self._digits = max(0, min(99, int(numDigits)))
         self._refresh_display()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def mode(self):
         """Return the displayed number base."""
@@ -74,23 +75,23 @@ class QLCDNumber(_WidgetProperties, QFrame):
     def setMode(self, mode):
         """Set the display's base and reformat its current value."""
         self._mode = self.Mode(mode)
-        self.display(self._number)
+        type(self).display(self, self._number)
 
     def setHexMode(self):
         """Use hexadecimal mode."""
-        self.setMode(self.Hex)
+        type(self).setMode(self, self.Hex)
 
     def setDecMode(self):
         """Use decimal mode."""
-        self.setMode(self.Dec)
+        type(self).setMode(self, self.Dec)
 
     def setOctMode(self):
         """Use octal mode."""
-        self.setMode(self.Oct)
+        type(self).setMode(self, self.Oct)
 
     def setBinMode(self):
         """Use binary mode."""
-        self.setMode(self.Bin)
+        type(self).setMode(self, self.Bin)
 
     def segmentStyle(self):
         """Return the segment rendering style."""
@@ -155,8 +156,8 @@ class QLCDNumber(_WidgetProperties, QFrame):
 
     def display(self, value):
         """Display a string literally or format an integer or float in the current base."""
-        if self.checkOverflow(value):
-            self.overflow.emit()
+        if type(self).checkOverflow(self, value):
+            _signal(self, "overflow").emit()
             return
         self._input = value
         try:
@@ -171,7 +172,7 @@ class QLCDNumber(_WidgetProperties, QFrame):
         """Write numeric display properties through their display overload."""
         if name in ("value", "intValue", b"value", b"intValue"):
             self._check_alive()
-            self.display(int(value) if name in ("intValue", b"intValue") else float(value))
+            type(self).display(self, int(value) if name in ("intValue", b"intValue") else float(value))
             return True
         return super().setProperty(name, value)
 

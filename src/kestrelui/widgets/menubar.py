@@ -1,5 +1,6 @@
 """Inline menu titles and keyboard access to application menus."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
 from kestrelui.gui import QPainter
 
@@ -25,46 +26,46 @@ class QMenuBar(QWidget):
         self._links = {}
         self._corner_widgets = {}
         self._menu_keyboard_mode = self._alt_pending = False
-        self.setMouseTracking(True)
-        self._kestrel_app.installEventFilter(self)
+        type(self).setMouseTracking(self, True)
+        type(self._kestrel_app).installEventFilter(self._kestrel_app, self)
 
     def addAction(self, *args):
         """Append an existing action or create one with an optional receiver."""
         action = action_args(self, args)
-        self.insertAction(None, action)
+        type(self).insertAction(self, None, action)
         return action
 
     def addMenu(self, *args):
         """Append a menu instance or create a menu from title and optional icon."""
         if len(args) == 1 and isinstance(args[0], QMenu):
-            return self.insertMenu(None, args[0])
+            return type(self).insertMenu(self, None, args[0])
         menu = QMenu(args[-1], self)
         if len(args) == 2:
             menu.setIcon(args[0])
-        self.insertMenu(None, menu)
+        type(self).insertMenu(self, None, menu)
         return menu
 
     def insertMenu(self, before, menu):
         """Insert a menu before another action and return its menu action."""
         action = menu.menuAction()
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def addSeparator(self):
         """Append a separator action."""
-        return self.insertSeparator(None)
+        return type(self).insertSeparator(self, None)
 
     def insertSeparator(self, before):
         """Insert a separator before an existing action."""
         action = QAction(self)
         action.setSeparator(True)
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def clear(self):
         """Remove all menu bar actions."""
-        for action in self.actions():
-            self.removeAction(action)
+        for action in type(self).actions(self):
+            type(self).removeAction(self, action)
             if action.parent() is self and not action.associatedWidgets() and action.menu() is None:
                 action.deleteLater()
 
@@ -91,7 +92,7 @@ class QMenuBar(QWidget):
             widget.setParent(self)
             type(widget).show(widget)
         self._layout_corners()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def cornerWidget(self, corner=Qt.TopRightCorner):
@@ -134,13 +135,13 @@ class QMenuBar(QWidget):
             old.hide()
         self._active = action
         action.hover()
-        self.hovered.emit(action)
+        _signal(self, "hovered").emit(action)
         status_tip(self, action.statusTip())
         if menu is not None and not menu.isVisible():
             menu._bar = self
-            rect = self.actionGeometry(action)
-            rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
-            point = rect.topLeft() - QPoint(0, menu.sizeHint().height()) if self.isDefaultUp() else rect.bottomLeft() + QPoint(0, 1)
+            rect = type(self).actionGeometry(self, action)
+            rect.moveTopLeft(type(self).mapToGlobal(self, rect.topLeft()))
+            point = rect.topLeft() - QPoint(0, menu.sizeHint().height()) if type(self).isDefaultUp(self) else rect.bottomLeft() + QPoint(0, 1)
             menu._popup_at(point, anchor=rect)
         self._request_update()
 
@@ -151,7 +152,7 @@ class QMenuBar(QWidget):
             self._select(actions[(index + direction) % len(actions)], opening=opening)
 
     def _hover_global(self, point):
-        action = self.actionAt(self.mapFromGlobal(point))
+        action = type(self).actionAt(self, type(self).mapFromGlobal(self, point))
         if action is None or not action.isEnabled() or action.isSeparator():
             return False
         self._select(action, opening=self._open_menu is not None)
@@ -162,9 +163,9 @@ class QMenuBar(QWidget):
         kind = event.type()
         if kind not in (QEvent.KeyPress, QEvent.KeyRelease, QEvent.ShortcutOverride):
             return False
-        if not self.isVisible() or self.window() is not self._kestrel_app.activeWindow():
+        if not type(self).isVisible(self) or type(self).window(self) is not type(self._kestrel_app).activeWindow():
             return False
-        if self._kestrel_app.activePopupWidget() is not None and self._open_menu is None:
+        if type(self._kestrel_app).activePopupWidget() is not None and self._open_menu is None:
             return False
         key = event.key()
         matching = None
@@ -194,7 +195,7 @@ class QMenuBar(QWidget):
         self._alt_pending = False
         if matching is not None:
             self._menu_keyboard_mode = True
-            self.window()._set_keyboard_focus_mode(True)
+            type(self).window(self)._set_keyboard_focus_mode(True)
             if matching.menu() is not None:
                 self._select(matching, opening=True)
             else:
@@ -202,7 +203,7 @@ class QMenuBar(QWidget):
         elif self._menu_keyboard_mode and self._open_menu is None:
             if key in (Qt.Key_Left, Qt.Key_Right):
                 step = 1 if key == Qt.Key_Right else -1
-                self._step(step if self.layoutDirection() == Qt.LeftToRight else -step, opening=False)
+                self._step(step if type(self).layoutDirection(self) == Qt.LeftToRight else -step, opening=False)
             elif key in (Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter) and self._active is not None:
                 if self._active.menu() is not None:
                     self._select(self._active, opening=True)
@@ -226,8 +227,8 @@ class QMenuBar(QWidget):
             old_menu, trigger, hide = old
             action.triggered.disconnect(trigger)
             if old_menu is not None:
-                old_menu.triggered.disconnect(self.triggered)
-                old_menu.hovered.disconnect(self.hovered)
+                old_menu.triggered.disconnect(_signal(self, "triggered"))
+                old_menu.hovered.disconnect(_signal(self, "hovered"))
                 old_menu.aboutToHide.disconnect(hide)
         if event.type() == QEvent.ActionRemoved:
             discard_item_feedback(self, action)
@@ -235,30 +236,30 @@ class QMenuBar(QWidget):
             menu = action.menu()
 
             def trigger(checked=False):
-                self.triggered.emit(action)
+                _signal(self, "triggered").emit(action)
 
             def hide():
                 self._menu_hidden(menu)
 
             action.triggered.connect(trigger)
             if menu is not None:
-                menu.triggered.connect(self.triggered)
-                menu.hovered.connect(self.hovered)
+                menu.triggered.connect(_signal(self, "triggered"))
+                menu.hovered.connect(_signal(self, "hovered"))
                 menu.aboutToHide.connect(hide)
             self._links[action] = menu, trigger, hide
         if action is self._active and (event.type() == QEvent.ActionRemoved or not action.isEnabled()):
             self._close()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _items(self, width=None):
-        height = self.height()
-        width = self.width() if width is None else width
+        height = type(self).height(self)
+        width = type(self).width(self) if width is None else width
         left = self._corner_widgets.get(Qt.TopLeftCorner)
         right = self._corner_widgets.get(Qt.TopRightCorner)
         available = width - (max(0, right.sizeHint().width()) if right is not None else 0)
         x = max(0, left.sizeHint().width()) if left is not None else 0
-        metrics = self.fontMetrics()
+        metrics = type(self).fontMetrics(self)
         context = self._qss_context
         if context is not None:
             from .style.kestrel._qss_menus import menu_row
@@ -285,7 +286,7 @@ class QMenuBar(QWidget):
                         content = text + (20 if not action.icon().isNull() else 0)
                         length = dimensions(self, part, QSize(content if part.box else length, height)).width()
                 rect = QRect(x, top, max(0, min(length, available - x)), max(0, height - top - bottom))
-                yield action, QStyle.visualRect(self.layoutDirection(), QRect(0, 0, width, height), rect)
+                yield action, QStyle.visualRect(type(self).layoutDirection(self), QRect(0, 0, width, height), rect)
                 x += length + gap
 
     def actionAt(self, point):
@@ -312,14 +313,14 @@ class QMenuBar(QWidget):
 
     def minimumSizeHint(self):
         """Return the bar height with flexible width."""
-        return QSize(0, self.sizeHint().height())
+        return QSize(0, _virtual(self, "sizeHint")().height())
 
     def _layout_corners(self):
         for corner, widget in self._corner_widgets.items():
             hint = widget.sizeHint().expandedTo(widget.minimumSize())
             width = max(0, hint.width())
-            x = 0 if corner == Qt.TopLeftCorner else max(0, self.width() - width)
-            widget.setGeometry(x, 0, width, self.height())
+            x = 0 if corner == Qt.TopLeftCorner else max(0, type(self).width(self) - width)
+            widget.setGeometry(x, 0, width, type(self).height(self))
 
     def resizeEvent(self, event):
         """Move auxiliary widgets to their corners."""
@@ -341,7 +342,7 @@ class QMenuBar(QWidget):
 
     def mousePressEvent(self, event):
         """Open a menu or trigger a standalone title."""
-        action = self.actionAt(event.pos())
+        action = type(self).actionAt(self, event.pos())
         if event.button() != Qt.LeftButton or action is None or not action.isEnabled() or action.isSeparator():
             event.ignore()
             return
@@ -365,13 +366,13 @@ class QMenuBar(QWidget):
     def initStyleOption(self, option, action):
         """Initialize the style option for a menu bar action."""
         option.initFrom(self)
-        option.rect = self.actionGeometry(action)
+        option.rect = type(self).actionGeometry(self, action)
         option.action = action
         option.text = action.text()
         option.icon = action.icon()
         if not action.isEnabled():
             option.state &= ~QStyle.State_Enabled
-        if action is self.activeAction():
+        if action is type(self).activeAction(self):
             option.state |= QStyle.State_Selected
 
     def paintEvent(self, event):
@@ -379,8 +380,8 @@ class QMenuBar(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            style = self.style()
-            style.drawControl(QStyle.CE_MenuBarEmptyArea, option, painter, self)
+            style = type(self).style(self)
+            _virtual(style, "drawControl")(QStyle.CE_MenuBarEmptyArea, option, painter, self)
             for action, rect in self._items():
                 if not action.isSeparator() and not rect.isEmpty():
                     type(self).initStyleOption(self, option, action)

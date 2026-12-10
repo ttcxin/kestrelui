@@ -3,6 +3,7 @@
 from functools import lru_cache
 from math import hypot
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation
 from kestrelui.core import animation as _animation
 from kestrelui.gui import QColor, QIcon, QPainterPath, QPalette, QPen
@@ -47,7 +48,7 @@ def _shape(painter, rect, radius, fill, border=None):
 
 
 def _transition(widget, name, on, duration):
-    if not _animation._animations_enabled or widget is None or not widget.isVisible() or not widget._kestrel_app.isEffectEnabled(Qt.UI_General):
+    if not _animation._animations_enabled or widget is None or not type(widget).isVisible(widget) or not widget._kestrel_app.isEffectEnabled(Qt.UI_General):
         return float(on)
     transitions = getattr(widget, "_kestrel_button_transitions", None)
     if transitions is None:
@@ -118,7 +119,7 @@ def _tool_style(style, option, widget, return_data):
 def _push_size(style, option, size, widget):
     content = _content_size(option, option.text, _icon_size(option), False)
     menu = _MENU_SPACE if option.features & QStyleOptionButton.HasMenu else 0
-    padding = style.pixelMetric(QStyle.PM_ButtonMargin, option, widget)
+    padding = _virtual(style, "pixelMetric")(QStyle.PM_ButtonMargin, option, widget)
     return QSize(max(64 if option.text else CONTROL_HEIGHT, content.width() + 2 * padding + menu),
                  max(CONTROL_HEIGHT, content.height() + 4))
 
@@ -261,7 +262,7 @@ def _push(style, option, painter, widget):
     painter.setRenderHint(painter.Antialiasing)
     if fill is not None:
         _shape(painter, rect, CONTROL_RADIUS, fill, border)
-    padding = style.pixelMetric(QStyle.PM_ButtonMargin, option, widget)
+    padding = _virtual(style, "pixelMetric")(QStyle.PM_ButtonMargin, option, widget)
     content = option.rect.adjusted(padding, 0, -padding, 0)
     if option.features & QStyleOptionButton.HasMenu:
         slot = QRect(option.rect.right() - 8 - _MENU_WIDTH + 1, option.rect.y(),
@@ -300,7 +301,7 @@ def _tool(style, option, painter, widget):
     content = option.rect.adjusted(6, 0, -6, 0)
     if option.features & option.ToolButtonFeature.HasMenu:
         slot = QRect(rect.right() - 11, rect.y(), 10, rect.height())
-        style.drawGlyph("chevron-down", painter, style.visualRect(option.direction, option.rect, slot), p, color)
+        style.drawGlyph("chevron-down", painter, type(style).visualRect(option.direction, option.rect, slot), p, color)
         if option.direction == Qt.RightToLeft:
             content.adjust(12, 0, 0, 0)
         else:
@@ -315,7 +316,7 @@ def _indicator(style, option, widget):
     rect = option.rect
     logical = QRect(rect.x(), rect.y() + (rect.height() - SMALL_ICON_SIZE) // 2,
                     SMALL_ICON_SIZE, SMALL_ICON_SIZE)
-    return style.visualRect(option.direction, rect, logical)
+    return type(style).visualRect(option.direction, rect, logical)
 
 
 @register_sub_element(QStyle.SE_CheckBoxClickRect)
@@ -323,7 +324,7 @@ def _indicator(style, option, widget):
 def _choice_hit(style, option, widget):
     size = _choice_size(style, option, QSize(), widget)
     rect = option.rect
-    return style.visualRect(option.direction, rect,
+    return type(style).visualRect(option.direction, rect,
                             QRect(rect.x(), rect.y(), min(rect.width(), size.width()), rect.height()))
 
 
@@ -395,7 +396,7 @@ def _draw_choice(style, option, painter, widget, *, radio):
     if radio:
         _draw_choice_indicator(style, indicator, painter, widget, radio=True)
     else:
-        style.proxy().drawPrimitive(QStyle.PE_IndicatorCheckBox, indicator, painter, widget)
+        _virtual(type(style).proxy(style), "drawPrimitive")(QStyle.PE_IndicatorCheckBox, indicator, painter, widget)
     gap = SMALL_ICON_SIZE + _CHOICE_GAP
     margins = (0, 0, -gap, 0) if option.direction == Qt.RightToLeft else (gap, 0, 0, 0)
     _draw_content(style, option, painter, widget, option.rect.adjusted(*margins),

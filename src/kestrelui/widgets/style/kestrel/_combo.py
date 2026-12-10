@@ -42,20 +42,20 @@ def _item(painter, widget, rect, text, icon, icon_size, palette, role, font=None
         height = min(icon_size.height(), rect.height())
         if width > 0 and height > 0:
             logical = QRect(rect.left(), rect.y() + (rect.height() - height) // 2, width, height)
-            target = QStyle.visualRect(widget.layoutDirection(), rect, logical)
-            mode = QIcon.Normal if widget.isEnabled() else QIcon.Disabled
-            pixmap = icon.pixmap(target.size(), mode=mode, devicePixelRatio=widget.devicePixelRatio())
+            target = QStyle.visualRect(type(widget).layoutDirection(widget), rect, logical)
+            mode = QIcon.Normal if type(widget).isEnabled(widget) else QIcon.Disabled
+            pixmap = icon.pixmap(target.size(), mode=mode, devicePixelRatio=type(widget).devicePixelRatio(widget))
             painter.drawPixmap(target, pixmap)
-            if widget.layoutDirection() == Qt.RightToLeft:
+            if type(widget).layoutDirection(widget) == Qt.RightToLeft:
                 rect.adjust(0, 0, -(width + 6), 0)
             else:
                 rect.adjust(width + 6, 0, 0, 0)
-    alignment = QStyle.visualAlignment(widget.layoutDirection(), Qt.AlignLeft | Qt.AlignVCenter)
+    alignment = QStyle.visualAlignment(type(widget).layoutDirection(widget), Qt.AlignLeft | Qt.AlignVCenter)
     painter.setPen(palette.color(role))
     if font is not None:
         painter.save()
         painter.setFont(font)
-    metrics = painter.fontMetrics() if font is not None else widget.fontMetrics()
+    metrics = painter.fontMetrics() if font is not None else type(widget).fontMetrics(widget)
     painter.drawText(rect, int(alignment) | int(Qt.TextSingleLine),
                      metrics.elidedText(text, Qt.ElideRight, max(0, rect.width())))
     if font is not None:
@@ -142,7 +142,7 @@ def _popup(style, option, painter, widget):
         content = QStyle.visualRect(option.direction, row, logical)
         font = combo.itemData(index, Qt.FontRole)
         if item_rule is not None and item_rule.font:
-            font = item_rule.apply_font(font or widget.font())
+            font = item_rule.apply_font(font or type(widget).font(widget))
         _item(painter, widget, content, item.text, item.icon, combo.iconSize(), item_palette, role, font)
     if combo.count() > widget._rows:
         track = widget._rows * widget._row_height()

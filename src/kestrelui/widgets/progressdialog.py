@@ -2,6 +2,7 @@
 
 from time import monotonic
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QTimer, Qt, Signal, delete
 
 from ._buttons_properties import _ButtonProperties as _WidgetProperties
@@ -41,22 +42,22 @@ class QProgressDialog(_WidgetProperties, QDialog):
         self._started = None
         self._cancel_connection = None
         self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self._show_progress)
+        type(self._timer).setSingleShot(self._timer, True)
+        _signal(self._timer, "timeout").connect(self._show_progress)
         self._column = QVBoxLayout()
         QDialog.setLayout(self, self._column)
         self._label = QLabel(labelText, self)
-        self._label.setWordWrap(True)
-        self._column.addWidget(self._label)
+        type(self._label).setWordWrap(self._label, True)
+        type(self._column).addWidget(self._column, self._label)
         self._bar = QProgressBar(self)
-        self._bar.setRange(minimum, maximum)
-        self._column.addWidget(self._bar)
+        type(self._bar).setRange(self._bar, minimum, maximum)
+        type(self._column).addWidget(self._column, self._bar)
         self._buttons = QHBoxLayout()
-        self._buttons.addStretch()
-        self._column.addLayout(self._buttons)
+        type(self._buttons).addStretch(self._buttons)
+        type(self._column).addLayout(self._column, self._buttons)
         self._cancel = None
-        self.setCancelButtonText(cancelButtonText)
-        self.canceled.connect(self._mark_canceled)
+        type(self).setCancelButtonText(self, cancelButtonText)
+        _signal(self, "canceled").connect(self._mark_canceled)
 
     def layout(self):
         """Return the caller's layout, if one was installed."""
@@ -75,7 +76,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
         super().setLayout(layout)
 
     def _show_progress(self):
-        if self._started is not None and not self._canceled and not self.isVisible():
+        if self._started is not None and not self._canceled and not type(self).isVisible(self):
             type(self).show(self)
 
     def _stop_progress(self, hide):
@@ -83,12 +84,12 @@ class QProgressDialog(_WidgetProperties, QDialog):
         self._started = None
         self._bar.reset()
         if hide:
-            self.hide()
+            type(self).hide(self)
 
     def _disconnect_open(self):
         connection, self._cancel_connection = self._cancel_connection, None
         if connection:
-            self.canceled.disconnect(connection)
+            _signal(self, "canceled").disconnect(connection)
 
     def reset(self):
         """Reset progress and clear cancellation, hiding if auto-close is enabled."""
@@ -107,7 +108,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
 
     def _request_cancel(self):
         connection = self._cancel_connection
-        self.canceled.emit()
+        _signal(self, "canceled").emit()
         if not self._deleted and self._cancel_connection is connection:
             self._disconnect_open()
 
@@ -117,7 +118,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
 
     def showEvent(self, event):
         """Retire the delay timer when shown explicitly."""
-        self._timer.stop()
+        type(self._timer).stop(self._timer)
         super().showEvent(event)
 
     def open(self, receiver=None, member=None):
@@ -127,9 +128,9 @@ class QProgressDialog(_WidgetProperties, QDialog):
             if isinstance(member, (str, bytes)):
                 name = member.decode() if isinstance(member, bytes) else member
                 member = getattr(receiver, name.lstrip("12").split("(", 1)[0])
-            self._cancel_connection = self.canceled.connect(member)
+            self._cancel_connection = _signal(self, "canceled").connect(member)
         elif callable(receiver):
-            self._cancel_connection = self.canceled.connect(receiver)
+            self._cancel_connection = _signal(self, "canceled").connect(receiver)
         super().open()
 
     def wasCanceled(self):
@@ -143,7 +144,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
     def setMinimumDuration(self, ms):
         """Set the delay before automatic display."""
         self._duration = max(0, int(ms))
-        if self._started is not None and not self.isVisible():
+        if self._started is not None and not type(self).isVisible(self):
             self._timer.start(max(0, self._duration - int((monotonic() - self._started) * 1000)))
 
     def autoClose(self):
@@ -169,7 +170,7 @@ class QProgressDialog(_WidgetProperties, QDialog):
     def setLabelText(self, text):
         """Set the task description."""
         if self._label is None:
-            self.setLabel(QLabel(text))
+            type(self).setLabel(self, QLabel(text))
         else:
             self._label.setText(text)
 
@@ -204,19 +205,19 @@ class QProgressDialog(_WidgetProperties, QDialog):
             delete(self._cancel)
         self._cancel = button
         if button is not None:
-            button.setAutoDefault(False)
+            type(button).setAutoDefault(button, False)
             if self._buttons is not None:
-                self._buttons.addWidget(button)
+                type(self._buttons).addWidget(self._buttons, button)
             else:
                 button.setParent(self)
-            button.clicked.connect(self._request_cancel)
+            _signal(button, "clicked").connect(self._request_cancel)
 
     def setCancelButtonText(self, text):
         """Set the cancellation label, or remove an empty button."""
         if not text:
-            self.setCancelButton(None)
+            type(self).setCancelButton(self, None)
         elif self._cancel is None:
-            self.setCancelButton(QPushButton(text, self))
+            type(self).setCancelButton(self, QPushButton(text, self))
         else:
             self._cancel.setText(text)
 
@@ -230,18 +231,18 @@ class QProgressDialog(_WidgetProperties, QDialog):
 
     def setMinimum(self, minimum):
         """Set the lower progress bound."""
-        self.setRange(minimum, self.maximum())
+        type(self).setRange(self, minimum, type(self).maximum(self))
 
     def setMaximum(self, maximum):
         """Set the upper progress bound."""
-        self.setRange(min(self.minimum(), maximum), maximum)
+        type(self).setRange(self, min(type(self).minimum(self), maximum), maximum)
 
     def setRange(self, minimum, maximum):
         """Set both progress bounds and reset out-of-range progress."""
         had_progress = not self._bar._reset
         self._bar.setRange(minimum, maximum)
         if had_progress and self._bar._reset:
-            self.reset()
+            type(self).reset(self)
 
     def value(self):
         """Return the progress bar's value."""
@@ -252,26 +253,26 @@ class QProgressDialog(_WidgetProperties, QDialog):
         if self._canceled:
             return
         progress = int(progress)
-        busy = self.minimum() == self.maximum() == 0
-        if not busy and not self.minimum() <= progress <= self.maximum():
+        busy = type(self).minimum(self) == type(self).maximum(self) == 0
+        if not busy and not type(self).minimum(self) <= progress <= type(self).maximum(self):
             return
         self._bar.setValue(progress)
         if self._deleted or self._canceled:
             return
-        complete = not busy and progress == self.maximum()
-        if not self.isVisible() and not complete:
+        complete = not busy and progress == type(self).maximum(self)
+        if not type(self).isVisible(self) and not complete:
             if self._started is None:
                 self._started = monotonic()
                 self._timer.start(self._duration)
             if (monotonic() - self._started) * 1000 >= self._duration:
                 self._show_progress()
-        if self.isVisible() and self.isModal() and not self._pumping:
+        if type(self).isVisible(self) and type(self).isModal(self) and not self._pumping:
             self._pumping = True
             try:
                 self._kestrel_app.processEvents()
             finally:
                 self._pumping = False
-        if complete and not self._deleted and not self._canceled and self.value() == progress:
+        if complete and not self._deleted and not self._canceled and type(self).value(self) == progress:
             self._timer.stop()
             if self._auto_reset:
-                self.reset()
+                type(self).reset(self)

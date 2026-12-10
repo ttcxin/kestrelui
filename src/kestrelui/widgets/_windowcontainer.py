@@ -1,5 +1,6 @@
 """Compose a raster window into a widget's normal paint and input paths."""
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEvent, QRect, QSize, Qt
 from kestrelui.gui.region import QRegion
 from kestrelui.gui.window import QRasterWindow
@@ -20,13 +21,13 @@ class _WindowContainer(QWidget):
         self._window = window
         window._container = self
         window.setParent(self)
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setAttribute(Qt.WA_AcceptTouchEvents)
-        self.setMouseTracking(True)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
+        type(self).setAttribute(self, Qt.WA_AcceptTouchEvents)
+        type(self).setMouseTracking(self, True)
         if not size.isEmpty():
-            self.resize(size)
+            type(self).resize(self, size)
         if visible:
-            self.show()
+            type(self).show(self)
 
     def sizeHint(self):
         """Use the raster window's current size as a layout hint."""
@@ -34,14 +35,14 @@ class _WindowContainer(QWidget):
 
     def resizeEvent(self, event):
         """Resize the embedded surface to fit the container."""
-        self._window._apply_geometry(QRect(self.rect()), native=True)
+        self._window._apply_geometry(QRect(type(self).rect(self)), native=True)
 
     def showEvent(self, event):
         """Expose the embedded surface when its widget becomes visible."""
-        self._window._apply_geometry(QRect(self.rect()), native=True)
+        self._window._apply_geometry(QRect(type(self).rect(self)), native=True)
         if not self._window._visible:
             self._window._visible = True
-            self._window.visibleChanged.emit(True)
+            _signal(self._window, "visibleChanged").emit(True)
             self._window._check_visibility()
             self._window._send(QEvent(QEvent.Show))
         self._window._set_exposed(True)
@@ -51,7 +52,7 @@ class _WindowContainer(QWidget):
         self._window._set_exposed(False)
         if self._window._visible:
             self._window._visible = False
-            self._window.visibleChanged.emit(False)
+            _signal(self._window, "visibleChanged").emit(False)
             self._window._check_visibility()
             self._window._send(QEvent(QEvent.Hide))
 
@@ -69,8 +70,8 @@ class _WindowContainer(QWidget):
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
-            if self.isVisible():
-                self.hide()
+            if type(self).isVisible(self):
+                type(self).hide(self)
             self._window._container = None
         super()._destroy()
 

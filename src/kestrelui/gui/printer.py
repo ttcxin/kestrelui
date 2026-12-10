@@ -197,7 +197,7 @@ class QPrinter(_SkiaPagedDevice):
 
     def setOutputFormat(self, format):
         """Choose file output or platform submission for the next job."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._format = self.OutputFormat(format)
 
     def outputFileName(self):
@@ -206,7 +206,7 @@ class QPrinter(_SkiaPagedDevice):
 
     def setOutputFileName(self, fileName):
         """Set the output path, selecting PDF automatically for a .pdf suffix."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._settings.filename = os.fsdecode(fileName) if fileName else ""
             if self._settings.filename.lower().endswith(".pdf"):
                 self._format = self.PdfFormat
@@ -223,7 +223,7 @@ class QPrinter(_SkiaPagedDevice):
 
     def setOrientation(self, orientation):
         """Set the orientation through the legacy printer API."""
-        self.setPageOrientation(orientation)
+        type(self).setPageOrientation(self, orientation)
 
     def orientation(self):
         """Return the configured orientation."""
@@ -232,13 +232,13 @@ class QPrinter(_SkiaPagedDevice):
     def setPaperSize(self, size, unit=Unit.Point):
         """Choose a standard format or set custom physical dimensions."""
         if isinstance(size, self.PaperSize):
-            self.setPageSize(QPageSize(size))
+            type(self).setPageSize(self, QPageSize(size))
         else:
-            self.setPageSize(QPageSize(size, QPageLayout.Unit(unit)))
+            type(self).setPageSize(self, QPageSize(size, QPageLayout.Unit(unit)))
 
     def paperSize(self, unit=None):
         """Return the paper ID or its physical size in the requested unit."""
-        return self._layout.pageSize().id() if unit is None else self.paperRect(unit).size()
+        return self._layout.pageSize().id() if unit is None else type(self).paperRect(self, unit).size()
 
     def pageRect(self, unit=None):
         """Return the printable rectangle relative to the paper's top-left corner."""
@@ -277,7 +277,7 @@ class QPrinter(_SkiaPagedDevice):
     def setResolution(self, dpi):
         """Set the drawing resolution before starting a job."""
         dpi = int(dpi)
-        if dpi > 0 and not self.paintingActive():
+        if dpi > 0 and not type(self).paintingActive(self):
             self._resolution = dpi
 
     def supportedResolutions(self):
@@ -320,7 +320,7 @@ class QPrinter(_SkiaPagedDevice):
         """Set the inclusive one-based page bounds. Zero leaves a bound open."""
         self._settings.first = max(0, int(fromPage))
         self._settings.last = max(0, int(toPage))
-        self._range = self.PageRange if self.fromPage() or self.toPage() else self.AllPages
+        self._range = self.PageRange if type(self).fromPage(self) or type(self).toPage(self) else self.AllPages
 
     def fromPage(self):
         """Return the first requested page or zero."""
@@ -356,7 +356,7 @@ class QPrinter(_SkiaPagedDevice):
 
     def setPrinterName(self, name):
         """Select a queue. An empty name selects file output."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._settings.queue = str(name)
             self._format = self.NativeFormat if name else self.PdfFormat
 
@@ -393,7 +393,7 @@ class QPrinter(_SkiaPagedDevice):
             self._stream = skia.FILEWStream(name)
             if not self._stream.isValid():
                 raise OSError("Could not open print job PDF")
-            self._document = _make_pdf(self._stream, self.docName(), self.creator())
+            self._document = _make_pdf(self._stream, type(self).docName(self), type(self).creator(self))
             canvas = self._begin_page()
         except (OSError, RuntimeError) as error:
             self._discard()

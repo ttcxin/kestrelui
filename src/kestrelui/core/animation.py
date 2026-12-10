@@ -6,6 +6,8 @@ import os
 from time import monotonic
 import weakref
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
+
 from .application import QCoreApplication
 from .easing import QEasingCurve
 from .eventloop import _current_data, _report_exception
@@ -152,7 +154,7 @@ class QAbstractAnimation(QObject):
 
     def group(self):
         """Return the animation group that owns this animation."""
-        parent = self.parent()
+        parent = type(self).parent(self)
         return parent if isinstance(parent, QAnimationGroup) else None
 
     def duration(self):
@@ -162,7 +164,7 @@ class QAbstractAnimation(QObject):
     def totalDuration(self):
         """Return the duration of all loops, or -1 if unbounded."""
         self._check_alive()
-        duration = self.duration()
+        duration = _virtual(self, "duration")()
         if self._loop_count == 0 or duration == 0:
             return 0
         if duration < 0 or self._loop_count < 0:
@@ -205,8 +207,8 @@ class QAbstractAnimation(QObject):
             self._driver._add(self)
 
     def _seek(self, msecs, *, finish=False, instant=False):
-        duration = self.duration()
-        total = self.totalDuration()
+        duration = _virtual(self, "duration")()
+        total = type(self).totalDuration(self)
         position = max(0, int(msecs))
         if total >= 0:
             position = min(position, total)
@@ -227,13 +229,13 @@ class QAbstractAnimation(QObject):
         revision = self._revision
         previous_instant, self._instant = self._instant, instant
         try:
-            self.updateCurrentTime(local)
+            _virtual(self, "updateCurrentTime")(local)
         finally:
             self._instant = previous_instant
         if self._deleted or self._revision != revision:
             return
         if loop != previous_loop:
-            self.currentLoopChanged.emit(loop)
+            _signal(self, "currentLoopChanged").emit(loop)
         if self._deleted or self._revision != revision:
             return
         terminal = position == (0 if self._direction == self.Backward else total)
@@ -258,9 +260,9 @@ class QAbstractAnimation(QObject):
             self._direction = direction
             if self._driver is not None:
                 self._driver._add(self)
-            self.updateDirection(direction)
+            _virtual(self, "updateDirection")(direction)
             if not self._deleted and self._direction == direction:
-                self.directionChanged.emit(direction)
+                _signal(self, "directionChanged").emit(direction)
 
     def _set_state(self, state):
         old = self._state
@@ -268,9 +270,9 @@ class QAbstractAnimation(QObject):
             return
         self._revision += 1
         self._state = state
-        self.updateState(state, old)
+        _virtual(self, "updateState")(state, old)
         if not self._deleted and self._state == state:
-            self.stateChanged.emit(state, old)
+            _signal(self, "stateChanged").emit(state, old)
 
     def _attach_driver(self):
         if self._thread_data is _current_data() and not self._parked:
@@ -289,20 +291,20 @@ class QAbstractAnimation(QObject):
         if self._state == self.Running or self._loop_count == 0 or self._destroying:
             return
         if self._state == self.Paused:
-            self.stop()
+            type(self).stop(self)
             if self._deleted or self._state != self.Stopped:
                 return
         self._run += 1
         run = self._run
         self._policy = policy
-        total = self.totalDuration()
+        total = type(self).totalDuration(self)
         immediate = not _animations_enabled or total == 0
         if immediate:
-            position = 0 if self._direction == self.Backward else max(self.duration(), total)
+            position = 0 if self._direction == self.Backward else max(_virtual(self, "duration")(), total)
         else:
             position = 0
             if self._direction == self.Backward:
-                position = max(0, total if total >= 0 else self.duration())
+                position = max(0, total if total >= 0 else _virtual(self, "duration")())
         self._set_state(self.Running)
         if self._deleted or self._state != self.Running or self._run != run:
             return
@@ -316,7 +318,7 @@ class QAbstractAnimation(QObject):
 
     def setPaused(self, paused):
         """Pause or resume playback."""
-        (self.pause if paused else self.resume)()
+        (_class_method(self, 'pause') if paused else _class_method(self, "resume"))()
 
     def pause(self):
         """Suspend playback at the current time."""
@@ -351,19 +353,19 @@ class QAbstractAnimation(QObject):
             QCoreApplication.postEvent(self, _FinishEvent(discard))
         else:
             if completed:
-                self.finished.emit()
+                _signal(self, "finished").emit()
             if discard and not self._deleted:
-                self.deleteLater()
+                type(self).deleteLater(self)
 
     def event(self, event):
         """Deliver queued completion and detach the driver before migration."""
         if event.type() == _finish_event:
-            self.finished.emit()
+            _signal(self, "finished").emit()
             if event.delete_after and not self._deleted:
-                self.deleteLater()
+                type(self).deleteLater(self)
             return True
         if event.type() == QEvent.ThreadChange and self._driver is not None:
-            self.stop()
+            type(self).stop(self)
         return super().event(event)
 
     def _destroy(self):
@@ -434,23 +436,23 @@ class QVariantAnimation(QAbstractAnimation):
         if msecs < 0:
             raise ValueError("duration cannot be negative")
         self._duration = msecs
-        self.setCurrentTime(self._time)
+        type(self).setCurrentTime(self, self._time)
 
     def startValue(self):
         """Return the explicit key at progress zero."""
-        return self.keyValueAt(0)
+        return type(self).keyValueAt(self, 0)
 
     def setStartValue(self, value):
         """Set the key at progress zero."""
-        self.setKeyValueAt(0, value)
+        type(self).setKeyValueAt(self, 0, value)
 
     def endValue(self):
         """Return the explicit key at progress one."""
-        return self.keyValueAt(1)
+        return type(self).keyValueAt(self, 1)
 
     def setEndValue(self, value):
         """Set the key at progress one."""
-        self.setKeyValueAt(1, value)
+        type(self).setKeyValueAt(self, 1, value)
 
     def keyValueAt(self, step):
         """Return the explicit key at step, or None."""
@@ -472,7 +474,7 @@ class QVariantAnimation(QAbstractAnimation):
             self._keys.pop(step, None)
         else:
             self._keys[step] = value
-        self.updateCurrentTime(self._loop_time)
+        _virtual(self, "updateCurrentTime")(self._loop_time)
 
     def setKeyValues(self, values):
         """Replace all keyframes with normalized step and value pairs."""
@@ -481,7 +483,7 @@ class QVariantAnimation(QAbstractAnimation):
         if any(not 0 <= step <= 1 for step in keys):
             raise ValueError("key step must be between zero and one")
         self._keys = {step: value for step, value in keys.items() if value is not None}
-        self.updateCurrentTime(self._loop_time)
+        _virtual(self, "updateCurrentTime")(self._loop_time)
 
     def easingCurve(self):
         """Return a copy of the easing curve."""
@@ -492,7 +494,7 @@ class QVariantAnimation(QAbstractAnimation):
         """Set the easing curve from a curve or a curve type."""
         self._check_alive()
         self._easing = QEasingCurve(easing)
-        self.updateCurrentTime(self._loop_time)
+        _virtual(self, "updateCurrentTime")(self._loop_time)
 
     def currentValue(self):
         """Return the value at the current time."""
@@ -500,7 +502,7 @@ class QVariantAnimation(QAbstractAnimation):
         return self._value
 
     def _effective_keys(self):
-        return self.keyValues()
+        return type(self).keyValues(self)
 
     def updateCurrentTime(self, currentTime):
         """Interpolate and publish the value for this time within the loop."""
@@ -522,16 +524,16 @@ class QVariantAnimation(QAbstractAnimation):
             elif progress == right:
                 value = last
             else:
-                value = self.interpolated(first, last, (progress - left) / (right - left))
+                value = _virtual(self, "interpolated")(first, last, (progress - left) / (right - left))
         previous, self._value = self._value, value
-        self.updateCurrentValue(value)
+        _virtual(self, "updateCurrentValue")(value)
         if not self._deleted and self._value is value:
             try:
                 changed = previous is not value and bool(previous != value)
             except (TypeError, ValueError):
                 changed = True
             if changed or (self._instant and value is not None):
-                self.valueChanged.emit(value)
+                _signal(self, "valueChanged").emit(value)
 
     def updateCurrentValue(self, value):
         """Apply the interpolated value in a subclass."""
@@ -562,10 +564,10 @@ class QPropertyAnimation(QVariantAnimation):
         self._name = b""
         self._default = None
         super().__init__()
-        self.setPropertyName(propertyName)
-        self.setTargetObject(target)
+        type(self).setPropertyName(self, propertyName)
+        type(self).setTargetObject(self, target)
         if parent is not None:
-            self.setParent(parent)
+            type(self).setParent(self, parent)
 
     def targetObject(self):
         """Return the live target object, if any."""
@@ -576,25 +578,25 @@ class QPropertyAnimation(QVariantAnimation):
     def setTargetObject(self, target):
         """Replace the object whose property is animated while stopped."""
         self._check_alive()
-        if self._state != self.Stopped or self.targetObject() is target:
+        if self._state != self.Stopped or type(self).targetObject(self) is target:
             return
         if target is not None:
             if not isinstance(target, QObject):
                 raise TypeError("target must be a QObject or None")
             target._check_alive()
-        old = self.targetObject()
+        old = type(self).targetObject(self)
         if old is not None:
             old.destroyed.disconnect(self._target_connection)
         self._target_ref = weakref.ref(target) if target is not None else None
-        self._target_connection = target.destroyed.connect(self._target_destroyed) if target is not None else None
+        self._target_connection = _signal(target, "destroyed").connect(self._target_destroyed) if target is not None else None
         self._default = None
 
     def _target_destroyed(self, target):
-        if self.targetObject() is target:
+        if type(self).targetObject(self) is target:
             self._target_ref = None
             self._target_connection = None
             self._default = None
-            self.stop()
+            type(self).stop(self)
 
     def propertyName(self):
         """Return the target property name as bytes."""
@@ -622,10 +624,10 @@ class QPropertyAnimation(QVariantAnimation):
     def updateState(self, newState, oldState):
         """Capture the target's starting property when playback begins."""
         if oldState == self.Stopped and newState != self.Stopped:
-            target = self.targetObject()
+            target = type(self).targetObject(self)
             name = self._name.decode()
             if target is None or target._destroying or not name:
-                self.stop()
+                type(self).stop(self)
                 return
             self._default = _read_named_property(target, name)
 
@@ -633,9 +635,9 @@ class QPropertyAnimation(QVariantAnimation):
         """Write the value to the target while the animation is active."""
         if self._state == self.Stopped or value is None:
             return
-        target = self.targetObject()
+        target = type(self).targetObject(self)
         if target is None or target._destroying:
-            self.stop()
+            type(self).stop(self)
             return
         _write_named_property(target, self._name.decode(), value)
 
@@ -666,7 +668,7 @@ class QAnimationGroup(QAbstractAnimation):
 
     def addAnimation(self, animation):
         """Append an animation and take ownership of it."""
-        self.insertAnimation(self.animationCount(), animation)
+        type(self).insertAnimation(self, type(self).animationCount(self), animation)
 
     def insertAnimation(self, index, animation):
         """Insert an animation at index, transferring ownership if needed."""
@@ -675,7 +677,7 @@ class QAnimationGroup(QAbstractAnimation):
             raise TypeError("only animations can be added to a group")
         if not 0 <= index <= len(self._animations):
             raise IndexError("animation index out of range")
-        previous = self.indexOfAnimation(animation)
+        previous = type(self).indexOfAnimation(self, animation)
         if previous >= 0:
             self._animations.pop(previous)
             index = min(index, len(self._animations))
@@ -688,39 +690,39 @@ class QAnimationGroup(QAbstractAnimation):
 
     def takeAnimation(self, index):
         """Detach and return the animation at index."""
-        child = self.animationAt(index)
+        child = type(self).animationAt(self, index)
         if child is not None:
-            child.setParent(None)
+            type(child).setParent(child, None)
         return child
 
     def removeAnimation(self, animation):
         """Detach an animation and release ownership."""
-        index = self.indexOfAnimation(animation)
+        index = type(self).indexOfAnimation(self, animation)
         if index >= 0:
-            self.takeAnimation(index)
+            type(self).takeAnimation(self, index)
 
     def clear(self):
         """Destroy every animation owned by the group."""
         self._check_alive()
         for child in tuple(self._animations):
-            if not child._deleted and child.parent() is self:
+            if not child._deleted and type(child).parent(child) is self:
                 delete(child)
 
     def childEvent(self, event):
         """Track animation children added or removed through QObject parenting."""
         child = event.child()
         if isinstance(child, QAbstractAnimation):
-            if event.type() == QEvent.ChildAdded and child.parent() is self:
+            if event.type() == QEvent.ChildAdded and type(child).parent(child) is self:
                 self._animations.append(child)
                 if child._state != self.Stopped:
-                    child.stop()
+                    type(child).stop(child)
             elif event.type() == QEvent.ChildRemoved:
                 self._animations[:] = [animation for animation in self._animations if animation is not child]
                 if not child._deleted and child._state != self.Stopped:
-                    child.stop()
+                    type(child).stop(child)
                 self._child_removed(child)
                 if not self._animations and self._state != self.Stopped:
-                    self.stop()
+                    type(self).stop(self)
         super().childEvent(event)
 
     def _child_removed(self, child):
@@ -730,14 +732,14 @@ class QAnimationGroup(QAbstractAnimation):
         """Apply the playback direction to each child."""
         for child in tuple(self._animations):
             if not child._deleted:
-                child.setDirection(direction)
+                type(child).setDirection(child, direction)
 
     def updateState(self, newState, oldState):
         """Propagate pauses and stops and reset traversal on a fresh start."""
         if oldState == self.Stopped:
             self._position = self._position_loop = None
         for child in tuple(self._animations):
-            if child._deleted or child.parent() is not self:
+            if child._deleted or type(child).parent(child) is not self:
                 continue
             if newState == self.Stopped:
                 child._stop()
@@ -753,15 +755,15 @@ class QAnimationGroup(QAbstractAnimation):
             for child in children:
                 if self._deleted or self._state == self.Stopped:
                     break
-                if child._deleted or child.parent() is not self:
+                if child._deleted or type(child).parent(child) is not self:
                     continue
                 self._instant_child(child)
                 if not self._deleted and not child._deleted:
-                    end = max(child.totalDuration(), child.duration(), 0)
+                    end = max(type(child).totalDuration(child), _virtual(child, "duration")(), 0)
                     self._drive(child, end if self._direction == self.Forward else 0, False)
             return
         if self._position_loop is not None and self._position_loop != self._loop:
-            boundary = self.duration() if self._loop > self._position_loop else 0
+            boundary = _virtual(self, "duration")() if self._loop > self._position_loop else 0
             if boundary >= 0:
                 self._apply_time(boundary, self._position)
             if self._deleted:
@@ -778,10 +780,10 @@ class QAnimationGroup(QAbstractAnimation):
         pass
 
     def _drive(self, child, time, active):
-        if child._deleted or child.parent() is not self or child.loopCount() == 0:
+        if child._deleted or type(child).parent(child) is not self or type(child).loopCount(child) == 0:
             return
-        child.setDirection(self._direction)
-        if child._deleted or child.parent() is not self:
+        type(child).setDirection(child, self._direction)
+        if child._deleted or type(child).parent(child) is not self:
             return
         if self._state != self.Stopped:
             child._detach_driver()
@@ -805,7 +807,7 @@ class QSequentialAnimationGroup(QAnimationGroup):
     def duration(self):
         """Return the sum of the child durations, or -1 if unbounded."""
         self._check_alive()
-        durations = [child.totalDuration() for child in self._animations]
+        durations = [type(child).totalDuration(child) for child in self._animations]
         return -1 if -1 in durations else sum(durations)
 
     def currentAnimation(self):
@@ -817,18 +819,18 @@ class QSequentialAnimationGroup(QAnimationGroup):
 
     def addPause(self, msecs):
         """Append a pause and return it."""
-        return self.insertPause(self.animationCount(), msecs)
+        return type(self).insertPause(self, type(self).animationCount(self), msecs)
 
     def insertPause(self, index, msecs):
         """Insert a pause and return it."""
         pause = QPauseAnimation(msecs)
-        self.insertAnimation(index, pause)
+        type(self).insertAnimation(self, index, pause)
         return pause
 
     def _child_removed(self, child):
         if child is self._current:
             self._current = None
-            self.currentAnimationChanged.emit(self.currentAnimation())
+            _signal(self, "currentAnimationChanged").emit(type(self).currentAnimation(self))
 
     def _instant_child(self, child):
         self._set_current(child)
@@ -836,13 +838,13 @@ class QSequentialAnimationGroup(QAnimationGroup):
     def _set_current(self, child):
         if self._current is not child:
             self._current = child
-            self.currentAnimationChanged.emit(child)
+            _signal(self, "currentAnimationChanged").emit(child)
 
     def _apply_time(self, position, previous):
         spans = []
         offset = 0
         for child in tuple(self._animations):
-            duration = child.totalDuration()
+            duration = type(child).totalDuration(child)
             end = offset + duration if duration >= 0 else float("inf")
             spans.append((child, offset, end))
             if duration < 0:
@@ -865,7 +867,7 @@ class QSequentialAnimationGroup(QAnimationGroup):
         ascending = position > previous or (position == previous and forward)
         low, high = sorted((previous, position))
         for child, begin, end in spans if ascending else reversed(spans):
-            if self._deleted or child._deleted or child.parent() is not self:
+            if self._deleted or child._deleted or type(child).parent(child) is not self:
                 continue
             if child is current:
                 self._set_current(child)
@@ -886,14 +888,14 @@ class QParallelAnimationGroup(QAnimationGroup):
     def duration(self):
         """Return the maximum child duration, or -1 if unbounded."""
         self._check_alive()
-        durations = [child.totalDuration() for child in self._animations]
+        durations = [type(child).totalDuration(child) for child in self._animations]
         return -1 if -1 in durations else max(durations, default=0)
 
     def _apply_time(self, position, previous):
         for child in tuple(self._animations):
-            if self._deleted or child._deleted or child.parent() is not self:
+            if self._deleted or child._deleted or type(child).parent(child) is not self:
                 continue
-            end = child.totalDuration()
+            end = type(child).totalDuration(child)
             if end < 0:
                 self._drive(child, position, True)
                 continue

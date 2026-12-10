@@ -176,7 +176,7 @@ class QTextCursor:
 
     def setPosition(self, pos, mode=MoveMode.MoveAnchor):
         """Move the cursor to a valid document position."""
-        if not self.isNull() and 0 <= pos < self._document.characterCount():
+        if not self.isNull() and 0 <= pos < type(self._document).characterCount(self._document):
             self._move(int(pos), mode)
 
     def _move(self, position, mode, line=None, x=None):
@@ -229,7 +229,7 @@ class QTextCursor:
 
     def _geometry(self, block):
         editor = None if self._view is None else self._view()
-        if editor is not None and editor.document() is self._document:
+        if editor is not None and type(editor).document(editor) is self._document:
             return editor._paragraph_geometry(block._record)
         layout = self._document.documentLayout()
         return layout._block_geometry(block._record)
@@ -699,7 +699,7 @@ class QTextCursor:
 
     def block(self):
         """Return the paragraph containing the caret."""
-        return self._document.findBlock(self._position) if not self.isNull() else QTextBlock()
+        return type(self._document).findBlock(self._document, self._position) if not self.isNull() else QTextBlock()
 
     def blockNumber(self):
         """Return the zero-based paragraph number at the caret."""

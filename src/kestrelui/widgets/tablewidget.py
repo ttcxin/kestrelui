@@ -1,5 +1,6 @@
 """An item-based table backed by an in-memory cell model."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QItemSelection, QItemSelectionModel, QModelIndex, QPoint, Qt, Signal
 from kestrelui.gui import QIcon, QStandardItem, QStandardItemModel
 
@@ -22,9 +23,9 @@ class QTableWidgetItem(_WidgetItem):
         self._cell = self._new_cell(other)
         if values and other is None:
             if isinstance(values[0], QIcon):
-                self.setIcon(values.pop(0))
+                self.__class__.setIcon(self, values.pop(0))
             if values:
-                self.setText(values[0])
+                self.__class__.setText(self, values[0])
 
     def clone(self):
         """Copy the cell data and flags into a detached item."""
@@ -67,19 +68,19 @@ class QTableWidget(QTableView):
             parent, rows = rows, 0
         super().__init__(parent)
         self._item_model = QStandardItemModel(rows, columns, self)
-        self._item_model.setItemPrototype(QTableWidgetItem()._cell)
+        type(self._item_model).setItemPrototype(self._item_model, QTableWidgetItem()._cell)
         super().setModel(self._item_model)
-        self._item_model.dataChanged.connect(self._cells_changed)
+        _signal(self._item_model, "dataChanged").connect(self._cells_changed)
         self._selection_mode = self.ExtendedSelection
         for origin, item_signal, cell_signal in (
-            (self.pressed, self.itemPressed, self.cellPressed), (self.clicked, self.itemClicked, self.cellClicked),
-            (self.doubleClicked, self.itemDoubleClicked, self.cellDoubleClicked),
-            (self.activated, self.itemActivated, self.cellActivated), (self.entered, self.itemEntered, self.cellEntered),
+            (_signal(self, "pressed"), _signal(self, "itemPressed"), _signal(self, "cellPressed")), (_signal(self, "clicked"), _signal(self, "itemClicked"), _signal(self, "cellClicked")),
+            (_signal(self, "doubleClicked"), _signal(self, "itemDoubleClicked"), _signal(self, "cellDoubleClicked")),
+            (_signal(self, "activated"), _signal(self, "itemActivated"), _signal(self, "cellActivated")), (_signal(self, "entered"), _signal(self, "itemEntered"), _signal(self, "cellEntered")),
         ):
             origin.connect(lambda index, isig=item_signal, csig=cell_signal: self._item_signal(index, isig, csig))
 
     def _item_signal(self, index, item_signal, cell_signal):
-        item = self.itemFromIndex(index)
+        item = type(self).itemFromIndex(self, index)
         if item is not None:
             item_signal.emit(item)
         cell_signal.emit(index.row(), index.column())
@@ -87,17 +88,17 @@ class QTableWidget(QTableView):
     def _cells_changed(self, first, last, roles):
         for row in range(first.row(), last.row() + 1):
             for column in range(first.column(), last.column() + 1):
-                item = self.item(row, column)
+                item = type(self).item(self, row, column)
                 if item is not None:
-                    self.itemChanged.emit(item)
-                self.cellChanged.emit(row, column)
-        header = self.horizontalHeader()
-        if self.isSortingEnabled() and first.column() <= header.sortIndicatorSection() <= last.column():
-            self._item_model.sort(header.sortIndicatorSection(), header.sortIndicatorOrder())
+                    _signal(self, "itemChanged").emit(item)
+                _signal(self, "cellChanged").emit(row, column)
+        header = type(self).horizontalHeader(self)
+        if type(self).isSortingEnabled(self) and first.column() <= header.sortIndicatorSection() <= last.column():
+            _virtual(self._item_model, "sort")(header.sortIndicatorSection(), header.sortIndicatorOrder())
 
     def rowCount(self):
         """Return the number of logical rows."""
-        return self._item_model.rowCount()
+        return _virtual(self._item_model, "rowCount")()
 
     def setRowCount(self, rows):
         """Resize the item grid vertically."""
@@ -105,7 +106,7 @@ class QTableWidget(QTableView):
 
     def columnCount(self):
         """Return the number of logical columns."""
-        return self._item_model.columnCount()
+        return _virtual(self._item_model, "columnCount")()
 
     def setColumnCount(self, columns):
         """Resize the item grid horizontally."""
@@ -113,10 +114,10 @@ class QTableWidget(QTableView):
 
     def setItem(self, row, column, item):
         """Give the table ownership of a cell item."""
-        if not (0 <= row < self.rowCount() and 0 <= column < self.columnCount()):
+        if not (0 <= row < type(self).rowCount(self) and 0 <= column < type(self).columnCount(self)):
             return
         if item is None:
-            self.takeItem(row, column)
+            type(self).takeItem(self, row, column)
         elif item.tableWidget() is None:
             self._item_model.setItem(row, column, item._cell)
 
@@ -136,7 +137,7 @@ class QTableWidget(QTableView):
 
     def itemFromIndex(self, index):
         """Return the populated item represented by an index."""
-        return self.item(index.row(), index.column()) if index.model() is self._item_model else None
+        return type(self).item(self, index.row(), index.column()) if index.model() is self._item_model else None
 
     def items(self, data):
         """Return the live table items attached to an in-process drop payload."""
@@ -144,72 +145,72 @@ class QTableWidget(QTableView):
 
     def itemAt(self, *position):
         """Return the item beneath a viewport-local point."""
-        return self.itemFromIndex(self.indexAt(position[0] if len(position) == 1 else QPoint(*position)))
+        return type(self).itemFromIndex(self, _virtual(self, "indexAt")(position[0] if len(position) == 1 else QPoint(*position)))
 
     def visualItemRect(self, item):
         """Return the viewport rectangle occupied by an item."""
-        return self.visualRect(self.indexFromItem(item))
+        return _virtual(self, "visualRect")(type(self).indexFromItem(self, item))
 
     def currentItem(self):
         """Return the item at the current cell, if populated."""
-        return self.itemFromIndex(self.currentIndex())
+        return type(self).itemFromIndex(self, type(self).currentIndex(self))
 
     def currentRow(self):
         """Return the logical row of the current cell."""
-        return self.currentIndex().row()
+        return type(self).currentIndex(self).row()
 
     def currentColumn(self):
         """Return the logical column of the current cell."""
-        return self.currentIndex().column()
+        return type(self).currentIndex(self).column()
 
     def setCurrentCell(self, row, column, command=None):
         """Make a cell current with an optional selection command."""
-        index = self._item_model.index(row, column)
+        index = _virtual(self._item_model, "index")(row, column)
         if command is None:
-            self.setCurrentIndex(index)
+            type(self).setCurrentIndex(self, index)
         else:
-            self.selectionModel().setCurrentIndex(index, command)
+            type(self).selectionModel(self).setCurrentIndex(index, command)
 
     def setCurrentItem(self, item, command=None):
         """Set the current item and optional selection command."""
-        index = self.indexFromItem(item)
-        self.setCurrentCell(index.row(), index.column(), command)
+        index = type(self).indexFromItem(self, item)
+        type(self).setCurrentCell(self, index.row(), index.column(), command)
 
     def currentChanged(self, current, previous):
         """Forward current-index notifications using items and coordinates."""
         super().currentChanged(current, previous)
-        current_item, previous_item = self.itemFromIndex(current), self.itemFromIndex(previous)
+        current_item, previous_item = type(self).itemFromIndex(self, current), type(self).itemFromIndex(self, previous)
         if current_item is not previous_item:
-            self.currentItemChanged.emit(current_item, previous_item)
-        self.currentCellChanged.emit(current.row(), current.column(), previous.row(), previous.column())
+            _signal(self, "currentItemChanged").emit(current_item, previous_item)
+        _signal(self, "currentCellChanged").emit(current.row(), current.column(), previous.row(), previous.column())
 
     def selectionChanged(self, selected, deselected):
         """Notify when selected table items change."""
         super().selectionChanged(selected, deselected)
-        self.itemSelectionChanged.emit()
+        _signal(self, "itemSelectionChanged").emit()
 
     def selectedItems(self):
         """Return populated selected items."""
-        return [item for index in self.selectionModel().selectedIndexes()
-                if (item := self.itemFromIndex(index)) is not None]
+        return [item for index in type(self).selectionModel(self).selectedIndexes()
+                if (item := type(self).itemFromIndex(self, index)) is not None]
 
     def setHorizontalHeaderLabels(self, labels):
         """Set the column titles."""
         for column, text in enumerate(labels):
-            if column >= self.columnCount():
+            if column >= type(self).columnCount(self):
                 break
-            self.setHorizontalHeaderItem(column, QTableWidgetItem(text))
+            type(self).setHorizontalHeaderItem(self, column, QTableWidgetItem(text))
 
     def setVerticalHeaderLabels(self, labels):
         """Set the row titles."""
         for row, text in enumerate(labels):
-            if row >= self.rowCount():
+            if row >= type(self).rowCount(self):
                 break
-            self.setVerticalHeaderItem(row, QTableWidgetItem(text))
+            type(self).setVerticalHeaderItem(self, row, QTableWidgetItem(text))
 
     def setHorizontalHeaderItem(self, column, item):
         """Give the table ownership of a column's header item."""
-        if 0 <= column < self.columnCount() and item.tableWidget() is None:
+        if 0 <= column < type(self).columnCount(self) and item.tableWidget() is None:
             self._item_model.setHorizontalHeaderItem(column, item._cell)
 
     def horizontalHeaderItem(self, column):
@@ -218,7 +219,7 @@ class QTableWidget(QTableView):
 
     def setVerticalHeaderItem(self, row, item):
         """Give the table ownership of a row's header item."""
-        if 0 <= row < self.rowCount() and item.tableWidget() is None:
+        if 0 <= row < type(self).rowCount(self) and item.tableWidget() is None:
             self._item_model.setVerticalHeaderItem(row, item._cell)
 
     def verticalHeaderItem(self, row):
@@ -227,35 +228,35 @@ class QTableWidget(QTableView):
 
     def setCellWidget(self, row, column, widget):
         """Place a widget in a cell."""
-        self.setIndexWidget(self._item_model.index(row, column), widget)
+        type(self).setIndexWidget(self, _virtual(self._item_model, "index")(row, column), widget)
 
     def cellWidget(self, row, column):
         """Return the widget placed in a cell."""
-        return self.indexWidget(self._item_model.index(row, column))
+        return type(self).indexWidget(self, _virtual(self._item_model, "index")(row, column))
 
     def removeCellWidget(self, row, column):
         """Remove the widget placed in a cell."""
-        self.setCellWidget(row, column, None)
+        type(self).setCellWidget(self, row, column, None)
 
     def sortItems(self, column, order=Qt.AscendingOrder):
         """Sort whole rows by the values in a column."""
-        self.sortByColumn(column, order)
+        type(self).sortByColumn(self, column, order)
 
     def insertRow(self, row):
         """Insert an empty row."""
-        self._item_model.insertRows(row, 1)
+        _virtual(self._item_model, "insertRows")(row, 1)
 
     def insertColumn(self, column):
         """Insert an empty column."""
-        self._item_model.insertColumns(column, 1)
+        _virtual(self._item_model, "insertColumns")(column, 1)
 
     def removeRow(self, row):
         """Remove a row and its items."""
-        self._item_model.removeRows(row, 1)
+        _virtual(self._item_model, "removeRows")(row, 1)
 
     def removeColumn(self, column):
         """Remove a column and its items."""
-        self._item_model.removeColumns(column, 1)
+        _virtual(self._item_model, "removeColumns")(column, 1)
 
     def clearContents(self):
         """Discard cell items and selections while keeping header labels."""
@@ -264,18 +265,18 @@ class QTableWidget(QTableView):
     def selectedRanges(self):
         """Return the rectangular ranges in the current selection."""
         return [QTableWidgetSelectionRange(r.top(), r.left(), r.bottom(), r.right())
-                for r in self.selectionModel().selection()]
+                for r in type(self).selectionModel(self).selection()]
 
     def setRangeSelected(self, range, select):
         """Select or deselect the cells inside a table range."""
         top, left = max(0, range.topRow()), max(0, range.leftColumn())
-        bottom = min(self.rowCount() - 1, range.bottomRow())
-        right = min(self.columnCount() - 1, range.rightColumn())
+        bottom = min(type(self).rowCount(self) - 1, range.bottomRow())
+        right = min(type(self).columnCount(self) - 1, range.rightColumn())
         if top <= bottom and left <= right:
-            model = self.model()
-            selection = QItemSelection(model.index(top, left), model.index(bottom, right))
+            model = type(self).model(self)
+            selection = QItemSelection(_virtual(model, "index")(top, left), _virtual(model, "index")(bottom, right))
             decision = QItemSelectionModel.Select if select else QItemSelectionModel.Deselect
-            self.selectionModel().select(selection, decision)
+            type(self).selectionModel(self).select(selection, decision)
 
     def clear(self):
         """Discard cell items, headers and selection while keeping dimensions."""
@@ -283,8 +284,8 @@ class QTableWidget(QTableView):
 
     def _clear_items(self, headers):
         model = self._item_model
-        rows, columns = self.rowCount(), self.columnCount()
-        model.beginResetModel()
+        rows, columns = type(self).rowCount(self), type(self).columnCount(self)
+        type(model).beginResetModel(model)
         model._root._attach(None)
         model._root = QStandardItem(rows, columns)
         model._root._attach(model)
@@ -293,4 +294,4 @@ class QTableWidget(QTableView):
                 for cell in items.values():
                     cell._attach(None)
                 items.clear()
-        model.endResetModel()
+        type(model).endResetModel(model)

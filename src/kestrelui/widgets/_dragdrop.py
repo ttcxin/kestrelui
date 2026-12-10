@@ -8,6 +8,7 @@ import skia
 from time import monotonic
 from weakref import WeakKeyDictionary
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEventLoop, QMimeData, QPoint, QPointF, QRect, QTimer, Qt
 from kestrelui.gui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
 from kestrelui.platform.base import ExternalDropEvent, KeyEvent, MouseButtonEvent, MouseMoveEvent
@@ -100,12 +101,12 @@ class _DragSession:
     def _set_action(self, action):
         if action != self.action:
             self.action = action
-            self.drag.actionChanged.emit(action)
+            _signal(self.drag, "actionChanged").emit(action)
 
     def _set_target(self, target):
         if target is not self.drag._target:
             self.drag._target = target
-            self.drag.targetChanged.emit(target)
+            _signal(self.drag, "targetChanged").emit(target)
 
     def _leave(self):
         target, self.target = self.target, None

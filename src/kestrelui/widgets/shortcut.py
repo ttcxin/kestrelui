@@ -2,6 +2,7 @@
 
 from itertools import count
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEvent, QObject, Qt, Signal
 from kestrelui.gui import QKeySequence
 
@@ -27,9 +28,9 @@ class QShortcut(QObject):
         self._kestrel_app = parent._kestrel_app
         self._kestrel_app._shortcuts[self] = None
         if member is not None:
-            self.activated.connect(member)
+            _signal(self, "activated").connect(member)
         if ambiguousMember is not None:
-            self.activatedAmbiguously.connect(ambiguousMember)
+            _signal(self, "activatedAmbiguously").connect(ambiguousMember)
 
     def key(self):
         """Return the shortcut's key sequence."""
@@ -72,9 +73,9 @@ class QShortcut(QObject):
         """Emit the appropriate signal on a shortcut event."""
         if event.type() == QEvent.Shortcut and event.shortcutId() == self._id:
             if event.isAmbiguous():
-                self.activatedAmbiguously.emit()
+                _signal(self, "activatedAmbiguously").emit()
             else:
-                self.activated.emit()
+                _signal(self, "activated").emit()
             return True
         return super().event(event)
 

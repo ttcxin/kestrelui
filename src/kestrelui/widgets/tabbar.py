@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEasingCurve, QEvent, QPoint, QRect, QSize, Qt, QVariantAnimation, Signal
 from kestrelui.gui import QFont, QFontMetrics, QIcon
 
@@ -37,7 +38,7 @@ class _TabScrollButton(QWidget):
         super().__init__(bar)
         self._direction = direction
         self._pressed = False
-        self.setObjectName("ScrollLeftButton" if direction < 0 else "ScrollRightButton")
+        type(self).setObjectName(self, "ScrollLeftButton" if direction < 0 else "ScrollRightButton")
 
     def mousePressEvent(self, event):
         """Arm the overflow button on a primary press."""
@@ -49,15 +50,15 @@ class _TabScrollButton(QWidget):
 
     def mouseDoubleClickEvent(self, event):
         """Allow rapid clicks to navigate several tabs."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseReleaseEvent(self, event):
         """Advance the strip when the armed button is released inside."""
         if not self._pressed or event.button() != Qt.LeftButton:
             return super().mouseReleaseEvent(event)
         self._pressed = False
-        if self.rect().contains(event.pos()):
-            self.parentWidget()._scroll_tabs(self._direction)
+        if type(self).rect(self).contains(event.pos()):
+            type(self).parentWidget(self)._scroll_tabs(self._direction)
         event.accept()
 
     def event(self, event):
@@ -119,11 +120,11 @@ class QTabBar(QWidget):
         self._hover_start = 0.0
         self._fade_start = 0.0
         self._hover_animation = QVariantAnimation(self)
-        self._hover_animation.setDuration(120)
-        self._hover_animation.setEasingCurve(QEasingCurve.OutCubic)
-        self._hover_animation.setStartValue(0.0)
-        self._hover_animation.setEndValue(1.0)
-        self._hover_animation.valueChanged.connect(lambda amount: self._request_update())
+        type(self._hover_animation).setDuration(self._hover_animation, 120)
+        type(self._hover_animation).setEasingCurve(self._hover_animation, QEasingCurve.OutCubic)
+        type(self._hover_animation).setStartValue(self._hover_animation, 0.0)
+        type(self._hover_animation).setEndValue(self._hover_animation, 1.0)
+        _signal(self._hover_animation, "valueChanged").connect(lambda amount: self._request_update())
         self._pressed = None
         self._pressed_close = None
         self._press_pos = QPoint()
@@ -137,10 +138,10 @@ class QTabBar(QWidget):
         self._icon_size = QSize(16, 16)
         self._left = _TabScrollButton(self, -1)
         self._right = _TabScrollButton(self, 1)
-        self._left.hide()
-        self._right.hide()
-        self.setFocusPolicy(Qt.TabFocus)
-        self.setMouseTracking(True)
+        type(self._left).hide(self._left)
+        type(self._right).hide(self._right)
+        type(self).setFocusPolicy(self, Qt.TabFocus)
+        type(self).setMouseTracking(self, True)
 
     def _tab(self, index):
         return self._tabs[index] if 0 <= index < len(self._tabs) else None
@@ -154,7 +155,7 @@ class QTabBar(QWidget):
 
     def addTab(self, *args):
         """Append a text tab or an icon-and-text tab."""
-        return self.insertTab(self.count(), *args)
+        return type(self).insertTab(self, type(self).count(self), *args)
 
     def insertTab(self, index, *args):
         """Insert a tab and return its final index."""
@@ -165,8 +166,8 @@ class QTabBar(QWidget):
         else:
             raise TypeError("expected text or icon and text")
         index = int(index)
-        if not 0 <= index <= self.count():
-            index = self.count()
+        if not 0 <= index <= type(self).count(self):
+            index = type(self).count(self)
         tab = _Tab(str(text), icon)
         self._tabs.insert(index, tab)
         self._changed()
@@ -230,7 +231,7 @@ class QTabBar(QWidget):
         if tab is not None:
             self._make_visible(tab)
         self._request_update()
-        self.currentChanged.emit(self.currentIndex())
+        _signal(self, "currentChanged").emit(type(self).currentIndex(self))
 
     def tabText(self, index):
         """Return the tab's label."""
@@ -287,7 +288,7 @@ class QTabBar(QWidget):
         if tab is not None:
             tab.tooltip = str(tip)
             if tab is self._hovered:
-                self.setToolTip(tab.tooltip)
+                type(self).setToolTip(self, tab.tooltip)
 
     def isTabEnabled(self, index):
         """Return whether the tab accepts selection by the user."""
@@ -454,12 +455,12 @@ class QTabBar(QWidget):
 
     def _visual_tab_rect(self, rect):
         if self._vertical_strip() and not rect.isEmpty():
-            return QRect(self.width() - rect.bottom() - 1, rect.x(), rect.height(), rect.width())
+            return QRect(type(self).width(self) - rect.bottom() - 1, rect.x(), rect.height(), rect.width())
         return rect
 
     def _logical_button_rect(self, rect):
         if self._vertical_strip() and not rect.isEmpty():
-            return QRect(rect.y(), self.width() - rect.right() - 1, rect.height(), rect.width())
+            return QRect(rect.y(), type(self).width(self) - rect.right() - 1, rect.height(), rect.width())
         return rect
 
     def _button_size(self, tab, side):
@@ -477,7 +478,7 @@ class QTabBar(QWidget):
         return isinstance(tab.buttons.get(self.RightSide), _TabCloseButton)
 
     def _tab_font(self):
-        font = QFont(self.font())
+        font = QFont(type(self).font(self))
         font.setWeight(QFont.DemiBold)
         return font
 
@@ -525,7 +526,7 @@ class QTabBar(QWidget):
 
     def _changed(self):
         self._layout_tabs()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _layout_tabs(self):
@@ -536,7 +537,7 @@ class QTabBar(QWidget):
         widths = self._natural_widths()
         button_width = self._scroll_width()
         vertical = self._vertical_strip()
-        full, breadth = (self.height(), self.width()) if vertical else (self.width(), self.height())
+        full, breadth = (type(self).height(self), type(self).width(self)) if vertical else (type(self).width(self), type(self).height(self))
         overflow = self._scroll_buttons and sum(widths) > full and full > 2 * button_width
         available = full - 2 * button_width if overflow else full
         if widths and self._elide != Qt.ElideNone:
@@ -555,7 +556,7 @@ class QTabBar(QWidget):
             widths = [width + extra + (i < remainder) for i, width in enumerate(widths)]
         self._total_width = sum(widths)
         self._offset = max(0, min(self._offset if overflow else 0, self._total_width - available))
-        rtl = self.layoutDirection() == Qt.RightToLeft
+        rtl = type(self).layoutDirection(self) == Qt.RightToLeft
         self._clip = QRect(full - available if rtl else 0, 0, available, breadth)
         x = 0
         sizes = iter(widths)
@@ -568,12 +569,12 @@ class QTabBar(QWidget):
             x += width
         for offset, button in enumerate((self._left, self._right)):
             x = (0 if rtl else available) + offset * button_width
-            button.setGeometry(self._visual_tab_rect(QRect(x, 0, button_width, breadth)))
-            if button.isHidden() == overflow:
+            type(button).setGeometry(button, self._visual_tab_rect(QRect(x, 0, button_width, breadth)))
+            if type(button).isHidden(button) == overflow:
                 button.setVisible(overflow)
         backward, forward = (self._right, self._left) if rtl else (self._left, self._right)
-        backward.setEnabled(self._offset > 0)
-        forward.setEnabled(self._offset + available < self._total_width)
+        type(backward).setEnabled(backward, self._offset > 0)
+        type(forward).setEnabled(forward, self._offset + available < self._total_width)
         self._layout_tab_buttons()
 
     def _layout_tab_buttons(self):
@@ -583,7 +584,7 @@ class QTabBar(QWidget):
             if not tab.buttons:
                 continue
             option = QStyleOptionTab()
-            self.initStyleOption(option, index)
+            type(self).initStyleOption(self, option, index)
             for side, button in tab.buttons.items():
                 if button is None:
                     continue
@@ -597,7 +598,7 @@ class QTabBar(QWidget):
                     button.setVisible(visible)
                 if visible:
                     button.raise_()
-        if not self._left.isHidden():
+        if not type(self._left).isHidden(self._left):
             self._left.raise_()
             self._right.raise_()
 
@@ -611,7 +612,7 @@ class QTabBar(QWidget):
         self._layout_tabs()
 
     def _scroll_tabs(self, direction):
-        if self.layoutDirection() == Qt.RightToLeft:
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             direction = -direction
         visible = [tab.rect for tab in self._tabs if tab.visible]
         if direction > 0:
@@ -635,12 +636,12 @@ class QTabBar(QWidget):
         if tab is None or not tab.visible:
             return QRect()
         logical = tab.rect.translated(-self._offset + self._clip.x(), 0)
-        return self.style().visualRect(self.layoutDirection(), self._clip, logical)
+        return type(self).style(self).visualRect(type(self).layoutDirection(self), self._clip, logical)
 
     def _paint_order(self):
-        current = self.currentIndex()
+        current = type(self).currentIndex(self)
         indices = [i for i, tab in enumerate(self._tabs) if tab.visible and i != current]
-        if self.isTabVisible(current):
+        if type(self).isTabVisible(self, current):
             indices.append(current)
         return indices
 
@@ -661,11 +662,11 @@ class QTabBar(QWidget):
         for index in reversed(self._paint_order()):
             tab = self._tabs[index]
             if not styled and not tab.buttons:
-                if self.tabRect(index).contains(position):
+                if type(self).tabRect(self, index).contains(position):
                     return index
                 continue
             option = QStyleOptionTab()
-            self.initStyleOption(option, index)
+            type(self).initStyleOption(self, option, index)
             if self._painted_tab_rect(option).contains(position):
                 return index
             if tab.enabled and tab in (self._current, self._hovered) and option.closeRect.contains(position):
@@ -677,7 +678,7 @@ class QTabBar(QWidget):
 
     def _close_rect(self, index):
         option = QStyleOptionTab()
-        self.initStyleOption(option, index)
+        type(self).initStyleOption(self, option, index)
         return getattr(option, "closeRect", QRect())
 
     def _close_at(self, index, pos):
@@ -690,28 +691,28 @@ class QTabBar(QWidget):
             return
         self._tabs.insert(to, self._tabs.pop(from_))
         self._changed()
-        self.tabMoved.emit(from_, to)
+        _signal(self, "tabMoved").emit(from_, to)
 
     def _cycle(self, direction, wrap):
         if not self._tabs:
             return
-        index = self.currentIndex()
+        index = type(self).currentIndex(self)
         if index < 0 and direction < 0:
-            index = self.count()
-        for step in range(1, self.count() + 1):
+            index = type(self).count(self)
+        for step in range(1, type(self).count(self) + 1):
             target = index + step * direction
-            if not wrap and not 0 <= target < self.count():
+            if not wrap and not 0 <= target < type(self).count(self):
                 return
-            tab = self._tabs[target % self.count()]
+            tab = self._tabs[target % type(self).count(self)]
             if tab.enabled and tab.visible:
                 self._select(tab)
                 return
 
     def mousePressEvent(self, event):
         """Select a tab or arm its close target."""
-        index = self.tabAt(event.pos())
-        if event.button() == Qt.MiddleButton and self._closable and self.isTabEnabled(index):
-            self.tabCloseRequested.emit(index)
+        index = type(self).tabAt(self, event.pos())
+        if event.button() == Qt.MiddleButton and self._closable and type(self).isTabEnabled(self, index):
+            _signal(self, "tabCloseRequested").emit(index)
             event.accept()
             return
         if event.button() != Qt.LeftButton:
@@ -720,7 +721,7 @@ class QTabBar(QWidget):
         if tab is not None and tab.enabled and self._close_at(index, event.pos()):
             self._pressed_close = tab
         else:
-            self.tabBarClicked.emit(index)
+            _signal(self, "tabBarClicked").emit(index)
             if tab is not None and tab.enabled and tab in self._tabs:
                 self._pressed = tab
                 self._press_pos = event.pos()
@@ -731,21 +732,21 @@ class QTabBar(QWidget):
         """Report a double click on the tab under the pointer."""
         if event.button() != Qt.LeftButton:
             return super().mouseDoubleClickEvent(event)
-        self.tabBarDoubleClicked.emit(self.tabAt(event.pos()))
-        self.mousePressEvent(event)
+        _signal(self, "tabBarDoubleClicked").emit(type(self).tabAt(self, event.pos()))
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Update hover affordances and reorder tabs past their midpoints."""
         pos = event.pos()
-        index = self.tabAt(pos)
+        index = type(self).tabAt(self, pos)
         self._update_pointer(pos)
         pressed = self._index(self._pressed)
         if self._movable and pressed >= 0 and index >= 0 and pressed != index:
             drag = pos.x() - self._press_pos.x()
-            center = self.tabRect(index).center().x()
-            forward = (index > pressed) ^ (self.layoutDirection() == Qt.RightToLeft)
+            center = type(self).tabRect(self, index).center().x()
+            forward = (index > pressed) ^ (type(self).layoutDirection(self) == Qt.RightToLeft)
             if abs(drag) >= self._kestrel_app.startDragDistance() and (pos.x() >= center if forward else pos.x() <= center):
-                self.moveTab(pressed, index)
+                type(self).moveTab(self, pressed, index)
         event.accept()
 
     def mouseReleaseEvent(self, event):
@@ -754,8 +755,8 @@ class QTabBar(QWidget):
             return super().mouseReleaseEvent(event)
         index = self._index(self._pressed_close)
         self._pressed_close = self._pressed = None
-        if index >= 0 and self.tabAt(event.pos()) == index and self._close_rect(index).contains(event.pos()):
-            self.tabCloseRequested.emit(index)
+        if index >= 0 and type(self).tabAt(self, event.pos()) == index and self._close_rect(index).contains(event.pos()):
+            _signal(self, "tabCloseRequested").emit(index)
         event.accept()
 
     def _hover_amount(self, tab):
@@ -777,12 +778,12 @@ class QTabBar(QWidget):
         self._hover_animation.stop()
         if self._kestrel_app.isEffectEnabled(Qt.UI_General):
             self._hover_animation.start()
-        self.setToolTip(tab.tooltip if tab is not None else "")
+        type(self).setToolTip(self, tab.tooltip if tab is not None else "")
         self._layout_tab_buttons()
         self._request_update()
 
     def _update_pointer(self, pos):
-        index = self.tabAt(pos) if pos is not None else -1
+        index = type(self).tabAt(self, pos) if pos is not None else -1
         tab = self._tab(index)
         close = self._close_rect(index) if self._closable else QRect()
         before = self._hover_pos is not None and close.contains(self._hover_pos)
@@ -807,7 +808,7 @@ class QTabBar(QWidget):
         """Select another tab with the arrows along the strip."""
         first, last = (Qt.Key_Up, Qt.Key_Down) if self._vertical_strip() else (Qt.Key_Left, Qt.Key_Right)
         if event.key() in (first, last):
-            forward = (event.key() == last) ^ (self.layoutDirection() == Qt.RightToLeft)
+            forward = (event.key() == last) ^ (type(self).layoutDirection(self) == Qt.RightToLeft)
             self._cycle(1 if forward else -1, False)
             event.accept()
         else:
@@ -821,7 +822,7 @@ class QTabBar(QWidget):
         elif kind in (QEvent.FontChange, QEvent.LayoutDirectionChange, QEvent.StyleChange):
             self._changed()
         elif kind == QEvent.ToolTip and hasattr(event, "pos"):
-            self.setToolTip(self.tabToolTip(self.tabAt(event.pos())))
+            type(self).setToolTip(self, type(self).tabToolTip(self, type(self).tabAt(self, event.pos())))
         return super().event(event)
 
     def resizeEvent(self, event):
@@ -837,9 +838,9 @@ class QTabBar(QWidget):
         if tab is None:
             return
         self._tab_option(option, tab)
-        option.rect = self.tabRect(index)
+        option.rect = type(self).tabRect(self, index)
         option.tabIndex = index
-        style = self.style()
+        style = type(self).style(self)
         option.leftButtonRect = style.subElementRect(QStyle.SE_TabBarTabLeftButton, option, self)
         option.closeHovered = False
         option.rightButtonRect = style.subElementRect(QStyle.SE_TabBarTabRightButton, option, self)
@@ -852,7 +853,7 @@ class QTabBar(QWidget):
     def _tab_option(self, option, tab, visible=None, position=None):
         option.initFrom(self)
         option.shape = self._shape
-        option.text, option.icon, option.iconSize = tab.text, tab.icon, self.iconSize()
+        option.text, option.icon, option.iconSize = tab.text, tab.icon, type(self).iconSize(self)
         option.documentMode = self._document
         option.leftButtonSize = self._button_size(tab, self.LeftSide)
         option.rightButtonSize = self._button_size(tab, self.RightSide)
@@ -880,7 +881,7 @@ class QTabBar(QWidget):
             option.state |= QStyle.State_MouseOver
         if tab is self._current:
             option.state |= QStyle.State_Selected
-            if self.hasFocus():
+            if type(self).hasFocus(self):
                 option.state |= QStyle.State_HasFocus
 
     def paintEvent(self, event):
@@ -888,7 +889,7 @@ class QTabBar(QWidget):
         with QStylePainter(self) as painter:
             vertical = self._vertical_strip()
             if vertical:
-                painter.translate(self.width(), 0)
+                painter.translate(type(self).width(self), 0)
                 painter.rotate(90)
             if self._draw_base:
                 base = QStyleOptionTabBarBase()
@@ -896,13 +897,13 @@ class QTabBar(QWidget):
                 base.documentMode = self._document
                 base.shape = self._shape
                 if vertical:
-                    base.rect = QRect(0, 0, self.height(), self.width())
+                    base.rect = QRect(0, 0, type(self).height(self), type(self).width(self))
                 painter.drawPrimitive(QStyle.PE_FrameTabBarBase, base)
             painter.setClipRect(self._clip, Qt.IntersectClip)
             clip = self._visual_tab_rect(self._clip)
             for index in self._paint_order():
                 option = QStyleOptionTab()
-                self.initStyleOption(option, index)
+                type(self).initStyleOption(self, option, index)
                 if self._painted_tab_rect(option).intersects(clip) or option.closeRect.intersects(clip):
                     option.rect = self._logical_tab_rect(index)
                     option.closeRect = self._logical_button_rect(option.closeRect)
@@ -914,7 +915,7 @@ class QTabBar(QWidget):
                 option.initFrom(self)
                 for element, primitive in ((QStyle.SE_TabBarTearIndicatorLeft, QStyle.PE_IndicatorTabTearLeft),
                                            (QStyle.SE_TabBarTearIndicatorRight, QStyle.PE_IndicatorTabTearRight)):
-                    option.rect = self.style().subElementRect(element, option, self)
+                    option.rect = type(self).style(self).subElementRect(element, option, self)
                     if not option.rect.isEmpty():
                         painter.drawPrimitive(primitive, option)
 

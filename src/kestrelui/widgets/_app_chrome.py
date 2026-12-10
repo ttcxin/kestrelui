@@ -1,5 +1,6 @@
 """Small style-painted controls shared by main-window furniture."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QSize
 from kestrelui.gui import QPainter
 
@@ -15,7 +16,7 @@ class ChromeButton(QToolButton):
         super().__init__(parent)
         self._glyph = glyph
         self._extent = size
-        self.setFixedSize(size, size)
+        type(self).setFixedSize(self, size, size)
 
     def sizeHint(self):
         """Return the prescribed square extent."""
@@ -26,4 +27,4 @@ class ChromeButton(QToolButton):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(CHROME_BUTTON, option, painter, self)
+            _virtual(type(self).style(self), "drawPrimitive")(CHROME_BUTTON, option, painter, self)

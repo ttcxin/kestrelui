@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Keep internal Qt calls and signal emission working when application attributes
+  or Designer child names shadow Qt methods or signals. Virtual hooks still
+  honor callable instance overrides.
+
 ## 0.1.0rc2
 
 - Renamed from the pre-release codename KiteUI to KestrelUI.

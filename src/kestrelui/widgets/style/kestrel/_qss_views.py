@@ -148,9 +148,9 @@ def header_draw(base, option, painter, widget):
               tokenColor("text-secondary", _dark_palette(palette)))
     if not option.icon.isNull() and content.width() >= 16:
         slot = S.alignedRect(option.direction, Qt.AlignLeft | Qt.AlignVCenter, QSize(16, 16), content)
-        painter.drawPixmap(slot, option.icon.pixmap(slot.size(), devicePixelRatio=widget.devicePixelRatio()))
+        painter.drawPixmap(slot, option.icon.pixmap(slot.size(), devicePixelRatio=type(widget).devicePixelRatio(widget)))
         content.adjust(*( (0, 0, -22, 0) if option.direction == Qt.RightToLeft else (22, 0, 0, 0)))
-    font = widget.font()
+    font = type(widget).font(widget)
     font.setWeight(QFont.DemiBold)
     if section.font:
         font = section.apply_font(font)

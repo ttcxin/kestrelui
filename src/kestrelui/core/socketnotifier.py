@@ -7,6 +7,8 @@ import socket
 from threading import Lock, Thread
 from weakref import ref
 
+from kestrelui.core._dispatch import _signal
+
 from .application import QCoreApplication
 from .eventloop import _current_data
 from .events import QEvent
@@ -174,7 +176,7 @@ class QSocketNotifier(QObject):
         self._enabled = False
         self._generation = 0
         super().__init__(parent)
-        self.setEnabled(True)
+        self.__class__.setEnabled(self, True)
 
     def socket(self):
         """Return the integer descriptor under observation."""
@@ -204,7 +206,7 @@ class QSocketNotifier(QObject):
         """Deliver readiness in this object's affinity thread."""
         if isinstance(event, _Activation):
             if self._enabled and self._generation == event.generation:
-                self.activated.emit(self._socket)
+                _signal(self, "activated").emit(self._socket)
                 if self._enabled and not self._deleted and self._generation == event.generation:
                     _service().watch(self)
             return True
@@ -212,7 +214,7 @@ class QSocketNotifier(QObject):
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
-            self.setEnabled(False)
+            type(self).setEnabled(self, False)
         super()._destroy()
 
 
@@ -238,12 +240,12 @@ class QWinEventNotifier(QObject):
         self._timer = QTimer(self)
         self._timer.setInterval(10)
         self._timer.timeout.connect(self._poll)
-        self.setEnabled(hEvent is not None)
+        type(self).setEnabled(self, hEvent is not None)
 
     def _poll(self):
         address = getattr(self._handle, "value", self._handle)
         if address is not None and self._wait(int(address), 0) == 0:
-            self.activated.emit(self._handle)
+            _signal(self, "activated").emit(self._handle)
 
     def handle(self):
         """Return the Windows handle monitored by this notifier."""
@@ -251,7 +253,7 @@ class QWinEventNotifier(QObject):
 
     def setHandle(self, hEvent):
         """Replace the handle, disabling the notifier until enabled again."""
-        self.setEnabled(False)
+        type(self).setEnabled(self, False)
         self._handle = hEvent
 
     def isEnabled(self):

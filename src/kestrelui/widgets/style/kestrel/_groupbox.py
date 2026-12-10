@@ -30,7 +30,7 @@ def _group_box_part(style, option, sub, widget):
 @register_focus_path(QStyle.CC_GroupBox)
 def _group_focus(style, option, widget):
     group = QStyleOptionGroupBox()
-    widget.initStyleOption(group)
+    type(widget).initStyleOption(widget, group)
     indicator = style.proxy().subControlRect(QStyle.CC_GroupBox, group, QStyle.SC_GroupBoxCheckBox, widget)
     return focus_ring_path(indicator, 4)
 

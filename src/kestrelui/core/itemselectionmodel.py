@@ -3,6 +3,8 @@
 from collections import defaultdict
 from enum import IntFlag
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from .abstractitemmodel import QModelIndex, QPersistentModelIndex, _ROOT
 from .object import QObject
 from .qt import Qt
@@ -78,7 +80,7 @@ class QItemSelectionRange:
     def contains(self, index, column=None, parent=_ROOT):
         """Test whether a cell or row, column and parent lies in the range."""
         if column is not None:
-            index = self.model().index(index, column, parent) if self.isValid() else _ROOT
+            index = _virtual(self.model(), "index")(index, column, parent) if self.isValid() else _ROOT
         return (self.isValid() and index.model() is self.model() and index.parent() == self.parent()
                 and self.top() <= index.row() <= self.bottom() and self.left() <= index.column() <= self.right())
 
@@ -96,7 +98,7 @@ class QItemSelectionRange:
             model, parent, top, left, bottom, right = self._rect()
             for row in range(top, bottom + 1):
                 for column in range(left, right + 1):
-                    index = model.index(row, column, parent)
+                    index = _virtual(model, "index")(row, column, parent)
                     if _selectable(index):
                         yield index
 
@@ -159,7 +161,7 @@ def _merge(rects, incoming, flags):
 
 def _range_from_rect(rect):
     model, parent, top, left, bottom, right = rect
-    return QItemSelectionRange(model.index(top, left, parent), model.index(bottom, right, parent))
+    return QItemSelectionRange(_virtual(model, "index")(top, left, parent), _virtual(model, "index")(bottom, right, parent))
 
 
 def _rects(selection):
@@ -339,7 +341,7 @@ class QItemSelectionModel(QObject):
         self._active_command = self.NoUpdate
         self._links = []
         self._layout_snapshot = None
-        self.setModel(model)
+        type(self).setModel(self, model)
 
     def model(self):
         """Return the model whose cells are selected."""
@@ -352,11 +354,11 @@ class QItemSelectionModel(QObject):
         for signal, connection in self._links:
             signal.disconnect(connection)
         self._links.clear()
-        self.reset()
+        _virtual(self, "reset")()
         self._model = model
         if model is not None:
             for name, slot in (
-                ("modelReset", self.reset), ("destroyed", self._model_destroyed),
+                ("modelReset", _virtual(self, "reset")), ("destroyed", self._model_destroyed),
                 ("layoutAboutToBeChanged", self._layout_begin), ("layoutChanged", self._layout_end),
                 ("rowsAboutToBeInserted", self._rows_inserted),
                 ("columnsAboutToBeInserted", self._columns_inserted),
@@ -365,13 +367,13 @@ class QItemSelectionModel(QObject):
                 ("rowsAboutToBeMoved", self._rows_moved),
                 ("columnsAboutToBeMoved", self._columns_moved),
             ):
-                signal = getattr(model, name)
+                signal = _signal(model, name)
                 self._links.append((signal, signal.connect(slot)))
-        self.modelChanged.emit(model)
+        _signal(self, "modelChanged").emit(model)
 
     def _model_destroyed(self, *args):
         if not self._destroying:
-            self.setModel(None)
+            type(self).setModel(self, None)
 
     def _effective(self):
         return _merge(_rects(self._committed), _rects(self._active), self._active_command)
@@ -400,9 +402,9 @@ class QItemSelectionModel(QObject):
                 if model is not self._model:
                     continue
                 if command & self.Rows:
-                    left, right = 0, model.columnCount(parent) - 1
+                    left, right = 0, _virtual(model, "columnCount")(parent) - 1
                 if command & self.Columns:
-                    top, bottom = 0, model.rowCount(parent) - 1
+                    top, bottom = 0, _virtual(model, "rowCount")(parent) - 1
                 if left <= right and top <= bottom:
                     rect = (model, parent, top, left, bottom, right)
                     incoming.extend(_difference([rect], incoming))
@@ -413,7 +415,7 @@ class QItemSelectionModel(QObject):
         selected = _difference(after, before)
         deselected = _difference(before, after)
         if selected or deselected:
-            self.selectionChanged.emit(_selection_from_rects(selected), _selection_from_rects(deselected))
+            _signal(self, "selectionChanged").emit(_selection_from_rects(selected), _selection_from_rects(deselected))
 
     def currentIndex(self):
         """Return the current cell independently of selection."""
@@ -424,16 +426,16 @@ class QItemSelectionModel(QObject):
         if index.isValid() and index.model() is not self._model:
             return
         index = QModelIndex(index)
-        previous = self.currentIndex()
+        previous = type(self).currentIndex(self)
         self._current = QPersistentModelIndex(index)
         if command:
-            self.select(index, command)
+            _virtual(self, "select")(index, command)
         if index != previous:
-            self.currentChanged.emit(index, previous)
+            _signal(self, "currentChanged").emit(index, previous)
             if index.row() != previous.row() or index.parent() != previous.parent():
-                self.currentRowChanged.emit(index, previous)
+                _signal(self, "currentRowChanged").emit(index, previous)
             if index.column() != previous.column() or index.parent() != previous.parent():
-                self.currentColumnChanged.emit(index, previous)
+                _signal(self, "currentColumnChanged").emit(index, previous)
 
     def isSelected(self, index):
         """Check whether a selectable index is selected."""
@@ -455,12 +457,12 @@ class QItemSelectionModel(QObject):
         model = self._model
         if model is None:
             return False
-        size = model.rowCount(parent) if columns else model.columnCount(parent)
+        size = _virtual(model, "rowCount")(parent) if columns else _virtual(model, "columnCount")(parent)
         found = False
         for other in range(size):
-            index = model.index(other, position, parent) if columns else model.index(position, other, parent)
+            index = _virtual(model, "index")(other, position, parent) if columns else _virtual(model, "index")(position, other, parent)
             if _selectable(index):
-                if not self.isSelected(index):
+                if not type(self).isSelected(self, index):
                     return False
                 found = True
         return found
@@ -477,7 +479,7 @@ class QItemSelectionModel(QObject):
 
     def selectedIndexes(self):
         """Return enabled, selectable cells in the selection."""
-        return self.selection().indexes()
+        return type(self).selection(self).indexes()
 
     def _selected_axis(self, other, columns):
         result, seen = [], set()
@@ -486,7 +488,7 @@ class QItemSelectionModel(QObject):
             for position in positions:
                 key = parent, position
                 if key not in seen and self._axis_selected(position, parent, columns):
-                    index = model.index(other, position, parent) if columns else model.index(position, other, parent)
+                    index = _virtual(model, "index")(other, position, parent) if columns else _virtual(model, "index")(position, other, parent)
                     if index.isValid():
                         result.append(index)
                 seen.add(key)
@@ -502,20 +504,20 @@ class QItemSelectionModel(QObject):
 
     def hasSelection(self):
         """Return whether at least one selectable cell is selected."""
-        return any(not entry.isEmpty() for entry in self.selection())
+        return any(not entry.isEmpty() for entry in type(self).selection(self))
 
     def clearSelection(self):
         """Clear the selection and emit its delta."""
-        self.select(QItemSelection(), self.Clear)
+        _virtual(self, "select")(QItemSelection(), self.Clear)
 
     def clearCurrentIndex(self):
         """Clear the current cell without changing selected cells."""
-        self.setCurrentIndex(_ROOT, self.NoUpdate)
+        _virtual(self, "setCurrentIndex")(_ROOT, self.NoUpdate)
 
     def clear(self):
         """Clear both current cell and selection with notifications."""
-        self.clearSelection()
-        self.clearCurrentIndex()
+        type(self).clearSelection(self)
+        _virtual(self, "clearCurrentIndex")()
 
     def reset(self):
         """Clear current and selected cells without emitting signals."""
@@ -580,16 +582,16 @@ class QItemSelectionModel(QObject):
             setattr(self, name, QItemSelection(
                 entry for entry in selection if not removed_ancestor(entry._top)))
         self._emit_delta(before, self._effective())
-        current = self.currentIndex()
+        current = type(self).currentIndex(self)
         if removed_ancestor(current):
             model = self._model
-            count = model.rowCount(parent) if axis == 2 else model.columnCount(parent)
+            count = _virtual(model, "rowCount")(parent) if axis == 2 else _virtual(model, "columnCount")(parent)
             coordinate = last + 1 if last + 1 < count else first - 1
             index = current
             while index.parent() != parent:
                 index = index.parent()
             adjacent = index.siblingAtRow(coordinate) if axis == 2 else index.siblingAtColumn(coordinate)
-            self.setCurrentIndex(adjacent, self.NoUpdate)
+            _virtual(self, "setCurrentIndex")(adjacent, self.NoUpdate)
 
     def _rows_removed(self, parent, first, last):
         self._remove(parent, 2, first, last)

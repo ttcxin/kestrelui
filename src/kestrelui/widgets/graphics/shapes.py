@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QLineF, QPointF, QRectF, Qt
 from kestrelui.gui import (
     QBrush, QFont, QFontMetricsF, QPainter, QPainterPath, QPainterPathStroker,
@@ -28,8 +29,8 @@ def _stroke(path, pen):
 
 
 def _selection(item, painter, option):
-    if item.isSelected():
-        draw_selection(painter, option, item.boundingRect())
+    if type(item).isSelected(item):
+        draw_selection(painter, option, _virtual(item, "boundingRect")())
 
 
 class QAbstractGraphicsShapeItem(QGraphicsItem):
@@ -52,7 +53,7 @@ class QAbstractGraphicsShapeItem(QGraphicsItem):
         """Replace the stroke pen and recalculate the painted bounds."""
         pen = QPen(pen)
         if pen != self._pen:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._pen = pen
 
     def brush(self):
@@ -64,7 +65,7 @@ class QAbstractGraphicsShapeItem(QGraphicsItem):
         brush = QBrush(brush)
         if brush != self._brush:
             self._brush = brush
-            self.update()
+            type(self).update(self)
 
     def prepareGeometryChange(self):
         """Discard cached shape geometry before changing the item."""
@@ -85,7 +86,7 @@ class QAbstractGraphicsShapeItem(QGraphicsItem):
 
     def _bounds(self):
         if self._local_bounds is None:
-            self._local_bounds = self.shape().controlPointRect()
+            self._local_bounds = _virtual(self, "shape")().controlPointRect()
         return self._local_bounds
 
     def boundingRect(self):
@@ -178,7 +179,7 @@ class QGraphicsEllipseItem(_RectGeometry, QAbstractGraphicsShapeItem):
     def setStartAngle(self, angle):
         """Set the counterclockwise start angle in sixteenths of a degree."""
         if angle != self._start:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._start = int(angle)
 
     def spanAngle(self):
@@ -188,7 +189,7 @@ class QGraphicsEllipseItem(_RectGeometry, QAbstractGraphicsShapeItem):
     def setSpanAngle(self, angle):
         """Set how far the sector extends in sixteenths of a degree."""
         if angle != self._span:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._span = int(angle)
 
     def _path(self):
@@ -222,7 +223,7 @@ class QGraphicsLineItem(QGraphicsItem):
         """Replace the line from a segment or four endpoint coordinates."""
         line = QLineF(*args)
         if line != self._line:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._line = line
             self._shape_cache = None
 
@@ -234,7 +235,7 @@ class QGraphicsLineItem(QGraphicsItem):
         """Replace the stroke pen."""
         pen = QPen(pen)
         if pen != self._pen:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._pen = pen
             self._shape_cache = None
 
@@ -248,7 +249,7 @@ class QGraphicsLineItem(QGraphicsItem):
 
     def boundingRect(self):
         """Return local bounds of the line including its stroke."""
-        return self.shape().controlPointRect()
+        return _virtual(self, "shape")().controlPointRect()
 
     def paint(self, painter, option, widget=None):
         """Draw the line and any active selection outline."""
@@ -274,7 +275,7 @@ class QGraphicsPathItem(QAbstractGraphicsShapeItem):
     def setPath(self, path):
         """Replace the local path."""
         if path != self._item_path:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._item_path = QPainterPath(path)
 
     def _path(self):
@@ -298,7 +299,7 @@ class QGraphicsPolygonItem(QAbstractGraphicsShapeItem):
 
     def setPolygon(self, polygon):
         """Replace the local vertices."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._polygon = QPolygonF(polygon)
 
     def fillRule(self):
@@ -308,7 +309,7 @@ class QGraphicsPolygonItem(QAbstractGraphicsShapeItem):
     def setFillRule(self, rule):
         """Set the polygon's interior fill rule."""
         if rule != self._fill_rule:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._fill_rule = Qt.FillRule(rule)
 
     def _path(self):
@@ -345,7 +346,7 @@ class QGraphicsPixmapItem(QGraphicsItem):
 
     def setPixmap(self, pixmap):
         """Replace the pixmap and its geometry."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._pixmap = QPixmap(pixmap)
         self._mask_path = None
 
@@ -357,7 +358,7 @@ class QGraphicsPixmapItem(QGraphicsItem):
         """Move the pixmap within the item's local coordinate system."""
         offset = QPointF(*args)
         if offset != self._offset:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._offset = offset
             self._mask_path = None
 
@@ -368,7 +369,7 @@ class QGraphicsPixmapItem(QGraphicsItem):
     def setTransformationMode(self, mode):
         """Choose fast nearest-neighbor or smooth resampling."""
         self._transformation_mode = Qt.TransformationMode(mode)
-        self.update()
+        type(self).update(self)
 
     def shapeMode(self):
         """Return how the pixmap is hit-tested."""
@@ -380,9 +381,9 @@ class QGraphicsPixmapItem(QGraphicsItem):
 
     def boundingRect(self):
         """Return the pixmap's device-independent local rectangle."""
-        dpr = self._pixmap.devicePixelRatio()
-        return QRectF(self._offset.x(), self._offset.y(), self._pixmap.width() / dpr,
-                      self._pixmap.height() / dpr)
+        dpr = type(self._pixmap).devicePixelRatio(self._pixmap)
+        return QRectF(self._offset.x(), self._offset.y(), type(self._pixmap).width(self._pixmap) / dpr,
+                      type(self._pixmap).height(self._pixmap) / dpr)
 
     def _alpha_shape(self, threshold):
         path = QPainterPath()
@@ -439,7 +440,7 @@ class QGraphicsSimpleTextItem(QAbstractGraphicsShapeItem):
     def setText(self, text):
         """Replace the plain text."""
         if text != self._text:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._text = str(text)
 
     def font(self):
@@ -448,7 +449,7 @@ class QGraphicsSimpleTextItem(QAbstractGraphicsShapeItem):
 
     def setFont(self, font):
         """Set the text font, updating geometry and painting."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._font = QFont(font)
 
     def _path(self):

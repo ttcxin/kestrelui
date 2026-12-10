@@ -1,5 +1,6 @@
 """Kestrel drop carets and item insertion indicators."""
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QRectF, Qt
 from kestrelui.gui import QPen
 from kestrelui.gui.tokens import tokenColor
@@ -27,7 +28,7 @@ def _drop_indicator(style, option, painter, widget):
         painter.drawRoundedRect(QRectF(rect).adjusted(.5, .5, -.5, -.5), 4, 4)
     elif option.dropPosition in (widget.AboveItem, widget.BelowItem):
         y = rect.top() if option.dropPosition == widget.AboveItem else rect.bottom() + 1
-        y = min(max(2, y), widget.viewport().height() - 2)
+        y = min(max(2, y), _class_method(widget.viewport(), "height")() - 2)
         painter.fillRect(rect.left() + 2, y - 1, max(0, rect.width() - 4), 2, accent)
         x = rect.right() - 3 if option.direction == Qt.RightToLeft else rect.left() + 4
         painter.setRenderHint(painter.Antialiasing)

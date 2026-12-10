@@ -2,6 +2,8 @@
 
 from weakref import ref, WeakKeyDictionary
 
+from kestrelui.core._dispatch import _class_method, _signal
+
 from .object import QObject
 from .signals import Signal
 
@@ -59,7 +61,7 @@ class QSignalMapper(QObject):
         """Add or replace the sender's mapping for this value type."""
         kind = self._kind(value)
         if sender not in self._mappings:
-            sender.destroyed.connect(self.removeMappings)
+            sender.destroyed.connect(_class_method(self, "removeMappings"))
             self._mappings[sender] = {}
         self._mappings[sender][kind] = ref(value) if kind is QObject else value
 
@@ -74,7 +76,7 @@ class QSignalMapper(QObject):
         """Remove all mappings for the given sender."""
         if self._mappings.pop(sender, None) is not None:
             try:
-                sender.destroyed.disconnect(self.removeMappings)
+                sender.destroyed.disconnect(_class_method(self, "removeMappings"))
             except TypeError:
                 pass
 
@@ -92,9 +94,9 @@ class QSignalMapper(QObject):
     def map(self, sender=None):
         """Emit each mapped value for a sender or the current signal sender."""
         if not isinstance(sender, QObject):
-            sender = self.sender()
+            sender = type(self).sender(self)
         values = self._mappings.get(sender, {}) if sender is not None else {}
-        for kind, signal in ((int, self.mappedInt), (str, self.mappedString), (QObject, self.mappedObject)):
+        for kind, signal in ((int, _signal(self, "mappedInt")), (str, _signal(self, "mappedString")), (QObject, _signal(self, "mappedObject"))):
             if kind not in values:
                 continue
             value = values[kind]
@@ -103,7 +105,7 @@ class QSignalMapper(QObject):
                 if value is None or value._deleted:
                     continue
             signal.emit(value)
-            self.mapped[kind].emit(value)
+            _signal(self, 'mapped')[kind].emit(value)
 
 
 class QObjectCleanupHandler(QObject):
@@ -116,7 +118,7 @@ class QObjectCleanupHandler(QObject):
     def add(self, obj):
         """Track obj until it is removed or destroyed and return it."""
         if obj is not None and obj not in self._objects:
-            self._objects[obj] = obj.destroyed.connect(self.remove)
+            self._objects[obj] = obj.destroyed.connect(_class_method(self, "remove"))
         return obj
 
     def remove(self, obj):
@@ -133,13 +135,13 @@ class QObjectCleanupHandler(QObject):
         """Destroy each tracked object."""
         while self._objects:
             obj = next(reversed(self._objects))
-            self.remove(obj)
+            type(self).remove(self, obj)
             obj._destroy()
 
     def _destroy(self):
-        self.clear()
+        type(self).clear(self)
         super()._destroy()
 
     def __del__(self):
         if hasattr(self, "_objects"):
-            self.clear()
+            type(self).clear(self)

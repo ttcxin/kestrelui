@@ -8,6 +8,7 @@ from functools import lru_cache
 
 import skia
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QLine, QLineF, QPoint, QPointF, QRect, QRectF, Qt
 
 from ._geometry import _POINTS, _RECTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
@@ -211,10 +212,11 @@ class QPainter:
 
     def begin(self, device):
         """Activate this painter on an available raster paint device."""
-        if self.isActive() or device is None or device.paintingActive():
+        if self.isActive() or device is None or type(device).paintingActive(device):
             return False
-        if isinstance(device, QPaintDevice) and type(device).paintEngine is not QPaintDevice.paintEngine:
-            engine = device.paintEngine()
+        paint_engine = _virtual(device, "paintEngine") if isinstance(device, QPaintDevice) else None
+        if paint_engine is not None and getattr(paint_engine, "__func__", None) is not QPaintDevice.paintEngine:
+            engine = paint_engine()
             if engine is None or engine.isActive():
                 return False
             previous = engine.paintDevice()
@@ -241,9 +243,9 @@ class QPainter:
         self._base_save = canvas.save()
         parameters = getattr(device, "_paint_parameters", None)
         if parameters is None:
-            self._dpr = device.devicePixelRatio()
-            width = math.ceil(device.width() / self._dpr)
-            height = math.ceil(device.height() / self._dpr)
+            self._dpr = type(device).devicePixelRatio(device)
+            width = math.ceil(type(device).width(device) / self._dpr)
+            height = math.ceil(type(device).height(device) / self._dpr)
             self._state = _PainterState(viewport=QRect(0, 0, width, height),
                                         window=QRect(0, 0, width, height))
         else:
@@ -636,7 +638,7 @@ class QPainter:
             state = self._state
             background = (state.background._color._skia() if state.background_mode == Qt.OpaqueMode
                           and state.background._style == Qt.SolidPattern else None)
-            device_bounds = QRectF(0, 0, self._device.width()/self._dpr, self._device.height()/self._dpr)
+            device_bounds = QRectF(0, 0, type(self._device).width(self._device)/self._dpr, type(self._device).height(self._device)/self._dpr)
             shader = brush._shader(bounds, device_bounds, state.origin,
                                    self._sampling_mode(), background, adjustment)
             if shader is None:
@@ -929,15 +931,15 @@ class QPainter:
         return self._configure_paint(skia.Paint(), 0xFFFFFFFF)
 
     def _draw_image(self, target, image, source=None):
-        if not self.isActive() or image.isNull():
+        if not self.isActive() or type(image).isNull(image):
             return
-        src = QRectF(image.rect()) if source is None else QRectF(source)
+        src = QRectF(type(image).rect(image)) if source is None else QRectF(source)
         if src.width() < 0:
-            src.setWidth(image.width() - src.x())
+            src.setWidth(type(image).width(image) - src.x())
         if src.height() < 0:
-            src.setHeight(image.height() - src.y())
+            src.setHeight(type(image).height(image) - src.y())
         if isinstance(target, _POINTS):
-            ratio = image.devicePixelRatio()
+            ratio = type(image).devicePixelRatio(image)
             target = QRectF(target.x(), target.y(), src.width()/ratio, src.height()/ratio)
         if not src.isEmpty() and not target.isEmpty():
             if self._custom_engine is not None:

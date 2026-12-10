@@ -3,6 +3,7 @@
 from enum import IntEnum
 import os
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, QRect, QSize, QTimer, Qt, Signal
 
 from .color import QColor
@@ -53,7 +54,7 @@ class QMovie(QObject):
         self._reset()
 
     def _reset(self):
-        self.stop()
+        type(self).stop(self)
         self._cache.clear()
         self._number, self._duration = -1, 0
         self._image, self._pixmap = QImage(), QPixmap()
@@ -94,7 +95,7 @@ class QMovie(QObject):
     def _set_state(self, state):
         if state != self._state:
             self._state = state
-            self.stateChanged.emit(state)
+            _signal(self, "stateChanged").emit(state)
 
     def _now(self):
         app = QGuiApplication.instance()
@@ -106,12 +107,12 @@ class QMovie(QObject):
         self._timer.stop()
         if self._state == self.Running and self._speed:
             elapsed = 0 if before is None else round((self._now() - before) * 1000)
-            self._timer.start(max(1, self.nextFrameDelay() - elapsed))
+            self._timer.start(max(1, type(self).nextFrameDelay(self) - elapsed))
 
     def start(self):
         """Start playback from frame zero, or resume a paused movie."""
         if self._state == self.Paused:
-            self.setPaused(False)
+            type(self).setPaused(self, False)
         elif self._state == self.NotRunning:
             self._loops = 0
             self._show_frame(0, starting=True)
@@ -134,11 +135,11 @@ class QMovie(QObject):
 
     def _advance(self):
         number = self._number + 1
-        if number >= self.frameCount():
-            loops = self.loopCount()
+        if number >= type(self).frameCount(self):
+            loops = type(self).loopCount(self)
             if loops >= 0 and self._loops >= loops:
-                self.stop()
-                self.finished.emit()
+                type(self).stop(self)
+                _signal(self, "finished").emit()
                 return
             self._loops += 1
             number = 0
@@ -157,10 +158,10 @@ class QMovie(QObject):
                     self._error_string = "Could not read the requested movie frame"
                 self._timer.stop()
                 serial = self._serial
-                self.error.emit(self._last_error)
+                _signal(self, "error").emit(self._last_error)
                 if serial == self._serial:
-                    self.stop()
-                    self.finished.emit()
+                    type(self).stop(self)
+                    _signal(self, "finished").emit()
                 return False
             if self._background.isValid() and self._background.alpha():
                 combined = QImage(image.size(), QImage.Format_ARGB32_Premultiplied)
@@ -182,13 +183,13 @@ class QMovie(QObject):
         if starting:
             self._set_state(self.Running)
             if serial == self._serial:
-                self.started.emit()
+                _signal(self, "started").emit()
         if serial == self._serial and previous_size != self._image.size():
-            self.resized.emit(self._image.size())
+            _signal(self, "resized").emit(self._image.size())
         if serial == self._serial:
-            self.updated.emit(self.frameRect())
+            _signal(self, "updated").emit(type(self).frameRect(self))
         if serial == self._serial:
-            self.frameChanged.emit(number)
+            _signal(self, "frameChanged").emit(number)
         if serial == self._serial:
             self._schedule(before)
         return True
@@ -197,11 +198,11 @@ class QMovie(QObject):
         """Decode and display a frame in any playback state."""
         if number == self._number and number >= 0:
             return True
-        return 0 <= number < self.frameCount() and self._show_frame(number)
+        return 0 <= number < type(self).frameCount(self) and self._show_frame(number)
 
     def jumpToNextFrame(self):
         """Display the frame following the current frame."""
-        return self.jumpToFrame(self._number + 1)
+        return type(self).jumpToFrame(self, self._number + 1)
 
     def currentFrameNumber(self):
         """Return the zero-based displayed frame number, or -1 before decoding."""
@@ -270,7 +271,7 @@ class QMovie(QObject):
 
     def isValid(self):
         """Return whether the source has at least one readable frame."""
-        valid = self.frameCount() > 0
+        valid = type(self).frameCount(self) > 0
         if not valid:
             self._last_error = self._reader.error()
             self._error_string = self._reader.errorString()

@@ -168,7 +168,7 @@ class QSurface:
 
     def supportsOpenGL(self):
         """Return whether the requested surface type uses OpenGL."""
-        return self.surfaceType() in (self.OpenGLSurface, self.RasterGLSurface)
+        return type(self).surfaceType(self) in (self.OpenGLSurface, self.RasterGLSurface)
 
     def surfaceType(self):
         """Return the rendering type."""

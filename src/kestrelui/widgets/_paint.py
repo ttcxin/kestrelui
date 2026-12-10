@@ -7,6 +7,7 @@ from warnings import warn
 
 import skia
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEvent, QPoint, QRect, QRectF, Qt
 from kestrelui.gui import QColor, QImage, QPainter, QPainterPath, QPalette, QPixmap, QRegion
 from kestrelui.gui.events import QPaintEvent
@@ -94,13 +95,13 @@ class _WidgetPaint:
         for widget in self._ancestors():
             if Qt.WA_UpdatesDisabled in widget._attrs:
                 return False
-            if widget.isWindow():
+            if type(widget).isWindow(widget):
                 break
         return True
 
     def setUpdatesEnabled(self, enabled):
         """Suspend or resume updates for the subtree."""
-        previous = self.updatesEnabled()
+        previous = type(self).updatesEnabled(self)
         self._set_attr(Qt.WA_UpdatesDisabled, not enabled)
         if enabled and not previous:
             self._request_update()
@@ -141,7 +142,7 @@ class _WidgetPaint:
         while damage and not type(widget).isWindow(widget):
             if widget._effect is not None and widget._effect.isEnabled():
                 widget._effect.sourceChanged(widget._effect.SourceInvalidated)
-                damage = QRegion(widget._effect_rect(widget.rect()))
+                damage = QRegion(widget._effect_rect(type(widget).rect(widget)))
             damage.translate(widget._geometry.x(), widget._geometry.y())
             widget = type(widget).parentWidget(widget)
             damage._clip_damage(type(widget).rect(widget))
@@ -159,7 +160,7 @@ class _WidgetPaint:
     def _schedule_paint(self):
         if self._visible and not self._paint_posted:
             self._paint_posted = True
-            self._kestrel_app.postEvent(self, QEvent(QEvent.UpdateRequest))
+            type(self._kestrel_app).postEvent(self, QEvent(QEvent.UpdateRequest))
 
     def _schedule_focus_ring_update(self):
         self._focus_ring_pending = True
@@ -175,20 +176,20 @@ class _WidgetPaint:
 
     def _geometry_changed(self, old):
         if self._visible:
-            if self.isWindow():
+            if type(self).isWindow(self):
                 self._request_update()
                 self._schedule_focus_ring_update()
             else:
-                self.parentWidget()._request_update(self._effect_geometry(old).united(self._effect_geometry(self.geometry())))
+                type(self).parentWidget(self)._request_update(self._effect_geometry(old).united(self._effect_geometry(type(self).geometry(self))))
                 focus = self._kestrel_app._focus
-                if focus is self or (focus is not None and self.isAncestorOf(focus)):
-                    self.window()._schedule_focus_ring_update()
+                if focus is self or (focus is not None and type(self).isAncestorOf(self, focus)):
+                    type(self).window(self)._schedule_focus_ring_update()
 
     def _deliver_paint(self):
         if self._painting_window:
             return
         damage, self._dirty = self._dirty, QRegion()
-        if self._visible and self.updatesEnabled():
+        if self._visible and type(self).updatesEnabled(self):
             self._paintWindow(damage)
 
     def _focus_ring_target(self):
@@ -200,54 +201,54 @@ class _WidgetPaint:
         return option
 
     def _focus_ring(self, widget, *, onscreen):
-        if (widget is None or widget._deleted or widget.window() is not self.window()
-                or not (widget is self or self.isAncestorOf(widget))):
+        if (widget is None or widget._deleted or type(widget).window(widget) is not type(self).window(self)
+                or not (widget is self or type(self).isAncestorOf(self, widget))):
             return None
         # A focus-chain sentinel can have a degenerate rect, and a fully
         # scrolled-out control has no outline to highlight.
-        if widget.width() <= 1 or widget.height() <= 1:
+        if type(widget).width(widget) <= 1 or type(widget).height(widget) <= 1:
             return None
-        position = widget.mapTo(self, QPoint())
-        clip = (self.rect().adjusted(-4, -4, 4, 4) if not onscreen and self._graphics_proxy is not None
-                else self.rect())
-        visible = widget.rect().translated(position).intersected(clip)
+        position = type(widget).mapTo(widget, self, QPoint())
+        clip = (type(self).rect(self).adjusted(-4, -4, 4, 4) if not onscreen and self._graphics_proxy is not None
+                else type(self).rect(self))
+        visible = type(widget).rect(widget).translated(position).intersected(clip)
         clip_found = False
         for ancestor in widget._ancestors():
-            if not ancestor._visible or (onscreen and ancestor.testAttribute(Qt.WA_DontShowOnScreen)):
+            if not ancestor._visible or (onscreen and type(ancestor).testAttribute(ancestor, Qt.WA_DontShowOnScreen)):
                 return None
             if ancestor is self:
                 break
             if ancestor is not widget:
-                rect = ancestor.rect().translated(ancestor.mapTo(self, QPoint()))
+                rect = type(ancestor).rect(ancestor).translated(type(ancestor).mapTo(ancestor, self, QPoint()))
                 visible = visible.intersected(rect)
                 if ancestor._clips_focus_ring and not clip_found:
                     clip = clip.intersected(rect)
                     clip_found = True
-        style = widget.style()
+        style = type(widget).style(widget)
         if visible.isEmpty() or style is None:
             return None
         option = widget._focus_ring_option()
         if (not option.state & QStyle.State_HasFocus or
                 not (option.state & QStyle.State_KeyboardFocusChange or widget._focus_ring_for_text_input)):
             return None
-        path = style.focusRingPath(option, widget)
+        path = type(style).focusRingPath(style, option, widget)
         if path.isEmpty():
             return None
         bounds = path.controlPointRect().toAlignedRect().translated(position).intersected(clip)
         if bounds.isEmpty():
             return None
-        return _FocusRing(path, position, clip, bounds, style.focusRingColor(option))
+        return _FocusRing(path, position, clip, bounds, type(style).focusRingColor(style, option))
 
     def _paintWindow(self, dirty):
         handle = self._platform_window
-        if handle is None or self.testAttribute(Qt.WA_DontShowOnScreen):
+        if handle is None or type(self).testAttribute(self, Qt.WA_DontShowOnScreen):
             return
         ring = self._presented_focus_ring
         if self._focus_ring_pending or dirty.intersects(self._focus_ring_owner_rect):
             self._focus_ring_pending = False
             focus = self._kestrel_app._focus
-            target = focus._focus_ring_target() if focus is not None and focus.window() is self else None
-            self._focus_ring_owner_rect = (target.rect().translated(target.mapTo(self, QPoint()))
+            target = focus._focus_ring_target() if focus is not None and type(focus).window(focus) is self else None
+            self._focus_ring_owner_rect = (type(target).rect(target).translated(type(target).mapTo(target, self, QPoint()))
                                            if target is not None else QRect())
             previous = ring
             ring = self._focus_ring(target, onscreen=True)
@@ -257,7 +258,7 @@ class _WidgetPaint:
                 if ring is not None:
                     dirty = dirty.united(ring.bounds)
             self._presented_focus_ring = ring
-        dirty = dirty.intersected(self.rect())
+        dirty = dirty.intersected(type(self).rect(self))
         if not dirty:
             return
         surface = handle.backingStore()
@@ -280,13 +281,13 @@ class _WidgetPaint:
             if gl_composition:
                 for widget in gl_composition:
                     if not widget._deleted:
-                        widget.aboutToCompose.emit()
+                        _signal(widget, "aboutToCompose").emit()
                 if self._platform_window is not handle or not self._visible:
                     return
             handle.flush([_physical_rect(rect, dpr) for rect in dirty.rects()])
             for widget in gl_composition:
                 if not widget._deleted:
-                    widget.frameSwapped.emit()
+                    _signal(widget, "frameSwapped").emit()
 
     def _draw_subtree(self, canvas, damage, dpr, flags, *, onscreen, offset=None,
                       apply_effect=True, background=None):
@@ -299,7 +300,7 @@ class _WidgetPaint:
             background = bool(root and flags & self.DrawWindowBackground)
         effect = self._effect
         if apply_effect and effect is not None and effect.isEnabled():
-            if not damage.intersects(self._effect_rect(self.rect())):
+            if not damage.intersects(self._effect_rect(type(self).rect(self))):
                 return
             from kestrelui.gui.paintdevice import _SkiaCanvasDevice
             from .graphics.effects import _layer
@@ -309,16 +310,16 @@ class _WidgetPaint:
                 if offset is not None:
                     canvas.translate(*offset)
                 _clip(canvas, damage)
-                device = _SkiaCanvasDevice(canvas, self.width(), self.height())
+                device = _SkiaCanvasDevice(canvas, type(self).width(self), type(self).height(self))
                 with QPainter(device) as painter:
                     def draw_source(source):
-                        self._draw_subtree(source._canvas, QRegion(self.rect()), dpr, flags,
+                        self._draw_subtree(source._canvas, QRegion(type(self).rect(self)), dpr, flags,
                                            onscreen=onscreen, apply_effect=False, background=background)
-                    _layer(painter, effect, QRectF(self.rect()), draw_source)
+                    _layer(painter, effect, QRectF(type(self).rect(self)), draw_source)
             finally:
                 canvas.restoreToCount(save)
             return
-        damage = damage.intersected(self.rect())
+        damage = damage.intersected(type(self).rect(self))
         if not damage:
             return
         save = canvas.save()
@@ -388,15 +389,15 @@ class _WidgetPaint:
                         with QPainter(self) as painter:
                             if fill_palette:
                                 role = self._background_role if auto_fill else QPalette.Window
-                                painter.fillRect(self.rect(), type(self).palette(self).brush(role))
+                                painter.fillRect(type(self).rect(self), type(self).palette(self).brush(role))
                             if paint_box:
-                                draw_box(painter, self, rule, self.rect())
+                                draw_box(painter, self, rule, type(self).rect(self))
             if not styled and (system_fill or auto_fill or Qt.WA_StyledBackground in self._attrs):
                 with QPainter(self) as painter:
                     if auto_fill:
-                        painter.fillRect(self.rect(), type(self).palette(self).brush(self._background_role))
+                        painter.fillRect(type(self).rect(self), type(self).palette(self).brush(self._background_role))
                     elif type(self).style(self) is None:
-                        painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
+                        painter.fillRect(type(self).rect(self), type(self).palette(self).brush(QPalette.Window))
                     else:
                         self._draw_style_background(painter)
             self._send(QPaintEvent(damage))
@@ -414,7 +415,7 @@ class _WidgetPaint:
         return self._paint_canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), self._effective_font()
+        return self._paint_dpr, type(self).size(self), self._effective_font()
 
     def _painter_started(self, painter):
         from weakref import ref
@@ -427,8 +428,8 @@ class _WidgetPaint:
                flags=DrawWindowBackground | DrawChildren):
         """Paint this widget and its visible children onto an active target."""
         offset = QPoint() if targetOffset is None else QPoint(targetOffset)
-        damage = QRegion(self.rect()) if not sourceRegion else _region((sourceRegion,), self.rect())
-        self.ensurePolished()
+        damage = QRegion(type(self).rect(self)) if not sourceRegion else _region((sourceRegion,), type(self).rect(self))
+        type(self).ensurePolished(self)
         self._activate_layout()
         if isinstance(target, QPainter):
             self._render_to_painter(target, offset, damage, flags)
@@ -463,19 +464,19 @@ class _WidgetPaint:
 
     def grab(self, rect=None):
         """Return a fresh capture at the widget's current device-pixel ratio."""
-        rect = self.rect() if rect is None else QRect(rect)
+        rect = type(self).rect(self) if rect is None else QRect(rect)
         if rect.width() < 0:
-            rect.setWidth(self.width() - rect.x())
+            rect.setWidth(type(self).width(self) - rect.x())
         if rect.height() < 0:
-            rect.setHeight(self.height() - rect.y())
+            rect.setHeight(type(self).height(self) - rect.y())
         if rect.isEmpty():
             return QPixmap()
-        dpr = self.devicePixelRatio()
+        dpr = type(self).devicePixelRatio(self)
         pixmap = QPixmap(ceil(rect.width() * dpr), ceil(rect.height() * dpr))
-        pixmap.setDevicePixelRatio(dpr)
-        pixmap.fill(Qt.transparent)
-        if self.rect().intersects(rect):
-            self.render(pixmap, QPoint(max(0, -rect.x()), max(0, -rect.y())),
+        type(pixmap).setDevicePixelRatio(pixmap, dpr)
+        type(pixmap).fill(pixmap, Qt.transparent)
+        if type(self).rect(self).intersects(rect):
+            type(self).render(self, pixmap, QPoint(max(0, -rect.x()), max(0, -rect.y())),
                         QRegion(rect), self.DrawWindowBackground | self.DrawChildren)
         return pixmap
 

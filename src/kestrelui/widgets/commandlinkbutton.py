@@ -1,5 +1,6 @@
 """Push button with a descriptive second line."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QSize
 
 from .pushbutton import QPushButton
@@ -23,7 +24,7 @@ class QCommandLinkButton(QPushButton):
             parent = args[0]
         self._description = str(description)
         super().__init__(text, parent)
-        self.setFlat(True)
+        type(self).setFlat(self, True)
 
     def description(self):
         """Return the supporting text."""
@@ -36,7 +37,7 @@ class QCommandLinkButton(QPushButton):
 
     def sizeHint(self):
         """Return the preferred size of the arrow and both text lines."""
-        metrics = self.fontMetrics()
+        metrics = type(self).fontMetrics(self)
         width = max(super().sizeHint().width() + 12,
                     metrics.horizontalAdvance(self._description) + 56)
         return QSize(width, max(48 if self._description else 32,
@@ -44,11 +45,11 @@ class QCommandLinkButton(QPushButton):
 
     def minimumSizeHint(self):
         """Allow both text lines to elide at narrow widths."""
-        return QSize(88, self.sizeHint().height())
+        return QSize(88, _virtual(self, "sizeHint")().height())
 
     def paintEvent(self, event):
         """Draw the command using the current style."""
         option = QStyleOptionButton()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawControl(COMMAND_LINK, option)

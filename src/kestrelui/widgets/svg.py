@@ -20,10 +20,10 @@ class QSvgWidget(QWidget):
         self._renderer = QSvgRenderer(self)
         self._renderer.repaintNeeded.connect(self._svg_changed)
         if source is not None:
-            self.load(source)
+            type(self).load(self, source)
 
     def _svg_changed(self):
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def load(self, source):
@@ -41,7 +41,7 @@ class QSvgWidget(QWidget):
     def paintEvent(self, event):
         """Render the document into the widget's content rectangle."""
         with QPainter(self) as painter:
-            self._renderer.render(painter, QRectF(self.contentsRect()))
+            self._renderer.render(painter, QRectF(type(self).contentsRect(self)))
 
 
 class QGraphicsSvgItem(QGraphicsObject):
@@ -70,9 +70,9 @@ class QGraphicsSvgItem(QGraphicsObject):
             size = self._renderer.defaultSize()
             bounds = QRectF(0, 0, size.width(), size.height()) if size.isValid() else QRectF()
         if self._bounds != bounds:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._bounds = bounds
-        self.update()
+        type(self).update(self)
 
     def renderer(self):
         """Return the current SVG renderer."""

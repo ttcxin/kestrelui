@@ -4,6 +4,8 @@ import os
 from threading import RLock
 import weakref
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
+
 from .qt import Qt
 from .eventloop import QEventLoop, _current_data, _routing_lock
 from .events import QEvent
@@ -29,10 +31,10 @@ class QCoreApplication(QObject):
     def __init__(self, argv):
         import os
 
-        if hasattr(os, "geteuid") and os.getuid() != os.geteuid() and not self.isSetuidAllowed():
+        if hasattr(os, "geteuid") and os.getuid() != os.geteuid() and not type(self).isSetuidAllowed():
             raise RuntimeError("setuid applications require explicit opt-in")
         with QCoreApplication._instance_lock:
-            if self.instance() is not None:
+            if type(self).instance() is not None:
                 raise RuntimeError("a QCoreApplication already exists")
             super().__init__()
             self._arguments = list(argv)
@@ -251,9 +253,9 @@ class QCoreApplication(QObject):
     def _notify_language_change(self):
         event = QEvent(QEvent.LanguageChange)
         if self._thread_data is _current_data():
-            self.sendEvent(self, event)
+            type(self).sendEvent(self, event)
         else:
-            self.postEvent(self, event)
+            type(self).postEvent(self, event)
 
     @staticmethod
     def isQuitLockEnabled():
@@ -286,13 +288,13 @@ class QCoreApplication(QObject):
         """Install a filter on the application's native event dispatcher."""
         from .eventdispatcher import QAbstractEventDispatcher
 
-        QAbstractEventDispatcher.instance(self.thread()).installNativeEventFilter(filterObj)
+        QAbstractEventDispatcher.instance(type(self).thread(self)).installNativeEventFilter(filterObj)
 
     def removeNativeEventFilter(self, filterObj):
         """Remove a filter from the application's native event dispatcher."""
         from .eventdispatcher import QAbstractEventDispatcher
 
-        QAbstractEventDispatcher.instance(self.thread()).removeNativeEventFilter(filterObj)
+        QAbstractEventDispatcher.instance(type(self).thread(self)).removeNativeEventFilter(filterObj)
 
     @staticmethod
     def exec():
@@ -307,7 +309,7 @@ class QCoreApplication(QObject):
         if not app._deleted:
             app._shutting_down = True
             try:
-                app.aboutToQuit.emit()
+                _signal(app, "aboutToQuit").emit()
                 app.sendPostedEvents(event_type=QEvent.DeferredDelete)
             finally:
                 app._shutting_down = False
@@ -330,7 +332,7 @@ class QCoreApplication(QObject):
     @staticmethod
     def processEvents(flags=QEventLoop.AllEvents, maximumTime=None):
         """Process pending work in the calling thread, with an optional time limit."""
-        QEventLoop().processEvents(flags, maximumTime)
+        _class_method(QEventLoop(), "processEvents")(flags, maximumTime)
 
     _attributes = {Qt.AA_SynthesizeMouseForUnhandledTouchEvents}
 
@@ -351,7 +353,7 @@ class QCoreApplication(QObject):
         receiver._check_alive()
         app = QCoreApplication.instance()
         if app is not None:
-            return app.notify(receiver, event)
+            return _virtual(app, "notify")(receiver, event)
         return QCoreApplication._deliver(receiver, event)
 
     def notify(self, receiver, event):
@@ -365,7 +367,7 @@ class QCoreApplication(QObject):
     def _deliver(receiver, event, *, skip_filters=False):
         if not skip_filters and receiver._filter_event(receiver, event):
             return True
-        return receiver.event(event)
+        return _virtual(receiver, "event")(event)
 
     @staticmethod
     def postEvent(receiver, event, priority=0):
@@ -397,7 +399,7 @@ class QCoreApplication(QObject):
         """Handle application quit events and dispatch other core events."""
         self._check_alive()
         if event.type() == QEvent.Quit:
-            self.quit()
+            type(self).quit()
             return True
         return super().event(event)
 
@@ -405,10 +407,10 @@ class QCoreApplication(QObject):
         with QCoreApplication._instance_lock:
             if self._deleted or self._destroying:
                 return
-            registered = self.instance() is self
+            registered = type(self).instance() is self
             if registered:
                 QCoreApplication._closing = True
-                self._loop.exit()
+                type(self._loop).exit(self._loop)
         super()._destroy()
         if registered:
             with QCoreApplication._instance_lock, _routing_lock:

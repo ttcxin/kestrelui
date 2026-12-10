@@ -2,6 +2,7 @@
 
 from weakref import WeakValueDictionary
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QModelIndex, QPoint, QPersistentModelIndex, QRect, Qt
 from kestrelui.gui.accessible import QAccessible as A, QAccessibleTableCellInterface, QAccessibleTableInterface
 
@@ -46,15 +47,15 @@ class _ItemView(QAccessibleWidget):
         if w is None or w.model() is None:
             return ()
         viewport = w.viewport()
-        width = viewport.width()
+        width = type(viewport).width(viewport)
         x, y = w._offsets(width)
-        signature = QRect(viewport.rect()), x, y, tuple(w._layout_columns(width))
+        signature = QRect(type(viewport).rect(viewport)), x, y, tuple(w._layout_columns(width))
         if signature == self._visible_signature:
             return self._visible_coordinates
         self._visible_signature = signature
         self._visible_items.clear()
         result = []
-        for slot in w._paint_slots(viewport.rect(), x, y, width):
+        for slot in w._paint_slots(type(viewport).rect(viewport), x, y, width):
             row, parent, _ = w._row_info(slot)
             columns = w._column_rects(slot, width)
             for column, left, size in columns:
@@ -77,7 +78,7 @@ class _ItemView(QAccessibleWidget):
         if not 0 <= j < len(visible):
             return None
         w = self.widget()
-        index = w.model().index(*visible[j])
+        index = _virtual(type(w).model(w), "index")(*visible[j])
         cell = self._cell(index)
         if cell is not None:
             self._visible_items[index] = cell
@@ -101,12 +102,12 @@ class _ItemView(QAccessibleWidget):
         for header in self._headers():
             if header.rect().contains(point):
                 return header
-        index = w.indexAt(w.viewport().mapFromGlobal(point))
+        index = w.indexAt(_class_method(w.viewport(), "mapFromGlobal")(point))
         return self._cell(index)
 
     def focusChild(self):
         w = self.widget()
-        return self._cell(w.currentIndex()) if w is not None and w.hasFocus() else None
+        return self._cell(w.currentIndex()) if w is not None and type(w).hasFocus(w) else None
 
     def state(self):
         state = super().state()
@@ -136,7 +137,7 @@ class _ItemView(QAccessibleWidget):
         selection = w.selectionModel() if w is not None else None
         if selection is not None:
             for row, col, parent in self._visible():
-                index = w.model().index(row, col, parent)
+                index = _virtual(type(w).model(w), "index")(row, col, parent)
                 if selection.isSelected(index):
                     yield self._cell(index)
 
@@ -185,15 +186,15 @@ class _Item(_Virtual):
         state.editable = bool(flags & Qt.ItemIsEditable) and not state.disabled
         selection = w.selectionModel()
         state.selected = selection is not None and selection.isSelected(index)
-        state.focused = w.hasFocus() and w.currentIndex() == index
+        state.focused = type(w).hasFocus(w) and w.currentIndex() == index
         check = index.data(Qt.CheckStateRole)
         state.checkable = check is not None and bool(flags & Qt.ItemIsUserCheckable)
         state.checked = check == Qt.Checked
         state.checkStateMixed = check == Qt.PartiallyChecked
-        state.offscreen = not w.viewport().rect().intersects(w.visualRect(index))
+        state.offscreen = not _class_method(w.viewport(), "rect")().intersects(w.visualRect(index))
         if self.role() == A.TreeItem:
             branch = w._branch_index(index)
-            state.expandable = w.model().hasChildren(branch) or w.model().canFetchMore(branch)
+            state.expandable = _virtual(w.model(), "hasChildren")(branch) or _virtual(w.model(), "canFetchMore")(branch)
             state.expanded = state.expandable and w.isExpanded(branch)
             state.collapsed = state.expandable and not state.expanded
         return state
@@ -227,13 +228,13 @@ class _Item(_Virtual):
             if state.expandable:
                 w.setExpanded(index, not state.expanded)
             elif state.checkable:
-                w.model().setData(index, Qt.Unchecked if state.checked else Qt.Checked, Qt.CheckStateRole)
+                _virtual(w.model(), "setData")(index, Qt.Unchecked if state.checked else Qt.Checked, Qt.CheckStateRole)
         elif name == self.setFocusAction():
             w.setCurrentIndex(index)
-            w.setFocus()
+            type(w).setFocus(w)
         else:
             w.setCurrentIndex(index)
-            w.activated.emit(index)
+            _signal(w, "activated").emit(index)
 
 
 class _TableCell(_Item, QAccessibleTableCellInterface):
@@ -284,7 +285,7 @@ class _Header(_Virtual):
     def text(self, kind):
         if kind == A.Name and self.isValid():
             model = self.object().model()
-            value = model.headerData(self.key[1], self.key[0], Qt.DisplayRole)
+            value = _virtual(model, "headerData")(self.key[1], self.key[0], Qt.DisplayRole)
             return "" if value is None else str(value)
         return ""
 
@@ -332,16 +333,16 @@ class _TableView(_ItemView, QAccessibleTableInterface):
 
     def rowCount(self):
         w = self.widget()
-        return w.model().rowCount(w.rootIndex()) if w is not None and w.model() else 0
+        return _virtual(w.model(), "rowCount")(w.rootIndex()) if w is not None and w.model() else 0
 
     def columnCount(self):
         w = self.widget()
-        return w.model().columnCount(w.rootIndex()) if w is not None and w.model() else 0
+        return _virtual(w.model(), "columnCount")(w.rootIndex()) if w is not None and w.model() else 0
 
     def cellAt(self, row, column):
         w = self.widget()
         if w is not None and w.model() is not None and 0 <= row < self.rowCount() and 0 <= column < self.columnCount():
-            return self._cell(w.model().index(row, column, w.rootIndex()))
+            return self._cell(_virtual(type(w).model(w), "index")(row, column, w.rootIndex()))
         return None
 
     def rowDescription(self, row):
@@ -357,7 +358,7 @@ class _TableView(_ItemView, QAccessibleTableInterface):
         count = self.rowCount() if orientation == Qt.Vertical else self.columnCount()
         if w is None or not 0 <= section < count:
             return ""
-        value = w.model().headerData(section, orientation, Qt.DisplayRole)
+        value = _virtual(w.model(), "headerData")(section, orientation, Qt.DisplayRole)
         return "" if value is None else str(value)
 
     def selectedCells(self):

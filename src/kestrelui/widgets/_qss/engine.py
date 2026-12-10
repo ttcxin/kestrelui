@@ -331,7 +331,7 @@ class Engine:
                 if old.geometry or new.geometry:
                     widget._size_bounds_changed()
                 else:
-                    widget.updateGeometry()
+                    type(widget).updateGeometry(widget)
             if old is not new or force and (previous is not None or context is not None):
                 widget._request_update()
         finally:

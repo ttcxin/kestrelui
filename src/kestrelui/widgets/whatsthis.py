@@ -1,5 +1,6 @@
 """Context help mode and its transient rich-text bubble."""
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QEvent, QObject, QPoint, QRect, Qt
 from kestrelui.gui import QCursor, QKeySequence
 from kestrelui.gui.windowevents import QHelpEvent
@@ -16,13 +17,13 @@ class _Help(QObject):
         self.active = False
         self.actions = []
         self.tips = _ToolTips(app, width=320)
-        app.installEventFilter(self)
+        type(app).installEventFilter(app, self)
 
     def inspect(self, target, point):
         if isinstance(target, QWidget):
             for widget in target._ancestors():
                 event = QHelpEvent(QEvent.WhatsThis, widget.mapFromGlobal(point), point)
-                if self.parent().sendEvent(widget, event) and event.isAccepted():
+                if type(self).parent(self).sendEvent(widget, event) and event.isAccepted():
                     return
                 if widget.isWindow():
                     break
@@ -38,19 +39,19 @@ class _Help(QObject):
                 if not event.isAutoRepeat():
                     target = QApplication.focusWidget()
                     if target is not None:
-                        self.inspect(target, target.mapToGlobal(target.rect().bottomLeft()))
+                        type(self).inspect(self, target, target.mapToGlobal(target.rect().bottomLeft()))
                 event.accept()
                 return True
             if self.active and event.key() == Qt.Key_Escape:
                 QWhatsThis.leaveWhatsThisMode()
                 event.accept()
                 return True
-            self.tips.hide()
+            _class_method(self.tips, "hide")()
         elif kind in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
-            self.tips.hide()
+            _class_method(self.tips, "hide")()
             if self.active and event.button() == Qt.LeftButton:
                 QWhatsThis.leaveWhatsThisMode()
-                self.inspect(watched, event.globalPos())
+                type(self).inspect(self, watched, event.globalPos())
                 event.accept()
                 return True
         return False

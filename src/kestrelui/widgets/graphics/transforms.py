@@ -3,6 +3,7 @@
 from math import isfinite
 from weakref import WeakSet
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, Qt, Signal
 from kestrelui.gui import QMatrix4x4, QVector3D
 
@@ -53,8 +54,8 @@ class QGraphicsRotation(QGraphicsTransform):
         point = QVector3D(point)
         if point != self._origin:
             self._origin = point
-            self.update()
-            self.originChanged.emit()
+            type(self).update(self)
+            _signal(self, "originChanged").emit()
 
     def axis(self):
         """Return the rotation axis."""
@@ -69,8 +70,8 @@ class QGraphicsRotation(QGraphicsTransform):
             axis = QVector3D(axis)
         if axis != self._axis:
             self._axis = axis
-            self.update()
-            self.axisChanged.emit()
+            type(self).update(self)
+            _signal(self, "axisChanged").emit()
 
     def angle(self):
         """Return the angle in degrees."""
@@ -81,8 +82,8 @@ class QGraphicsRotation(QGraphicsTransform):
         degrees = float(degrees)
         if degrees != self._angle:
             self._angle = degrees
-            self.update()
-            self.angleChanged.emit()
+            type(self).update(self)
+            _signal(self, "angleChanged").emit()
 
     def applyTo(self, matrix):
         """Append the origin-relative rotation to a matrix."""
@@ -118,8 +119,8 @@ class QGraphicsScale(QGraphicsTransform):
         point = QVector3D(point)
         if point != self._origin:
             self._origin = point
-            self.update()
-            self.originChanged.emit()
+            type(self).update(self)
+            _signal(self, "originChanged").emit()
 
     def xScale(self):
         """Return the horizontal scale factor."""
@@ -135,23 +136,23 @@ class QGraphicsScale(QGraphicsTransform):
 
     def setXScale(self, value):
         """Set the horizontal scale factor."""
-        self._set_factor(0, value, self.xScaleChanged)
+        self._set_factor(0, value, _signal(self, "xScaleChanged"))
 
     def setYScale(self, value):
         """Set the vertical scale factor."""
-        self._set_factor(1, value, self.yScaleChanged)
+        self._set_factor(1, value, _signal(self, "yScaleChanged"))
 
     def setZScale(self, value):
         """Set the depth scale factor."""
-        self._set_factor(2, value, self.zScaleChanged)
+        self._set_factor(2, value, _signal(self, "zScaleChanged"))
 
     def _set_factor(self, index, value, signal):
         value = float(value)
         if self._scale[index] != value:
             self._scale[index] = value
-            self.update()
+            type(self).update(self)
             signal.emit()
-            self.scaleChanged.emit()
+            _signal(self, "scaleChanged").emit()
 
     def applyTo(self, matrix):
         """Append the origin-relative scaling to a matrix."""

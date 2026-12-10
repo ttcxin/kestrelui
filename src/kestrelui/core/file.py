@@ -11,6 +11,8 @@ import stat
 import tempfile
 from weakref import finalize
 
+from kestrelui.core._dispatch import _virtual
+
 from ._compat_bytes import _bytearray
 from .iodevice import QIODevice
 from .object import QObject
@@ -64,7 +66,7 @@ class QFileDevice(QIODevice):
 
     def _fail(self, code, error):
         self._file_error = code
-        self.setErrorString(error)
+        type(self).setErrorString(self, error)
         return False
 
     def error(self):
@@ -92,7 +94,7 @@ class QFileDevice(QIODevice):
                 self._file = None
 
     def _destroy(self):
-        self.close()
+        _virtual(self, "close")()
         super()._destroy()
 
     def flush(self):
@@ -130,11 +132,11 @@ class QFileDevice(QIODevice):
     def size(self):
         """Return the size of the file in bytes."""
         try:
-            if self.handle() >= 0:
-                return os.fstat(self.handle()).st_size
+            if type(self).handle(self) >= 0:
+                return os.fstat(type(self).handle(self)).st_size
             if isinstance(self._file, io.BytesIO):
                 return len(self._file.getbuffer())
-            name = self.fileName()
+            name = type(self).fileName(self)
             return QResource(name).size() if name.startswith(":") else os.path.getsize(name)
         except OSError:
             return 0
@@ -174,7 +176,7 @@ class QFileDevice(QIODevice):
 
     def permissions(self):
         """Return filesystem permissions for the instance or supplied path."""
-        path = self.fileName() if isinstance(self, QFileDevice) else os.fsdecode(self)
+        path = type(self).fileName(self) if isinstance(self, QFileDevice) else os.fsdecode(self)
         if path.startswith(":"):
             return (QFileDevice.ReadOwner | QFileDevice.ReadUser | QFileDevice.ReadGroup
                     | QFileDevice.ReadOther) if QResource(path).isValid() else QFileDevice.Permission(0)
@@ -213,7 +215,7 @@ class QFile(QFileDevice):
 
     def setFileName(self, name):
         """Close any open stream and select a new filename."""
-        self.close()
+        _virtual(self, "close")()
         self._filename = os.fsdecode(name)
 
     def open(self, mode):
@@ -221,9 +223,9 @@ class QFile(QFileDevice):
         mode = self.OpenMode(mode)
         if mode & (self.Append | self.NewOnly):
             mode |= self.WriteOnly
-        if self.isOpen() or not mode & self.ReadWrite:
+        if type(self).isOpen(self) or not mode & self.ReadWrite:
             return False
-        self.unsetError()
+        type(self).unsetError(self)
         try:
             if self._filename.startswith(":"):
                 if mode & self.WriteOnly:
@@ -282,7 +284,7 @@ class QFile(QFileDevice):
 
     def exists(self):
         """Return whether the instance path or supplied path exists."""
-        path = self.fileName() if isinstance(self, QFile) else os.fsdecode(self)
+        path = type(self).fileName(self) if isinstance(self, QFile) else os.fsdecode(self)
         if path.startswith(":"):
             return QResource(path).isValid()
         from .paths import QDir
@@ -415,14 +417,14 @@ class QSaveFile(QFileDevice, _PathCleanup):
 
     def setFileName(self, name):
         """Set the destination while no save is open."""
-        if not self.isOpen():
+        if not type(self).isOpen(self):
             self._filename = os.fsdecode(name)
 
     def open(self, mode):
         """Create a temporary file next to the resolved destination."""
-        if self.isOpen() or mode & self.ReadWrite != self.WriteOnly or mode & self.Append:
+        if type(self).isOpen(self) or mode & self.ReadWrite != self.WriteOnly or mode & self.Append:
             return False
-        self.unsetError()
+        type(self).unsetError(self)
         self._target = os.path.realpath(self._filename)
         try:
             if not self._filename or self._filename.startswith(":") or os.path.isdir(self._target):
@@ -433,7 +435,7 @@ class QSaveFile(QFileDevice, _PathCleanup):
             if os.path.exists(self._target):
                 shutil.copymode(self._target, path)
         except OSError as error:
-            self.close()
+            _virtual(self, "close")()
             return self._fail(self.OpenError, error)
         return super().open(mode)
 
@@ -448,32 +450,32 @@ class QSaveFile(QFileDevice, _PathCleanup):
 
     def cancelWriting(self):
         """Make the current save ineligible for commit."""
-        if self.isOpen():
+        if type(self).isOpen(self):
             self._fail(self.WriteError, "Writing canceled")
 
     def writeData(self, data):
         """Write only while the save has no recorded error."""
-        return super().writeData(data) if self.error() == self.NoError else -1
+        return super().writeData(data) if type(self).error(self) == self.NoError else -1
 
     def commit(self):
         """Close and atomically replace the destination if writing succeeded."""
-        if not self.isOpen():
+        if not type(self).isOpen(self):
             return False
         path = self._cleanup_state[0]
         try:
-            if self.error() != self.NoError:
+            if type(self).error(self) != self.NoError:
                 return False
             self._file.flush()
-            os.fsync(self.handle())
+            os.fsync(type(self).handle(self))
             super().close()
-            if self.error() != self.NoError:
+            if type(self).error(self) != self.NoError:
                 return False
             os.replace(path, self._target)
             return True
         except OSError as error:
             return self._fail(self.RenameError, error)
         finally:
-            self.close()
+            _virtual(self, "close")()
 
 
 class QTemporaryFile(QFile, _PathCleanup):
@@ -505,14 +507,14 @@ class QTemporaryFile(QFile, _PathCleanup):
 
     def open(self, mode=QIODevice.ReadWrite):
         """Create a private file or reopen the file previously created."""
-        if self.isOpen():
+        if type(self).isOpen(self):
             return False
         base_mode = self.OpenMode(mode)
         if base_mode & self.Append:
             base_mode |= self.WriteOnly
         if not base_mode & self.ReadWrite:
             return False
-        if self.fileName():
+        if type(self).fileName(self):
             if not super().open(base_mode | self.ExistingOnly):
                 return False
             self._cleanup_state[3] = self._file
@@ -529,7 +531,7 @@ class QTemporaryFile(QFile, _PathCleanup):
         """Rename the temporary file and update its cleanup path."""
         if not super().rename(newName):
             return False
-        self._cleanup_state[0] = self.fileName()
+        self._cleanup_state[0] = type(self).fileName(self)
         return True
 
     def _destroy(self):

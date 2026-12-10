@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, Signal
 
 from .action import QAction
@@ -39,10 +40,10 @@ class QActionGroup(QObject):
         action._group = self
 
         def trigger(checked=False):
-            self.triggered.emit(action)
+            _signal(self, "triggered").emit(action)
 
         def hover():
-            self.hovered.emit(action)
+            _signal(self, "hovered").emit(action)
 
         self._actions[action] = (trigger, hover)
         action.triggered.connect(trigger)
@@ -71,7 +72,7 @@ class QActionGroup(QObject):
 
     def _select(self, action):
         if self._policy != self.None_:
-            for other in self.actions():
+            for other in type(self).actions(self):
                 if other is not action and other.isChecked():
                     other.setChecked(False)
 
@@ -82,7 +83,7 @@ class QActionGroup(QObject):
     def setExclusionPolicy(self, policy):
         """Choose the check-state policy."""
         self._policy = self.ExclusionPolicy(policy)
-        self._select(self.checkedAction())
+        self._select(type(self).checkedAction(self))
 
     def isExclusive(self):
         """Return whether the group enforces exclusive selection."""
@@ -90,7 +91,7 @@ class QActionGroup(QObject):
 
     def setExclusive(self, exclusive):
         """Choose ordinary exclusive or independent selection."""
-        self.setExclusionPolicy(self.Exclusive if exclusive else self.None_)
+        type(self).setExclusionPolicy(self, self.Exclusive if exclusive else self.None_)
 
     def isEnabled(self):
         """Return whether the group permits activation."""
@@ -102,7 +103,7 @@ class QActionGroup(QObject):
 
     def setDisabled(self, disabled):
         """Disable or enable the group."""
-        self.setEnabled(not disabled)
+        type(self).setEnabled(self, not disabled)
 
     def isVisible(self):
         """Return whether the group permits presentation."""
@@ -120,6 +121,6 @@ class QActionGroup(QObject):
                 action._notify()
 
     def _destroy(self):
-        for action in self.actions():
-            self.removeAction(action)
+        for action in type(self).actions(self):
+            type(self).removeAction(self, action)
         super()._destroy()

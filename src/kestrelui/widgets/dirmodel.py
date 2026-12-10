@@ -2,6 +2,7 @@
 
 import os
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QDir, QModelIndex, QObject, Qt
 
 from .filesystemmodel import QFileSystemModel
@@ -27,12 +28,12 @@ class QDirModel(QFileSystemModel):
                 raise TypeError("expected name filters, filters, and sorting")
             self._patterns, self._filters, self._sorting = list(args[0]), QDir.Filter(args[1]), QDir.SortFlag(args[2])
         drive = os.path.splitdrive(os.getcwd())[0]
-        self.setRootPath(drive + os.sep)
+        type(self).setRootPath(self, drive + os.sep)
 
     def rowCount(self, parent=QModelIndex()):
         """Return the number of children, listing directories on first access."""
-        if parent.isValid() and self.canFetchMore(parent):
-            self.fetchMore(parent)
+        if parent.isValid() and _virtual(self, "canFetchMore")(parent):
+            _virtual(self, "fetchMore")(parent)
         return super().rowCount(parent)
 
     def fetchMore(self, parent):
@@ -80,23 +81,23 @@ class QDirModel(QFileSystemModel):
             self._resort()
 
     def _resort(self):
-        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
-        indexes = self.persistentIndexList()
+        _signal(self, "layoutAboutToBeChanged").emit([], self.VerticalSortHint)
+        indexes = type(self).persistentIndexList(self)
         for entry in self._entries_by_path.values():
             if entry.children:
                 self._order(entry.children)
-        self.changePersistentIndexList(indexes, [self._index(self._entry(index), index.column()) for index in indexes])
-        self.layoutChanged.emit([], self.VerticalSortHint)
+        type(self).changePersistentIndexList(self, indexes, [self._index(self._entry(index), index.column()) for index in indexes])
+        _signal(self, "layoutChanged").emit([], self.VerticalSortHint)
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Sort by a detail column, keeping the directory grouping flags."""
-        if not 0 <= column < self.columnCount():
+        if not 0 <= column < _virtual(self, "columnCount")():
             return
         flags = self._sorting & ~(QDir.Unsorted | QDir.Type | QDir.Reversed)
         mode = (QDir.Name, QDir.Size, QDir.Type, QDir.Time)[column]
         # QDir sizes and dates are newest/largest first by default.
         reverse = (order == Qt.DescendingOrder) != (mode in (QDir.Size, QDir.Time))
-        self.setSorting(flags | mode | (QDir.Reversed if reverse else 0))
+        type(self).setSorting(self, flags | mode | (QDir.Reversed if reverse else 0))
 
     def refresh(self, parent=QModelIndex()):
         """Refresh a loaded directory or all currently loaded listings."""
@@ -104,7 +105,7 @@ class QDirModel(QFileSystemModel):
             entry = self._entry(parent)
             if entry is not None:
                 if entry.children is None:
-                    self.fetchMore(parent)
+                    _virtual(self, "fetchMore")(parent)
                 else:
                     self._refresh_directory(entry.info.absoluteFilePath())
         else:
@@ -120,12 +121,12 @@ class QDirModel(QFileSystemModel):
         self._read_only = bool(enable)
 
     def _child_path(self, parent, name):
-        if self._entry(parent) is None or not self.isDir(parent):
+        if self._entry(parent) is None or not type(self).isDir(self, parent):
             return None
         name = os.fspath(name)
         if name in ("", ".", "..") or os.path.basename(name) != name:
             return None
-        return os.path.join(self.filePath(parent), name)
+        return os.path.join(type(self).filePath(self, parent), name)
 
     def mkdir(self, parent, name):
         """Create a child directory and return its model index."""
@@ -136,14 +137,14 @@ class QDirModel(QFileSystemModel):
             os.mkdir(path)
         except OSError:
             return QModelIndex()
-        self.refresh(parent)
-        return self.index(path)
+        type(self).refresh(self, parent)
+        return _virtual(self, "index")(path)
 
     def _remove(self, index, directory_only):
         entry = self._entry(index)
         if entry is None or entry.parent is None or entry.info.fileName() in (".", ".."):
             return False
-        path = self.filePath(index)
+        path = type(self).filePath(self, index)
         try:
             if directory_only or entry.directory and not os.path.islink(path):
                 os.rmdir(path)
@@ -151,7 +152,7 @@ class QDirModel(QFileSystemModel):
                 os.unlink(path)
         except OSError:
             return False
-        self.refresh(self._index(entry.parent))
+        type(self).refresh(self, self._index(entry.parent))
         return True
 
     def rmdir(self, index):

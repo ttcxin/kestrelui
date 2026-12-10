@@ -1,5 +1,6 @@
 """Kestrel rendering for accordion headers, command links, and utility displays."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QRectF, Qt
 from kestrelui.gui import QFont, QPalette, QPen
 
@@ -42,7 +43,7 @@ def _button_surface(style, option, painter, widget):
     background = type(option)(option)
     background.text = ""
     background.icon = type(option.icon)()
-    style.drawControl(QStyle.CE_PushButton, background, painter, widget)
+    _virtual(style, "drawControl")(QStyle.CE_PushButton, background, painter, widget)
 
 
 @register_control(TOOLBOX_HEADER)
@@ -51,7 +52,7 @@ def _toolbox(style, option, painter, widget):
     if part is not None and part.box:
         from ._qss_parts import paint
 
-        paint(painter, widget.parentWidget(), part, option.rect)
+        paint(painter, type(widget).parentWidget(widget), part, option.rect)
     else:
         _button_surface(style, option, painter, widget)
     rect = option.rect
@@ -74,8 +75,8 @@ def _toolbox(style, option, painter, widget):
         size = option.iconSize
         logical = QRect(text.x(), text.y() + (text.height() - size.height()) // 2, size.width(), size.height())
         icon_rect = QStyle.visualRect(option.direction, text, logical)
-        mode = option.icon.Disabled if not widget.isEnabled() else option.icon.Normal
-        painter.drawPixmap(icon_rect, option.icon.pixmap(size, mode=mode, devicePixelRatio=widget.devicePixelRatio()))
+        mode = option.icon.Disabled if not type(widget).isEnabled(widget) else option.icon.Normal
+        painter.drawPixmap(icon_rect, option.icon.pixmap(size, mode=mode, devicePixelRatio=type(widget).devicePixelRatio(widget)))
         inset = size.width() + TOOLBOX_ICON_GAP
         if rtl:
             text.adjust(0, 0, -inset, 0)
@@ -88,7 +89,7 @@ def _toolbox(style, option, painter, widget):
         from ..._qss.computed import resolve_brush
 
         ink = resolve_brush(part.get("color"), option.palette).color()
-    font = part.apply_font(widget.font()) if part is not None and part.font else widget.font()
+    font = part.apply_font(type(widget).font(widget)) if part is not None and part.font else type(widget).font(widget)
     painter.setFont(font)
     painter.setPen(ink)
     painter.drawText(text, int(alignment | flags | Qt.TextSingleLine),
@@ -100,23 +101,23 @@ def _toolbox(style, option, painter, widget):
 def _command(style, option, painter, widget):
     _button_surface(style, option, painter, widget)
     rect, palette = option.rect, option.palette
-    primary = bool(option.features & option.DefaultButton) and widget.isEnabled()
+    primary = bool(option.features & option.DefaultButton) and type(widget).isEnabled(widget)
     role = QPalette.HighlightedText if primary else QPalette.ButtonText
-    secondary = role if primary or not widget.isEnabled() else QPalette.PlaceholderText
-    arrow_role = role if primary or not widget.isEnabled() else QPalette.Highlight
+    secondary = role if primary or not type(widget).isEnabled(widget) else QPalette.PlaceholderText
+    arrow_role = role if primary or not type(widget).isEnabled(widget) else QPalette.Highlight
     arrow = QStyle.visualRect(option.direction, rect, QRect(14, (rect.height() - 16) // 2, 16, 16))
     if option.icon.isNull():
         style.drawGlyph("arrow-left" if option.direction == Qt.RightToLeft else "arrow-right",
                         painter, arrow, palette, palette.color(arrow_role))
     else:
-        painter.drawPixmap(arrow, option.icon.pixmap(arrow.size(), devicePixelRatio=widget.devicePixelRatio()))
+        painter.drawPixmap(arrow, option.icon.pixmap(arrow.size(), devicePixelRatio=type(widget).devicePixelRatio(widget)))
     content = QStyle.visualRect(option.direction, rect, rect.adjusted(40, 0, -14, 0))
     alignment = QStyle.visualAlignment(option.direction, Qt.AlignLeft | Qt.AlignVCenter)
-    description = widget.description()
-    line = content.height() if not description else min(content.height() // 2, widget.fontMetrics().height() + 2)
+    description = type(widget).description(widget)
+    line = content.height() if not description else min(content.height() // 2, type(widget).fontMetrics(widget).height() + 2)
     top = content.y() + (content.height() - line * (2 if description else 1)) // 2
     title = QRect(content.x(), top, content.width(), line)
-    heading = QFont(widget.font())
+    heading = QFont(type(widget).font(widget))
     heading.setWeight(QFont.DemiBold)
     painter.setFont(heading)
     painter.setPen(palette.color(role))
@@ -124,16 +125,16 @@ def _command(style, option, painter, widget):
     painter.drawText(title, int(alignment | flags | Qt.TextSingleLine),
                      elided_mnemonic(option.text, heading, painter.fontMetrics(), Qt.ElideRight, title.width(), flags))
     if description:
-        painter.setFont(widget.font())
+        painter.setFont(type(widget).font(widget))
         painter.setPen(palette.color(secondary))
         painter.drawText(title.translated(0, line), int(alignment | Qt.TextSingleLine),
-                         widget.fontMetrics().elidedText(description, Qt.ElideRight, title.width()))
+                         type(widget).fontMetrics(widget).elidedText(description, Qt.ElideRight, title.width()))
 
 
 @register_primitive(LCD_DISPLAY)
 def _lcd(style, option, painter, widget):
-    area = QRectF(widget.contentsRect()).adjusted(6, 4, -6, -4)
-    count = widget.digitCount()
+    area = QRectF(type(widget).contentsRect(widget)).adjusted(6, 4, -6, -4)
+    count = type(widget).digitCount(widget)
     if count <= 0 or area.isEmpty():
         return
     width = min(area.width() / count, area.height() * .64)
@@ -141,8 +142,8 @@ def _lcd(style, option, painter, widget):
     x = area.center().x() + width * count / 2
     y = area.center().y() - height / 2
     palette = option.palette
-    color = palette.color(widget.foregroundRole())
-    segment_style = widget.segmentStyle()
+    color = palette.color(type(widget).foregroundRole(widget))
+    segment_style = type(widget).segmentStyle(widget)
     painter.setRenderHint(painter.Antialiasing)
     painter.setPen(Qt.NoPen if segment_style == widget.Flat else QPen(color, min(1., width / 14)))
     painter.setBrush(Qt.NoBrush if segment_style == widget.Outline else color)
@@ -177,7 +178,7 @@ def _rubber_band(style, option, painter, widget):
     fill = type(color)(color)
     fill.setAlphaF(color.alphaF() * .12)
     rect = QRectF(option.rect)
-    if widget.shape() == widget.Line or min(rect.width(), rect.height()) <= 1:
+    if type(widget).shape(widget) == widget.Line or min(rect.width(), rect.height()) <= 1:
         if rect.width() >= rect.height():
             rect = QRectF(rect.x(), rect.center().y() - .5, rect.width(), 1)
         else:

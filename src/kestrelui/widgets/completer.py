@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import (
     QEasingCurve, QEvent, QModelIndex, QObject, QPoint, QRect, QStringListModel, Qt, QVariantAnimation, Signal,
 )
@@ -14,15 +15,15 @@ class _CompletionPopup(QListView):
     def __init__(self, completer, widget):
         super().__init__(widget)
         self._completer = completer
-        self.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint)
-        self.setAttribute(Qt.WA_InputMethodEnabled)
-        self.setUniformItemSizes(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setEditTriggers(self.NoEditTriggers)
-        self.setModel(completer.completionModel())
-        self.clicked.connect(self._accept_clicked)
-        self.entered.connect(self._highlight_hovered)
-        self.setMouseTracking(True)
+        type(self).setWindowFlags(self, Qt.Popup | Qt.FramelessWindowHint)
+        type(self).setAttribute(self, Qt.WA_InputMethodEnabled)
+        type(self).setUniformItemSizes(self, True)
+        type(self).setHorizontalScrollBarPolicy(self, Qt.ScrollBarAlwaysOff)
+        type(self).setEditTriggers(self, self.NoEditTriggers)
+        _virtual(self, "setModel")(completer.completionModel())
+        _signal(self, "clicked").connect(self._accept_clicked)
+        _signal(self, "entered").connect(self._highlight_hovered)
+        type(self).setMouseTracking(self, True)
         self._target_y = 0
         self._fade = QVariantAnimation(self)
         self._fade.setStartValue(0.0)
@@ -38,23 +39,23 @@ class _CompletionPopup(QListView):
         self._completer._highlight_row(index.row())
 
     def _move_fade(self, fraction):
-        self.setWindowOpacity(fraction)
-        self.move(self.x(), max(self.screen().availableGeometry().top(),
+        type(self).setWindowOpacity(self, fraction)
+        type(self).move(self, type(self).x(self), max(type(self).screen(self).availableGeometry().top(),
                                 self._target_y - round(4 * (1 - fraction))))
 
     def _open(self, rect):
-        already = self.isVisible()
+        already = type(self).isVisible(self)
         self._target_y = rect.y()
-        self.setGeometry(rect)
+        type(self).setGeometry(self, rect)
         if not already:
             self._move_fade(0)
             type(self).show(self)
-            self.setFocus(Qt.PopupFocusReason)
+            type(self).setFocus(self, Qt.PopupFocusReason)
             self._fade.start()
 
     def hideEvent(self, event):
         self._fade.stop()
-        self.setWindowOpacity(1.0)
+        type(self).setWindowOpacity(self, 1.0)
         self._completer._highlight = -1
         super().hideEvent(event)
 
@@ -69,7 +70,7 @@ class _CompletionPopup(QListView):
             return super().inputMethodQuery(query)
         value = editor.inputMethodQuery(query)
         if query == Qt.ImCursorRectangle and isinstance(value, QRect):
-            point = self.mapFromGlobal(editor.mapToGlobal(value.topLeft()))
+            point = type(self).mapFromGlobal(self, editor.mapToGlobal(value.topLeft()))
             return QRect(point, value.size())
         return value
 
@@ -78,7 +79,7 @@ class _CompletionPopup(QListView):
             event.accept()
             return True
         if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
-            self.keyPressEvent(event)
+            _virtual(self, "keyPressEvent")(event)
             return True
         return super().event(event)
 
@@ -88,23 +89,23 @@ class _CompletionPopup(QListView):
         completer = self._completer
         editor = completer.widget()
         if key == Qt.Key_Escape:
-            self.hide()
+            type(self).hide(self)
         elif key in (Qt.Key_Down, Qt.Key_Up, Qt.Key_PageDown, Qt.Key_PageUp):
-            step = self.verticalScrollBar().pageStep()
+            step = type(self).verticalScrollBar(self).pageStep()
             delta = {Qt.Key_Down: 1, Qt.Key_Up: -1, Qt.Key_PageDown: step, Qt.Key_PageUp: -step}[key]
             completer._step(delta)
         elif key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab, Qt.Key_Backtab):
-            index = self.currentIndex()
+            index = type(self).currentIndex(self)
             if index.isValid():
                 completer._accept_row(index.row())
             else:
-                self.hide()
+                type(self).hide(self)
                 if editor is not None:
                     self._kestrel_app.sendEvent(editor, event)
         elif editor is not None:
             self._kestrel_app.sendEvent(editor, event)
         else:
-            self.hide()
+            type(self).hide(self)
         event.accept()
 
 
@@ -152,7 +153,7 @@ class QCompleter(QObject):
         self._highlight = -1
         self._current_row = 0
         self._inline_prefix = None
-        self.setModel(model)
+        type(self).setModel(self, model)
 
     def model(self):
         """Return the source of completion candidates."""
@@ -173,19 +174,19 @@ class QCompleter(QObject):
         if model is not None:
             for name in ("dataChanged", "rowsInserted", "rowsRemoved", "rowsMoved", "columnsInserted",
                          "columnsRemoved", "layoutChanged", "modelReset"):
-                signal = getattr(model, name)
+                signal = _signal(model, name)
                 self._links.append((signal, signal.connect(self._source_changed)))
-            self._links.append((model.destroyed, model.destroyed.connect(self._source_destroyed)))
+            self._links.append((_signal(model, "destroyed"), _signal(model, "destroyed").connect(self._source_destroyed)))
         self._source_changed()
 
     def _source_destroyed(self, *args):
         if not self._destroying:
-            self.setModel(None)
+            type(self).setModel(self, None)
 
     def _source_changed(self, *args):
         self._recompute()
         if self._popup is not None and self._popup.isVisible():
-            self.complete()
+            type(self).complete(self)
 
     def widget(self):
         """Return the widget receiving completions."""
@@ -200,7 +201,7 @@ class QCompleter(QObject):
             signal.disconnect(connection)
             self._widget_link = None
         if self._widget is not None and not self._widget._deleted:
-            self._widget.removeEventFilter(self)
+            type(self._widget).removeEventFilter(self._widget, self)
         if self._popup is not None:
             self._popup.hide()
             self._popup.deleteLater()
@@ -209,11 +210,11 @@ class QCompleter(QObject):
         self._widget = widget
         self._inline_prefix = None
         if widget is not None:
-            widget.installEventFilter(self)
-            self._widget_link = widget.destroyed, widget.destroyed.connect(self._widget_destroyed)
+            type(widget).installEventFilter(widget, self)
+            self._widget_link = _signal(widget, "destroyed"), _signal(widget, "destroyed").connect(self._widget_destroyed)
 
     def _widget_destroyed(self, *args):
-        self.setWidget(None)
+        type(self).setWidget(self, None)
 
     def popup(self):
         """Return the QListView used to present completion suggestions."""
@@ -288,14 +289,14 @@ class QCompleter(QObject):
         if insensitive:
             prefix = prefix.casefold()
         if source is not None:
-            for row in range(source.rowCount()):
-                index = source.index(row, self._column)
+            for row in range(_virtual(source, "rowCount")()):
+                index = _virtual(source, "index")(row, self._column)
                 if not index.isValid():
                     continue
                 data = index.data(self._role)
                 if data is None:
                     continue
-                text = self.pathFromIndex(index)
+                text = _virtual(self, "pathFromIndex")(index)
                 value = text.casefold() if insensitive else text
                 match = (prefix in value if self._filter_mode == Qt.MatchContains else
                          value.endswith(prefix) if self._filter_mode == Qt.MatchEndsWith else value.startswith(prefix))
@@ -308,8 +309,8 @@ class QCompleter(QObject):
         self._highlight = -1
         self._current_row = 0
         values = [text for index, text in self._listed]
-        if values != self._completion_model.stringList():
-            self._completion_model.setStringList(values)
+        if values != type(self._completion_model).stringList(self._completion_model):
+            type(self._completion_model).setStringList(self._completion_model, values)
 
     def pathFromIndex(self, index):
         """Return the completion text derived from a model index."""
@@ -358,7 +359,7 @@ class QCompleter(QObject):
             if self._popup is not None:
                 self._popup.hide()
             return
-        popup = self.popup()
+        popup = type(self).popup(self)
         screen = editor.screen().availableGeometry()
         rect = editor.rect() if rect is None or rect.isEmpty() else rect
         origin = editor.mapToGlobal(QPoint(rect.x(), rect.bottom() + 1))
@@ -382,15 +383,15 @@ class QCompleter(QObject):
         if self._widget is None or self._widget.isReadOnly() or self._widget.echoMode() != self._widget.Normal:
             return
         self._inline_prefix = None
-        self.setCompletionPrefix(text)
+        type(self).setCompletionPrefix(self, text)
         if text or self._mode == self.UnfilteredPopupCompletion:
-            self.complete()
+            type(self).complete(self)
         elif self._popup is not None:
             self._popup.hide()
 
     def _inline_complete(self):
         editor = self._widget
-        completion = self.currentCompletion()
+        completion = type(self).currentCompletion(self)
         prefix = self._prefix
         if not prefix or not completion or not hasattr(editor, "_apply") or editor.inputMask():
             return
@@ -400,11 +401,11 @@ class QCompleter(QObject):
                 return
             editor._apply(text, len(text), len(prefix), editor._snapshot())
             self._inline_prefix = prefix
-            self._emit_highlight(self.currentIndex(), completion)
+            self._emit_highlight(type(self).currentIndex(self), completion)
 
     def _emit_highlight(self, index, text):
-        self.highlighted[str].emit(text)
-        self.highlighted[QModelIndex].emit(index)
+        _signal(self, 'highlighted')[str].emit(text)
+        _signal(self, 'highlighted')[QModelIndex].emit(index)
 
     def _highlight_row(self, row):
         if not 0 <= row < len(self._listed) or row == self._highlight:
@@ -440,8 +441,8 @@ class QCompleter(QObject):
         if isinstance(editor, QLineEdit):
             editor.setText(text)
         self._inline_prefix = None
-        self.activated[str].emit(text)
-        self.activated[QModelIndex].emit(index)
+        _signal(self, 'activated')[str].emit(text)
+        _signal(self, 'activated')[QModelIndex].emit(index)
 
     def eventFilter(self, watched, event):
         """Commit inline suggestions and hide a popup when its owner hides."""
@@ -451,9 +452,9 @@ class QCompleter(QObject):
                 self._popup.hide()
             if kind == QEvent.KeyPress and self._inline_prefix is not None:
                 if event.key() in (Qt.Key_Enter, Qt.Key_Return):
-                    text = self.currentCompletion()
+                    text = type(self).currentCompletion(self)
                     if watched._finish(True):
-                        self._activate(self.currentIndex(), text)
+                        self._activate(type(self).currentIndex(self), text)
                     event.accept()
                     return True
                 if event.key() == Qt.Key_Escape:

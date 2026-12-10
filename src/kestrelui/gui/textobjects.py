@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field, replace
 from itertools import groupby
 
+from kestrelui.core._dispatch import _class_method, _signal
 from kestrelui.core import QObject
 
 from ._textdoc_blocks import Paragraph
@@ -77,7 +78,7 @@ class QTextObject(QObject):
 
     def formatIndex(self):
         """Return the document's index for this object's current format."""
-        return self._document._format_index(self.format())
+        return self._document._format_index(type(self).format(self))
 
     def format(self):
         """Return an independent copy of the current object format."""
@@ -122,7 +123,7 @@ class QTextBlockGroup(QTextObject):
 
     def _refresh_block(self, block):
         layout = self._document.documentLayout()
-        layout.updateBlock.emit(block)
+        _signal(layout, "updateBlock").emit(block)
 
     def blockList(self):
         """Return the blocks belonging to the group in document order."""
@@ -152,7 +153,7 @@ class QTextList(QTextBlockGroup):
 
     def itemText(self, block):
         """Return the displayed marker for a member block."""
-        index = self.itemNumber(block)
+        index = type(self).itemNumber(self, block)
         if index < 0:
             return ""
         descriptor = self._document._structure()[self._key][0]
@@ -171,7 +172,7 @@ class QTextList(QTextBlockGroup):
 
     def removeItem(self, index):
         """Remove the item at index."""
-        self.remove(self.item(index))
+        type(self).remove(self, type(self).item(self, index))
 
     def _set_membership(self, block, add):
         if block.document() is not self._document or not block.isValid():
@@ -276,7 +277,7 @@ class QTextFrame(QTextObject):
         return self.iterator(self, True)
 
     def __iter__(self):
-        return self.begin()
+        return type(self).begin(self)
 
     def firstPosition(self):
         """Return the first document position inside the frame."""
@@ -297,11 +298,11 @@ class QTextFrame(QTextObject):
 
     def firstCursorPosition(self):
         """Return a cursor at the frame's first position."""
-        return self._cursor(self.firstPosition())
+        return self._cursor(type(self).firstPosition(self))
 
     def lastCursorPosition(self):
         """Return a cursor at the frame's last position."""
-        return self._cursor(self.lastPosition())
+        return self._cursor(type(self).lastPosition(self))
 
     def format(self):
         """Return a copy of the frame format."""
@@ -416,12 +417,12 @@ class QTextTable(QTextFrame):
 
     def columns(self):
         """Return the number of table columns."""
-        return self.format().columns() if self.rows() else 0
+        return type(self).format(self).columns() if type(self).rows(self) else 0
 
     def setFormat(self, format):
         """Change table styling while preserving the grid dimensions."""
         fmt = QTextTableFormat(format)
-        fmt.setColumns(self.columns())
+        fmt.setColumns(type(self).columns(self))
         self._set_format(fmt)
 
     setFrameFormat = setFormat
@@ -458,16 +459,16 @@ class QTextTable(QTextFrame):
 
     def rowStart(self, cursor):
         """Return a cursor at the first cell covering the cursor's row."""
-        return self.cellAt(self.cellAt(cursor).row(), 0).firstCursorPosition()
+        return type(self).cellAt(self, type(self).cellAt(self, cursor).row(), 0).firstCursorPosition()
 
     def rowEnd(self, cursor):
         """Return a cursor at the end of the last cell covering the cursor's row."""
-        return self.cellAt(self.cellAt(cursor).row(), self.columns() - 1).lastCursorPosition()
+        return type(self).cellAt(self, type(self).cellAt(self, cursor).row(), type(self).columns(self) - 1).lastCursorPosition()
 
     def _selection_fragment(self, row, rows, column, columns):
         doc = self._document
         descriptor, _ = doc._structure()[self._key]
-        fmt = self.format()
+        fmt = type(self).format(self)
         fmt.setColumns(columns)
         widths = fmt.columnWidthConstraints()
         if widths:
@@ -500,7 +501,7 @@ class QTextTable(QTextFrame):
         if not rows or not columns:
             doc._splice_structure(members[0], members[-1] + 1, ())
             return
-        fmt = self.format()
+        fmt = type(self).format(self)
         fmt.setColumns(columns)
         if constraints is not None:
             fmt.setColumnWidthConstraints(constraints)
@@ -517,7 +518,7 @@ class QTextTable(QTextFrame):
         doc._splice_structure(members[0], members[-1] + 1, paragraphs)
 
     def _change_axis(self, axis, at, count, insert):
-        rows, columns = self.rows(), self.columns()
+        rows, columns = type(self).rows(self), type(self).columns(self)
         limit = rows if axis == "row" else columns
         if not rows or count <= 0 or not 0 <= at <= limit:
             return
@@ -539,7 +540,7 @@ class QTextTable(QTextFrame):
         if axis == "row":
             self._replace_grid(rows + delta, columns, contents)
         else:
-            widths = self.format().columnWidthConstraints()
+            widths = type(self).format(self).columnWidthConstraints()
             if widths:
                 from .textformat import QTextLength
 
@@ -557,11 +558,11 @@ class QTextTable(QTextFrame):
 
     def appendRows(self, count):
         """Append count rows to the grid."""
-        self.insertRows(self.rows(), count)
+        type(self).insertRows(self, type(self).rows(self), count)
 
     def appendColumns(self, count):
         """Append count columns to the grid."""
-        self.insertColumns(self.columns(), count)
+        type(self).insertColumns(self, type(self).columns(self), count)
 
     def removeRows(self, position, count):
         """Remove count rows beginning at position."""
@@ -576,8 +577,8 @@ class QTextTable(QTextFrame):
         self._document._begin()
         try:
             for size, current, insert, remove in (
-                (rows, self.rows(), self.insertRows, self.removeRows),
-                (columns, self.columns(), self.insertColumns, self.removeColumns),
+                (rows, type(self).rows(self), _class_method(self, "insertRows"), _class_method(self, "removeRows")),
+                (columns, type(self).columns(self), _class_method(self, "insertColumns"), _class_method(self, "removeColumns")),
             ):
                 if size < current:
                     remove(max(0, size), current - max(0, size))
@@ -590,8 +591,8 @@ class QTextTable(QTextFrame):
         """Merge the rectangular range or the cells selected by a cursor."""
         if column is None:
             row, numRows, column, numCols = row.selectedTableCells()
-        if not (0 <= row < self.rows() and 0 <= column < self.columns()
-                and 1 <= numRows <= self.rows() - row and 1 <= numCols <= self.columns() - column):
+        if not (0 <= row < type(self).rows(self) and 0 <= column < type(self).columns(self)
+                and 1 <= numRows <= type(self).rows(self) - row and 1 <= numCols <= type(self).columns(self) - column):
             return
         interior = {(r, c) for r in range(row, row + numRows) for c in range(column, column + numCols)}
         keep, merged = [], []
@@ -605,7 +606,7 @@ class QTextTable(QTextFrame):
             else:
                 keep.append((cell, blocks))
         keep.append((replace(source, rows=numRows, columns=numCols), merged or [Paragraph()]))
-        self._replace_grid(self.rows(), self.columns(), keep)
+        self._replace_grid(type(self).rows(self), type(self).columns(self), keep)
 
     def splitCell(self, row, column, numRows, numCols):
         """Shrink the spanning cell, creating empty cells in uncovered slots."""
@@ -614,7 +615,7 @@ class QTextTable(QTextFrame):
             return
         contents = [(replace(cell, rows=numRows, columns=numCols) if cell is source else cell, blocks)
                     for cell, blocks in self._contents()]
-        self._replace_grid(self.rows(), self.columns(), contents)
+        self._replace_grid(type(self).rows(self), type(self).columns(self), contents)
 
 
 def _group_path(items, depth):

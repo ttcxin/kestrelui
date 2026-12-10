@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 from time import monotonic
 from weakref import WeakKeyDictionary, WeakValueDictionary, ref
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import AbstractEventDispatcher, QCoreApplication, QEvent, QPoint, Qt, Signal
 from kestrelui.platform import createPlatform
 from kestrelui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitRequestedEvent, ScreensChangedEvent, TouchEvent, WakeUpEvent
@@ -135,7 +136,7 @@ class QGuiApplication(QCoreApplication):
 
     def isSessionRestored(self):
         """Return whether this application has restored session data."""
-        return bool(self.sessionId())
+        return bool(type(self).sessionId(self))
 
     def sessionId(self):
         """Return the desktop session ID if the backend supplies one."""
@@ -190,13 +191,13 @@ class QGuiApplication(QCoreApplication):
         self._screens = screens
         for screens in previous.values():
             for screen in screens:
-                self.screenRemoved.emit(screen)
+                _signal(self, "screenRemoved").emit(screen)
                 screen.deleteLater()
         for screen in added:
-            self.screenAdded.emit(screen)
+            _signal(self, "screenAdded").emit(screen)
         primary = next(iter(self._screens), None)
         if primary is not old_primary:
-            self.primaryScreenChanged.emit(primary)
+            _signal(self, "primaryScreenChanged").emit(primary)
 
     def _handle_raw_batch(self, events):
         while events and not self._deleted:
@@ -205,17 +206,17 @@ class QGuiApplication(QCoreApplication):
     def _handleRawEvent(self, event):
         window = self._windows.get(getattr(event, "window_id", None))
         if isinstance(event, FileDropEvent) and event.phase == "file" and event.window_id == 0:
-            self.sendEvent(self, QFileOpenEvent(event.text))
+            type(self).sendEvent(self, QFileOpenEvent(event.text))
         elif isinstance(event, TouchEvent) and window is not None:
             _route_touch(self, window, event)
         elif isinstance(window, QWindow):
             window._raw_event(event)
         elif isinstance(event, QuitRequestedEvent):
             if self._close_gui_windows():
-                self.quit()
+                type(self).quit()
         elif isinstance(event, ScreensChangedEvent):
             self._sync_screens()
-            for window in self.topLevelWindows():
+            for window in type(self).topLevelWindows():
                 window._check_screen()
         elif isinstance(event, ClipboardChangedEvent):
             self._clipboard._native_changed()
@@ -242,7 +243,7 @@ class QGuiApplication(QCoreApplication):
     def _set_application_state(self, state):
         if state != self._application_state:
             self._application_state = state
-            self.applicationStateChanged.emit(state)
+            _signal(self, "applicationStateChanged").emit(state)
 
     @staticmethod
     def screens():
@@ -312,7 +313,7 @@ class QGuiApplication(QCoreApplication):
         return QCursor(stack[-1]) if stack else None
 
     def _update_cursor(self, fallback=Qt.ArrowCursor):
-        cursor = self.overrideCursor()
+        cursor = type(self).overrideCursor()
         shape = cursor.shape() if cursor else fallback
         if shape != self._cursor_shape:
             self._platform.setCursor(int(shape))
@@ -352,7 +353,7 @@ class QGuiApplication(QCoreApplication):
         app._font = QFont(font)
         app._appearance_changed(old, font, "font")
         if old != app._font:
-            app.fontChanged.emit(QFont(app._font))
+            _signal(app, "fontChanged").emit(QFont(app._font))
 
     @staticmethod
     def palette():
@@ -370,7 +371,7 @@ class QGuiApplication(QCoreApplication):
         polished = style.polish(palette) if style is not None else None
         app._palette = polished if polished is not None else palette
         if app._palette != old:
-            app.paletteChanged.emit(QPalette(app._palette))
+            _signal(app, "paletteChanged").emit(QPalette(app._palette))
         app._appearance_changed(old, app._palette, "palette")
 
     def _appearance_changed(self, old, new, kind):
@@ -384,7 +385,7 @@ class QGuiApplication(QCoreApplication):
             return app._native_focus
         keyboard_window = getattr(app, "_keyboard_window", None)
         window = keyboard_window() if keyboard_window is not None else app._active_window
-        return window.windowHandle() if window is not None else None
+        return type(window).windowHandle(window) if window is not None else None
 
     @staticmethod
     def focusObject():
@@ -462,9 +463,9 @@ class QGuiApplication(QCoreApplication):
         now_window = QGuiApplication.focusWindow()
         now_object = QGuiApplication.focusObject()
         if former_window is not now_window:
-            self.focusWindowChanged.emit(now_window)
+            _signal(self, "focusWindowChanged").emit(now_window)
         if former_object is not now_object:
-            self.focusObjectChanged.emit(now_object)
+            _signal(self, "focusObjectChanged").emit(now_object)
 
     def _window_input_blocked(self, window):
         for modal in reversed(tuple(self._gui_windows)):
@@ -489,11 +490,11 @@ class QGuiApplication(QCoreApplication):
         auxiliary = (Qt.Popup, Qt.ToolTip, Qt.Tool)
         if window.type() in auxiliary or window._container is not None:
             return
-        if any(w.isVisible() and w.type() not in auxiliary for w in self.topLevelWindows()):
+        if any(w.isVisible() and w.type() not in auxiliary for w in type(self).topLevelWindows()):
             return
-        self.lastWindowClosed.emit()
+        _signal(self, "lastWindowClosed").emit()
         if self._quit_on_last:
-            self.quit()
+            type(self).quit()
 
     @staticmethod
     def setQuitOnLastWindowClosed(enabled):
@@ -582,7 +583,7 @@ class QGuiApplication(QCoreApplication):
         QGuiApplication._display_name = str(name)
         app = QGuiApplication.instance()
         if isinstance(app, QGuiApplication) and previous != QGuiApplication.applicationDisplayName():
-            app.applicationDisplayNameChanged.emit()
+            _signal(app, "applicationDisplayNameChanged").emit()
 
     @staticmethod
     def desktopFileName():
@@ -612,7 +613,7 @@ class QGuiApplication(QCoreApplication):
         for widget, snapshot in widgets:
             widget._notify_direction_changes(snapshot)
         if isinstance(app, QGuiApplication):
-            app.layoutDirectionChanged.emit(direction)
+            _signal(app, "layoutDirectionChanged").emit(direction)
 
     @staticmethod
     def isLeftToRight():

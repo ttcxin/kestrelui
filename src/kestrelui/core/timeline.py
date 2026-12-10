@@ -2,6 +2,8 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal
+
 from .easing import QEasingCurve
 from .object import QObject
 from .signals import Signal
@@ -46,7 +48,7 @@ class QTimeLine(QObject):
     def __init__(self, duration=1000, parent=None):
         super().__init__(parent)
         self._duration = 1000
-        self.setDuration(duration)
+        type(self).setDuration(self, duration)
         self._start = self._end = self._time = 0
         self._curveshape = self.EaseInOutCurve
         self._easing = QEasingCurve(QEasingCurve.InOutSine)
@@ -124,7 +126,7 @@ class QTimeLine(QObject):
 
     def toggleDirection(self):
         """Reverse the direction of time progression."""
-        self.setDirection(self.Backward if self._direction == self.Forward else self.Forward)
+        type(self).setDirection(self, self.Backward if self._direction == self.Forward else self.Forward)
 
     def loopCount(self):
         """Return the number of traversals, with zero meaning unlimited."""
@@ -149,7 +151,7 @@ class QTimeLine(QObject):
     def _set_state(self, state):
         if self._state != state:
             self._state = state
-            self.stateChanged.emit(state)
+            _signal(self, "stateChanged").emit(state)
 
     def currentTime(self):
         """Return the current millisecond position in one traversal."""
@@ -157,11 +159,11 @@ class QTimeLine(QObject):
 
     def currentValue(self):
         """Return the interpolated value at the current time."""
-        return self.valueForTime(self._time)
+        return type(self).valueForTime(self, self._time)
 
     def currentFrame(self):
         """Return the frame at the current time."""
-        return self.frameForTime(self._time)
+        return type(self).frameForTime(self, self._time)
 
     def valueForTime(self, msec):
         """Map a millisecond position to its eased value."""
@@ -169,16 +171,16 @@ class QTimeLine(QObject):
 
     def frameForTime(self, msec):
         """Interpolate the frame for a millisecond position."""
-        return self._start + int((self._end - self._start) * self.valueForTime(msec))
+        return self._start + int((self._end - self._start) * type(self).valueForTime(self, msec))
 
     def _update(self, msec):
-        old_value, old_frame = self.currentValue(), self.currentFrame()
+        old_value, old_frame = type(self).currentValue(self), type(self).currentFrame(self)
         self._time = max(0, min(self._duration, int(msec)))
-        value, frame = self.currentValue(), self.currentFrame()
+        value, frame = type(self).currentValue(self), type(self).currentFrame(self)
         if value != old_value:
-            self.valueChanged.emit(value)
+            _signal(self, "valueChanged").emit(value)
         if frame != old_frame and not self._deleted:
-            self.frameChanged.emit(frame)
+            _signal(self, "frameChanged").emit(frame)
 
     def _anchor(self):
         self._origin = self._thread_data._timer_clock()
@@ -215,7 +217,7 @@ class QTimeLine(QObject):
             self._timer.stop()
             self._set_state(self.Paused)
         elif not paused and self._state == self.Paused:
-            self.resume()
+            type(self).resume(self)
 
     def resume(self):
         """Continue a stopped or paused timeline at its current position."""
@@ -237,5 +239,5 @@ class QTimeLine(QObject):
             position = self._duration
         self._update(position if self._direction == self.Forward else self._duration - position)
         if complete and not self._deleted and generation == self._generation and self._state == self.Running:
-            self.stop()
-            self.finished.emit()
+            type(self).stop(self)
+            _signal(self, "finished").emit()

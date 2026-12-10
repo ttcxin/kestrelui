@@ -2,6 +2,7 @@
 
 import skia
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, QRect, Signal
 
 from .image import QImage, QPixmap
@@ -37,7 +38,7 @@ class QScreen(QObject):
         """Capture a rectangle of a Kestrel window identified by its native ID."""
         from .window import QWindow
 
-        app = self.parent()
+        app = type(self).parent(self)
         target = app._windows.get(int(window)) if app is not None else None
         if target is None:
             return QPixmap()
@@ -64,11 +65,11 @@ class QScreen(QObject):
 
     def logicalDotsPerInch(self):
         """Return the logical desktop DPI."""
-        return 96 * self.devicePixelRatio()
+        return 96 * type(self).devicePixelRatio(self)
 
     def physicalDotsPerInch(self):
         """Return the platform scale expressed relative to a 96 DPI display."""
-        return 96 * self.devicePixelRatio()
+        return 96 * type(self).devicePixelRatio(self)
 
     def logicalDotsPerInchX(self):
         """Return the logical horizontal resolution in dots per inch."""
@@ -87,11 +88,11 @@ class QScreen(QObject):
         return QScreen.physicalDotsPerInch(self)
 
     def _replace_info(self, info):
-        old_dpr = self.devicePixelRatio()
+        old_dpr = type(self).devicePixelRatio(self)
         self._info = info
         if info.dpr != old_dpr:
-            self.logicalDotsPerInchChanged.emit(self.logicalDotsPerInch())
-            self.physicalDotsPerInchChanged.emit(self.physicalDotsPerInch())
+            _signal(self, "logicalDotsPerInchChanged").emit(type(self).logicalDotsPerInch(self))
+            _signal(self, "physicalDotsPerInchChanged").emit(type(self).physicalDotsPerInch(self))
 
     def refreshRate(self):
         """Return the nominal refresh rate in hertz."""

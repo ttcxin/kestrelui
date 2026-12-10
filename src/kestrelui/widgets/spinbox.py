@@ -4,6 +4,7 @@ import math
 import re
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QSize, Signal
 from kestrelui.gui import QValidator
 from kestrelui.gui.accessible import QAccessible as _Accessible
@@ -41,9 +42,9 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
             self._sync_editor()
 
     def _display_locale(self):
-        locale = self.locale()
+        locale = type(self).locale(self)
         options = locale.numberOptions()
-        if not self.isGroupSeparatorShown():
+        if not type(self).isGroupSeparatorShown(self):
             options |= locale.OmitGroupSeparator
         else:
             options &= ~locale.OmitGroupSeparator
@@ -52,7 +53,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
 
     def _number_syntax(self, number):
         try:
-            return self.locale()._ascii_number(number, partial=True)
+            return type(self).locale(self)._ascii_number(number, partial=True)
         except ValueError:
             return None
 
@@ -79,12 +80,12 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         if sync:
             self._sync_editor()
         if changed:
-            text = self.text()
-            self.textChanged.emit(text)
+            text = type(self).text(self)
+            _signal(self, "textChanged").emit(text)
             if _Accessible._active:
                 _a11y.value(self, value)
-            self.valueChanged[self._cast].emit(value)
-            self.valueChanged[str].emit(text)
+            _signal(self, 'valueChanged')[self._cast].emit(value)
+            _signal(self, 'valueChanged')[str].emit(text)
         self._request_update()
 
     def minimum(self):
@@ -97,18 +98,18 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
 
     def setMinimum(self, minimum):
         """Set the lower bound and raise the upper bound when needed."""
-        self.setRange(minimum, max(minimum, self._max))
+        type(self).setRange(self, minimum, max(minimum, self._max))
 
     def setMaximum(self, maximum):
         """Set the upper bound and lower the minimum when needed."""
-        self.setRange(min(maximum, self._min), maximum)
+        type(self).setRange(self, min(maximum, self._min), maximum)
 
     def setRange(self, minimum, maximum):
         """Install both bounds and clamp the current value."""
         low, high = self._normalize(minimum), self._normalize(maximum)
         self._min, self._max = low, max(low, high)
-        self.setValue(self._value)
-        self.updateGeometry()
+        type(self).setValue(self, self._value)
+        type(self).updateGeometry(self)
 
     def singleStep(self):
         """Return the step used in default step mode."""
@@ -135,7 +136,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         """Set the text before ordinary values."""
         self._prefix = str(prefix)
         self._sync_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def suffix(self):
         """Return the text after the numerical field."""
@@ -145,7 +146,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         """Set the text after ordinary values."""
         self._suffix = str(suffix)
         self._sync_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def _parts(self, text):
         start = len(self._prefix) if text.startswith(self._prefix) else 0
@@ -158,14 +159,14 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
 
     def cleanText(self):
         """Return the current entry without the prefix, suffix or surrounding whitespace."""
-        if self._special_text and self.text() == self._special_text:
+        if self._special_text and type(self).text(self) == self._special_text:
             return self._special_text
-        return self._number(self.text())
+        return self._number(type(self).text(self))
 
     def selectAll(self):
         """Select the numeric portion while leaving the affixes intact."""
-        start, end = self._parts(self.text()) if self.text() != self._special_text else (0, len(self.text()))
-        self._editor.setSelection(start, end - start)
+        start, end = self._parts(type(self).text(self)) if type(self).text(self) != self._special_text else (0, len(type(self).text(self)))
+        type(self._editor).setSelection(self._editor, start, end - start)
 
     def clear(self):
         """Clear the numeric portion while retaining affixes."""
@@ -175,14 +176,14 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
     def _value_text(self):
         if self._special_text and self._value == self._min:
             return self._special_text
-        return self._prefix + self.textFromValue(self._value) + self._suffix
+        return self._prefix + _virtual(self, "textFromValue")(self._value) + self._suffix
 
     def _sync_editor(self):
         formatted = self._value_text()
-        if self.text() != formatted:
-            self._editor.setText(formatted)
+        if type(self).text(self) != formatted:
+            type(self._editor).setText(self._editor, formatted)
             if formatted != self._special_text:
-                self._editor.setCursorPosition(len(formatted) - len(self._suffix))
+                type(self._editor).setCursorPosition(self._editor, len(formatted) - len(self._suffix))
 
     def validate(self, input, pos):
         """Classify the text, including range and affix handling."""
@@ -199,7 +200,7 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         formatted = missing_prefix + input + missing_suffix
         adjusted_pos = len(missing_prefix) + min(pos, end)
         try:
-            value = self.valueFromText(formatted)
+            value = _virtual(self, "valueFromText")(formatted)
         except (ValueError, OverflowError):
             return QValidator.Intermediate, formatted, adjusted_pos
         if self._min <= value <= self._max:
@@ -214,10 +215,10 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
     def _parse_entry(self, text):
         if self._special_text and text == self._special_text:
             return self._min
-        return self.valueFromText(text)
+        return _virtual(self, "valueFromText")(text)
 
     def _editor_edited(self, text):
-        if self._keyboard_tracking and self.validate(text, len(text))[0] == QValidator.Acceptable:
+        if self._keyboard_tracking and _virtual(self, "validate")(text, len(text))[0] == QValidator.Acceptable:
             try:
                 self._set_value(self._parse_entry(text), sync=False)
             except (ValueError, OverflowError):
@@ -225,10 +226,10 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
         super()._editor_edited(text)
 
     def _interpret_spinbox_text(self):
-        text = self.text()
-        if not self._editor.hasAcceptableInput():
-            fixed = self.fixup(text)
-            if isinstance(fixed, str) and self.validate(fixed, len(fixed))[0] == QValidator.Acceptable:
+        text = type(self).text(self)
+        if not type(self._editor).hasAcceptableInput(self._editor):
+            fixed = _virtual(self, "fixup")(text)
+            if isinstance(fixed, str) and _virtual(self, "validate")(fixed, len(fixed))[0] == QValidator.Acceptable:
                 text = fixed
             elif self._correction_mode != self.CorrectToNearestValue:
                 self._sync_editor()
@@ -261,8 +262,8 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
             target = self._min if steps > 0 else self._max
         else:
             target = value + steps * step
-        self.setValue(target)
-        self.selectAll()
+        type(self).setValue(self, target)
+        type(self).selectAll(self)
 
     def _adaptive(self, steps):
         magnitude = Decimal(str(abs(self._value)))
@@ -276,8 +277,8 @@ class _NumericSpinBox(_WidgetProperties, QAbstractSpinBox):
     def sizeHint(self):
         """Fit both formatted bounds and the optional special text."""
         hint = super().sizeHint()
-        metrics = self.fontMetrics()
-        labels = [self._prefix + self.textFromValue(value) + self._suffix for value in (self._min, self._max)]
+        metrics = type(self).fontMetrics(self)
+        labels = [self._prefix + _virtual(self, "textFromValue")(value) + self._suffix for value in (self._min, self._max)]
         labels.append(self._special_text)
         width = max(metrics.horizontalAdvance(text) for text in labels) + 20 + self._button_width()
         return QSize(max(hint.width(), width), hint.height())
@@ -302,7 +303,7 @@ class QSpinBox(_NumericSpinBox):
         """Set the radix from 2 through 36."""
         self._base = base if 2 <= base <= 36 else 10
         self._sync_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def textFromValue(self, value):
         """Format an integer without affixes."""
@@ -320,7 +321,7 @@ class QSpinBox(_NumericSpinBox):
         """Parse an integer in the current radix."""
         number = self._number(text)
         if self._base == 10:
-            number = self.locale()._ascii_number(number)
+            number = type(self).locale(self)._ascii_number(number)
         return int(number, self._base)
 
     def _syntax(self, number):
@@ -362,15 +363,15 @@ class QDoubleSpinBox(_NumericSpinBox):
     def setDecimals(self, precision):
         """Set the decimal precision and re-round range and value."""
         self._decimals = max(0, min(323, int(precision)))
-        self.setRange(*self._requested_range)
+        type(self).setRange(self, *self._requested_range)
 
     def setMinimum(self, minimum):
         """Set the unrounded lower bound."""
-        self.setRange(minimum, max(minimum, self._requested_range[1]))
+        type(self).setRange(self, minimum, max(minimum, self._requested_range[1]))
 
     def setMaximum(self, maximum):
         """Set the unrounded upper bound."""
-        self.setRange(min(maximum, self._requested_range[0]), maximum)
+        type(self).setRange(self, min(maximum, self._requested_range[0]), maximum)
 
     def setRange(self, minimum, maximum):
         """Store bounds at full precision and expose their rounded values."""
@@ -383,7 +384,7 @@ class QDoubleSpinBox(_NumericSpinBox):
 
     def valueFromText(self, text):
         """Parse a decimal number without regard to affixes."""
-        return float(self.locale()._ascii_number(self._number(text)))
+        return float(type(self).locale(self)._ascii_number(self._number(text)))
 
     def _syntax(self, number):
         number = self._number_syntax(number)

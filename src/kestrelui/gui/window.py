@@ -6,6 +6,7 @@ from weakref import ref
 
 import skia
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, QEvent, QPoint, QPointF, QRect, QSize, Qt, Signal
 from kestrelui.platform._raster import _make_surface
 from kestrelui.platform.base import (
@@ -118,20 +119,20 @@ class QWindow(QObject, QSurface):
         self._surface_type = self.RasterSurface
         self._cursor = QCursor()
         self._transient = None
-        self._last_screen = self.screen()
+        self._last_screen = type(self).screen(self)
         self._last_visibility = self.Hidden
         if _widget is None:
             self._kestrel_app._gui_windows[self] = None
         else:
-            _widget.windowTitleChanged.connect(self.windowTitleChanged.emit)
-            _widget.installEventFilter(self)
+            _signal(_widget, "windowTitleChanged").connect(_signal(self, "windowTitleChanged").emit)
+            type(_widget).installEventFilter(_widget, self)
 
     @property
     def _handle(self):
         return self._widget._platform_window if self._widget is not None else self._native
 
     def _send(self, event):
-        return self._kestrel_app.sendEvent(self, event)
+        return type(self._kestrel_app).sendEvent(self, event)
 
     def create(self):
         """Allocate the native window if needed."""
@@ -141,7 +142,7 @@ class QWindow(QObject, QSurface):
         if self._native is not None or self._container is not None:
             return
         kind = {Qt.Dialog: WindowKind.DIALOG, Qt.Popup: WindowKind.POPUP,
-                Qt.ToolTip: WindowKind.TOOLTIP}.get(self.type(), WindowKind.NORMAL)
+                Qt.ToolTip: WindowKind.TOOLTIP}.get(type(self).type(self), WindowKind.NORMAL)
         flags = WindowFlags.RESIZABLE if self._minimum != self._maximum else WindowFlags(0)
         if self._flags & Qt.FramelessWindowHint:
             flags |= WindowFlags.FRAMELESS
@@ -150,7 +151,7 @@ class QWindow(QObject, QSurface):
         if self._format.hasAlpha():
             flags |= WindowFlags.TRANSPARENT
         native = self._kestrel_app._platform.createWindow(
-            kind, self._title, self.x(), self.y(), max(1, self.width()), max(1, self.height()), flags)
+            kind, self._title, type(self).x(self), type(self).y(self), max(1, type(self).width(self)), max(1, type(self).height(self)), flags)
         self._native = native
         self._kestrel_app._windows[native.id] = self
         native.setMinimumSize(self._minimum.width(), self._minimum.height())
@@ -169,7 +170,7 @@ class QWindow(QObject, QSurface):
             return
         self._destroying_surface = True
         try:
-            self.hide()
+            type(self).hide(self)
             if self._kestrel_app._cursor_window is self:
                 self._kestrel_app._cursor_window = None
             if self._widget is not None:
@@ -186,18 +187,18 @@ class QWindow(QObject, QSurface):
     def _destroy(self):
         if not self._deleted and not self._destroying:
             if self._widget is None:
-                self.destroy()
+                type(self).destroy(self)
                 self._kestrel_app._gui_windows.pop(self, None)
             super()._destroy()
 
     def winId(self):
         """Create the surface if needed and return its native identifier."""
-        self.create()
+        type(self).create(self)
         return self._handle.id if self._handle is not None else 0
 
     def geometry(self):
         """Return the client rectangle in logical coordinates."""
-        return self._widget.geometry() if self._widget is not None else QRect(self._geometry)
+        return type(self._widget).geometry(self._widget) if self._widget is not None else QRect(self._geometry)
 
     frameGeometry = geometry
 
@@ -207,7 +208,7 @@ class QWindow(QObject, QSurface):
             self._widget.setGeometry(*args)
         else:
             rect = QRect(*args)
-            minimum, maximum = self.minimumSize(), self.maximumSize()
+            minimum, maximum = type(self).minimumSize(self), type(self).maximumSize(self)
             rect.setWidth(max(minimum.width(), min(maximum.width(), rect.width())))
             rect.setHeight(max(minimum.height(), min(maximum.height(), rect.height())))
             self._apply_geometry(rect)
@@ -218,15 +219,15 @@ class QWindow(QObject, QSurface):
             return
         self._geometry = rect
         if self._native is not None and not native:
-            self._native.setGeometry(self.x(), self.y(), max(1, self.width()), max(1, self.height()))
+            self._native.setGeometry(type(self).x(self), type(self).y(self), max(1, type(self).width(self)), max(1, type(self).height(self)))
         self._geometry_changed(old)
 
     def _geometry_changed(self, old):
-        current = self.geometry()
+        current = type(self).geometry(self)
         for name in ("x", "y", "width", "height"):
             before, after = getattr(old, name)(), getattr(current, name)()
             if before != after:
-                getattr(self, name + "Changed").emit(after)
+                _signal(self, name + "Changed").emit(after)
         self._check_screen()
         if self._widget is None:
             if current.topLeft() != old.topLeft():
@@ -237,59 +238,59 @@ class QWindow(QObject, QSurface):
 
     def position(self):
         """Return the top-left client position."""
-        return self.geometry().topLeft()
+        return type(self).geometry(self).topLeft()
 
     def setPosition(self, *args):
         """Move to a point or pair of coordinates."""
-        self.setGeometry(QRect(QPoint(*args), self.size()))
+        type(self).setGeometry(self, QRect(QPoint(*args), type(self).size(self)))
 
     def size(self):
         """Return the client dimensions in logical pixels."""
-        return self.geometry().size()
+        return type(self).geometry(self).size()
 
     def resize(self, *args):
         """Set the client size in logical pixels."""
-        self.setGeometry(QRect(self.position(), QSize(*args)))
+        type(self).setGeometry(self, QRect(type(self).position(self), QSize(*args)))
 
     def x(self):
         """Return the horizontal client position."""
-        return self.position().x()
+        return type(self).position(self).x()
 
     def y(self):
         """Return the vertical client position."""
-        return self.position().y()
+        return type(self).position(self).y()
 
     def width(self):
         """Return the logical client width."""
-        return self.size().width()
+        return type(self).size(self).width()
 
     def height(self):
         """Return the logical client height."""
-        return self.size().height()
+        return type(self).size(self).height()
 
     def setX(self, x):
         """Set the horizontal position."""
-        self.setPosition(x, self.y())
+        type(self).setPosition(self, x, type(self).y(self))
 
     def setY(self, y):
         """Set the vertical position."""
-        self.setPosition(self.x(), y)
+        type(self).setPosition(self, type(self).x(self), y)
 
     def setWidth(self, width):
         """Set the logical client width."""
-        self.resize(width, self.height())
+        type(self).resize(self, width, type(self).height(self))
 
     def setHeight(self, height):
         """Set the logical client height."""
-        self.resize(self.width(), height)
+        type(self).resize(self, type(self).width(self), height)
 
     def minimumSize(self):
         """Return the smallest requested size."""
-        return self._widget.minimumSize() if self._widget is not None else QSize(self._minimum)
+        return type(self._widget).minimumSize(self._widget) if self._widget is not None else QSize(self._minimum)
 
     def maximumSize(self):
         """Return the largest requested size."""
-        return self._widget.maximumSize() if self._widget is not None else QSize(self._maximum)
+        return type(self._widget).maximumSize(self._widget) if self._widget is not None else QSize(self._maximum)
 
     def setMinimumSize(self, size):
         """Set the smallest allowed client size."""
@@ -312,7 +313,7 @@ class QWindow(QObject, QSurface):
         if self._native is not None:
             getattr(self._native, setter)(size.width(), size.height())
         self._bound_changed(bound, old)
-        self.resize(self.size())
+        type(self).resize(self, type(self).size(self))
 
     def _bound_changed(self, bound, old):
         current = getattr(self, bound + "Size")()
@@ -320,39 +321,39 @@ class QWindow(QObject, QSurface):
             getter = dimension.lower()
             previous, value = getattr(old, getter)(), getattr(current, getter)()
             if previous != value:
-                getattr(self, bound + dimension + "Changed").emit(value)
+                _signal(self, bound + dimension + "Changed").emit(value)
 
     def minimumWidth(self):
         """Return the minimum logical width."""
-        return self.minimumSize().width()
+        return type(self).minimumSize(self).width()
 
     def minimumHeight(self):
         """Return the minimum logical height."""
-        return self.minimumSize().height()
+        return type(self).minimumSize(self).height()
 
     def maximumWidth(self):
         """Return the maximum logical width."""
-        return self.maximumSize().width()
+        return type(self).maximumSize(self).width()
 
     def maximumHeight(self):
         """Return the maximum logical height."""
-        return self.maximumSize().height()
+        return type(self).maximumSize(self).height()
 
     def setMinimumWidth(self, width):
         """Set the minimum logical width."""
-        self.setMinimumSize(QSize(width, self.minimumHeight()))
+        type(self).setMinimumSize(self, QSize(width, type(self).minimumHeight(self)))
 
     def setMinimumHeight(self, height):
         """Set the minimum logical height."""
-        self.setMinimumSize(QSize(self.minimumWidth(), height))
+        type(self).setMinimumSize(self, QSize(type(self).minimumWidth(self), height))
 
     def setMaximumWidth(self, width):
         """Set the maximum logical width."""
-        self.setMaximumSize(QSize(width, self.maximumHeight()))
+        type(self).setMaximumSize(self, QSize(width, type(self).maximumHeight(self)))
 
     def setMaximumHeight(self, height):
         """Set the maximum logical height."""
-        self.setMaximumSize(QSize(self.maximumWidth(), height))
+        type(self).setMaximumSize(self, QSize(type(self).maximumWidth(self), height))
 
     def baseSize(self):
         """Return the base size for sizing hints."""
@@ -388,7 +389,7 @@ class QWindow(QObject, QSurface):
             self._title = str(title)
             if self._native is not None:
                 self._native.setTitle(self._title)
-            self.windowTitleChanged.emit(self._title)
+            _signal(self, "windowTitleChanged").emit(self._title)
 
     def icon(self):
         """Return the stored window icon."""
@@ -416,20 +417,20 @@ class QWindow(QObject, QSurface):
         elif flags != self._flags:
             created, visible = self._native is not None, self._visible
             if created:
-                self.destroy()
+                type(self).destroy(self)
             self._flags = flags
             if created:
-                self.create()
+                type(self).create(self)
             if visible:
-                self.show()
+                type(self).show(self)
 
     def setFlag(self, flag, on=True):
         """Enable or disable a window hint."""
-        self.setFlags(self.flags() | flag if on else self.flags() & ~flag)
+        type(self).setFlags(self, type(self).flags(self) | flag if on else type(self).flags(self) & ~flag)
 
     def type(self):
         """Return the window type portion of the flags."""
-        return self.flags() & Qt.WindowType_Mask
+        return type(self).flags(self) & Qt.WindowType_Mask
 
     def modality(self):
         """Return how this window blocks input to other windows."""
@@ -437,19 +438,19 @@ class QWindow(QObject, QSurface):
 
     def isModal(self):
         """Return whether the window has a modal setting."""
-        return self.modality() != Qt.NonModal
+        return type(self).modality(self) != Qt.NonModal
 
     def setModality(self, modality):
         """Request the given type of input blocking."""
         modality = Qt.WindowModality(modality)
-        if modality == self.modality():
+        if modality == type(self).modality(self):
             return
         if self._widget is not None:
             self._widget.setWindowModality(modality)
         else:
             self._modality = modality
             self._sync_modality()
-            self.modalityChanged.emit(modality)
+            _signal(self, "modalityChanged").emit(modality)
 
     def opacity(self):
         """Return the requested opacity between zero and one."""
@@ -458,7 +459,7 @@ class QWindow(QObject, QSurface):
     def setOpacity(self, level):
         """Set the requested native window opacity."""
         level = max(0., min(1., float(level)))
-        if level == self.opacity():
+        if level == type(self).opacity(self):
             return
         if self._widget is not None:
             self._widget.setWindowOpacity(level)
@@ -466,14 +467,14 @@ class QWindow(QObject, QSurface):
             self._opacity = level
             if self._native is not None:
                 self._native.setOpacity(level)
-            self.opacityChanged.emit(level)
+            _signal(self, "opacityChanged").emit(level)
 
     def transientParent(self):
         """Return the logical owner of this transient window."""
         if self._transient is not None:
             window = self._transient()
             return window if window is not None and not window._deleted else None
-        parent = self._widget.parentWidget() if self._widget is not None else self.parent()
+        parent = self._widget.parentWidget() if self._widget is not None else type(self).parent(self)
         return parent.window().windowHandle() if self._widget is not None and parent else parent
 
     def setTransientParent(self, parent):
@@ -483,43 +484,43 @@ class QWindow(QObject, QSurface):
             if owner is self:
                 raise ValueError("transient window parents cannot form a cycle")
             owner = owner.transientParent()
-        if parent is not self.transientParent():
+        if parent is not type(self).transientParent(self):
             self._transient = ref(parent) if parent is not None else None
             self._sync_modality()
-            self.transientParentChanged.emit(parent)
+            _signal(self, "transientParentChanged").emit(parent)
 
     def _sync_modality(self):
-        parent = self.transientParent()
+        parent = type(self).transientParent(self)
         if self._handle is not None:
-            self._handle.setModalFor(parent._handle if self.isModal() and parent is not None else None)
+            self._handle.setModalFor(parent._handle if type(self).isModal(self) and parent is not None else None)
 
     def screen(self):
         """Return the assigned screen or the screen containing the window."""
         if self._screen is not None:
             return self._screen
         if self._widget is not None:
-            return self._widget.screen()
-        center = self.geometry().center()
+            return type(self._widget).screen(self._widget)
+        center = type(self).geometry(self).center()
         return next((s for s in self._kestrel_app.screens() if s.geometry().contains(center)), self._kestrel_app.primaryScreen())
 
     def setScreen(self, screen):
         """Assign a logical screen and move a window outside that screen onto it."""
         self._screen = screen
-        if screen is not None and not screen.geometry().contains(self.geometry().center()):
-            self.setPosition(screen.availableGeometry().topLeft())
+        if screen is not None and not screen.geometry().contains(type(self).geometry(self).center()):
+            type(self).setPosition(self, screen.availableGeometry().topLeft())
         self._check_screen()
 
     def _check_screen(self):
-        screen = self.screen()
+        screen = type(self).screen(self)
         if screen is not self._last_screen:
             self._last_screen = screen
-            self.screenChanged.emit(screen)
+            _signal(self, "screenChanged").emit(screen)
 
     def devicePixelRatio(self):
         """Return the native or assigned screen's physical pixels per logical pixel."""
         if self._container is not None:
             return self._container.devicePixelRatio()
-        handle, screen = self._handle, self.screen()
+        handle, screen = self._handle, type(self).screen(self)
         return handle.devicePixelRatio() if handle is not None else screen.devicePixelRatio() if screen else 1.
 
     def format(self):
@@ -549,15 +550,15 @@ class QWindow(QObject, QSurface):
         if self._visible == visible:
             return
         if visible:
-            if self.size().isEmpty():
-                self.resize(max(self.width(), 160), max(self.height(), 120))
-            self.create()
+            if type(self).size(self).isEmpty():
+                type(self).resize(self, max(type(self).width(self), 160), max(type(self).height(self), 120))
+            type(self).create(self)
             if self._native is not None:
                 self._native.setVisible(True)
                 if self._state:
                     self._native.setWindowState(self._state)
-                if self.type() not in (Qt.Popup, Qt.ToolTip) and not self.flags() & Qt.WindowDoesNotAcceptFocus:
-                    self.requestActivate()
+                if type(self).type(self) not in (Qt.Popup, Qt.ToolTip) and not type(self).flags(self) & Qt.WindowDoesNotAcceptFocus:
+                    type(self).requestActivate(self)
             elif self._container is not None:
                 self._container.show()
         elif self._native is not None:
@@ -567,7 +568,7 @@ class QWindow(QObject, QSurface):
         if self._container is not None:
             return
         self._visible = visible
-        self.visibleChanged.emit(visible)
+        _signal(self, "visibleChanged").emit(visible)
         self._check_visibility()
         self._send(QShowEvent() if visible else QHideEvent())
         if not visible:
@@ -578,15 +579,15 @@ class QWindow(QObject, QSurface):
 
     def show(self):
         """Show the window with its current state."""
-        self.setVisible(True)
+        type(self).setVisible(self, True)
 
     def hide(self):
         """Hide the window."""
-        self.setVisible(False)
+        type(self).setVisible(self, False)
 
     def isVisible(self):
         """Return whether the window is shown."""
-        return self._widget.isVisible() if self._widget is not None else self._visible
+        return type(self._widget).isVisible(self._widget) if self._widget is not None else self._visible
 
     def isExposed(self):
         """Return whether the window is ready for presentation."""
@@ -596,9 +597,9 @@ class QWindow(QObject, QSurface):
 
     def visibility(self):
         """Return the current presentation mode."""
-        if not self.isVisible():
+        if not type(self).isVisible(self):
             return self.Hidden
-        state = self.windowState()
+        state = type(self).windowState(self)
         for flag in (Qt.WindowMinimized, Qt.WindowFullScreen, Qt.WindowMaximized):
             if state & flag:
                 return self.Visibility(_STATES[flag])
@@ -608,23 +609,23 @@ class QWindow(QObject, QSurface):
         """Select a presentation mode and show or hide the window."""
         mode = self.Visibility(visibility)
         if mode == self.Hidden:
-            self.hide()
+            type(self).hide(self)
         elif mode == self.AutomaticVisibility:
-            self.show()
+            type(self).show(self)
         else:
             state = next(state for state, value in _STATES.items() if value == mode)
-            self.setWindowState(state)
-            self.show()
+            type(self).setWindowState(self, state)
+            type(self).show(self)
 
     def _check_visibility(self):
-        mode = self.visibility()
+        mode = type(self).visibility(self)
         if self._last_visibility != mode:
             self._last_visibility = mode
-            self.visibilityChanged.emit(mode)
+            _signal(self, "visibilityChanged").emit(mode)
 
     def windowState(self):
         """Return the requested window state."""
-        return self._widget.windowState() if self._widget is not None else self._state
+        return type(self._widget).windowState(self._widget) if self._widget is not None else self._state
 
     windowStates = windowState
 
@@ -643,24 +644,24 @@ class QWindow(QObject, QSurface):
             if self._native is not None and not native:
                 self._native.setWindowState(state)
             self._send(QWindowStateChangeEvent(previous))
-            self.windowStateChanged.emit(state)
+            _signal(self, "windowStateChanged").emit(state)
             self._check_visibility()
 
     def showNormal(self):
         """Show at the normal size and position."""
-        self.setVisibility(self.Windowed)
+        type(self).setVisibility(self, self.Windowed)
 
     def showMinimized(self):
         """Show the window in its minimized state."""
-        self.setVisibility(self.Minimized)
+        type(self).setVisibility(self, self.Minimized)
 
     def showMaximized(self):
         """Show the window in its maximized state."""
-        self.setVisibility(self.Maximized)
+        type(self).setVisibility(self, self.Maximized)
 
     def showFullScreen(self):
         """Show the window full-screen."""
-        self.setVisibility(self.FullScreen)
+        type(self).setVisibility(self, self.FullScreen)
 
     def close(self):
         """Send a close event and hide the window if it is accepted."""
@@ -670,8 +671,8 @@ class QWindow(QObject, QSurface):
         self._send(event)
         if not event.isAccepted():
             return False
-        was_visible = self.isVisible()
-        self.hide()
+        was_visible = type(self).isVisible(self)
+        type(self).hide(self)
         if was_visible:
             self._kestrel_app._closed_gui_window(self)
         return True
@@ -720,7 +721,7 @@ class QWindow(QObject, QSurface):
         if self._widget is not None:
             self._widget.unsetCursor()
         else:
-            self.setCursor(QCursor())
+            type(self).setCursor(self, QCursor())
 
     def mapToGlobal(self, point):
         """Map a logical client point to the desktop."""
@@ -728,7 +729,7 @@ class QWindow(QObject, QSurface):
             return self._widget.mapToGlobal(point)
         if self._container is not None:
             return self._container.mapToGlobal(point)
-        return point + type(point)(self.position())
+        return point + type(point)(type(self).position(self))
 
     def mapFromGlobal(self, point):
         """Map a desktop point into the logical client rectangle."""
@@ -736,7 +737,7 @@ class QWindow(QObject, QSurface):
             return self._widget.mapFromGlobal(point)
         if self._container is not None:
             return self._container.mapFromGlobal(point)
-        return point - type(point)(self.position())
+        return point - type(point)(type(self).position(self))
 
     def requestUpdate(self):
         """Queue one UpdateRequest for the next dispatcher pass."""
@@ -748,7 +749,7 @@ class QWindow(QObject, QSurface):
         """Dispatch an event to the corresponding window handler."""
         handler = _WINDOW_EVENTS.get(event.type())
         if handler is not None:
-            getattr(self, handler)(event)
+            _virtual(self, handler)(event)
             return True
         return super().event(event)
 
@@ -757,10 +758,10 @@ class QWindow(QObject, QSurface):
         if watched is self._widget:
             kind = event.type()
             if kind in (QEvent.Show, QEvent.Hide):
-                self.visibleChanged.emit(kind == QEvent.Show)
+                _signal(self, "visibleChanged").emit(kind == QEvent.Show)
                 self._check_visibility()
             elif kind == QEvent.WindowStateChange:
-                self.windowStateChanged.emit(self.windowState())
+                _signal(self, "windowStateChanged").emit(type(self).windowState(self))
                 self._check_visibility()
         return False
 
@@ -771,7 +772,7 @@ class QWindow(QObject, QSurface):
     def _set_exposed(self, exposed, *, force=False, spontaneous=False):
         if exposed != self._exposed or force:
             self._exposed = exposed
-            event = QExposeEvent(QRegion(QRect(QPoint(), self.size())) if exposed else QRegion())
+            event = QExposeEvent(QRegion(QRect(QPoint(), type(self).size(self))) if exposed else QRegion())
             event._spontaneous = spontaneous
             self._send(event)
             if exposed:
@@ -784,7 +785,7 @@ class QWindow(QObject, QSurface):
         if isinstance(raw, WindowEvent):
             self._native_event(raw)
             return
-        if not self.isVisible() or self._kestrel_app._window_input_blocked(self):
+        if not type(self).isVisible(self) or self._kestrel_app._window_input_blocked(self):
             return
         if isinstance(raw, KeyEvent):
             from ._windowkeys import _key_text
@@ -794,7 +795,7 @@ class QWindow(QObject, QSurface):
                               autorep=raw.repeat, nativeScanCode=raw.scancode)
         elif isinstance(raw, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
             point = QPointF(raw.x, raw.y)
-            global_pos = self.mapToGlobal(point)
+            global_pos = type(self).mapToGlobal(self, point)
             self._kestrel_app._cursor_pos = global_pos.toPoint()
             self._kestrel_app._modifiers = Qt.KeyboardModifier(raw.modifiers)
             if isinstance(raw, WheelEvent):
@@ -817,9 +818,9 @@ class QWindow(QObject, QSurface):
         kind = raw.kind
         if kind == WindowEventKind.CLOSE_REQUESTED:
             if not self._kestrel_app._window_input_blocked(self):
-                self.close()
+                type(self).close(self)
         elif kind in (WindowEventKind.SHOWN, WindowEventKind.EXPOSED, WindowEventKind.HIDDEN):
-            exposed = self.isVisible() and self._handle is not None and self._handle.isExposed()
+            exposed = type(self).isVisible(self) and self._handle is not None and self._handle.isExposed()
             # SDL's offscreen driver may report SHOWN without a separate EXPOSED.
             # Backends that report both can share the already-posted raster update.
             refresh = exposed and kind == WindowEventKind.EXPOSED and not self._update_pending
@@ -833,23 +834,23 @@ class QWindow(QObject, QSurface):
             if self._widget is None and not self._state & Qt.WindowFullScreen:
                 self._apply_state(_NATIVE_STATES[kind], native=True)
             if self._handle is not None:
-                self._set_exposed(self.isVisible() and self._handle.isExposed(), spontaneous=True)
+                self._set_exposed(type(self).isVisible(self) and self._handle.isExposed(), spontaneous=True)
         elif kind in (WindowEventKind.FOCUS_IN, WindowEventKind.FOCUS_OUT):
             if kind == WindowEventKind.FOCUS_OUT:
                 self._kestrel_app._cancel_touch(self)
-            active = kind == WindowEventKind.FOCUS_IN and self.isVisible()
+            active = kind == WindowEventKind.FOCUS_IN and type(self).isVisible(self)
             if self._active != active:
                 self._kestrel_app._set_gui_focus(self, active)
         elif kind == WindowEventKind.ENTER:
             self._kestrel_app._cursor_window = self
-            self.setCursor(self._cursor)
+            type(self).setCursor(self, self._cursor)
         elif kind == WindowEventKind.LEAVE and self._kestrel_app._cursor_window is self:
             self._kestrel_app._cursor_window = None
 
     def _focus_changed(self, active):
         self._active = active
         self._send(QFocusEvent(QEvent.FocusIn if active else QEvent.FocusOut, Qt.ActiveWindowFocusReason))
-        self.activeChanged.emit()
+        _signal(self, "activeChanged").emit()
 
     def exposeEvent(self, event):
         """Handle exposure of a native surface."""
@@ -887,7 +888,7 @@ class QWindow(QObject, QSurface):
 
     def mouseDoubleClickEvent(self, event):
         """Handle a pointer double click."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Handle pointer movement."""
@@ -1007,22 +1008,22 @@ class QPaintDeviceWindow(QWindow, QPaintDevice):
 
     def update(self, *args):
         """Invalidate the whole window, rectangle, or region for painting."""
-        rect = QRect(QPoint(), self.size())
+        rect = QRect(QPoint(), type(self).size(self))
         region = QRegion(rect) if not args else QRegion(*args)
         self._dirty = self._dirty.united(region.intersected(QRegion(rect)))
         if self._container is not None:
             self._container.update(region)
-        elif self._dirty and self.isExposed():
-            self.requestUpdate()
+        elif self._dirty and type(self).isExposed(self):
+            type(self).requestUpdate(self)
 
     def _needs_repaint(self):
-        self.update()
+        type(self).update(self)
 
     def _begin_paint(self):
         return self._canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), self._kestrel_app.font()
+        return self._paint_dpr, type(self).size(self), self._kestrel_app.font()
 
     def _painter_started(self, painter):
         self._paint_painter = ref(painter)
@@ -1042,20 +1043,20 @@ class QPaintDeviceWindow(QWindow, QPaintDevice):
     def event(self, event):
         """Deliver updates and paint events on the raster surface."""
         if event.type() == QEvent.Paint:
-            self.paintEvent(event)
+            _virtual(self, "paintEvent")(event)
             return True
         if event.type() == QEvent.UpdateRequest:
-            if self.isExposed() and self._container is None:
+            if type(self).isExposed(self) and self._container is None:
                 self._draw()
             return True
         return super().event(event)
 
     def _draw(self):
-        region = self._dirty.intersected(QRegion(QRect(QPoint(), self.size())))
+        region = self._dirty.intersected(QRegion(QRect(QPoint(), type(self).size(self))))
         self._dirty = QRegion()
         if not region:
             return
-        self._store.resize(self.size())
+        self._store.resize(type(self).size(self))
         self._store.beginPaint(region)
         try:
             device = self._store.paintDevice()

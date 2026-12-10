@@ -5,6 +5,7 @@ import ctypes as C
 from enum import IntEnum
 from weakref import ref
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core._signedflag import _SignedFlag
 from kestrelui.core import QObject, Signal
 
@@ -125,7 +126,7 @@ class QOpenGLDebugLogger(QObject):
     def initialize(self):
         """Associate this logger with a current context that supports debug output."""
         context = QOpenGLContext.currentContext()
-        if context is None or self.isLogging():
+        if context is None or type(self).isLogging(self):
             return False
         version = context.format().version()
         if not (context.hasExtension(b"GL_KHR_debug") or
@@ -174,7 +175,7 @@ class QOpenGLDebugLogger(QObject):
                                   _TYPE_FROM_GL.get(type, _M.InvalidType),
                                   _SOURCE_FROM_GL.get(source, _M.InvalidSource)))
             logger._messages.append(message)
-            logger.messageLogged.emit(message)
+            _signal(logger, "messageLogged").emit(message)
 
         context._debug_callback = receive
         self._logging = True
@@ -245,5 +246,5 @@ class QOpenGLDebugLogger(QObject):
         self._control(False, *args, **kwargs)
 
     def _destroy(self):
-        self.stopLogging()
+        type(self).stopLogging(self)
         super()._destroy()

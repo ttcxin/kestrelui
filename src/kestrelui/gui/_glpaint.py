@@ -6,6 +6,7 @@ import ctypes as C
 
 import skia
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QRectF, Qt, Signal
 
 from ._glframebuffer import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
@@ -32,21 +33,21 @@ class _GLPaint:
 
     def _ensure_gl(self):
         if self._gl_context is not None:
-            return self._gl_context.isValid()
+            return type(self._gl_context).isValid(self._gl_context)
         if self._gl_failed or self._gl_releasing:
             return False
         context = QOpenGLContext(self)
-        context.setFormat(self._gl_format)
+        type(context).setFormat(context, self._gl_format)
         share = self._gl_explicit_share
-        if share is None and self._kestrel_app.testAttribute(Qt.AA_ShareOpenGLContexts):
+        if share is None and type(self._kestrel_app).testAttribute(Qt.AA_ShareOpenGLContexts):
             share = QOpenGLContext.globalShareContext()
         if share is not None:
             context.setShareContext(share)
-        if not context.create():
+        if not type(context).create(context):
             self._gl_failed = True
             context._destroy()
             return False
-        if self._kestrel_app.testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
+        if type(self._kestrel_app).testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
             # Keep the group alive independently of whichever widget was first.
             root = QOpenGLContext(self._kestrel_app)
             root.setFormat(context.format())
@@ -56,7 +57,7 @@ class _GLPaint:
             else:
                 root._destroy()
         surface = QOffscreenSurface(parent=self)
-        surface.setFormat(self._gl_format)
+        type(surface).setFormat(surface, self._gl_format)
         surface._use_context(context)
         self._gl_context, self._gl_surface = context, surface
         return True
@@ -98,7 +99,7 @@ class _GLPaint:
     def _initialize_gl(self):
         if not self._gl_initialized:
             self._gl_initialized = True
-            type(self).initializeGL(self)
+            _virtual(self, "initializeGL")()
 
     def _resize_gl(self, gl):
         widget_type = type(self)
@@ -117,7 +118,7 @@ class _GLPaint:
         if self._gl_texture_format:
             fmt.setInternalTextureFormat(self._gl_texture_format)
         if hasattr(self, "aboutToResize"):
-            self.aboutToResize.emit()
+            _signal(self, "aboutToResize").emit()
         fbo = QOpenGLFramebufferObject(ceil(w * dpr), ceil(h * dpr), fmt)
         if not fbo.isValid():
             _unavailable("could not allocate the OpenGL render framebuffer")
@@ -127,9 +128,9 @@ class _GLPaint:
         self._gl_fbo, self._gl_size = fbo, size
         self._bind_fbo(gl)
         self._clear_new_fbo(gl)
-        type(self).resizeGL(self, w, h)
+        _virtual(self, "resizeGL")(w, h)
         if hasattr(self, "resized"):
-            self.resized.emit()
+            _signal(self, "resized").emit()
         return True
 
     @staticmethod
@@ -175,7 +176,7 @@ class _GLPaint:
             self._gl_context.doneCurrent()
 
     def _paint_gl_pass(self):
-        type(self).paintGL(self)
+        _virtual(self, "paintGL")()
 
     def _render_gl(self):
         if self._gl_rendering or self._gl_releasing or not self._ensure_gl():
@@ -191,7 +192,7 @@ class _GLPaint:
                 self._invalidate_gl(gl)
                 self._paint_gl_pass()
                 image = self._gl_fbo.toImage()
-                image.setDevicePixelRatio(self._gl_size[2])
+                type(image).setDevicePixelRatio(image, self._gl_size[2])
                 self._gl_image = image
                 return image
         finally:
@@ -220,8 +221,8 @@ class _GLPaint:
 
     def _invalidate_gl(self, gl):
         """Discard previous attachments before drawing when the driver supports it."""
-        if self._gl_update_behavior or self._gl_context.format().version() < (
-                (3, 0) if self._gl_context.isOpenGLES() else (4, 3)):
+        if self._gl_update_behavior or type(self._gl_context).format(self._gl_context).version() < (
+                (3, 0) if type(self._gl_context).isOpenGLES(self._gl_context) else (4, 3)):
             return
         self._bind_fbo(gl, viewport=False)
         attachments = [0x8CE0]
@@ -242,7 +243,7 @@ class _GLPaint:
 
     def _composite_gl(self):
         image = self._render_gl()
-        if not image.isNull():
+        if not type(image).isNull(image):
             with QPainter(self) as painter:
                 painter.drawImage(QRectF(0, 0, type(self).width(self), type(self).height(self)), image)
             if self._gl_overlay is not None:
@@ -261,11 +262,11 @@ class _GLPaint:
             previous = QOpenGLContext.currentContext()
             surface = previous.surface() if previous is not None else None
             try:
-                if self._gl_fbo is not None and context.makeCurrent(self._gl_surface):
-                    self._bind_fbo(context.functions(), viewport=False)
+                if self._gl_fbo is not None and type(context).makeCurrent(context, self._gl_surface):
+                    self._bind_fbo(type(context).functions(context), viewport=False)
                 # The native context and FBO both remain usable by cleanup slots.
                 def release_fbo():
-                    if self._gl_fbo is not None and context.makeCurrent(self._gl_surface):
+                    if self._gl_fbo is not None and type(context).makeCurrent(context, self._gl_surface):
                         self._gl_fbo.destroy()
 
                 context._release(release_fbo)
@@ -309,7 +310,7 @@ class QOpenGLWindow(_GLPaint, QPaintDeviceWindow):
         self._init_gl(share)
         self._gl_update_behavior = self.UpdateBehavior(updateBehavior)
         self._gl_presented = False
-        self.setSurfaceType(self.OpenGLSurface)
+        type(self).setSurfaceType(self, self.OpenGLSurface)
 
     def updateBehavior(self):
         """Return the requested framebuffer preservation strategy."""
@@ -323,10 +324,10 @@ class QOpenGLWindow(_GLPaint, QPaintDeviceWindow):
 
     def _paint_gl_pass(self):
         if self._gl_update_behavior:
-            type(self).paintUnderGL(self)
+            _virtual(self, "paintUnderGL")()
         super()._paint_gl_pass()
         if self._gl_update_behavior:
-            type(self).paintOverGL(self)
+            _virtual(self, "paintOverGL")()
 
     def paintEvent(self, event):
         """Render OpenGL and composite the result into the raster back buffer."""
@@ -336,7 +337,7 @@ class QOpenGLWindow(_GLPaint, QPaintDeviceWindow):
         self._gl_presented = False
         super()._draw()
         if self._gl_presented:
-            self.frameSwapped.emit()
+            _signal(self, "frameSwapped").emit()
 
     def destroy(self):
         """Release the offscreen context and the native raster window."""

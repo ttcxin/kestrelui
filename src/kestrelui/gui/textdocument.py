@@ -5,6 +5,7 @@ from enum import IntEnum, IntFlag
 import re
 from urllib.parse import urljoin
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, Qt, QUrl, Signal, QSizeF
 
 from .accessible import QAccessible as _Accessible
@@ -118,7 +119,7 @@ class QTextDocument(QObject):
         self._highlighters = []
         from .guiapplication import QGuiApplication
         app = QGuiApplication.instance()
-        self._font = QFont(app.font()) if isinstance(app, QGuiApplication) else QFont()
+        self._font = QFont(type(app).font()) if isinstance(app, QGuiApplication) else QFont()
         self._option = QTextOption()
         self._option.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
         self._margin = 4.
@@ -239,7 +240,7 @@ class QTextDocument(QObject):
 
     def objectForFormat(self, format):
         """Return the existing document object identified by a format."""
-        return self.object(format.objectIndex()) if format.objectIndex() >= 0 else None
+        return type(self).object(self, format.objectIndex()) if format.objectIndex() >= 0 else None
 
     def _format_index(self, fmt):
         for index, existing in enumerate(self._formats):
@@ -286,7 +287,7 @@ class QTextDocument(QObject):
         removed = self._positions.start(last) - start
         added = sum(len(block.text) + 1 for block in after)
         # The final document separator cannot be removed.
-        if last == self.blockCount():
+        if last == type(self).blockCount(self):
             if not after:
                 parent = before[0].path[:-2]
                 after = (Paragraph(path=parent),)
@@ -315,38 +316,38 @@ class QTextDocument(QObject):
         return self._link_count > 0
 
     def _snapshot(self):
-        return self.blockCount(), self.isModified(), self.isUndoAvailable(), self.isRedoAvailable()
+        return type(self).blockCount(self), type(self).isModified(self), type(self).isUndoAvailable(self), type(self).isRedoAvailable(self)
 
     def _availability(self, before_undo, before_redo):
-        if before_undo != self.isUndoAvailable():
-            self.undoAvailable.emit(self.isUndoAvailable())
-        if before_redo != self.isRedoAvailable():
-            self.redoAvailable.emit(self.isRedoAvailable())
+        if before_undo != type(self).isUndoAvailable(self):
+            _signal(self, "undoAvailable").emit(type(self).isUndoAvailable(self))
+        if before_redo != type(self).isRedoAvailable(self):
+            _signal(self, "redoAvailable").emit(type(self).isRedoAvailable(self))
 
     def _notify(self, previous, position, removed, added, moved, new_command, accessible_before=None):
         count, modified, undo, redo = previous
         self._layout.documentChanged(position, removed, added)
         if accessible_before is None:
-            self.contentsChange.emit(position, removed, added)
+            _signal(self, "contentsChange").emit(position, removed, added)
         else:
             saved = getattr(self, "_a11y_change", None)
             self._a11y_change = (position, accessible_before[position:position + removed],
-                                 self.toPlainText()[position:position + added])
+                                 type(self).toPlainText(self)[position:position + added])
             try:
-                self.contentsChange.emit(position, removed, added)
+                _signal(self, "contentsChange").emit(position, removed, added)
             finally:
                 self._a11y_change = saved
-        if count != self.blockCount():
-            self.blockCountChanged.emit(self.blockCount())
+        if count != type(self).blockCount(self):
+            _signal(self, "blockCountChanged").emit(type(self).blockCount(self))
         for cursor, old in moved.items():
             if cursor.position() != old:
-                self.cursorPositionChanged.emit(cursor)
+                _signal(self, "cursorPositionChanged").emit(cursor)
         self._availability(undo, redo)
         if new_command:
-            self.undoCommandAdded.emit()
-        if modified != self.isModified():
-            self.modificationChanged.emit(self.isModified())
-        self.contentsChanged.emit()
+            _signal(self, "undoCommandAdded").emit()
+        if modified != type(self).isModified(self):
+            _signal(self, "modificationChanged").emit(type(self).isModified(self))
+        _signal(self, "contentsChanged").emit()
 
     def _install(self, change, reverse=False):
         old, new = (change.after, change.before) if reverse else (change.before, change.after)
@@ -462,14 +463,14 @@ class QTextDocument(QObject):
     def _batch_change(self, position, removed, added, moved):
         _, start, suffix, all_moved, *_ = self._batch
         self._batch[1] = min(start, position)
-        self._batch[2] = min(suffix, self.characterCount() - position - added)
+        self._batch[2] = min(suffix, type(self).characterCount(self) - position - added)
         for cursor, old in moved.items():
             all_moved.setdefault(cursor, old)
 
     def _edit(self, change, cursor=None, target=None):
-        accessible_before = self.toPlainText() if _Accessible._active and not self._depth else None
+        accessible_before = type(self).toPlainText(self) if _Accessible._active and not self._depth else None
         previous = self._snapshot()
-        old_total = self.characterCount()
+        old_total = type(self).characterCount(self)
         before_cursor = (cursor.position(), cursor.anchor()) if cursor else (change.position,) * 2
         moved = self._apply(change, cursor, target)
         new_command = False
@@ -491,7 +492,7 @@ class QTextDocument(QObject):
         else:
             self._revision = object()
 
-        excess = self.blockCount() - self._maximum if self._maximum else 0
+        excess = type(self).blockCount(self) - self._maximum if self._maximum else 0
         if excess > 0:
             cut = self._positions.start(excess)
             trim = _Change(0, tuple(record.data for record in self._records[:excess]), (), 0, cut, 0)
@@ -503,7 +504,7 @@ class QTextDocument(QObject):
             if self._depth:
                 self._batch_change(0, cut, 0, trimmed)
             else:
-                self._notify(previous, 0, old_total, self.characterCount(), moved, new_command, accessible_before)
+                self._notify(previous, 0, old_total, type(self).characterCount(self), moved, new_command, accessible_before)
         elif self._depth:
             self._batch_change(change.position, change.removed, change.added, moved)
         else:
@@ -512,14 +513,14 @@ class QTextDocument(QObject):
     def _begin(self, join=False):
         if not self._depth:
             previous = self._snapshot()
-            self._batch = [previous, self.characterCount(), self.characterCount(), {}, self.blockCount(), 0]
+            self._batch = [previous, type(self).characterCount(self), type(self).characterCount(self), {}, type(self).blockCount(self), 0]
             if join and self._undo:
                 self._command = self._undo.pop()
             else:
                 self._command = _Command([], (0, 0), (0, 0), self._revision, self._revision)
-            self._batch.append(self.characterCount())
+            self._batch.append(type(self).characterCount(self))
             self._batch.append(len(self._command.changes))
-            self._batch.append(self.toPlainText() if _Accessible._active else None)
+            self._batch.append(type(self).toPlainText(self) if _Accessible._active else None)
         self._depth += 1
 
     def _end(self):
@@ -533,17 +534,17 @@ class QTextDocument(QObject):
         self._batch = None
         if command.changes and self._enabled_undo:
             self._undo.append(command)
-        if first < self.blockCount():
+        if first < type(self).blockCount(self):
             self._run_highlighters(first, last - first)
         if start < old_total or moved or len(command.changes) > old_steps:
             self._notify(previous, start, max(0, old_total - start - suffix),
-                         max(0, self.characterCount() - start - suffix), moved,
+                         max(0, type(self).characterCount(self) - start - suffix), moved,
                          self._enabled_undo and not old_steps and bool(command.changes), accessible_before)
 
     def _load(self, paragraphs):
-        accessible_before = self.toPlainText() if _Accessible._active else None
+        accessible_before = type(self).toPlainText(self) if _Accessible._active else None
         previous = self._snapshot()
-        old_total = self.characterCount()
+        old_total = type(self).characterCount(self)
         old_records = self._records
         if self._maximum:
             paragraphs = paragraphs[-self._maximum:]
@@ -566,8 +567,8 @@ class QTextDocument(QObject):
             moved[cursor] = cursor._position
             cursor._position = cursor._anchor = 0
             cursor._format = cursor._line_hint = cursor._vertical_x = None
-        self._run_highlighters(0, self.blockCount())
-        self._notify(previous, 0, old_total, self.characterCount(), moved, False, accessible_before)
+        self._run_highlighters(0, type(self).blockCount(self))
+        self._notify(previous, 0, old_total, type(self).characterCount(self), moved, False, accessible_before)
 
     def _replace(self, start, end, paragraphs, cursor=None, *, inherit=True, respect_containers=True):
         first, left = self._positions.locate(start)
@@ -743,11 +744,11 @@ class QTextDocument(QObject):
 
     def clear(self):
         """Replace the document with an empty paragraph."""
-        self.setPlainText("")
+        type(self).setPlainText(self, "")
 
     def isEmpty(self):
         """Return whether the document contains only its terminator."""
-        return self.characterCount() == 1
+        return type(self).characterCount(self) == 1
 
     def characterCount(self):
         """Count code points, paragraph separators and the final terminator."""
@@ -755,7 +756,7 @@ class QTextDocument(QObject):
 
     def characterAt(self, pos):
         """Return the character at a document position, or NUL outside it."""
-        if not 0 <= pos < self.characterCount():
+        if not 0 <= pos < type(self).characterCount(self):
             return "\0"
         index, offset = self._positions.locate(pos)
         text = self._records[index].data.text
@@ -771,13 +772,13 @@ class QTextDocument(QObject):
 
     def findBlock(self, pos):
         """Return the paragraph containing pos."""
-        if 0 <= pos < self.characterCount():
-            return self.findBlockByNumber(self._positions.locate(pos)[0])
+        if 0 <= pos < type(self).characterCount(self):
+            return type(self).findBlockByNumber(self, self._positions.locate(pos)[0])
         return QTextBlock()
 
     def findBlockByNumber(self, number):
         """Locate a paragraph by its zero-based number."""
-        return QTextBlock(self, self._records[number]) if 0 <= number < self.blockCount() else QTextBlock()
+        return QTextBlock(self, self._records[number]) if 0 <= number < type(self).blockCount(self) else QTextBlock()
 
     def findBlockByLineNumber(self, number):
         """Locate the paragraph containing the given visual line number."""
@@ -785,12 +786,12 @@ class QTextDocument(QObject):
             for record in self._records:
                 number -= self._layout._line_count(record)
                 if number < 0:
-                    return self.findBlockByNumber(record.number)
-        return self.end()
+                    return type(self).findBlockByNumber(self, record.number)
+        return type(self).end(self)
 
     def begin(self):
         """Return the first paragraph."""
-        return self.findBlockByNumber(0)
+        return type(self).findBlockByNumber(self, 0)
 
     firstBlock = begin
 
@@ -800,7 +801,7 @@ class QTextDocument(QObject):
 
     def lastBlock(self):
         """Return the last paragraph."""
-        return self.findBlockByNumber(self.blockCount() - 1)
+        return type(self).findBlockByNumber(self, type(self).blockCount(self) - 1)
 
     def find(self, expression, from_=0, options=FindFlags(0)):
         """Find a string or regular expression and return a cursor selecting it."""
@@ -825,9 +826,9 @@ class QTextDocument(QObject):
             if not expression:
                 return QTextCursor()
             regex = re.compile(re.escape(expression), 0 if sensitive else re.IGNORECASE)
-        start = max(0, min(self.characterCount() - 1, int(from_)))
+        start = max(0, min(type(self).characterCount(self) - 1, int(from_)))
         index, offset = self._positions.locate(start)
-        blocks = range(index, -1, -1) if backward else range(index, self.blockCount())
+        blocks = range(index, -1, -1) if backward else range(index, type(self).blockCount(self))
         for number in blocks:
             text = self._records[number].data.text.replace("\xa0", " ")
             matches = regex.finditer(text, offset if number == index and not backward else 0)
@@ -855,9 +856,9 @@ class QTextDocument(QObject):
 
     def setModified(self, modified=True):
         """Mark the current revision clean or dirty."""
-        if bool(modified) != self.isModified():
+        if bool(modified) != type(self).isModified(self):
             self._clean = None if modified else self._revision
-            self.modificationChanged.emit(bool(modified))
+            _signal(self, "modificationChanged").emit(bool(modified))
 
     def defaultFont(self):
         """Return a copy of the document's default font."""
@@ -922,19 +923,19 @@ class QTextDocument(QObject):
 
     def adjustSize(self):
         """Lay out the document at its natural text width."""
-        self.setTextWidth(-1)
-        self.setTextWidth(self.idealWidth())
+        type(self).setTextWidth(self, -1)
+        type(self).setTextWidth(self, type(self).idealWidth(self))
 
     def markContentsDirty(self, position, length):
         """Invalidate layout and notify it about the specified character span."""
         start = max(0, int(position))
-        extent = max(0, min(int(length), self.characterCount() - start))
+        extent = max(0, min(int(length), type(self).characterCount(self) - start))
         if extent:
             self._layout.documentChanged(start, extent, extent)
 
     def size(self):
         """Return the laid-out document size."""
-        return self._layout.documentSize()
+        return _virtual(self._layout, "documentSize")()
 
     def documentMargin(self):
         """Return the document margin in logical pixels."""
@@ -982,8 +983,8 @@ class QTextDocument(QObject):
         """Limit retained paragraphs and discard older paragraphs as necessary."""
         self._maximum = max(0, int(maximum))
         if self._maximum:
-            self.setUndoRedoEnabled(False)
-            excess = self.blockCount() - self._maximum
+            type(self).setUndoRedoEnabled(self, False)
+            excess = type(self).blockCount(self) - self._maximum
             if excess > 0:
                 position = self._positions.start(excess)
                 old = tuple(record.data for record in self._records[:excess])
@@ -999,11 +1000,11 @@ class QTextDocument(QObject):
         if enabled != self._enabled_undo:
             self._enabled_undo = enabled
             if not enabled:
-                self.clearUndoRedoStacks()
+                type(self).clearUndoRedoStacks(self)
 
     def clearUndoRedoStacks(self, stacks=UndoAndRedoStacks):
         """Discard commands from the chosen history stacks."""
-        previous = self.isUndoAvailable(), self.isRedoAvailable()
+        previous = type(self).isUndoAvailable(self), type(self).isRedoAvailable(self)
         if stacks & self.UndoStack:
             self._undo.clear()
         if stacks & self.RedoStack:
@@ -1022,9 +1023,9 @@ class QTextDocument(QObject):
         source, target = (self._undo, self._redo) if reverse else (self._redo, self._undo)
         if not source or self._depth:
             return
-        accessible_before = self.toPlainText() if _Accessible._active else None
+        accessible_before = type(self).toPlainText(self) if _Accessible._active else None
         previous = self._snapshot()
-        old_total = self.characterCount()
+        old_total = type(self).characterCount(self)
         command = source.pop()
         target.append(command)
         changes = reversed(command.changes) if reverse else iter(command.changes)
@@ -1035,12 +1036,12 @@ class QTextDocument(QObject):
             for other, old in self._apply(change, reverse=reverse).items():
                 moved.setdefault(other, old)
             start = min(start, change.position)
-            suffix = min(suffix, self.characterCount() - change.position - (change.removed if reverse else change.added))
+            suffix = min(suffix, type(self).characterCount(self) - change.position - (change.removed if reverse else change.added))
         if cursor is not None and cursor.document() is self:
             moved.setdefault(cursor, cursor._position)
             cursor._position, cursor._anchor = command.before_cursor if reverse else command.after_cursor
             cursor._format = cursor._line_hint = cursor._vertical_x = None
-        self._notify(previous, start, old_total - start - suffix, self.characterCount() - start - suffix,
+        self._notify(previous, start, old_total - start - suffix, type(self).characterCount(self) - start - suffix,
                      moved, False, accessible_before)
 
     def undo(self, cursor=None):
@@ -1059,12 +1060,12 @@ class QTextDocument(QObject):
         """Install a layout for this document, replacing the current one."""
         if layout is None or layout is self._layout:
             return
-        if layout.document() is not self:
+        if type(layout).document(layout) is not self:
             raise ValueError("layout belongs to another document")
         old, self._layout = self._layout, layout
-        old.deleteLater()
-        layout.documentChanged(0, 0, self.characterCount())
-        self.documentLayoutChanged.emit()
+        type(old).deleteLater(old)
+        _virtual(layout, "documentChanged")(0, 0, type(self).characterCount(self))
+        _signal(self, "documentLayoutChanged").emit()
 
     def drawContents(self, painter, rect=None):
         """Paint the document into an active painter."""
@@ -1098,7 +1099,7 @@ class QTextDocument(QObject):
         resolved = urljoin(self._base_url, name)
         if (type, resolved) in self._resources:
             return self._resources[type, resolved]
-        return self.loadResource(type, resolved)
+        return _virtual(self, "loadResource")(type, resolved)
 
     def loadResource(self, type, name):
         """Supply an unregistered resource in a subclass."""
@@ -1123,7 +1124,7 @@ class QTextDocument(QObject):
         if url != self._base_url:
             self._base_url = url
             self._layout._invalidate()
-            self.baseUrlChanged.emit(QUrl(url))
+            _signal(self, "baseUrlChanged").emit(QUrl(url))
 
     def baseUrl(self):
         """Return the base resource URL as a string."""

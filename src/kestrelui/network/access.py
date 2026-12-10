@@ -13,6 +13,8 @@ from urllib.parse import unquote_to_bytes, urljoin, urlsplit, urlunsplit
 from weakref import ref
 import zlib
 
+from kestrelui.core._dispatch import _signal
+
 from ..core import QDateTime, QFile, QIODevice, QObject, QResource, QTimer, QUrl, Signal
 from ..core._compat_bytes import _bytearray
 from ._http_parser import _ContentDecoder, _ResponseParser
@@ -106,7 +108,7 @@ class QNetworkReply(QIODevice, _Headers):
     def setError(self, errorCode, errorString):
         """Set the error code and description."""
         self._error = self.NetworkError(errorCode)
-        self.setErrorString(errorString)
+        type(self).setErrorString(self, errorString)
 
     def setFinished(self, finished):
         """Set the completion state of a custom reply."""
@@ -208,21 +210,21 @@ class QNetworkReply(QIODevice, _Headers):
 
     def close(self):
         """Close the device and cancel any outstanding operation."""
-        self.abort()
+        type(self).abort(self)
         QIODevice.close(self)
 
     def _finish(self, code=NoError, message="", uploaded=False):
         if self._finished:
             return
         self._finished = True
-        self.setError(code, message)
+        type(self).setError(self, code, message)
         if code:
-            self.errorOccurred.emit(self._error)
+            _signal(self, "errorOccurred").emit(self._error)
             self._legacyError.emit(self._error)
         if uploaded:
-            self.uploadProgress.emit(0, 0)
-        self.readChannelFinished.emit()
-        self.finished.emit()
+            _signal(self, "uploadProgress").emit(0, 0)
+        _signal(self, "readChannelFinished").emit()
+        _signal(self, "finished").emit()
 
     def _destroy(self):
         if not self._deleted and not self._destroying and self._transaction is not None:
@@ -312,7 +314,7 @@ class QNetworkAccessManager(QObject):
         return reply
 
     def _reply_finished(self, reply):
-        self.finished.emit(reply)
+        _signal(self, "finished").emit(reply)
         if reply._request.attribute(QNetworkRequest.AutoDeleteReplyOnFinishAttribute, self._auto_delete):
             reply.deleteLater()
 
@@ -323,7 +325,7 @@ class QNetworkAccessManager(QObject):
     def setProxy(self, proxy):
         """Select a proxy for subsequent requests."""
         self._proxy = QNetworkProxy(proxy)
-        self.clearConnectionCache()
+        type(self).clearConnectionCache(self)
 
     def _effective_proxy(self):
         proxy = self._proxy
@@ -396,7 +398,7 @@ class QNetworkAccessManager(QObject):
         accessible = self.NetworkAccessibility(accessible)
         if self._accessibility != accessible:
             self._accessibility = accessible
-            self.networkAccessibleChanged.emit(accessible)
+            _signal(self, "networkAccessibleChanged").emit(accessible)
 
     def clearConnectionCache(self):
         """Close all idle pooled connections."""
@@ -407,7 +409,7 @@ class QNetworkAccessManager(QObject):
     def clearAccessCache(self):
         """Clear cached credentials and close idle connections."""
         self._auth.clear()
-        self.clearConnectionCache()
+        type(self).clearConnectionCache(self)
 
     def _checkout(self, key):
         queue = self._pool.get(key)
@@ -499,7 +501,7 @@ class _HttpConnection(QObject):
         if self._socket.state() != self._socket.UnconnectedState:
             self._socket.blockSignals(True)
             self._socket.abort()
-        self.deleteLater()
+        type(self).deleteLater(self)
 
 
 class _Transaction(QObject):

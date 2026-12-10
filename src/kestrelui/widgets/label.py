@@ -4,6 +4,7 @@ from math import ceil
 import re
 from weakref import WeakSet, ref
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QPointF, QSize, Qt, Signal, delete
 from kestrelui.gui import QDesktopServices, QKeySequence, QPalette, QPixmap, QTextDocumentLite
 from kestrelui.gui.text import HAlign, LayoutOptions, TextLayout, WrapMode
@@ -54,8 +55,8 @@ class QLabel(_ButtonProperties, QFrame):
         self._focused_link = None
         self._document = None
         self._layouts = {}
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred, QSizePolicy.Label)
-        self.setText(text)
+        type(self).setSizePolicy(self, QSizePolicy.Preferred, QSizePolicy.Preferred, QSizePolicy.Label)
+        type(self).setText(self, text)
 
     def text(self):
         """Return the source string, including markup and mnemonic markers."""
@@ -69,9 +70,9 @@ class QLabel(_ButtonProperties, QFrame):
         self._pixmap = None
         self._content_changed()
         if _Accessible._active and old_text != self._text:
-            if not self.accessibleName():
+            if not type(self).accessibleName(self):
                 _a11y.event(self, _Accessible.NameChanged)
-            buddy = self.buddy()
+            buddy = type(self).buddy(self)
             if buddy is not None and not buddy.accessibleName():
                 _a11y.event(buddy, _Accessible.NameChanged)
 
@@ -100,9 +101,9 @@ class QLabel(_ButtonProperties, QFrame):
     def setWordWrap(self, enabled):
         """Enable wrapping and width-dependent layout heights."""
         self._wrap = bool(enabled)
-        policy = self.sizePolicy()
+        policy = type(self).sizePolicy(self)
         policy.setHeightForWidth(self._wrap)
-        self.setSizePolicy(policy)
+        type(self).setSizePolicy(self, policy)
         self._invalidate_layout()
 
     def indent(self):
@@ -165,16 +166,16 @@ class QLabel(_ButtonProperties, QFrame):
         previous = self._pixmap_size()
         self._pixmap = self._movie.currentPixmap()
         if previous != self._pixmap_size():
-            self.updateGeometry()
+            type(self).updateGeometry(self)
         self._request_update()
 
     def setNum(self, number):
         """Display an integer or a decimal number using general formatting."""
-        self.setText(format(number, "g") if isinstance(number, float) else str(number))
+        type(self).setText(self, format(number, "g") if isinstance(number, float) else str(number))
 
     def clear(self):
         """Remove the current text or pixmap."""
-        self.setText("")
+        type(self).setText(self, "")
 
     def buddy(self):
         """Return the live widget focused by this label's mnemonic."""
@@ -185,7 +186,7 @@ class QLabel(_ButtonProperties, QFrame):
         """Assign the widget to focus when the mnemonic is used."""
         if buddy is not None and not isinstance(buddy, QWidget):
             raise TypeError("a buddy must be a QWidget or None")
-        previous = self.buddy()
+        previous = type(self).buddy(self)
         if previous is buddy:
             return
         if previous is not None:
@@ -193,7 +194,7 @@ class QLabel(_ButtonProperties, QFrame):
             previous._a11y_buddy_labels.discard(self)
         self._buddy = ref(buddy) if buddy is not None else None
         if buddy is not None:
-            buddy.destroyed.connect(self._buddy_destroyed)
+            _signal(buddy, "destroyed").connect(self._buddy_destroyed)
             labels = getattr(buddy, "_a11y_buddy_labels", None)
             if labels is None:
                 buddy._a11y_buddy_labels = labels = WeakSet()
@@ -209,7 +210,7 @@ class QLabel(_ButtonProperties, QFrame):
         self._content_changed()
 
     def _focus_buddy(self):
-        buddy = self.buddy()
+        buddy = type(self).buddy(self)
         if buddy is not None and buddy.isVisible() and buddy.isEnabled():
             buddy.setFocus(Qt.ShortcutFocusReason)
 
@@ -238,13 +239,13 @@ class QLabel(_ButtonProperties, QFrame):
             policy = Qt.ClickFocus
         else:
             policy = Qt.NoFocus
-        self.setFocusPolicy(policy)
-        self.setMouseTracking(self._rich() and bool(flags & Qt.LinksAccessibleByMouse))
+        type(self).setFocusPolicy(self, policy)
+        type(self).setMouseTracking(self, self._rich() and bool(flags & Qt.LinksAccessibleByMouse))
         self._request_update()
 
     def selectionStart(self):
         """Return the first selected character, or -1 without a selection."""
-        return self._selection[0] if self.hasSelectedText() else -1
+        return self._selection[0] if type(self).hasSelectedText(self) else -1
 
     def selectedText(self):
         """Return the selected part of the displayed string."""
@@ -282,7 +283,7 @@ class QLabel(_ButtonProperties, QFrame):
         self._pressed_link = ""
         self._drag_anchor = None
         self._document = None
-        mnemonic = QKeySequence.mnemonic(self._text) if self.buddy() is not None else QKeySequence()
+        mnemonic = QKeySequence.mnemonic(self._text) if type(self).buddy(self) is not None else QKeySequence()
         if not mnemonic.isEmpty():
             if self._mnemonic is None:
                 self._mnemonic = QShortcut(mnemonic, self, self._focus_buddy)
@@ -291,39 +292,39 @@ class QLabel(_ButtonProperties, QFrame):
         elif self._mnemonic is not None:
             delete(self._mnemonic)
             self._mnemonic = None
-        self.setMouseTracking(self._rich() and bool(self._interaction & Qt.LinksAccessibleByMouse))
+        type(self).setMouseTracking(self, self._rich() and bool(self._interaction & Qt.LinksAccessibleByMouse))
         self._invalidate_layout()
 
     def _invalidate_layout(self):
         self._layouts.clear()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _text_document(self):
         if self._document is None:
             text = self._text
             self._mnemonic_span = ()
-            if self.buddy() is not None and not self._rich():
+            if type(self).buddy(self) is not None and not self._rich():
                 match = re.search(r"(?<!&)(?:&&)*&([^&\s])", text)
                 if match is not None:
                     position = len(text[:match.start(1) - 1].replace("&&", "&"))
                     self._mnemonic_span = ((position, position + 1),)
                 text = re.sub(r"&&|&(?=[^&\s])", lambda match: "&" if match[0] == "&&" else "", text)
-            self._document = QTextDocumentLite(text, self.font(),
+            self._document = QTextDocumentLite(text, type(self).font(self),
                                                Qt.RichText if self._rich() else Qt.PlainText,
-                                               self.palette().color(QPalette.Link))
+                                               type(self).palette(self).color(QPalette.Link))
         return self._document
 
     def _layout_for(self, width):
         if width not in self._layouts:
             document = self._text_document()
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
+            alignment = QStyle.visualAlignment(type(self).layoutDirection(self), self._effective_alignment())
             horizontal = (HAlign.Center if alignment & Qt.AlignHCenter else
                           HAlign.Right if alignment & Qt.AlignRight else
                           HAlign.Justify if alignment & Qt.AlignJustify else HAlign.Left)
             options = LayoutOptions(width, WrapMode.WordWrap if self._wrap else WrapMode.NoWrap,
                                     horizontal)
-            if self.isEnabled():
+            if type(self).isEnabled(self):
                 layout = document.layout(options)
             else:
                 layout = TextLayout(document.toPlainText(), document._spec, options,
@@ -337,13 +338,13 @@ class QLabel(_ButtonProperties, QFrame):
         return self._qss_rule().get("text-align", self._alignment) if self._qss_context is not None else self._alignment
 
     def _insets(self):
-        left, top, right, bottom = (edge + self._margin for edge in self.getContentsMargins())
+        left, top, right, bottom = (edge + self._margin for edge in type(self).getContentsMargins(self))
         if self._pixmap is None:
             indent = self._indent
             if indent < 0:
-                indent = self.fontMetrics().horizontalAdvance("x") // 2 if self.frameWidth() else 0
+                indent = type(self).fontMetrics(self).horizontalAdvance("x") // 2 if type(self).frameWidth(self) else 0
             if indent:
-                alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
+                alignment = QStyle.visualAlignment(type(self).layoutDirection(self), self._effective_alignment())
                 left += indent if alignment & Qt.AlignLeft else 0
                 right += indent if alignment & Qt.AlignRight else 0
                 top += indent if alignment & Qt.AlignTop else 0
@@ -352,7 +353,7 @@ class QLabel(_ButtonProperties, QFrame):
 
     def _content_rect(self):
         left, top, right, bottom = self._insets()
-        return self.rect().adjusted(left, top, -right, -bottom)
+        return type(self).rect(self).adjusted(left, top, -right, -bottom)
 
     def _text_position(self, rect, layout):
         spare = rect.height() - layout.height
@@ -389,7 +390,7 @@ class QLabel(_ButtonProperties, QFrame):
         layout = self._layout_for(None)
         width = ceil(layout.naturalWidth)
         if self._wrap:
-            width = min(width, max(ceil(layout.minIntrinsicWidth), self.fontMetrics().averageCharWidth() * 40))
+            width = min(width, max(ceil(layout.minIntrinsicWidth), type(self).fontMetrics(self).averageCharWidth() * 40))
             layout = self._layout_for(max(1, width))
         return self._qss_size(QSize(width + left + right, ceil(layout.height) + top + bottom))
 
@@ -397,9 +398,9 @@ class QLabel(_ButtonProperties, QFrame):
         """Return a small width for wrapped text. Its height is width-dependent."""
         if self._wrap and self._pixmap is None:
             left, top, right, bottom = self._insets()
-            return self._qss_size(QSize(left + right + max(1, self.fontMetrics().averageCharWidth() * 2),
-                                        top + bottom + self.fontMetrics().height()))
-        return self.sizeHint()
+            return self._qss_size(QSize(left + right + max(1, type(self).fontMetrics(self).averageCharWidth() * 2),
+                                        top + bottom + type(self).fontMetrics(self).height()))
+        return _virtual(self, "sizeHint")()
 
     def _point_in_text(self, pos):
         rect = self._content_rect()
@@ -422,7 +423,7 @@ class QLabel(_ButtonProperties, QFrame):
         if self._interaction & Qt.TextSelectableByMouse:
             point, layout = self._point_in_text(event.pos())
             self._drag_anchor = layout.hitTest(point.x(), point.y())
-            self.setSelection(self._drag_anchor, 0)
+            type(self).setSelection(self, self._drag_anchor, 0)
         if self._drag_anchor is not None or self._pressed_link:
             event.accept()
         else:
@@ -434,8 +435,8 @@ class QLabel(_ButtonProperties, QFrame):
         if self._drag_anchor is not None:
             point, layout = self._point_in_text(event.pos())
             end = layout.hitTest(point.x(), point.y())
-            self.setSelection(self._drag_anchor, end - self._drag_anchor)
-            if self.hasSelectedText():
+            type(self).setSelection(self, self._drag_anchor, end - self._drag_anchor)
+            if type(self).hasSelectedText(self):
                 self._pressed_link = ""
             event.accept()
         else:
@@ -451,10 +452,10 @@ class QLabel(_ButtonProperties, QFrame):
         selecting, self._drag_anchor = self._drag_anchor, None
         if selecting is not None:
             point, layout = self._point_in_text(event.pos())
-            self.setSelection(selecting, layout.hitTest(point.x(), point.y()) - selecting)
+            type(self).setSelection(self, selecting, layout.hitTest(point.x(), point.y()) - selecting)
         if selecting is not None or link:
             event.accept()
-            if link and not self.hasSelectedText() and self._link_at(event.pos()) == link:
+            if link and not type(self).hasSelectedText(self) and self._link_at(event.pos()) == link:
                 self._activate_link(link)
         else:
             event.ignore()
@@ -463,12 +464,12 @@ class QLabel(_ButtonProperties, QFrame):
         if self._open_external:
             QDesktopServices.openUrl(link)
         else:
-            self.linkActivated.emit(link)
+            _signal(self, "linkActivated").emit(link)
 
     def _set_hovered_link(self, link):
         if link != self._hovered_link:
             self._hovered_link = link
-            self.linkHovered.emit(link)
+            _signal(self, "linkHovered").emit(link)
 
     def leaveEvent(self, event):
         """Report that the pointer left any hovered link."""
@@ -507,8 +508,8 @@ class QLabel(_ButtonProperties, QFrame):
 
     def keyPressEvent(self, event):
         """Copy selected text or activate the current keyboard link."""
-        if self.hasSelectedText() and event.matches(QKeySequence.Copy):
-            self._kestrel_app.clipboard().setText(self.selectedText())
+        if type(self).hasSelectedText(self) and event.matches(QKeySequence.Copy):
+            self._kestrel_app.clipboard().setText(type(self).selectedText(self))
             event.accept()
         elif self._focused_link is not None and event.key() in (Qt.Key_Return, Qt.Key_Enter):
             event.accept()
@@ -524,7 +525,7 @@ class QLabel(_ButtonProperties, QFrame):
             if self._rich():
                 self._document = None
                 self._layouts.clear()
-            self.update()
+            type(self).update(self)
         elif event.type() in (QEvent.FontChange, QEvent.EnabledChange,
                               QEvent.LayoutDirectionChange, QEvent.StyleChange):
             self._document = None
@@ -532,14 +533,14 @@ class QLabel(_ButtonProperties, QFrame):
 
     def paintEvent(self, event):
         """Draw the frame first, then clipped label content."""
-        if (type(self) is QLabel and self._pixmap is None and self.frameShape() == self.NoFrame
+        if (type(self) is QLabel and self._pixmap is None and type(self).frameShape(self) == self.NoFrame
                 and type(self).drawFrame is QFrame.drawFrame and self._paint_canvas is not None
-                and type(self.style()) is KestrelStyle and not self.paintingActive()):
-            draw_label_text(self.style(), self, self._paint_canvas, self._content_rect(),
+                and type(type(self).style(self)) is KestrelStyle and not type(self).paintingActive(self)):
+            draw_label_text(type(self).style(self), self, self._paint_canvas, self._content_rect(),
                             type(self).palette(self), dpr=self._paint_dpr)
             return
         with QStylePainter(self) as painter:
-            self.drawFrame(painter)
+            type(self).drawFrame(self, painter)
             option = QStyleOption._from_widget(self)
             option.rect = self._content_rect()
             painter.drawControl(LABEL_CONTENTS, option)

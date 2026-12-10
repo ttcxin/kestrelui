@@ -1,5 +1,6 @@
 """Stylesheet geometry for indicators, combo boxes, and spin editors."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QSize, Qt
 from kestrelui.gui import QPalette
 
@@ -31,7 +32,7 @@ def choice_geometry(base, option, widget, radio):
     element = S.SE_RadioButtonIndicator if radio else S.SE_CheckBoxIndicator
     probe = QStyleOptionButton(option)
     probe.rect = area
-    default = base.subElementRect(element, probe, widget)
+    default = _virtual(base, "subElementRect")(element, probe, widget)
     slot = place(widget, parent, indicator, frame, default, Qt.AlignLeft | Qt.AlignVCenter,
                  intrinsic=True)
     gap = parent.metrics(widget).length("spacing", 8) if parent.get("spacing") is not None else 8
@@ -90,7 +91,7 @@ def combo_active(widget):
 def combo_parts(base, option, widget):
     """Resolve the drop-down and its independently positioned arrow."""
     parent = rule(widget)
-    native = base.subControlRect(S.CC_ComboBox, option, S.SC_ComboBoxArrow, widget)
+    native = _virtual(base, "subControlRect")(S.CC_ComboBox, option, S.SC_ComboBoxArrow, widget)
     current = {"on": option.popupOpen, "off": not option.popupOpen,
                "open": option.popupOpen, "closed": not option.popupOpen}
     drop, arrow = (rule(widget, part, current) for part in _COMBO)
@@ -154,7 +155,7 @@ def spin_slots(base, option, widget):
     """Compute both step button hit rectangles and their cascade values."""
     parent = rule(widget)
     for sub, name, flag in _SPIN:
-        default = base.subControlRect(S.CC_SpinBox, option, sub, widget)
+        default = _virtual(base, "subControlRect")(S.CC_SpinBox, option, sub, widget)
         state = spin_states(option, sub, flag)
         button = rule(widget, name + "-button", state)
         align = Qt.AlignRight | (Qt.AlignTop if sub == S.SC_SpinBoxUp else Qt.AlignBottom)

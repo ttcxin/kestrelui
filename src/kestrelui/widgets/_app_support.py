@@ -1,5 +1,6 @@
 """Shared action, status, and popup helpers for application widgets."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import Qt
 from kestrelui.gui import QIcon
 from kestrelui.gui.events import QStatusTipEvent
@@ -10,10 +11,10 @@ def status_tip(widget, text):
     while widget is not None and not widget._deleted:
         event = QStatusTipEvent(text)
         event.ignore()
-        widget._kestrel_app.sendEvent(widget, event)
+        type(widget._kestrel_app).sendEvent(widget, event)
         if event.isAccepted():
             break
-        widget = widget.parentWidget()
+        widget = type(widget).parentWidget(widget)
 
 
 def mnemonic(text):
@@ -42,7 +43,7 @@ def action_args(owner, args):
     action = QAction(*args[:count], owner)
     for arg in args[count:]:
         if callable(arg):
-            action.triggered.connect(arg)
+            _signal(action, "triggered").connect(arg)
         else:
             action.setShortcut(arg)
     return action
@@ -53,9 +54,9 @@ def view_action(widget, title):
     from .action import QAction
 
     action = QAction(title, widget)
-    action.setCheckable(True)
-    action.setChecked(not widget.isHidden())
-    action.triggered.connect(widget.setVisible)
+    type(action).setCheckable(action, True)
+    type(action).setChecked(action, not type(widget).isHidden(widget))
+    _signal(action, "triggered").connect(_virtual(widget, "setVisible"))
     return action
 
 

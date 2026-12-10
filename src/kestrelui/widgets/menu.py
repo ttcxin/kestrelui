@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QEventLoop, QPoint as _QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
 from kestrelui.gui import QFont, QFontMetrics, QKeySequence, QPainter
 
@@ -28,7 +29,7 @@ class QMenu(QWidget):
             title, parent = "", title
         super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint)
         self._menu_action = QAction(title, self)
-        self._menu_action.setMenu(self)
+        type(self._menu_action).setMenu(self._menu_action, self)
         self._active = self._default = self._pressed = None
         self._parent_menu = self._child_menu = self._bar = None
         self._submenu_links = {}
@@ -43,17 +44,17 @@ class QMenu(QWidget):
         self._tips = self._is_context_menu = False
         self._loop = self._chosen = None
         self._submenu_timer = QTimer(self)
-        self._submenu_timer.setSingleShot(True)
-        self._submenu_timer.timeout.connect(self._open_submenu)
+        type(self._submenu_timer).setSingleShot(self._submenu_timer, True)
+        _signal(self._submenu_timer, "timeout").connect(self._open_submenu)
         self._fade = QVariantAnimation(self)
-        self._fade.setDuration(100)
-        self._fade.setStartValue(0.0)
-        self._fade.setEndValue(1.0)
-        self._fade.setEasingCurve(QEasingCurve.OutCubic)
-        self._fade.valueChanged.connect(self._animate)
+        type(self._fade).setDuration(self._fade, 100)
+        type(self._fade).setStartValue(self._fade, 0.0)
+        type(self._fade).setEndValue(self._fade, 1.0)
+        type(self._fade).setEasingCurve(self._fade, QEasingCurve.OutCubic)
+        _signal(self._fade, "valueChanged").connect(self._animate)
         self._final_y = 0
-        self.setMouseTracking(True)
-        self.setFocusPolicy(Qt.StrongFocus)
+        type(self).setMouseTracking(self, True)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
 
     def title(self):
         """Return the title used in parent menus and menu bars."""
@@ -74,7 +75,7 @@ class QMenu(QWidget):
     def setEnabled(self, enabled):
         """Set popup availability and update the associated menu action."""
         super().setEnabled(enabled)
-        self._menu_action.setEnabled(enabled)
+        type(self._menu_action).setEnabled(self._menu_action, enabled)
 
     def menuAction(self):
         """Return the action that represents the menu."""
@@ -83,59 +84,59 @@ class QMenu(QWidget):
     def addAction(self, *args):
         """Associate an action or create one from a label and optional icon."""
         action = action_args(self, args)
-        self.insertAction(None, action)
+        type(self).insertAction(self, None, action)
         return action
 
     def addMenu(self, *args):
         """Add a submenu by instance or by title and optional icon."""
         if len(args) == 1 and isinstance(args[0], QMenu):
-            return self.insertMenu(None, args[0])
+            return type(self).insertMenu(self, None, args[0])
         menu = QMenu(args[-1], self)
         if len(args) == 2:
             menu.setIcon(args[0])
-        self.insertMenu(None, menu)
+        type(self).insertMenu(self, None, menu)
         return menu
 
     def insertMenu(self, before, menu):
         """Insert the given submenu and return its menu action."""
         action = menu.menuAction()
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def addSeparator(self):
         """Append a separator and return its action."""
-        return self.insertSeparator(None)
+        return type(self).insertSeparator(self, None)
 
     def insertSeparator(self, before):
         """Insert a separator before an action."""
         action = QAction(self)
-        action.setSeparator(True)
-        self.insertAction(before, action)
+        type(action).setSeparator(action, True)
+        type(self).insertAction(self, before, action)
         return action
 
     def addSection(self, *args):
         """Append a labelled separator."""
-        return self.insertSection(None, *args)
+        return type(self).insertSection(self, None, *args)
 
     def insertSection(self, before, *args):
         """Insert a labelled separator with an optional icon."""
         action = action_args(self, args)
         action.setSeparator(True)
-        self.insertAction(before, action)
+        type(self).insertAction(self, before, action)
         return action
 
     def columnCount(self):
         """Return the number of displayed menu columns."""
-        return 1 if self.isVisible() else 0
+        return 1 if type(self).isVisible(self) else 0
 
     def initStyleOption(self, option, action):
         """Initialize a style option describing a menu action."""
         option.initFrom(self)
-        option.rect = self.actionGeometry(action)
+        option.rect = type(self).actionGeometry(self, action)
         option.text = action.text()
         option.icon = action.icon()
         option.font = self._font_for(action)
-        option.menuRect = self.rect()
+        option.menuRect = type(self).rect(self)
         option.checked = action.isChecked()
         option.checkType = (_QStyleOptionMenuItem.Exclusive if action.actionGroup() is not None
                             and action.actionGroup().isExclusive() else _QStyleOptionMenuItem.NonExclusive
@@ -157,8 +158,8 @@ class QMenu(QWidget):
 
     def clear(self):
         """Remove all actions and dispose of commands owned only by this menu."""
-        for action in self.actions():
-            self.removeAction(action)
+        for action in type(self).actions(self):
+            type(self).removeAction(self, action)
             if action.parent() is self and not action.associatedWidgets() and action.menu() is None:
                 action.deleteLater()
 
@@ -176,17 +177,17 @@ class QMenu(QWidget):
             return
         if action is self._active:
             return
-        self._submenu_timer.stop()
+        type(self._submenu_timer).stop(self._submenu_timer)
         old = self._active
         self._active = action
         if self._child_menu is not None and (action is None or action.menu() is not self._child_menu):
             self._child_menu.hide()
         if action is not None:
             self._reveal(action)
-            action.hover()
-            self.hovered.emit(action)
-            status_tip(self, action.statusTip())
-            if self._tips and self.underMouse() and action.toolTip():
+            type(action).hover(action)
+            _signal(self, "hovered").emit(action)
+            status_tip(self, type(action).statusTip(action))
+            if self._tips and type(self).underMouse(self) and action.toolTip():
                 from .tooltip import QToolTip
                 QToolTip.showText(self._kestrel_app._cursor_pos, action.toolTip(), self)
         elif old is not None:
@@ -210,7 +211,7 @@ class QMenu(QWidget):
         """Store the preference for a detachable menu."""
         self._tear_off = bool(enabled)
         if not enabled:
-            self.hideTearOffMenu()
+            type(self).hideTearOffMenu(self)
         self._invalidate_rows()
 
     def isTearOffMenuVisible(self):
@@ -228,15 +229,15 @@ class QMenu(QWidget):
 
     def _detach_menu(self, position=None):
         if self._torn_menu is None:
-            self._torn_menu = QMenu(self.title(), self)
+            self._torn_menu = QMenu(type(self).title(self), self)
             self._torn_menu._detached = True
             self._torn_menu.setWindowFlags(Qt.Tool)
         window = self._torn_menu
         window.clear()
-        window.addActions([action for action in self.actions() if not isinstance(action, QWidgetAction)])
-        position = self.pos() if position is None else position
-        self.hide()
-        window.resize(window.sizeHint().boundedTo(self.screen().availableGeometry().size()))
+        window.addActions([action for action in type(self).actions(self) if not isinstance(action, QWidgetAction)])
+        position = type(self).pos(self) if position is None else position
+        type(self).hide(self)
+        window.resize(window.sizeHint().boundedTo(type(self).screen(self).availableGeometry().size()))
         window.move(position)
         window.show()
 
@@ -252,14 +253,14 @@ class QMenu(QWidget):
         if not strips:
             return False
         self._measure()
-        return self._hint.height() > self.height()
+        return self._hint.height() > type(self).height(self)
 
     def _rows_clip(self):
         from .style.kestrel._qss_menus import scroll_rects, tear_rect
 
         top, right, bottom, left = self._menu_insets()
         before, after = scroll_rects(self)
-        return self.rect().adjusted(left, top + before.height() + tear_rect(self).height(),
+        return type(self).rect(self).adjusted(left, top + before.height() + tear_rect(self).height(),
                                     -right, -bottom - after.height())
 
     def separatorsCollapsible(self):
@@ -289,7 +290,7 @@ class QMenu(QWidget):
         if self in seen:
             return
         seen.add(self)
-        if self.isVisible():
+        if type(self).isVisible(self):
             yield self
         if self._menu_action.isEnabled():
             for widget in self._menu_action.associatedWidgets():
@@ -303,12 +304,12 @@ class QMenu(QWidget):
         action = event.action()
         if event.type() == QEvent.ActionAdded:
             def trigger(checked=False):
-                self.triggered.emit(action)
+                _signal(self, "triggered").emit(action)
 
-            action.triggered.connect(trigger)
+            _signal(action, "triggered").connect(trigger)
             self._links[action] = trigger
         elif event.type() == QEvent.ActionRemoved:
-            action.triggered.disconnect(self._links.pop(action))
+            _signal(action, "triggered").disconnect(self._links.pop(action))
             discard_item_feedback(self, action)
             widget = self._embeds.pop(action, None)
             if widget is not None:
@@ -316,24 +317,24 @@ class QMenu(QWidget):
             if self._default is action:
                 self._default = None
             if self._active is action:
-                self.setActiveAction(None)
+                type(self).setActiveAction(self, None)
         if event.type() != QEvent.ActionRemoved and isinstance(action, QWidgetAction) and action not in self._embeds:
             widget = action.requestWidget(self)
             if widget is not None:
                 self._embeds[action] = widget
         old_menu = self._submenu_links.get(action)
-        menu = action.menu() if event.type() != QEvent.ActionRemoved else None
+        menu = type(action).menu(action) if event.type() != QEvent.ActionRemoved else None
         if old_menu is not menu:
             if old_menu is not None:
-                old_menu.triggered.disconnect(self.triggered)
-                old_menu.hovered.disconnect(self.hovered)
+                old_menu.triggered.disconnect(_signal(self, "triggered"))
+                old_menu.hovered.disconnect(_signal(self, "hovered"))
                 self._submenu_links.pop(action)
             if menu is not None and menu is not self:
-                menu.triggered.connect(self.triggered)
-                menu.hovered.connect(self.hovered)
+                menu.triggered.connect(_signal(self, "triggered"))
+                menu.hovered.connect(_signal(self, "hovered"))
                 self._submenu_links[action] = menu
         if action is self._active and not self._selectable(action):
-            self.setActiveAction(None)
+            type(self).setActiveAction(self, None)
         self._invalidate_rows()
 
     def changeEvent(self, event):
@@ -343,17 +344,17 @@ class QMenu(QWidget):
 
     def _invalidate_rows(self):
         self._rows = None
-        if self.isVisible():
+        if type(self).isVisible(self):
             self._layout_embeds()
             self._request_update()
 
     @staticmethod
     def _selectable(action):
-        return action.isEnabled() and action.isVisible() and not action.isSeparator()
+        return type(action).isEnabled(action) and type(action).isVisible(action) and not type(action).isSeparator(action)
 
     def _font_for(self, action):
-        font = action.font().resolve(self.font())
-        if action is self._default or action.isSeparator():
+        font = type(action).font(action).resolve(type(self).font(self))
+        if action is self._default or type(action).isSeparator(action):
             font.setWeight(QFont.DemiBold)
         return font
 
@@ -364,9 +365,9 @@ class QMenu(QWidget):
         clean = []
         pending = None
         for action in self._widget_actions:
-            if not action.isVisible():
+            if not type(action).isVisible(action):
                 continue
-            if self._collapse and action.isSeparator() and not action.text():
+            if self._collapse and type(action).isSeparator(action) and not type(action).text(action):
                 if clean:
                     pending = action
                 continue
@@ -394,9 +395,9 @@ class QMenu(QWidget):
                 metrics[key] = QFontMetrics(font)
             fm = metrics[key]
             shortcut = self._shortcut_text(action)
-            text_width = fm.size(Qt.TextHideMnemonic, action.text()).width()
+            text_width = fm.size(Qt.TextHideMnemonic, type(action).text(action)).width()
             row_width = 72 + text_width + (20 + fm.horizontalAdvance(shortcut) if shortcut else 0)
-            height = 9 if action.isSeparator() and not action.text() else 28
+            height = 9 if type(action).isSeparator(action) and not type(action).text(action) else 28
             if part is not None and part.values:
                 content_height = 1 if action.isSeparator() and not action.text() else max(20, fm.height())
                 measured = dimensions(self, part, QSize(row_width, content_height if part.box else height))
@@ -416,7 +417,7 @@ class QMenu(QWidget):
 
     def _shortcut_text(self, action):
         if not self._is_context_menu or action.isShortcutVisibleInContextMenu():
-            return action.shortcut().toString(QKeySequence.NativeText)
+            return type(action).shortcut(action).toString(QKeySequence.NativeText)
         return ""
 
     def sizeHint(self):
@@ -434,7 +435,7 @@ class QMenu(QWidget):
 
         _, right, _, left = self._menu_insets()
         leading = scroll_rects(self)[0].height()
-        return QRect(left, y - self._offset + leading, max(0, self.width() - left - right), height)
+        return QRect(left, y - self._offset + leading, max(0, type(self).width(self) - left - right), height)
 
     def actionGeometry(self, action):
         """Return the local rectangle of a represented action."""
@@ -458,12 +459,12 @@ class QMenu(QWidget):
         from .style.kestrel._qss_menus import scroll_rects
 
         reserve = sum(rect.height() for rect in scroll_rects(self))
-        self._offset = max(0, min(offset, self.sizeHint().height() + reserve - self.height()))
+        self._offset = max(0, min(offset, _virtual(self, "sizeHint")().height() + reserve - type(self).height(self)))
         self._layout_embeds()
         self._request_update()
 
     def _reveal(self, action):
-        rect = self.actionGeometry(action)
+        rect = type(self).actionGeometry(self, action)
         clip = self._rows_clip()
         if rect.top() < clip.top():
             self._scroll(self._offset + rect.top() - clip.top())
@@ -472,7 +473,7 @@ class QMenu(QWidget):
 
     def _layout_embeds(self):
         for action, widget in self._embeds.items():
-            row = self.actionGeometry(action)
+            row = type(self).actionGeometry(self, action)
             show = not row.isEmpty() and self._rows_clip().contains(row)
             if show:
                 widget.setGeometry(row)
@@ -489,45 +490,45 @@ class QMenu(QWidget):
         self._popup_at(pos, action)
 
     def _popup_at(self, pos, action=None, anchor=None, side=False):
-        if self.isVisible():
-            self.hide()
+        if type(self).isVisible(self):
+            type(self).hide(self)
         self._chosen = self._active = self._pressed = None
         self._offset = 0
-        self.aboutToShow.emit()
-        hint = self.sizeHint()
-        screen = next((screen for screen in self._kestrel_app.screens() if screen.geometry().contains(pos)),
-                      self.screen()).availableGeometry()
+        _signal(self, "aboutToShow").emit()
+        hint = _virtual(self, "sizeHint")()
+        screen = next((screen for screen in type(self._kestrel_app).screens() if type(screen).geometry(screen).contains(pos)),
+                      type(self).screen(self)).availableGeometry()
         width = min(hint.width(), screen.width())
         height = min(hint.height(), screen.height())
         x, y = pos.x(), pos.y()
         if side and anchor is not None:
             left, right = anchor.left() - width + 2, anchor.right() - 1
-            if self.layoutDirection() == Qt.RightToLeft:
+            if type(self).layoutDirection(self) == Qt.RightToLeft:
                 x = left if left >= screen.left() else right
             else:
                 x = right if right + width <= screen.right() + 1 else left
         elif x + width > screen.right() + 1:
             x = (anchor.right() + 1 if anchor is not None else x) - width
         if action is not None:
-            y -= self.actionGeometry(action).y()
+            y -= type(self).actionGeometry(self, action).y()
         if y + height > screen.bottom() + 1 and not side:
             y = (anchor.top() if anchor is not None else y) - height
         x = max(screen.left(), min(x, screen.right() + 1 - width))
         y = max(screen.top(), min(y, screen.bottom() + 1 - height))
         self._final_y = y
-        self.setGeometry(x, y, width, height)
+        type(self).setGeometry(self, x, y, width, height)
         self._layout_embeds()
-        self.setActiveAction(action)
-        animate = self._kestrel_app.isEffectEnabled(Qt.UI_General) and self._kestrel_app.isEffectEnabled(Qt.UI_AnimateMenu)
+        type(self).setActiveAction(self, action)
+        animate = type(self._kestrel_app).isEffectEnabled(Qt.UI_General) and type(self._kestrel_app).isEffectEnabled(Qt.UI_AnimateMenu)
         if animate:
             self._animate(0.0)
         type(self).show(self)
         if animate:
-            self._fade.start()
+            type(self._fade).start(self._fade)
 
     def _animate(self, fraction):
-        self.setWindowOpacity(fraction)
-        self.move(self.x(), max(self.screen().availableGeometry().top(),
+        type(self).setWindowOpacity(self, fraction)
+        type(self).move(self, type(self).x(self), max(_class_method(type(self).screen(self), "availableGeometry")().top(),
                                 self._final_y - round(4 * (1 - fraction))))
 
     def exec_(self=None, *args, **kwargs):
@@ -549,8 +550,8 @@ class QMenu(QWidget):
         action = args[1] if len(args) > 1 else kwargs.pop("action", None)
         loop = self._loop = QEventLoop()
         try:
-            self.popup(pos, action)
-            if self.isVisible():
+            type(self).popup(self, pos, action)
+            if type(self).isVisible(self):
                 loop.exec_()
             return self._chosen
         finally:
@@ -560,9 +561,9 @@ class QMenu(QWidget):
 
     def hideEvent(self, event):
         """Close descendants and release the nested loop on dismissal."""
-        self._submenu_timer.stop()
-        self._fade.stop()
-        self.setWindowOpacity(1.0)
+        type(self._submenu_timer).stop(self._submenu_timer)
+        type(self._fade).stop(self._fade)
+        type(self).setWindowOpacity(self, 1.0)
         if self._child_menu is not None:
             self._child_menu.hide()
         if self._parent_menu is not None:
@@ -575,7 +576,7 @@ class QMenu(QWidget):
             discard_item_feedback(self, action)
         if self._loop is not None:
             self._loop.quit()
-        self.aboutToHide.emit()
+        _signal(self, "aboutToHide").emit()
 
     def _open_submenu(self, keyboard=False):
         action = self._active
@@ -591,8 +592,8 @@ class QMenu(QWidget):
             menu.hide()
         self._child_menu = menu
         menu._parent_menu = self
-        rect = self.actionGeometry(action)
-        rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
+        rect = type(self).actionGeometry(self, action)
+        rect.moveTopLeft(type(self).mapToGlobal(self, rect.topLeft()))
         menu._popup_at(rect.topRight(), anchor=rect, side=True)
         if keyboard:
             menu._move_selection(1)
@@ -618,7 +619,7 @@ class QMenu(QWidget):
         rows = [action for action in self._widget_actions if self._selectable(action)]
         if rows:
             index = rows.index(self._active) if self._active in rows else (-1 if step > 0 else 0)
-            self.setActiveAction(rows[(index + step) % len(rows)])
+            type(self).setActiveAction(self, rows[(index + step) % len(rows)])
 
     def event(self, event):
         """Keep popup navigation and unmodified mnemonics local."""
@@ -637,10 +638,10 @@ class QMenu(QWidget):
     def keyPressEvent(self, event):
         """Navigate, open, dismiss, or activate by mnemonic."""
         key = event.key()
-        forward = Qt.Key_Left if self.layoutDirection() == Qt.RightToLeft else Qt.Key_Right
+        forward = Qt.Key_Left if type(self).layoutDirection(self) == Qt.RightToLeft else Qt.Key_Right
         backward = Qt.Key_Right if forward == Qt.Key_Left else Qt.Key_Left
         if key == Qt.Key_Escape or (key == backward and self._parent_menu is not None):
-            self.hide()
+            type(self).hide(self)
         elif key in (Qt.Key_Down, Qt.Key_Up):
             self._move_selection(1 if key == Qt.Key_Down else -1)
         elif key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
@@ -656,7 +657,7 @@ class QMenu(QWidget):
             if action is None:
                 event.ignore()
                 return
-            self.setActiveAction(action)
+            type(self).setActiveAction(self, action)
             self._activate(action)
         event.accept()
 
@@ -668,9 +669,9 @@ class QMenu(QWidget):
         if root._bar is not None and root._bar._hover_global(event.globalPos()):
             event.accept()
             return
-        action = self.actionAt(event.pos())
+        action = type(self).actionAt(self, event.pos())
         if action is not None and self._selectable(action) and action is not self._active:
-            self.setActiveAction(action)
+            type(self).setActiveAction(self, action)
             if action.menu() is not None:
                 self._submenu_timer.start(180)
         event.accept()
@@ -689,10 +690,10 @@ class QMenu(QWidget):
                     self._scroll(self._offset + step * 28)
                     event.accept()
                     return
-        action = self.actionAt(event.pos())
+        action = type(self).actionAt(self, event.pos())
         self._pressed = action if action is not None and self._selectable(action) else None
         if self._pressed is not None:
-            self.setActiveAction(self._pressed)
+            type(self).setActiveAction(self, self._pressed)
             self._request_update()
         event.accept()
 
@@ -701,7 +702,7 @@ class QMenu(QWidget):
     def mouseReleaseEvent(self, event):
         """Activate the row selected by a complete click."""
         pressed, self._pressed = self._pressed, None
-        if event.button() == Qt.LeftButton and pressed is self.actionAt(event.pos()):
+        if event.button() == Qt.LeftButton and pressed is type(self).actionAt(self, event.pos()):
             self._activate(pressed)
         if pressed is not None:
             self._request_update()
@@ -724,7 +725,7 @@ class QMenu(QWidget):
                 type(self).initStyleOption(self, item, action)
                 option._menu_style_options[action] = item
         with QPainter(self) as painter:
-            self.style().drawPrimitive(MENU_PANEL, option, painter, self)
+            _virtual(type(self).style(self), "drawPrimitive")(MENU_PANEL, option, painter, self)
 
     def _visible_rows(self):
         clip = self._rows_clip()

@@ -4,6 +4,8 @@ from enum import IntEnum
 import threading
 from time import sleep
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from .eventloop import QEventLoop, ThreadData, _current_data, _local, _report_exception, _routing_lock
 from .events import QEvent
 from .object import QObject
@@ -78,7 +80,7 @@ class QThread(QObject):
             self._exit_code = None
             self._priority = priority
             # Qt workers do not participate in Python's interpreter shutdown join.
-            thread = threading.Thread(target=self._bootstrap, name=self.objectName() or None,
+            thread = threading.Thread(target=self._bootstrap, name=type(self).objectName(self) or None,
                                       daemon=True)
             self._python_thread = thread
             try:
@@ -106,15 +108,15 @@ class QThread(QObject):
         _local.data = self._worker_data
         self._worker_data.python_thread = threading.current_thread()
         try:
-            self.started.emit()
-            self.run()
+            _signal(self, "started").emit()
+            _virtual(self, "run")()
         except BaseException:
             _report_exception()
         finally:
             try:
                 try:
                     if not self._deleted:
-                        self.finished.emit()
+                        _signal(self, "finished").emit()
                 except BaseException:
                     _report_exception()
                 finally:
@@ -126,7 +128,7 @@ class QThread(QObject):
 
     def run(self):
         """Run the worker event loop by default. Override this to do other work."""
-        self.exec()
+        type(self).exec(self)
 
     def exec(self):
         """Run the worker event loop until exit and return its exit code."""
@@ -159,7 +161,7 @@ class QThread(QObject):
 
     def quit(self):
         """Stop the worker event loop with code zero."""
-        self.exit()
+        type(self).exit(self)
 
     def wait(self, msecs=None):
         """Join the worker, returning False on timeout or a self-join."""

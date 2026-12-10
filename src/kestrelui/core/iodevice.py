@@ -3,6 +3,8 @@
 from enum import IntFlag
 import os
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from ._compat_bytes import _bytearray
 from .object import QObject
 from .signals import Signal
@@ -49,10 +51,10 @@ class QIODevice(QObject):
 
     def close(self):
         """Emit aboutToClose and close the device."""
-        if self.isOpen() and not self._closing_device:
+        if type(self).isOpen(self) and not self._closing_device:
             self._closing_device = True
             try:
-                self.aboutToClose.emit()
+                _signal(self, "aboutToClose").emit()
                 self._mode = self.NotOpen
                 self._pending.clear()
             finally:
@@ -80,7 +82,7 @@ class QIODevice(QObject):
 
     def setTextModeEnabled(self, enabled):
         """Enable or disable platform newline conversion."""
-        if self.isOpen():
+        if type(self).isOpen(self):
             self._mode = self._mode | self.Text if enabled else self._mode & ~self.Text
 
     def isTextModeEnabled(self):
@@ -97,7 +99,7 @@ class QIODevice(QObject):
 
     def _fill(self, maximum):
         try:
-            chunk = self.readData(maximum)
+            chunk = _virtual(self, "readData")(maximum)
         except OSError as error:
             self._error_string = str(error)
             return False
@@ -106,9 +108,9 @@ class QIODevice(QObject):
         return bool(chunk)
 
     def _read(self, maximum, *, line=False, peek=False):
-        if not self.isReadable() or maximum == 0:
+        if not type(self).isReadable(self) or maximum == 0:
             return b""
-        translate = self.isTextModeEnabled() and _WINDOWS_NEWLINES
+        translate = type(self).isTextModeEnabled(self) and _WINDOWS_NEWLINES
         if maximum < 0 and not line:
             while self._fill(65536):
                 pass
@@ -159,14 +161,14 @@ class QIODevice(QObject):
 
     def write(self, data):
         """Write data and return the input byte count, or -1 on failure."""
-        if not self.isWritable():
+        if not type(self).isWritable(self):
             return -1
         data = bytes(data)
-        if self._pending and not self.isSequential() and not self.seek(self.pos()):
+        if self._pending and not _virtual(self, "isSequential")() and not _virtual(self, "seek")(_virtual(self, "pos")()):
             return -1
-        raw = data.replace(b"\n", b"\r\n") if self.isTextModeEnabled() and _WINDOWS_NEWLINES else data
+        raw = data.replace(b"\n", b"\r\n") if type(self).isTextModeEnabled(self) and _WINDOWS_NEWLINES else data
         try:
-            count = self.writeData(raw)
+            count = _virtual(self, "writeData")(raw)
         except OSError as error:
             self._error_string = str(error)
             return -1
@@ -177,24 +179,24 @@ class QIODevice(QObject):
         return count
 
     def _notify_write(self, count):
-        self.bytesWritten.emit(count)
+        _signal(self, "bytesWritten").emit(count)
 
     def getChar(self):
         """Return a success flag and one byte."""
-        data = bytes(self.read(1))
+        data = bytes(type(self).read(self, 1))
         return bool(data), data
 
     def putChar(self, char):
         """Write a single byte and return whether it succeeded."""
         if isinstance(char, int):
             char = bytes((char,))
-        return len(char) == 1 and self.write(char) == 1
+        return len(char) == 1 and type(self).write(self, char) == 1
 
     def ungetChar(self, char):
         """Put one byte back at the front of the read buffer."""
         if isinstance(char, int):
             char = bytes((char,))
-        if self.isReadable() and len(char) == 1:
+        if type(self).isReadable(self) and len(char) == 1:
             self._pending[:0] = char
 
     def pos(self):
@@ -207,19 +209,19 @@ class QIODevice(QObject):
 
     def reset(self):
         """Seek to the beginning of the device."""
-        return self.seek(0)
+        return _virtual(self, "seek")(0)
 
     def size(self):
         """Return the known byte size of the device."""
-        return self.bytesAvailable() if self.isSequential() else 0
+        return _virtual(self, "bytesAvailable")() if _virtual(self, "isSequential")() else 0
 
     def atEnd(self):
         """Return whether no bytes can currently be read."""
-        return self.bytesAvailable() <= 0
+        return _virtual(self, "bytesAvailable")() <= 0
 
     def bytesAvailable(self):
         """Return the number of bytes that can currently be read."""
-        return len(self._pending) if self.isSequential() else max(0, self.size() - self.pos())
+        return len(self._pending) if _virtual(self, "isSequential")() else max(0, _virtual(self, "size")() - _virtual(self, "pos")())
 
     def bytesToWrite(self):
         """Return bytes still queued for writing."""
@@ -227,7 +229,7 @@ class QIODevice(QObject):
 
     def canReadLine(self):
         """Return whether a complete line is ready."""
-        return b"\n" in self.peek(self.bytesAvailable())
+        return b"\n" in type(self).peek(self, _virtual(self, "bytesAvailable")())
 
     def errorString(self):
         """Return the most recent I/O error description."""

@@ -383,8 +383,8 @@ class QEventLoop(_QObject):
         super().__init__(parent)
 
     def _destroy(self):
-        if self.isRunning():
-            self.exit()
+        if type(self).isRunning(self):
+            type(self).exit(self)
         super()._destroy()
 
     def exec(self, flags=AllEvents):
@@ -420,11 +420,11 @@ class QEventLoop(_QObject):
             self._code = int(returnCode)
             self._pending_exit = not self._executing
             self._running = False
-        self.wakeUp()
+        type(self).wakeUp(self)
 
     def quit(self):
         """Exit this loop with code zero."""
-        self.exit()
+        type(self).exit(self)
 
     def isRunning(self):
         """Return whether the loop is running."""

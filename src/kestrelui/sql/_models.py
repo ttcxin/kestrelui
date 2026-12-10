@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QAbstractTableModel, QModelIndex, Qt, Signal, QVariant
 
 from ._database import QSqlDatabase, QSqlDriver
@@ -62,24 +63,24 @@ class QSqlQueryModel(QAbstractTableModel):
                     return self._headers[section, Qt.EditRole]
                 column = self._columns[section]
                 return self._schema.fieldName(column) if column is not None else section + 1
-        if orientation == Qt.Vertical and role == Qt.DisplayRole and 0 <= section < self.rowCount():
+        if orientation == Qt.Vertical and role == Qt.DisplayRole and 0 <= section < _virtual(self, "rowCount")():
             return section + 1
         return None
 
     def setHeaderData(self, section, orientation, value, role=Qt.EditRole):
         """Assign header role data for a result column."""
-        if orientation != Qt.Horizontal or not 0 <= section < self.columnCount():
+        if orientation != Qt.Horizontal or not 0 <= section < _virtual(self, "columnCount")():
             return False
         self._headers[section, role] = value
-        self.headerDataChanged.emit(orientation, section, section)
+        _signal(self, "headerDataChanged").emit(orientation, section, section)
         return True
 
     def setQuery(self, query, db=None):
         """Replace the model contents using SQL text or an active query."""
         query = QSqlQuery(query, db) if isinstance(query, str) else QSqlQuery(query)
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._install_query(query)
-        self.endResetModel()
+        type(self).endResetModel(self)
         type(self).queryChange(self)
 
     def _install_query(self, query, schema=None):
@@ -132,9 +133,9 @@ class QSqlQueryModel(QAbstractTableModel):
         rows = self._read_batch(255)
         if rows:
             first = len(self._rows)
-            self.beginInsertRows(_ROOT, first, first + len(rows) - 1)
+            type(self).beginInsertRows(self, _ROOT, first, first + len(rows) - 1)
             self._rows.extend(rows)
-            self.endInsertRows()
+            type(self).endInsertRows(self)
 
     def record(self, row=-1):
         """Return the result schema or the fields of a fetched row."""
@@ -142,7 +143,7 @@ class QSqlQueryModel(QAbstractTableModel):
         for section, column in enumerate(self._columns):
             field = QSqlField() if column is None else self._schema.field(column)
             if row >= 0:
-                field.setValue(self.data(self.index(row, section), Qt.EditRole))
+                field.setValue(_virtual(self, "data")(_virtual(self, "index")(row, section), Qt.EditRole))
             record.append(field)
         return record
 
@@ -151,29 +152,29 @@ class QSqlQueryModel(QAbstractTableModel):
         if not self._valid(item):
             return QModelIndex()
         column = self._columns[item.column()]
-        return self.createIndex(item.row(), column) if column is not None else QModelIndex()
+        return type(self).createIndex(self, item.row(), column) if column is not None else QModelIndex()
 
     def insertColumns(self, column, count, parent=_ROOT):
         """Insert synthetic empty columns into the model."""
         if parent.isValid() or count <= 0 or not 0 <= column <= len(self._columns):
             return False
-        self.beginInsertColumns(_ROOT, column, column + count - 1)
+        type(self).beginInsertColumns(self, _ROOT, column, column + count - 1)
         self._columns[column:column] = [None] * count
         self._headers = {(pos + count if pos >= column else pos, role): value
                          for (pos, role), value in self._headers.items()}
-        self.endInsertColumns()
+        type(self).endInsertColumns(self)
         return True
 
     def removeColumns(self, column, count, parent=_ROOT):
         """Remove columns from the model's result projection."""
         if parent.isValid() or count <= 0 or column < 0 or column + count > len(self._columns):
             return False
-        self.beginRemoveColumns(_ROOT, column, column + count - 1)
+        type(self).beginRemoveColumns(self, _ROOT, column, column + count - 1)
         del self._columns[column:column + count]
         self._headers = {(pos - count if pos >= column + count else pos, role): value
                          for (pos, role), value in self._headers.items()
                          if not column <= pos < column + count}
-        self.endRemoveColumns()
+        type(self).endRemoveColumns(self)
         return True
 
     def lastError(self):
@@ -196,9 +197,9 @@ class QSqlQueryModel(QAbstractTableModel):
 
     def clear(self):
         """Reset to an empty model and release the query."""
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._clear()
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def _destroy(self):
         self._query = None
@@ -258,13 +259,13 @@ class QSqlTableModel(QSqlQueryModel):
 
     def clear(self):
         """Discard edits, configuration and query results."""
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._clear_table()
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def setTable(self, tableName):
         """Read schema metadata without selecting table rows."""
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._clear_table()
         self._table = tableName
         self._table_schema = self._db.record(tableName)
@@ -273,7 +274,7 @@ class QSqlTableModel(QSqlQueryModel):
         self._primary = self._db.primaryIndex(tableName)
         if self._schema.isEmpty() and tableName:
             self._error = QSqlError(f"Unable to find table {tableName}", "", QSqlError.StatementError)
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def fieldIndex(self, fieldName):
         """Return the model column corresponding to a table field."""
@@ -304,7 +305,7 @@ class QSqlTableModel(QSqlQueryModel):
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Set the sort order and reselect table rows."""
-        self.setSort(column, order)
+        type(self).setSort(self, column, order)
         type(self).select(self)
 
     def _table_sql(self):
@@ -342,14 +343,14 @@ class QSqlTableModel(QSqlQueryModel):
         statement = type(self).selectStatement(self)
         if not statement:
             return False
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._edits.clear()
         query = QSqlQuery(statement, self._db)
         self._install_query(query)
         if self._projection is not None:
             self._columns = self._projection.copy()
         self._selected = query.isActive()
-        self.endResetModel()
+        type(self).endResetModel(self)
         return self._selected
 
     def editStrategy(self):
@@ -359,7 +360,7 @@ class QSqlTableModel(QSqlQueryModel):
     def setEditStrategy(self, strategy):
         """Discard staged edits and switch submission strategy."""
         strategy = self.EditStrategy(strategy)
-        self.revertAll()
+        type(self).revertAll(self)
         self._strategy = strategy
 
     def _display(self, row, column, edit, role):
@@ -379,7 +380,7 @@ class QSqlTableModel(QSqlQueryModel):
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         """Show an insertion or deletion marker beside affected rows."""
-        if orientation == Qt.Vertical and role == Qt.DisplayRole and 0 <= section < self.rowCount():
+        if orientation == Qt.Vertical and role == Qt.DisplayRole and 0 <= section < _virtual(self, "rowCount")():
             edit = self._edits.get(section)
             if edit is not None and edit.operation == "insert":
                 return "*"
@@ -441,7 +442,7 @@ class QSqlTableModel(QSqlQueryModel):
         edit.record.setValue(column, value)
         edit.record.setGenerated(column, True)
         self._edits[row] = edit
-        self.dataChanged.emit(index, index)
+        _signal(self, "dataChanged").emit(index, index)
         if submit and self._strategy == self.OnFieldChange and edit.operation != "insert":
             return self._submit_row(row)
         return True
@@ -455,16 +456,16 @@ class QSqlTableModel(QSqlQueryModel):
             return False
         self._writing = True
         try:
-            self.beginInsertRows(_ROOT, row, row + count - 1)
+            type(self).beginInsertRows(self, _ROOT, row, row + count - 1)
             self._edits = {pos + count if pos >= row else pos: edit for pos, edit in self._edits.items()}
             self._rows[row:row] = [None] * count
             for pos in range(row, row + count):
                 record = QSqlRecord(self._table_schema)
                 for i in range(record.count()):
                     record.setGenerated(i, False)
-                self.primeInsert.emit(pos, record)
+                _signal(self, "primeInsert").emit(pos, record)
                 self._edits[pos] = _Edit("insert", record)
-            self.endInsertRows()
+            type(self).endInsertRows(self)
         finally:
             self._writing = False
         return True
@@ -472,34 +473,34 @@ class QSqlTableModel(QSqlQueryModel):
     def insertRecord(self, row, record):
         """Insert a record at an offset, or append if the offset is negative."""
         if row < 0:
-            row = self.rowCount()
-        if not self.insertRows(row, 1):
+            row = _virtual(self, "rowCount")()
+        if not _virtual(self, "insertRows")(row, 1):
             return False
-        if self.setRecord(row, record):
+        if type(self).setRecord(self, row, record):
             return True
-        self.revertRow(row)
+        type(self).revertRow(self, row)
         return False
 
     def setRecord(self, row, record):
         """Apply named fields from a record and submit in non-manual modes."""
         if self._writing or not 0 <= row < len(self._rows) or not self._row_editable(row):
             return False
-        columns = [self.fieldIndex(field.name()) for field in record._fields]
+        columns = [type(self).fieldIndex(self, field.name()) for field in record._fields]
         if -1 in columns:
             return False
         for i, column in enumerate(columns):
-            if not self._set_data(self.index(row, column), record.value(i), Qt.EditRole, submit=False):
+            if not self._set_data(_virtual(self, "index")(row, column), record.value(i), Qt.EditRole, submit=False):
                 return False
             if row in self._edits:
                 self._edits[row].record.setGenerated(self._columns[column], record.isGenerated(i))
         return self._strategy == self.OnManualSubmit or self._submit_row(row)
 
     def _remove_insert(self, row):
-        self.beginRemoveRows(_ROOT, row, row)
+        type(self).beginRemoveRows(self, _ROOT, row, row)
         del self._rows[row]
         del self._edits[row]
         self._edits = {pos - (pos > row): edit for pos, edit in self._edits.items()}
-        self.endRemoveRows()
+        type(self).endRemoveRows(self)
 
     def removeRows(self, row, count, parent=_ROOT):
         """Stage row deletions or write them immediately in non-manual modes."""
@@ -518,7 +519,7 @@ class QSqlTableModel(QSqlQueryModel):
                 continue
             self._edits[pos] = _Edit("delete", self._editable_record(pos))
             if self._strategy == self.OnManualSubmit:
-                self.headerDataChanged.emit(Qt.Vertical, pos, pos)
+                _signal(self, "headerDataChanged").emit(Qt.Vertical, pos, pos)
             else:
                 complete = self._submit_row(pos) and complete
         return complete
@@ -544,8 +545,8 @@ class QSqlTableModel(QSqlQueryModel):
                                      and edit.record.isGenerated(column))
 
     def _changed_row(self, row):
-        if self.columnCount():
-            self.dataChanged.emit(self.index(row, 0), self.index(row, self.columnCount() - 1))
+        if _virtual(self, "columnCount")():
+            _signal(self, "dataChanged").emit(_virtual(self, "index")(row, 0), _virtual(self, "index")(row, _virtual(self, "columnCount")() - 1))
 
     def revertRow(self, row):
         """Discard staged changes for a single row."""
@@ -567,11 +568,11 @@ class QSqlTableModel(QSqlQueryModel):
     def revert(self):
         """Revert staged edits unless manual submission is enabled."""
         if self._strategy != self.OnManualSubmit:
-            self.revertAll()
+            type(self).revertAll(self)
 
     def submit(self):
         """Submit the active edit unless manual submission is enabled."""
-        return self._strategy == self.OnManualSubmit or self.submitAll()
+        return self._strategy == self.OnManualSubmit or type(self).submitAll(self)
 
     def submitAll(self):
         """Write staged edits in row order, leaving failed edits available."""
@@ -615,7 +616,7 @@ class QSqlTableModel(QSqlQueryModel):
 
     def insertRowIntoTable(self, values):
         """Emit beforeInsert and write the staged record."""
-        self.beforeInsert.emit(values)
+        _signal(self, "beforeInsert").emit(values)
         driver = self._db.driver()
         sql = driver.sqlStatement(driver.InsertStatement, self._table, values, True)
         if not sql:
@@ -627,18 +628,18 @@ class QSqlTableModel(QSqlQueryModel):
 
     def updateRowInTable(self, row, values):
         """Emit beforeUpdate and write generated fields to the original row."""
-        self.beforeUpdate.emit(row, values)
+        _signal(self, "beforeUpdate").emit(row, values)
         driver = self._db.driver()
         sql = driver.sqlStatement(driver.UpdateStatement, self._table, values, True)
         if not sql:
             return True
-        where, bindings = self._where(self.primaryValues(row))
+        where, bindings = self._where(type(self).primaryValues(self, row))
         return self._write(f"{sql} WHERE {where}", self._values(values) + bindings).isActive()
 
     def deleteRowFromTable(self, row):
         """Emit beforeDelete and delete the original database row."""
-        self.beforeDelete.emit(row)
-        where, bindings = self._where(self.primaryValues(row))
+        _signal(self, "beforeDelete").emit(row)
+        where, bindings = self._where(type(self).primaryValues(self, row))
         return self._write(f"DELETE FROM {self._table_sql()} WHERE {where}", bindings).isActive()
 
     def _submit_row(self, row):
@@ -660,7 +661,7 @@ class QSqlTableModel(QSqlQueryModel):
             if edit.operation == "delete":
                 self._rows[row] = _DELETED
             else:
-                identity = self.primaryValues(row)
+                identity = type(self).primaryValues(self, row)
                 for field in identity._fields:
                     name = field.name()
                     if values.isGenerated(name):
@@ -673,7 +674,7 @@ class QSqlTableModel(QSqlQueryModel):
                 else:
                     self._reload_row(row, *self._where(identity))
             if self._strategy != self.OnManualSubmit:
-                self.headerDataChanged.emit(Qt.Vertical, row, row)
+                _signal(self, "headerDataChanged").emit(Qt.Vertical, row, row)
                 self._changed_row(row)
             return True
         finally:
@@ -691,9 +692,9 @@ class QSqlTableModel(QSqlQueryModel):
         """Reload one row by key without discarding other rows' changes."""
         if not 0 <= row < len(self._rows) or self._rows[row] in (None, _DELETED):
             return False
-        if not self._reload_row(row, *self._where(self.primaryValues(row))):
+        if not self._reload_row(row, *self._where(type(self).primaryValues(self, row))):
             return False
         self._edits.pop(row, None)
-        self.headerDataChanged.emit(Qt.Vertical, row, row)
+        _signal(self, "headerDataChanged").emit(Qt.Vertical, row, row)
         self._changed_row(row)
         return True

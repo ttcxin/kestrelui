@@ -4,6 +4,7 @@ from enum import IntFlag
 
 import skia
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
 from kestrelui.gui import QBrush, QColor, QPainter, QPixmap
 from kestrelui.gui.paintdevice import _SkiaCanvasDevice
@@ -90,7 +91,7 @@ class QGraphicsEffect(QObject):
             owner._effect_changed()
             owner._effect = None
             owner._effect_changed()
-            self.sourceChanged(self.SourceDetached)
+            _virtual(self, "sourceChanged")(self.SourceDetached)
         super()._destroy()
 
     def isEnabled(self):
@@ -101,10 +102,10 @@ class QGraphicsEffect(QObject):
         """Enable or bypass the effect and invalidate its old and new bounds."""
         enabled = bool(enabled)
         if self._enabled_effect != enabled:
-            self.updateBoundingRect()
+            type(self).updateBoundingRect(self)
             self._enabled_effect = enabled
-            self.updateBoundingRect()
-            self.enabledChanged.emit(enabled)
+            type(self).updateBoundingRect(self)
+            _signal(self, "enabledChanged").emit(enabled)
 
     enabled = pyqtProperty(bool, isEnabled, setEnabled, notify=enabledChanged)
 
@@ -119,11 +120,11 @@ class QGraphicsEffect(QObject):
         owner = self._owner
         if owner is None:
             return QRectF()
-        return QRectF(owner.boundingRect() if hasattr(owner, "boundingRect") else owner.rect())
+        return QRectF(_virtual(owner, "boundingRect")() if hasattr(type(owner), "boundingRect") else type(owner).rect(owner))
 
     def boundingRect(self):
         """Return the effect's current local output extent."""
-        return self.boundingRectFor(self.sourceBoundingRect())
+        return _virtual(self, "boundingRectFor")(type(self).sourceBoundingRect(self))
 
     def updateBoundingRect(self):
         """Invalidate the output extent after a filter parameter changes."""
@@ -132,7 +133,7 @@ class QGraphicsEffect(QObject):
 
     def update(self):
         """Request repaint of the effect's output."""
-        self.updateBoundingRect()
+        type(self).updateBoundingRect(self)
 
     def sourceChanged(self, flags):
         """Handle a change in source ownership, bounds, or content."""
@@ -146,7 +147,7 @@ class QGraphicsEffect(QObject):
         """Rasterize the source and optionally return its top-left through offset."""
         if self._source is None:
             return QPixmap()
-        rect = self.sourceBoundingRect().toAlignedRect()
+        rect = type(self).sourceBoundingRect(self).toAlignedRect()
         image = QPixmap(rect.size())
         image.fill(Qt.transparent)
         if offset is not None:
@@ -155,19 +156,19 @@ class QGraphicsEffect(QObject):
         if not image.isNull():
             with QPainter(image) as painter:
                 painter.translate(-rect.x(), -rect.y())
-                self.drawSource(painter)
+                type(self).drawSource(self, painter)
         return image
 
     def draw(self, painter):
         """Draw the effect, or override to implement a custom composite."""
-        self.drawSource(painter)
+        type(self).drawSource(self, painter)
 
     def _draw_layer(self, painter, paint, mask=None):
         def draw(target):
-            self.drawSource(target)
+            type(self).drawSource(self, target)
             if mask is not None:
                 target.setCompositionMode(QPainter.CompositionMode_DestinationIn)
-                target.fillRect(self.sourceBoundingRect(), mask)
+                target.fillRect(type(self).sourceBoundingRect(self), mask)
 
         _paint_layer(painter, paint, draw)
 
@@ -201,10 +202,10 @@ class QGraphicsBlurEffect(QGraphicsEffect):
         """Change the blur radius and update the output extents."""
         radius = max(0., float(radius))
         if radius != self._radius:
-            self.updateBoundingRect()
+            type(self).updateBoundingRect(self)
             self._radius = radius
-            self.updateBoundingRect()
-            self.blurRadiusChanged.emit(radius)
+            type(self).updateBoundingRect(self)
+            _signal(self, "blurRadiusChanged").emit(radius)
 
     def blurHints(self):
         """Return the stored blur quality and animation hints."""
@@ -215,7 +216,7 @@ class QGraphicsBlurEffect(QGraphicsEffect):
         hints = self.BlurHint(hints)
         if hints != self._hints:
             self._hints = hints
-            self.blurHintsChanged.emit(hints)
+            _signal(self, "blurHintsChanged").emit(hints)
 
     def boundingRectFor(self, sourceRect):
         """Expand the source by the Gaussian filter's output radius."""
@@ -228,7 +229,7 @@ class QGraphicsBlurEffect(QGraphicsEffect):
             sigma = self._radius / 2
             self._draw_layer(painter, skia.Paint(ImageFilter=skia.ImageFilters.Blur(sigma, sigma)))
         else:
-            self.drawSource(painter)
+            type(self).drawSource(self, painter)
 
 
 class QGraphicsDropShadowEffect(QGraphicsEffect):
@@ -252,10 +253,10 @@ class QGraphicsDropShadowEffect(QGraphicsEffect):
         """Set the amount of softening at the shadow edges."""
         radius = max(0., float(radius))
         if self._radius != radius:
-            self.updateBoundingRect()
+            type(self).updateBoundingRect(self)
             self._radius = radius
-            self.updateBoundingRect()
-            self.blurRadiusChanged.emit(radius)
+            type(self).updateBoundingRect(self)
+            _signal(self, "blurRadiusChanged").emit(radius)
 
     def color(self):
         """Return the shadow color."""
@@ -266,8 +267,8 @@ class QGraphicsDropShadowEffect(QGraphicsEffect):
         color = QColor(color)
         if self._color != color:
             self._color = color
-            self.update()
-            self.colorChanged.emit(QColor(color))
+            type(self).update(self)
+            _signal(self, "colorChanged").emit(QColor(color))
 
     def offset(self):
         """Return the shadow offset from the source."""
@@ -279,10 +280,10 @@ class QGraphicsDropShadowEffect(QGraphicsEffect):
             args *= 2
         offset = QPointF(*args)
         if offset != self._offset:
-            self.updateBoundingRect()
+            type(self).updateBoundingRect(self)
             self._offset = offset
-            self.updateBoundingRect()
-            self.offsetChanged.emit(QPointF(offset))
+            type(self).updateBoundingRect(self)
+            _signal(self, "offsetChanged").emit(QPointF(offset))
 
     def xOffset(self):
         """Return the horizontal shadow offset."""
@@ -294,11 +295,11 @@ class QGraphicsDropShadowEffect(QGraphicsEffect):
 
     def setXOffset(self, dx):
         """Set the horizontal offset, preserving the vertical offset."""
-        self.setOffset(dx, self.yOffset())
+        type(self).setOffset(self, dx, type(self).yOffset(self))
 
     def setYOffset(self, dy):
         """Set the vertical offset, preserving the horizontal offset."""
-        self.setOffset(self.xOffset(), dy)
+        type(self).setOffset(self, type(self).xOffset(self), dy)
 
     def boundingRectFor(self, sourceRect):
         """Return the union of the source and the offset shadow's extents."""
@@ -309,7 +310,7 @@ class QGraphicsDropShadowEffect(QGraphicsEffect):
     def draw(self, painter):
         """Composite the Skia shadow and the source."""
         sigma = self._radius / 2
-        image_filter = skia.ImageFilters.DropShadow(self.xOffset(), self.yOffset(), sigma, sigma,
+        image_filter = skia.ImageFilters.DropShadow(type(self).xOffset(self), type(self).yOffset(self), sigma, sigma,
                                                   self._color.rgba())
         self._draw_layer(painter, skia.Paint(ImageFilter=image_filter))
 
@@ -334,8 +335,8 @@ class QGraphicsColorizeEffect(QGraphicsEffect):
         color = QColor(color)
         if self._color != color:
             self._color = color
-            self.update()
-            self.colorChanged.emit(QColor(color))
+            type(self).update(self)
+            _signal(self, "colorChanged").emit(QColor(color))
 
     def strength(self):
         """Return the blend strength between zero and one."""
@@ -346,13 +347,13 @@ class QGraphicsColorizeEffect(QGraphicsEffect):
         strength = max(0., min(1., float(strength)))
         if strength != self._strength:
             self._strength = strength
-            self.update()
-            self.strengthChanged.emit(strength)
+            type(self).update(self)
+            _signal(self, "strengthChanged").emit(strength)
 
     def draw(self, painter):
         """Apply a luminance-derived color matrix to the source."""
         if not self._strength:
-            self.drawSource(painter)
+            type(self).drawSource(self, painter)
             return
         matrix = []
         for row, tint in enumerate((self._color.redF(), self._color.greenF(), self._color.blueF())):
@@ -384,8 +385,8 @@ class QGraphicsOpacityEffect(QGraphicsEffect):
         opacity = max(0., min(1., float(opacity)))
         if self._opacity != opacity:
             self._opacity = opacity
-            self.update()
-            self.opacityChanged.emit(opacity)
+            type(self).update(self)
+            _signal(self, "opacityChanged").emit(opacity)
 
     def opacityMask(self):
         """Return a copy of the brush used as an alpha mask."""
@@ -396,13 +397,13 @@ class QGraphicsOpacityEffect(QGraphicsEffect):
         mask = QBrush(mask)
         if self._mask != mask:
             self._mask = mask
-            self.update()
-            self.opacityMaskChanged.emit(QBrush(mask))
+            type(self).update(self)
+            _signal(self, "opacityMaskChanged").emit(QBrush(mask))
 
     def draw(self, painter):
         """Composite once using the configured opacity and alpha mask."""
         mask = self._mask if self._mask.style() != Qt.NoBrush else None
         if self._opacity == 1 and mask is None:
-            self.drawSource(painter)
+            type(self).drawSource(self, painter)
         elif self._opacity:
             self._draw_layer(painter, skia.Paint(Alphaf=self._opacity), mask)

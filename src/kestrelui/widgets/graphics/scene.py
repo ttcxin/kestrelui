@@ -9,6 +9,7 @@ from weakref import WeakSet
 
 import skia
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
 from kestrelui.gui import QBrush, QFont as _QFont, QPalette as _QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
 from kestrelui.gui.events import QFocusEvent
@@ -81,7 +82,7 @@ def _cells(bounds):
 
 
 def _target_rect(painter):
-    return QRectF(0, 0, painter.viewport().width(), painter.viewport().height())
+    return QRectF(0, 0, _class_method(painter.viewport(), "width")(), _class_method(painter.viewport(), "height")())
 
 
 def _fit_transform(source, target, mode):
@@ -207,9 +208,9 @@ class QGraphicsScene(QObject):
         if not self._deleted and not self._destroying:
             from .view import QGraphicsView
 
-            for view in self.views():
+            for view in type(self).views(self):
                 QGraphicsView.setScene(view, None)
-            self.clear()
+            type(self).clear(self)
         super()._destroy()
 
 
@@ -250,9 +251,9 @@ class QGraphicsScene(QObject):
 
     def _notify_widgets(self, kind):
         for item in tuple(self._members):
-            if item._scene is self and item.isWidget():
-                item.sceneEvent(QEvent(kind))
-        self.update()
+            if item._scene is self and type(item).isWidget(item):
+                _virtual(item, "sceneEvent")(QEvent(kind))
+        type(self).update(self)
 
     def minimumRenderSize(self):
         """Return the minimum projected width or height required for drawing."""
@@ -261,7 +262,7 @@ class QGraphicsScene(QObject):
     def setMinimumRenderSize(self, size):
         """Skip items that project smaller than this pixel threshold."""
         self._minimum_render_size = float(size)
-        self.update()
+        type(self).update(self)
 
     def focusOnTouch(self):
         """Return whether a touch-generated pointer press may change focus."""
@@ -277,33 +278,33 @@ class QGraphicsScene(QObject):
 
     def activePanel(self):
         """Return the scene's current activation panel when a view is active."""
-        return self._active_panel if self.isActive() else None
+        return self._active_panel if type(self).isActive(self) else None
 
     def setActivePanel(self, item):
         """Change which panel receives window activation and focus."""
-        if item is not None and (item._scene is not self or not item.isPanel() or not item.isVisible()):
+        if item is not None and (item._scene is not self or not type(item).isPanel(item) or not type(item).isVisible(item)):
             return
         old = self._active_panel
         if old is item:
             return
         self._active_panel = item
         if old is not None:
-            self.sendEvent(old, QEvent(QEvent.WindowDeactivate))
+            type(self).sendEvent(self, old, QEvent(QEvent.WindowDeactivate))
         if item is not None:
-            self.sendEvent(item, QEvent(QEvent.WindowActivate))
+            type(self).sendEvent(self, item, QEvent(QEvent.WindowActivate))
         if self._focus_item is not None and self._focus_item.panel() is not item:
-            self.setFocusItem(None)
-        self.update()
+            type(self).setFocusItem(self, None)
+        type(self).update(self)
 
     def activeWindow(self):
         """Return the active panel if it is a graphics window."""
-        panel = self.activePanel()
+        panel = type(self).activePanel(self)
         return panel if panel is not None and panel.isWindow() else None
 
     def setActiveWindow(self, widget):
         """Activate a graphics window belonging to this scene."""
         if widget is None or widget.isWindow():
-            self.setActivePanel(widget)
+            type(self).setActivePanel(self, widget)
 
     def _blocking_panel(self, item):
         for panel in sorted(self._modal_panels, key=QGraphicsItem._order_key, reverse=True):
@@ -320,7 +321,7 @@ class QGraphicsScene(QObject):
 
     def _enforce_modal_panel(self):
         if self._focus_item is not None and self._blocking_panel(self._focus_item) is not None:
-            self.setFocusItem(None)
+            type(self).setFocusItem(self, None)
         for kind in self._grabs:
             for item, _ in tuple(self._grabs[kind]):
                 if self._blocking_panel(item) is not None:
@@ -344,9 +345,9 @@ class QGraphicsScene(QObject):
         """Restore focused-item delivery when entering the scene."""
         self._has_scene_focus = True
         if self._focus_item is None:
-            self.setFocusItem(self._last_focus_item, event.reason())
+            type(self).setFocusItem(self, self._last_focus_item, event.reason())
         if self._focus_item is None and event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
-            self.focusNextPrevChild(event.reason() == Qt.TabFocusReason)
+            _virtual(self, "focusNextPrevChild")(event.reason() == Qt.TabFocusReason)
         event.accept()
 
     def focusOutEvent(self, event):
@@ -354,7 +355,7 @@ class QGraphicsScene(QObject):
         self._has_scene_focus = False
         if self._focus_item is not None:
             self._last_focus_item = self._focus_item
-        self.setFocusItem(None, event.reason())
+        type(self).setFocusItem(self, None, event.reason())
         event.accept()
 
     def focusNextPrevChild(self, next):
@@ -362,7 +363,7 @@ class QGraphicsScene(QObject):
         from .layouts import QGraphicsWidget
 
         widgets = [item for item in self._members if isinstance(item, QGraphicsWidget)
-                   and item.focusPolicy() & Qt.TabFocus and item.isVisible() and item.isEnabled()
+                   and item.focusPolicy() & Qt.TabFocus and type(item).isVisible(item) and type(item).isEnabled(item)
                    and self._blocking_panel(item) is None]
         if not widgets:
             return False
@@ -375,13 +376,13 @@ class QGraphicsScene(QObject):
         step = 1 if next else -1
         index = widgets.index(focus) + step if focus in widgets else (0 if next else -1)
         widget = widgets[index % len(widgets)]
-        self.setFocusItem(widget, Qt.TabFocusReason if next else Qt.BacktabFocusReason)
+        type(self).setFocusItem(self, widget, Qt.TabFocusReason if next else Qt.BacktabFocusReason)
         return True
 
     def _send_keyboard_event(self, event):
         item = self._grabber("keyboard") or self._focus_item
         event.setAccepted(item is not None)
-        if item is not None and not self.sendEvent(item, event):
+        if item is not None and not type(self).sendEvent(self, item, event):
             event.ignore()
 
     def keyPressEvent(self, event):
@@ -390,7 +391,7 @@ class QGraphicsScene(QObject):
             return
         self._send_keyboard_event(event)
         if not event.isAccepted() and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
-            event.setAccepted(self.focusNextPrevChild(event.key() == Qt.Key_Tab
+            event.setAccepted(_virtual(self, "focusNextPrevChild")(event.key() == Qt.Key_Tab
                                                       and not event.modifiers() & Qt.ShiftModifier))
 
     def _activate_shortcut(self, event):
@@ -424,7 +425,7 @@ class QGraphicsScene(QObject):
             widget, key, shortcut_id = matches[0]
             from kestrelui.gui.events import QShortcutEvent
 
-            self.sendEvent(widget, QShortcutEvent(QKeySequence(key), shortcut_id, len(matches) + len(actions) > 1))
+            type(self).sendEvent(self, widget, QShortcutEvent(QKeySequence(key), shortcut_id, len(matches) + len(actions) > 1))
         event.accept()
         return True
 
@@ -436,7 +437,7 @@ class QGraphicsScene(QObject):
         """Send committed and preedit text to the focus item."""
         item = self._focus_item
         event.setAccepted(item is not None and bool(item._flags & item.ItemAcceptsInputMethod))
-        if event.isAccepted() and not self.sendEvent(item, event):
+        if event.isAccepted() and not type(self).sendEvent(self, item, event):
             event.ignore()
 
     def inputMethodQuery(self, query):
@@ -444,24 +445,24 @@ class QGraphicsScene(QObject):
         item = self._focus_item
         if item is None:
             return None
-        result = type(item).inputMethodQuery(item, query)
-        return item.mapRectToScene(QRectF(result)) if isinstance(result, (QRect, QRectF)) else result
+        result = _virtual(item, "inputMethodQuery")(query)
+        return type(item).mapRectToScene(item, QRectF(result)) if isinstance(result, (QRect, QRectF)) else result
 
     def _positioned_event(self, event, targets):
         viewport = event.widget()
         view = viewport.parentWidget() if viewport is not None else None
         for item in targets:
-            if item is None or not item.isEnabled() or self._blocking_panel(item) is not None:
+            if item is None or not type(item).isEnabled(item) or self._blocking_panel(item) is not None:
                 continue
             if view in self._views:
                 mapping = view.viewportTransform()
-                position = item.deviceTransform(mapping).inverted()[0].map(mapping.map(event.scenePos()))
+                position = type(item).deviceTransform(item, mapping).inverted()[0].map(mapping.map(event.scenePos()))
             else:
-                position = item.mapFromScene(event.scenePos())
+                position = type(item).mapFromScene(item, event.scenePos())
             event.setPos(position)
             event.accept()
             try:
-                if self.sendEvent(item, event) and event.isAccepted():
+                if type(self).sendEvent(self, item, event) and event.isAccepted():
                     return item
             finally:
                 event.setPos(event.scenePos())
@@ -473,7 +474,7 @@ class QGraphicsScene(QObject):
         view = viewport.parentWidget() if viewport is not None else None
         if view in self._views:
             return view.items(view.viewportTransform().map(event.scenePos()))
-        return self.items(event.scenePos())
+        return type(self).items(self, event.scenePos())
 
     def wheelEvent(self, event):
         """Offer scrolling to the topmost eligible item under the pointer."""
@@ -502,7 +503,7 @@ class QGraphicsScene(QObject):
         previous = self._drop_target
         target = None
         for item in self._event_items(event):
-            if not item.acceptDrops():
+            if not type(item).acceptDrops(item):
                 continue
             if item is previous:
                 target = item
@@ -516,7 +517,7 @@ class QGraphicsScene(QObject):
                 break
         if target is not previous and previous is not None:
             leave = QGraphicsSceneDragDropEvent(QEvent.GraphicsSceneDragLeave)
-            self.sendEvent(previous, leave)
+            type(self).sendEvent(self, previous, leave)
         self._drop_target = target
         self._positioned_event(event, (target,))
 
@@ -545,21 +546,21 @@ class QGraphicsScene(QObject):
 
     def setSceneRect(self, *args):
         """Set the scene's logical boundary, or a null rectangle for automatic bounds."""
-        previous = self.sceneRect()
+        previous = type(self).sceneRect(self)
         self._explicit_rect = QRectF(*args)
-        rect = self.sceneRect()
+        rect = type(self).sceneRect(self)
         if rect != previous:
             self._emitted_bounds = self._growing_bounds
-            self.sceneRectChanged.emit(rect)
-        self.update()
+            _signal(self, "sceneRectChanged").emit(rect)
+        type(self).update(self)
 
     def width(self):
         """Return the scene rectangle's width."""
-        return self.sceneRect().width()
+        return type(self).sceneRect(self).width()
 
     def height(self):
         """Return the scene rectangle's height."""
-        return self.sceneRect().height()
+        return type(self).sceneRect(self).height()
 
     def itemsBoundingRect(self):
         """Return the union of current item bounds in scene coordinates."""
@@ -600,7 +601,7 @@ class QGraphicsScene(QObject):
 
     def _attach(self, item, *, deferred=False, checked=False):
         if not checked:
-            destination = item.itemChange(item.ItemSceneChange, self)
+            destination = _virtual(item, "itemChange")(item.ItemSceneChange, self)
             if destination is not self:
                 if destination is not None:
                     destination.addItem(item)
@@ -624,21 +625,21 @@ class QGraphicsScene(QObject):
                 self._index_item(member)
             if member._selected:
                 self._selection_changed(member)
-            member.itemChange(member.ItemSceneHasChanged, self)
-            if member.isWidget():
+            _virtual(member, "itemChange")(member.ItemSceneHasChanged, self)
+            if type(member).isWidget(member):
                 self._shortcut_items.update(member._pending_shortcuts)
                 member._pending_shortcuts.clear()
                 if member._graphics_actions:
                     self._action_widgets[member] = None
-            if member._requested_active or (member.isPanel() and self._active_panel is None):
-                self.setActivePanel(member.panel())
+            if member._requested_active or (type(member).isPanel(member) and self._active_panel is None):
+                type(self).setActivePanel(self, member.panel())
         self._schedule_change()
 
     def addItem(self, item):
         """Add an item and its descendants, transferring scene ownership."""
         if item._scene is self:
             return
-        destination = item.itemChange(item.ItemSceneChange, self)
+        destination = _virtual(item, "itemChange")(item.ItemSceneChange, self)
         if destination is not self:
             if destination is not None:
                 destination.addItem(item)
@@ -646,7 +647,7 @@ class QGraphicsScene(QObject):
         if item._scene is not None:
             item._scene.removeItem(item)
         if item._parent_item is not None and item._parent_item._scene is not self:
-            item.setParentItem(None)
+            type(item).setParentItem(item, None)
         with self._selection_batch():
             self._attach(item, checked=True)
 
@@ -658,7 +659,7 @@ class QGraphicsScene(QObject):
             if self._last_focus_item is member:
                 self._last_focus_item = None
             if self._active_panel is member:
-                self.setActivePanel(None)
+                type(self).setActivePanel(self, None)
             if self._drop_target is member:
                 self._drop_target = None
             if member.isWidget():
@@ -691,7 +692,7 @@ class QGraphicsScene(QObject):
             with self._selection_batch():
                 self._detach(item)
                 if item._parent_item is not None:
-                    item.setParentItem(None)
+                    type(item).setParentItem(item, None)
 
     def clear(self):
         """Delete all items owned by the scene and keep the scene itself."""
@@ -707,7 +708,7 @@ class QGraphicsScene(QObject):
                     if item._effect is not None:
                         item._effect._destroy()
                     if item._parent_item is not None:
-                        item.setParentItem(None)
+                        type(item).setParentItem(item, None)
 
     @staticmethod
     def _pen_brush(item, rest, pen, brush):
@@ -724,7 +725,7 @@ class QGraphicsScene(QObject):
     def _add_shape(self, cls, args, pen=None, brush=None):
         count = 4 if args and isinstance(args[0], (int, float)) else 1
         item = cls(*args[:count])
-        self.addItem(self._pen_brush(item, args[count:], pen, brush))
+        type(self).addItem(self, self._pen_brush(item, args[count:], pen, brush))
         return item
 
     def addRect(self, *args, pen=None, brush=None):
@@ -750,7 +751,7 @@ class QGraphicsScene(QObject):
     def addPixmap(self, pixmap):
         """Create and add a pixmap item."""
         item = QGraphicsPixmapItem(pixmap)
-        self.addItem(item)
+        type(self).addItem(self, item)
         return item
 
     def addSimpleText(self, text, font=None):
@@ -758,7 +759,7 @@ class QGraphicsScene(QObject):
         item = QGraphicsSimpleTextItem(text)
         if font is not None:
             item.setFont(font)
-        self.addItem(item)
+        type(self).addItem(self, item)
         return item
 
     def addText(self, text, font=None):
@@ -766,7 +767,7 @@ class QGraphicsScene(QObject):
         item = QGraphicsTextItem(text)
         if font is not None:
             item.setFont(font)
-        self.addItem(item)
+        type(self).addItem(self, item)
         return item
 
     def addWidget(self, widget, flags=Qt.Widget):
@@ -775,7 +776,7 @@ class QGraphicsScene(QObject):
 
         proxy = QGraphicsProxyWidget(wFlags=flags)
         proxy.setWidget(widget)
-        self.addItem(proxy)
+        type(self).addItem(self, proxy)
         return proxy
 
     def createItemGroup(self, items):
@@ -785,7 +786,7 @@ class QGraphicsScene(QObject):
         while parent is not None and any(not parent.isAncestorOf(item) for item in items):
             parent = parent.parentItem()
         group = QGraphicsItemGroup(parent)
-        self.addItem(group)
+        type(self).addItem(self, group)
         for item in items:
             group.addToGroup(item)
         return group
@@ -794,7 +795,7 @@ class QGraphicsScene(QObject):
         """Ungroup children, preserving their transforms and the scene."""
         for item in group.childItems():
             group.removeFromGroup(item)
-        self.removeItem(group)
+        type(self).removeItem(self, group)
 
     def _schedule_change(self):
         if not self._change_posted:
@@ -821,11 +822,11 @@ class QGraphicsScene(QObject):
         if self._growing_bounds != self._emitted_bounds:
             self._emitted_bounds = self._growing_bounds
             if self._explicit_rect.isNull():
-                self.sceneRectChanged.emit(_rect(self._growing_bounds))
+                _signal(self, "sceneRectChanged").emit(_rect(self._growing_bounds))
         boxes = self._damage if self._dirty_bounds is None else [self._dirty_bounds]
         self._damage, self._dirty_bounds = [], None
         if boxes:
-            self.changed.emit([_rect(box) for box in boxes])
+            _signal(self, "changed").emit([_rect(box) for box in boxes])
 
     def _geometry_dirty(self, item):
         if item not in self._needs_index:
@@ -856,7 +857,7 @@ class QGraphicsScene(QObject):
         if item._bounds_cache is not None:
             self._grid.remove(item)
         rect_item = type(item) is QGraphicsRectItem
-        bound = item.boundingRect
+        bound = _virtual(item, 'boundingRect')
         if rect_item and getattr(bound, "__func__", None) is _RECT_BOUNDS:
             # Rectangle bounds are replaced on mutation and the scene reads
             # them without changing the public value returned by the item.
@@ -878,7 +879,7 @@ class QGraphicsScene(QObject):
             scene_box = _box(matrix.mapRect(bounds))
         effect = item._effect
         if effect is not None and effect.isEnabled():
-            effect_bounds = bounds.united(item.childrenBoundingRect()) if item._child_items else bounds
+            effect_bounds = bounds.united(type(item).childrenBoundingRect(item)) if item._child_items else bounds
             paint_box = _box(matrix.mapRect(effect.boundingRectFor(effect_bounds)))
         else:
             paint_box = scene_box
@@ -930,12 +931,12 @@ class QGraphicsScene(QObject):
 
     @staticmethod
     def _hit_enabled(item):
-        return item._bounds_cache is not None and item.isVisible() and item.effectiveOpacity() > 0
+        return item._bounds_cache is not None and type(item).isVisible(item) and type(item).effectiveOpacity(item) > 0
 
     @staticmethod
     def _local_point(item, point, transform, device):
         if device is not None and item._ignores_transform():
-            inverse, ok = item.deviceTransform(transform).inverted()
+            inverse, ok = type(item).deviceTransform(item, transform).inverted()
             return inverse.map(device) if ok else None
         matrix = item._scene_matrix()
         if matrix.type() <= QTransform.TxTranslate:
@@ -970,7 +971,7 @@ class QGraphicsScene(QObject):
             if item._parent_item is not None and not self._hit_enabled(item):
                 continue
             local = self._local_point(item, point, transform, device)
-            if local is None or not (cache[2].contains(local) if mode & 2 else item.contains(local)):
+            if local is None or not (cache[2].contains(local) if mode & 2 else _virtual(item, "contains")(local)):
                 continue
             if item._parent_item is None or self._passes_clip(item, point, transform, device):
                 yield item
@@ -983,7 +984,7 @@ class QGraphicsScene(QObject):
             unscaled = transform is not None and item in self._unscaled
             if not unscaled and not _overlaps(item._bounds_cache[0], bounds):
                 continue
-            matrix = (item.deviceTransform(transform) * transform.inverted()[0]
+            matrix = (type(item).deviceTransform(item, transform) * transform.inverted()[0]
                       if unscaled else item._scene_matrix())
             inverse, ok = matrix.inverted()
             if not ok:
@@ -992,9 +993,9 @@ class QGraphicsScene(QObject):
             parent = item._parent_item
             while parent is not None:
                 if parent._flags & parent.ItemClipsChildrenToShape:
-                    local_query = local_query.intersected(parent.mapToItem(item, parent.shape()))
+                    local_query = local_query.intersected(type(parent).mapToItem(parent, item, _virtual(parent, "shape")()))
                 parent = parent._parent_item
-            if item.collidesWithPath(local_query, mode):
+            if _virtual(item, "collidesWithPath")(local_query, mode):
                 yield item
 
     def items(self, *args, mode=Qt.IntersectsItemShape, order=Qt.DescendingOrder, deviceTransform=None):
@@ -1045,7 +1046,7 @@ class QGraphicsScene(QObject):
         candidates = self._area_candidates(item._bounds_cache[0])
         hits = (other for other in candidates if other is not item and self._hit_enabled(other)
                 and _overlaps(other._bounds_cache[0], item._bounds_cache[0])
-                and item.collidesWithItem(other, mode))
+                and _virtual(item, "collidesWithItem")(other, mode))
         return sorted(hits, key=QGraphicsItem._order_key, reverse=True)
 
     @contextmanager
@@ -1057,7 +1058,7 @@ class QGraphicsScene(QObject):
             self._selection_depth -= 1
             if self._selection_depth == 0 and self._selection_pending:
                 self._selection_pending = False
-                self.selectionChanged.emit()
+                _signal(self, "selectionChanged").emit()
 
     def _selection_changed(self, item):
         if item._selected:
@@ -1067,7 +1068,7 @@ class QGraphicsScene(QObject):
         if self._selection_depth:
             self._selection_pending = True
         else:
-            self.selectionChanged.emit()
+            _signal(self, "selectionChanged").emit()
 
     def selectedItems(self):
         """Return the scene's currently selected top-level selections."""
@@ -1076,8 +1077,8 @@ class QGraphicsScene(QObject):
     def clearSelection(self):
         """Deselect every selected item in a single notification."""
         with self._selection_batch():
-            for item in self.selectedItems():
-                item.setSelected(False)
+            for item in type(self).selectedItems(self):
+                type(item).setSelected(item, False)
 
     def selectionArea(self):
         """Return a copy of the latest selection path."""
@@ -1097,15 +1098,15 @@ class QGraphicsScene(QObject):
 
     def _select_area(self, path, operation, mode, transform, keep=()):
         self._selection_area = QPainterPath(path)
-        hits = {item.group() or item for item in self.items(path, mode, Qt.DescendingOrder, transform)}
-        hits.update(item for item in keep if item.scene() is self)
+        hits = {type(item).group(item) or item for item in type(self).items(self, path, mode, Qt.DescendingOrder, transform)}
+        hits.update(item for item in keep if type(item).scene(item) is self)
         with self._selection_batch():
             if operation == Qt.ReplaceSelection:
-                for item in self.selectedItems():
+                for item in type(self).selectedItems(self):
                     if item not in hits:
-                        item.setSelected(False)
+                        type(item).setSelected(item, False)
             for item in hits:
-                item.setSelected(True)
+                type(item).setSelected(item, True)
 
     def setStickyFocus(self, enabled):
         """Choose whether background clicks retain the focus item."""
@@ -1124,7 +1125,7 @@ class QGraphicsScene(QObject):
         if item is not None:
             item = item._resolved_focus_proxy()
         if item is not None and (item._scene is not self or not item._flags & item.ItemIsFocusable
-                                 or not item.isEnabled() or not item.isVisible()
+                                 or not type(item).isEnabled(item) or not type(item).isVisible(item)
                                  or self._blocking_panel(item) is not None):
             return
         old = self._focus_item
@@ -1132,12 +1133,12 @@ class QGraphicsScene(QObject):
             return
         self._focus_item = item
         if old is not None:
-            self.sendEvent(old, QFocusEvent(QEvent.FocusOut, reason))
+            type(self).sendEvent(self, old, QFocusEvent(QEvent.FocusOut, reason))
         if item is not None:
-            self.sendEvent(item, QFocusEvent(QEvent.FocusIn, reason))
+            type(self).sendEvent(self, item, QFocusEvent(QEvent.FocusIn, reason))
         for view in self._views:
             view._sync_input_method()
-        self.focusItemChanged.emit(item, old, reason)
+        _signal(self, "focusItemChanged").emit(item, old, reason)
 
     def mouseGrabberItem(self):
         """Return the item at the top of the mouse grab stack."""
@@ -1157,19 +1158,19 @@ class QGraphicsScene(QObject):
         if stack and not stack[-1][1]:
             stack.pop()
         if old is not None:
-            self.sendEvent(old, QEvent(QEvent.UngrabMouse if kind == "mouse" else QEvent.UngrabKeyboard))
+            type(self).sendEvent(self, old, QEvent(QEvent.UngrabMouse if kind == "mouse" else QEvent.UngrabKeyboard))
         stack[:] = [(grabbing, manual) for grabbing, manual in stack if grabbing is not item]
         stack.append((item, explicit))
-        self.sendEvent(item, QEvent(QEvent.GrabMouse if kind == "mouse" else QEvent.GrabKeyboard))
+        type(self).sendEvent(self, item, QEvent(QEvent.GrabMouse if kind == "mouse" else QEvent.GrabKeyboard))
 
     def _remove_grabber(self, kind, item):
         stack = self._grabs[kind]
         old = self._grabber(kind)
         stack[:] = [(grabbing, manual) for grabbing, manual in stack if grabbing is not item]
         if old is item:
-            self.sendEvent(old, QEvent(QEvent.UngrabMouse if kind == "mouse" else QEvent.UngrabKeyboard))
+            type(self).sendEvent(self, old, QEvent(QEvent.UngrabMouse if kind == "mouse" else QEvent.UngrabKeyboard))
             if stack:
-                self.sendEvent(stack[-1][0], QEvent(QEvent.GrabMouse if kind == "mouse" else QEvent.GrabKeyboard))
+                type(self).sendEvent(self, stack[-1][0], QEvent(QEvent.GrabMouse if kind == "mouse" else QEvent.GrabKeyboard))
 
     def helpEvent(self, event):
         """Ask the topmost hit item for help at the current position."""
@@ -1178,10 +1179,10 @@ class QGraphicsScene(QObject):
         if view is not None and getattr(view, "_graphics_scene", None) is self:
             hits = view.items(view.viewportTransform().map(event.scenePos()).toPoint())
         else:
-            hits = self.items(event.scenePos())
+            hits = type(self).items(self, event.scenePos())
         for item in hits:
             event.ignore()
-            if self.sendEvent(item, event) and event.isAccepted():
+            if type(self).sendEvent(self, item, event) and event.isAccepted():
                 return
         event.ignore()
 
@@ -1191,12 +1192,12 @@ class QGraphicsScene(QObject):
         if event.type() == QEvent.InputMethodQuery:
             for query in Qt.InputMethodQuery:
                 if query.value > 0 and query.value.bit_count() == 1 and event.queries() & query:
-                    event.setValue(query, type(self).inputMethodQuery(self, query))
+                    event.setValue(query, _virtual(self, "inputMethodQuery")(query))
             event.accept()
             return True
         if handler is None:
             return super().event(event)
-        getattr(type(self), handler)(self, event)
+        _virtual(self, handler)(event)
         return event.isAccepted()
 
     def _dispatch_view_pointer(self, event):
@@ -1225,7 +1226,7 @@ class QGraphicsScene(QObject):
     def sendEvent(self, item, event):
         """Run installed scene filters, then deliver the event to an item."""
         if item._scene is not self or (
-                not item.isEnabled() and event.type() not in (
+                not type(item).isEnabled(item) and event.type() not in (
                     QEvent.FocusOut, QEvent.UngrabMouse, QEvent.UngrabKeyboard)):
             return False
         for receiver in _ancestors(item):
@@ -1234,20 +1235,20 @@ class QGraphicsScene(QObject):
         for receiver in tuple(item._filters):
             if receiver._scene is self and receiver.isEnabled() and receiver.sceneEventFilter(item, event):
                 return True
-        return item.sceneEvent(event)
+        return _virtual(item, "sceneEvent")(event)
 
     def _begin_item_drag(self, item, event):
         control = bool(event.modifiers() & Qt.ControlModifier)
-        self._drag_click = (item, control, item.isSelected())
+        self._drag_click = (item, control, type(item).isSelected(item))
         self._drag_moved = False
         with self._selection_batch():
-            if item._flags & item.ItemIsSelectable and not item.isSelected():
+            if item._flags & item.ItemIsSelectable and not type(item).isSelected(item):
                 if not control:
-                    self.clearSelection()
-                item.setSelected(True)
+                    type(self).clearSelection(self)
+                type(item).setSelected(item, True)
         self._drag_origin = event.scenePos()
         if item._flags & item.ItemIsMovable:
-            movable = {candidate for candidate in (*self.selectedItems(), item)
+            movable = {candidate for candidate in (*type(self).selectedItems(self), item)
                        if candidate._flags & candidate.ItemIsMovable}
             self._drag_items = {candidate: candidate.pos() for candidate in movable
                                 if not any(ancestor in movable for ancestor in _ancestors(candidate))}
@@ -1262,7 +1263,7 @@ class QGraphicsScene(QObject):
             parent = item._parent_item
             delta = point - self._drag_origin if parent is None else (
                 parent.mapFromScene(point) - parent.mapFromScene(self._drag_origin))
-            item.setPos(position + delta)
+            type(item).setPos(item, position + delta)
 
     def _end_item_drag(self, event):
         if self._drag_click is not None and not self._drag_moved:
@@ -1270,9 +1271,9 @@ class QGraphicsScene(QObject):
             if item._scene is self and item._flags & item.ItemIsSelectable:
                 with self._selection_batch():
                     if control and already:
-                        item.setSelected(False)
+                        type(item).setSelected(item, False)
                     elif not control:
-                        for selected in self.selectedItems():
+                        for selected in type(self).selectedItems(self):
                             if selected is not item:
                                 selected.setSelected(False)
         self._drag_click = None
@@ -1285,7 +1286,7 @@ class QGraphicsScene(QObject):
     def setBackgroundBrush(self, brush):
         """Set a new scene background brush."""
         self._background = QBrush(brush)
-        self.invalidate(layers=self.BackgroundLayer)
+        type(self).invalidate(self, layers=self.BackgroundLayer)
 
     def foregroundBrush(self):
         """Return the scene foreground brush."""
@@ -1294,7 +1295,7 @@ class QGraphicsScene(QObject):
     def setForegroundBrush(self, brush):
         """Set a new scene foreground brush."""
         self._foreground = QBrush(brush)
-        self.invalidate(layers=self.ForegroundLayer)
+        type(self).invalidate(self, layers=self.ForegroundLayer)
 
     def drawBackground(self, painter, rect):
         """Paint the scene background under the items."""
@@ -1313,15 +1314,15 @@ class QGraphicsScene(QObject):
         rect = QRectF(*args)
         for view in self._views:
             view._scene_invalidated(rect, layers)
-        self.update(rect)
+        type(self).update(self, rect)
 
     def update(self, *args):
         """Queue changed notifications for a scene rectangle or the whole scene."""
         rect = QRectF(*args)
         if rect.isNull():
-            rect = self.sceneRect()
+            rect = type(self).sceneRect(self)
             for view in self._views:
-                view.viewport().update()
+                _class_method(view.viewport(), "update")()
         self._queue_box(_box(rect))
 
     def render(self, painter, target=None, source=None, mode=Qt.KeepAspectRatio):
@@ -1329,9 +1330,9 @@ class QGraphicsScene(QObject):
         if isinstance(painter, QPrinter):
             with QPainter(painter) as output:
                 if output.isActive():
-                    self.render(output, target, source, mode)
+                    type(self).render(self, output, target, source, mode)
             return
-        source = self.sceneRect() if source is None or source.isNull() else QRectF(source)
+        source = type(self).sceneRect(self) if source is None or source.isNull() else QRectF(source)
         target = _target_rect(painter) if target is None or target.isNull() else QRectF(target)
         if source.isEmpty() or target.isEmpty():
             return
@@ -1339,7 +1340,7 @@ class QGraphicsScene(QObject):
         painter.save()
         try:
             painter.setClipRect(target.intersected(mapping.mapRect(source)), Qt.IntersectClip)
-            self._draw(painter, mapping, source, None, self.drawBackground, self.drawForeground)
+            self._draw(painter, mapping, source, None, _virtual(self, "drawBackground"), _virtual(self, "drawForeground"))
         finally:
             painter.restore()
 
@@ -1359,20 +1360,20 @@ class QGraphicsScene(QObject):
                 continue
             bounds = cache[1]
             if item in self._unscaled:
-                bounds = _box(item.deviceTransform(mapping).mapRect(cache[2]))
+                bounds = _box(type(item).deviceTransform(item, mapping).mapRect(cache[2]))
                 if not _overlaps(bounds, output):
                     continue
             elif not _overlaps(bounds, box) and not (item._selected and _overlaps(bounds, query)):
                 continue
             elif rotated and not item._selected:
                 projected = (mapping.mapRect(_rect(bounds)) if item._effect is not None
-                             else item.deviceTransform(mapping).mapRect(cache[2]))
+                             else type(item).deviceTransform(item, mapping).mapRect(cache[2]))
                 if not _overlaps(_box(projected), output):
                     continue
             if item._parent_item is not None and not self._hit_enabled(item):
                 continue
             if self._minimum_render_size > 0:
-                projected = item.deviceTransform(mapping).mapRect(cache[2])
+                projected = type(item).deviceTransform(item, mapping).mapRect(cache[2])
                 if min(projected.width(), projected.height()) < self._minimum_render_size:
                     continue
             hits.append(item)
@@ -1393,9 +1394,9 @@ class QGraphicsScene(QObject):
             option._frame_style_widget = frame_style_widget
         app = QApplication.instance()
         if self._scene_palette is not None:
-            option.palette = self.palette()
+            option.palette = type(self).palette(self)
         elif viewport is not None:
-            option.palette = viewport.palette()
+            option.palette = type(viewport).palette(viewport)
         elif app is not None:
             option.palette = app.palette()
         items = self._visible_items(mapping, exposed, device_exposed)
@@ -1441,24 +1442,24 @@ class QGraphicsScene(QObject):
             return
         uses_scene_world = (scene_world is not None and item._scene_matrix().isIdentity()
                             and not item._ignores_transform())
-        transform = mapping if uses_scene_world else item.deviceTransform(mapping)
+        transform = mapping if uses_scene_world else type(item).deviceTransform(item, mapping)
         painter.save()
         try:
             for parent in _ancestors(item):
                 if parent._flags & parent.ItemClipsChildrenToShape:
                     painter.setWorldTransform(parent.deviceTransform(mapping) * base)
-                    painter.setClipPath(parent.shape(), Qt.IntersectClip)
+                    painter.setClipPath(_virtual(parent, "shape")(), Qt.IntersectClip)
             if not uses_scene_world or item._parent_item is not None:
                 painter.setWorldTransform(transform * base)
-            alpha = opacity * item.effectiveOpacity()
+            alpha = opacity * type(item).effectiveOpacity(item)
             if alpha != painter.opacity():
                 painter.setOpacity(alpha)
             if item._flags & item.ItemClipsToShape:
-                painter.setClipPath(item.shape(), Qt.IntersectClip)
+                painter.setClipPath(_virtual(item, "shape")(), Qt.IntersectClip)
             if use_effect:
                 inverse = transform.inverted()[0]
                 descendants = effect_children.get(item, ())
-                bounds = cache[2].united(item.childrenBoundingRect()) if descendants else cache[2]
+                bounds = cache[2].united(type(item).childrenBoundingRect(item)) if descendants else cache[2]
 
                 def source(target):
                     for child in descendants:
@@ -1466,7 +1467,7 @@ class QGraphicsScene(QObject):
                             self._paint_item(target, child, option, viewport, exposed, mapping, inverse, opacity,
                                              effect_children)
                     if not item._flags & item.ItemHasNoContents:
-                        target.setOpacity(opacity * item.effectiveOpacity())
+                        target.setOpacity(opacity * type(item).effectiveOpacity(item))
                         self._paint_content(target, item, option, viewport, exposed, transform)
                     for child in descendants:
                         if child._order_key() >= item._order_key():
@@ -1483,8 +1484,8 @@ class QGraphicsScene(QObject):
     def _paint_content(self, painter, item, option, viewport, exposed, transform, rectangles=None):
         # Copy special state for each callback so changes by a subclass stay local.
         option = copy(option)
-        option.state = QStyle.State_Enabled if item.isEnabled() else QStyle.State_None
-        if item.isSelected():
+        option.state = QStyle.State_Enabled if type(item).isEnabled(item) else QStyle.State_None
+        if type(item).isSelected(item):
             option.state |= QStyle.State_Selected
         if self._focus_item is item:
             option.state |= QStyle.State_HasFocus
@@ -1498,13 +1499,13 @@ class QGraphicsScene(QObject):
             option._rectangle_painter = rectangles
         option.exposedRect = QRectF(bounds)
         if item._flags & item.ItemUsesExtendedStyleOption:
-            option.exposedRect = bounds.intersected(item.mapRectFromScene(exposed))
-        if item.isWidget():
-            type(item).initStyleOption(item, option)
-            if item.isWindow():
-                type(item).paintWindowFrame(item, painter, option, viewport)
-        if item._cache_mode == item.NoCache or item.isSelected():
-            item.paint(painter, option, viewport)
+            option.exposedRect = bounds.intersected(type(item).mapRectFromScene(item, exposed))
+        if type(item).isWidget(item):
+            _virtual(item, "initStyleOption")(option)
+            if type(item).isWindow(item):
+                _virtual(item, "paintWindowFrame")(painter, option, viewport)
+        if item._cache_mode == item.NoCache or type(item).isSelected(item):
+            _virtual(item, "paint")(painter, option, viewport)
             return
         self._draw_cached(painter, item, option, viewport, transform, bounds)
 
@@ -1526,7 +1527,7 @@ class QGraphicsScene(QObject):
         if cache is None or cache[0] != key:
             width, height = ceil(rect.width() * ratio), ceil(rect.height() * ratio)
             if width <= 0 or height <= 0 or width * height > 16_000_000:
-                item.paint(painter, option, viewport)
+                _virtual(item, "paint")(painter, option, viewport)
                 return
             pixmap = QPixmap(width, height)
             pixmap.setDevicePixelRatio(ratio)
@@ -1535,7 +1536,7 @@ class QGraphicsScene(QObject):
                 cached.setRenderHints(QPainter.TextAntialiasing, False)
                 cached.setRenderHints(hints)
                 cached.setWorldTransform(matrix * QTransform.fromTranslate(-rect.x(), -rect.y()))
-                item.paint(cached, option, None)
+                _virtual(item, "paint")(cached, option, None)
             item._cache_image = cache = key, pixmap
         inverse, ok = matrix.inverted()
         if not ok:
@@ -1559,6 +1560,7 @@ class _RectanglePainter:
     @staticmethod
     def can_draw(item):
         return (type(item) is QGraphicsRectItem and type(item).paint is _RECT_PAINT
+                and not callable(item.__dict__.get("paint"))
                 and _RectanglePainter.supports(item))
 
     @staticmethod

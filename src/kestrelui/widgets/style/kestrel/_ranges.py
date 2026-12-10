@@ -3,6 +3,7 @@
 from dataclasses import replace
 from math import ceil, cos, radians, sin
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QRectF, Qt
 from kestrelui.gui import QColor, QPainter, QPainterPath, QPalette, QPen
 from kestrelui.gui.tokens import tokenColor
@@ -85,8 +86,8 @@ def _slider_part(style, option, part, widget):
 @register_focus_path(QStyle.CC_Slider)
 def _slider_focus(style, option, widget):
     slider = QStyleOptionSlider()
-    widget.initStyleOption(slider)
-    handle = style.proxy().subControlRect(QStyle.CC_Slider, slider, QStyle.SC_SliderHandle, widget)
+    type(widget).initStyleOption(widget, slider)
+    handle = _virtual(type(style).proxy(style), "subControlRect")(QStyle.CC_Slider, slider, QStyle.SC_SliderHandle, widget)
     return focus_ring_path(handle, min(handle.width(), handle.height()) / 2)
 
 
@@ -149,7 +150,7 @@ def _slider(style, option, painter, widget):
         if getattr(option, "colorTrack", None):
             track = QStyleOptionSlider(option)
             track.rect = groove
-            style.proxy().drawPrimitive(PE_ColorSliderTrack, track, painter, widget)
+            _virtual(type(style).proxy(style), "drawPrimitive")(PE_ColorSliderTrack, track, painter, widget)
         else:
             _pill_segment(painter, groove, 2, _token(option, "surface-sunken"), segment, accent)
     if option.subControls & QStyle.SC_SliderTickmarks:
@@ -270,7 +271,7 @@ def _dial_knob(x, y, radius, start, sweep, progress):
 @register_focus_path(QStyle.CC_Dial)
 def _dial_focus(style, option, widget):
     dial = QStyleOptionSlider()
-    widget.initStyleOption(dial)
+    type(widget).initStyleOption(widget, dial)
     x, y, radius, start, sweep, _, progress = _dial_geometry(dial)
     if radius:
         return focus_ring_path(_dial_knob(x, y, radius, start, sweep, progress), 4)

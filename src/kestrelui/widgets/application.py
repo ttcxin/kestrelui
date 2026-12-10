@@ -2,6 +2,7 @@
 
 from weakref import WeakKeyDictionary
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QSize as _QSize, Qt, Signal, delete
 from kestrelui.gui import QAccessible, QFontMetrics as _QFontMetrics, QGuiApplication
 from kestrelui.platform.a11y import _start_bridge
@@ -101,7 +102,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         self._init_keyboard()
         self._init_window_routing()
         self._init_shortcuts()
-        self.setStyle("Kestrel")
+        type(self).setStyle("Kestrel")
         from .tooltip import _controller
         _controller()
         from .whatsthis import _help
@@ -128,9 +129,9 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     def event(self, event):
         """Distribute language changes to the current widget tree."""
         if event.type() == QEvent.LanguageChange:
-            for widget in self.allWidgets():
+            for widget in type(self).allWidgets():
                 if not widget._deleted:
-                    self.sendEvent(widget, QEvent(QEvent.LanguageChange))
+                    type(self).sendEvent(widget, QEvent(QEvent.LanguageChange))
             return True
         return super().event(event)
 
@@ -142,7 +143,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     @staticmethod
     def topLevelWidgets():
         """Return the widgets that act as windows."""
-        return [widget for widget in QApplication.allWidgets() if widget.isWindow()]
+        return [widget for widget in QApplication.allWidgets() if type(widget).isWindow(widget)]
 
     @staticmethod
     def widgetAt(*args):
@@ -150,9 +151,9 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         from kestrelui.core import QPoint
 
         for window in reversed(tuple(QApplication.instance()._shown_windows)):
-            point = window.mapFromGlobal(QPoint(*args))
-            if window.rect().contains(point) and not window.testAttribute(Qt.WA_TransparentForMouseEvents):
-                return window.childAt(point) or window
+            point = type(window).mapFromGlobal(window, QPoint(*args))
+            if type(window).rect(window).contains(point) and not type(window).testAttribute(window, Qt.WA_TransparentForMouseEvents):
+                return type(window).childAt(window, point) or window
         return None
 
     @staticmethod
@@ -170,23 +171,23 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     def setActiveWindow(widget):
         """Change the active window to the one containing the widget."""
         app = QApplication.instance()
-        app._set_active_window(widget.window() if widget else None)
+        app._set_active_window(type(widget).window(widget) if widget else None)
 
     @staticmethod
     def closeAllWindows():
         """Close visible windows until one rejects its close event."""
         app = QApplication.instance()
         for window in reversed(tuple(app._shown_windows)):
-            if not window._deleted and window.isVisible() and not type(window).close(window):
+            if not window._deleted and type(window).isVisible(window) and not type(window).close(window):
                 return
 
     def _closed_window(self, window):
         if (window._is_primary() and not any(w._is_primary() for w in self._shown_windows)
                 and not any(w.isVisible() and w._container is None
                             and w.type() not in (Qt.Tool, Qt.Popup, Qt.ToolTip) for w in self._gui_windows)):
-            self.lastWindowClosed.emit()
+            _signal(self, "lastWindowClosed").emit()
             if self._quit_on_last and not any(w._is_primary() for w in self._shown_windows):
-                self.quit()
+                type(self).quit()
 
     @staticmethod
     def beep():
@@ -230,19 +231,19 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         old = app._style
         if old is style:
             return style
-        widgets = [widget for widget in app.allWidgets() if widget._style_override is None]
+        widgets = [widget for widget in type(app).allWidgets() if widget._style_override is None]
         if old is not None:
             for widget in widgets:
                 if not widget._deleted and widget._polished:
                     old.unpolish(widget)
             old.unpolish(app)
-        style.setParent(app)
+        type(style).setParent(style, app)
         app._style = style
-        style.polish(app)
-        setDefaultLayoutMetrics(style.pixelMetric(QStyle.PM_LayoutLeftMargin),
-                                style.pixelMetric(QStyle.PM_LayoutHorizontalSpacing))
-        palette = app.palette() if app._palette_explicit else style.standardPalette()
-        replacement = style.polish(palette)
+        _virtual(style, "polish")(app)
+        setDefaultLayoutMetrics(_virtual(style, "pixelMetric")(QStyle.PM_LayoutLeftMargin),
+                                _virtual(style, "pixelMetric")(QStyle.PM_LayoutHorizontalSpacing))
+        palette = app.palette() if app._palette_explicit else _virtual(style, "standardPalette")()
+        replacement = _virtual(style, "polish")(palette)
         old_palette = app._palette
         app._palette = replacement if replacement is not None else palette
         app._appearance_changed(old_palette, app._palette, "palette")
@@ -254,7 +255,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                     app._qss_engine.refresh(widget)
                 else:
                     widget._send(QEvent.StyleChange)
-                    widget.updateGeometry()
+                    type(widget).updateGeometry(widget)
                     widget._request_update()
         if (old is not None and not old._deleted and old.parent() is app
                 and not any(widget._style_override is old for widget in app.allWidgets())):
@@ -284,9 +285,9 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     def _appearance_changed(self, old, new, kind):
         if old != new:
             app_event = QEvent.ApplicationFontChange if kind == "font" else QEvent.ApplicationPaletteChange
-            for widget in self.allWidgets():
+            for widget in type(self).allWidgets():
                 if not widget._deleted:
-                    self.sendEvent(widget, QEvent(app_event))
+                    type(self).sendEvent(widget, QEvent(app_event))
                     if widget._resolved_appearance(kind, old) != widget._resolved_appearance(kind, new):
                         widget._appearance_event(kind)
 
@@ -315,7 +316,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         elif isinstance(event, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
             window = self._windows.get(event.window_id)
             if (window is not None and window._visible
-                    and not self._window_input_blocked(window.windowHandle())
+                    and not self._window_input_blocked(type(window).windowHandle(window))
                     and not self._drag_pointer_event(window, event)):
                 self._mouse_event(window, event)
         elif isinstance(event, MultiGestureEvent) and owner is not None:
@@ -331,7 +332,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
                 return
             window = self._windows.get(event.window_id)
             if (window is not None and window._visible and not self._blocking_window(window)
-                    and not self._window_input_blocked(window.windowHandle())):
+                    and not self._window_input_blocked(type(window).windowHandle(window))):
                 if isinstance(event, KeyEvent):
                     self._key_event(window, event)
                 else:
@@ -339,18 +340,18 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         elif isinstance(event, QuitRequestedEvent):
             if self._drag_session is not None:
                 self._drag_session.finish()
-            self.closeAllWindows()
+            type(self).closeAllWindows()
             if not self._shown_windows and self._close_gui_windows():
-                self.quit()
+                type(self).quit()
         else:
             super()._handleRawEvent(event)
 
     def _touch_target(self, window, position):
         if isinstance(window, QWindow):
             return super()._touch_target(window, position)
-        if self._blocking_window(window) or self._window_input_blocked(window.windowHandle()):
+        if self._blocking_window(window) or self._window_input_blocked(type(window).windowHandle(window)):
             return None
-        target = window.childAt(position) or window
+        target = type(window).childAt(window, position) or window
         return target if target.isEnabled() else None
 
     def _touch_receivers(self, target):
@@ -358,9 +359,9 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
             yield target
             return
         for widget in target._ancestors():
-            if widget.isEnabled() and widget.testAttribute(Qt.WA_AcceptTouchEvents):
+            if type(widget).isEnabled(widget) and type(widget).testAttribute(widget, Qt.WA_AcceptTouchEvents):
                 yield widget
-            if widget.isWindow():
+            if type(widget).isWindow(widget):
                 break
 
     def _touch_mouse(self, window, event):
@@ -372,7 +373,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
     def _window_event(self, window, event):
         kind = event.kind
         if kind in (Kind.FOCUS_OUT, Kind.HIDDEN):
-            self._cancel_touch(window.windowHandle())
+            self._cancel_touch(type(window).windowHandle(window))
         if window._window_handle is not None:
             handle = window._window_handle
             if kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED, Kind.DPR_CHANGED,
@@ -381,11 +382,11 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         if kind is Kind.CLOSE_REQUESTED:
             if not self._blocking_window(window):
                 type(window).close(window)
-        elif (kind is Kind.FOCUS_IN and window.isVisible() and window.windowType() != Qt.Popup
-              and (self.activePopupWidget() is None or self._active_window is None)
+        elif (kind is Kind.FOCUS_IN and type(window).isVisible(window) and type(window).windowType(window) != Qt.Popup
+              and (type(self).activePopupWidget() is None or self._active_window is None)
               and not self._blocking_window(window)):
             self._set_active_window(window)
-        elif kind is Kind.FOCUS_OUT and window is self._active_window and self.activePopupWidget() is None:
+        elif kind is Kind.FOCUS_OUT and window is self._active_window and type(self).activePopupWidget() is None:
             self._set_active_window(None)
         elif kind in (Kind.MOVED, Kind.RESIZED) and event.data:
             from kestrelui.core import QRect
@@ -401,8 +402,8 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
             window._apply_window_state(state, native=True)
         elif kind is Kind.DPR_CHANGED:
             for widget in window._subtree():
-                self.sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
-                self.sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
+                type(self).sendEvent(widget, QEvent(QEvent.ScreenChangeInternal))
+                type(self).sendEvent(widget, QEvent(QEvent.DevicePixelRatioChange))
             window._request_update()
         elif kind is Kind.LEAVE:
             self._drag_leaves_window(window)
@@ -415,22 +416,22 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
 
                 _, x, y = self._platform.mouseButtonsAndPosition()
                 position = QPointF(x, y)
-                local = window.mapFromGlobal(position)
-                if 0 <= local.x() < window.width() and 0 <= local.y() < window.height():
-                    self._transition_hover(window.childAt(local) or window, position, local)
+                local = type(window).mapFromGlobal(window, position)
+                if 0 <= local.x() < type(window).width(window) and 0 <= local.y() < type(window).height(window):
+                    self._transition_hover(type(window).childAt(window, local) or window, position, local)
         elif kind in (Kind.SHOWN, Kind.HIDDEN, Kind.EXPOSED):
             window._request_update()
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
-            for widget in self.topLevelWidgets():
+            for widget in type(self).topLevelWidgets():
                 if not widget._deleted:
                     widget._destroy()
             if self._accessibility_bridge is not None:
                 self._accessibility_bridge.close()
             self._finish_gestures()
             if self._style is not None and not self._style._deleted:
-                self._style.unpolish(self)
+                _virtual(self._style, "unpolish")(self)
             super()._destroy()
             from .layout import setDefaultLayoutMetrics
             setDefaultLayoutMetrics()

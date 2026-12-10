@@ -626,7 +626,7 @@ class QPagedPaintDevice(QPaintDevice):
 
     def setPageSizeMM(self, size):
         """Choose a page size from millimeter dimensions."""
-        self.setPageSize(QPageSize(size, QPageSize.Millimeter))
+        type(self).setPageSize(self, QPageSize(size, QPageSize.Millimeter))
 
     def margins(self):
         """Return the legacy four-field margins value in millimeters."""
@@ -638,7 +638,7 @@ class QPagedPaintDevice(QPaintDevice):
 
     def setMargins(self, margins):
         """Set margins from the legacy millimeter margins value."""
-        self.setPageMargins(QMarginsF(margins.left, margins.top, margins.right, margins.bottom),
+        type(self).setPageMargins(self, QMarginsF(margins.left, margins.top, margins.right, margins.bottom),
                             QPageLayout.Millimeter)
 
     def setPageOrientation(self, orientation):
@@ -648,10 +648,10 @@ class QPagedPaintDevice(QPaintDevice):
 
     def setPageMargins(self, margins, units=None):
         """Set margins in current or explicitly specified units."""
-        layout = self.pageLayout()
+        layout = type(self).pageLayout(self)
         if units is not None:
             layout.setUnits(units)
-        return layout.setMargins(margins) and self.setPageLayout(layout)
+        return layout.setMargins(margins) and type(self).setPageLayout(self, layout)
 
     def width(self):
         """Return the printable width in device pixels."""
@@ -685,7 +685,7 @@ class _SkiaPagedDevice(QPagedPaintDevice):
         return canvas
 
     def _paint_parameters(self):
-        return 1., QSize(self.width(), self.height()), QFont()
+        return 1., QSize(type(self).width(self), type(self).height(self)), QFont()
 
     def _painter_started(self, painter):
         self._painter = ref(painter)
@@ -697,9 +697,9 @@ class _SkiaPagedDevice(QPagedPaintDevice):
             return False
         painter._canvas.restoreToCount(painter._base_save)
         self._finish_page()
-        previous_rect = QRect(0, 0, self.width(), self.height())
+        previous_rect = QRect(0, 0, type(self).width(self), type(self).height(self))
         painter._canvas = self._begin_page()
-        next_rect = QRect(0, 0, self.width(), self.height())
+        next_rect = QRect(0, 0, type(self).width(self), type(self).height(self))
         for state in (painter._state, *painter._stack):
             if not state.view_enabled:
                 if state.viewport == previous_rect:
@@ -745,7 +745,7 @@ class QPdfWriter(_SkiaPagedDevice, _QObject):
 
     def setResolution(self, resolution):
         """Set the conversion between painter units and PDF points."""
-        if resolution > 0 and not self.paintingActive():
+        if resolution > 0 and not type(self).paintingActive(self):
             self._resolution = int(resolution)
 
     def _begin_paint(self):

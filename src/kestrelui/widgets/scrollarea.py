@@ -1,5 +1,6 @@
 """Scrollable presentation of a single child widget."""
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, delete
 
 from .abstractscrollarea import QAbstractScrollArea
@@ -15,7 +16,7 @@ class QScrollArea(QAbstractScrollArea):
         self._resizable = False
         self._alignment = Qt.AlignmentFlag(0)
         super().__init__(parent)
-        self._kestrel_app.focusChanged.connect(self._ensure_focused_visible)
+        _signal(self._kestrel_app, "focusChanged").connect(self._ensure_focused_visible)
 
     def widget(self):
         """Return the child currently displayed in the viewport."""
@@ -25,27 +26,27 @@ class QScrollArea(QAbstractScrollArea):
         """Take ownership of a child, deleting any previously installed child."""
         if widget is None or widget is self._widget:
             return
-        if widget is self or widget is self.viewport() or widget.isAncestorOf(self):
+        if widget is self or widget is type(self).viewport(self) or type(widget).isAncestorOf(widget, self):
             raise ValueError("scroll content must be distinct from the scroll area and its viewport")
-        preferred = widget.sizeHint() if not widget._explicit_size else None
-        old = self.takeWidget()
+        preferred = _virtual(widget, "sizeHint")() if not widget._explicit_size else None
+        old = type(self).takeWidget(self)
         if old is not None:
             delete(old)
-        widget.setParent(self.viewport())
+        type(widget).setParent(widget, type(self).viewport(self))
         self._widget = widget
-        widget.destroyed.connect(self._widget_destroyed)
-        widget.installEventFilter(self)
-        widget.setAutoFillBackground(True)
+        _signal(widget, "destroyed").connect(self._widget_destroyed)
+        type(widget).installEventFilter(widget, self)
+        type(widget).setAutoFillBackground(widget, True)
         if preferred is not None and preferred.isValid():
-            widget.resize(preferred)
+            type(widget).resize(widget, preferred)
         type(widget).show(widget)
         self._layout_viewport()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def _widget_destroyed(self, obj=None):
         self._widget = None
         self._layout_viewport()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def takeWidget(self):
         """Detach the current child and transfer ownership to the caller."""
@@ -56,7 +57,7 @@ class QScrollArea(QAbstractScrollArea):
             widget.removeEventFilter(self)
             widget.setParent(None)
             self._layout_viewport()
-            self.updateGeometry()
+            type(self).updateGeometry(self)
         return widget
 
     def setupViewport(self, viewport):
@@ -74,7 +75,7 @@ class QScrollArea(QAbstractScrollArea):
         """Choose whether the content follows the viewport size."""
         self._resizable = bool(resizable)
         self._layout_viewport()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def alignment(self):
         """Return the content alignment when smaller than the viewport."""
@@ -90,9 +91,9 @@ class QScrollArea(QAbstractScrollArea):
         if widget is None:
             return QSize(0, 0)
         if not self._resizable:
-            return widget.size()
+            return type(widget).size(widget)
         item = QWidgetItem(widget)
-        if item.isEmpty():
+        if _virtual(item, "isEmpty")():
             size = QSize(0, 0)
         else:
             horizontal, vertical = (_axis_spec(item, axis) for axis in range(2))
@@ -100,9 +101,9 @@ class QScrollArea(QAbstractScrollArea):
                 min(horizontal.maximum, max(horizontal.minimum, viewport_size.width())),
                 min(vertical.maximum, max(vertical.minimum, viewport_size.height())),
             )
-        if widget.hasHeightForWidth():
-            height = item.minimumHeightForWidth(size.width())
-            size.setHeight(min(widget.maximumHeight(), max(size.height(), height)))
+        if _virtual(widget, "hasHeightForWidth")():
+            height = _virtual(item, "minimumHeightForWidth")(size.width())
+            size.setHeight(min(type(widget).maximumHeight(widget), max(size.height(), height)))
         return size
 
     def _content_ranges(self, size):
@@ -110,23 +111,23 @@ class QScrollArea(QAbstractScrollArea):
         return (0, max(0, desired.width() - size.width())), (0, max(0, desired.height() - size.height()))
 
     def _apply_viewport_size(self, size):
-        self.horizontalScrollBar().setPageStep(size.width())
-        self.verticalScrollBar().setPageStep(size.height())
+        _class_method(type(self).horizontalScrollBar(self), "setPageStep")(size.width())
+        _class_method(type(self).verticalScrollBar(self), "setPageStep")(size.height())
         if self._widget is not None and self._resizable:
-            self._widget.resize(self._desired_content_size(size))
+            type(self._widget).resize(self._widget, self._desired_content_size(size))
 
     def _position_content(self):
         widget = self._widget
         if widget is None:
             return
-        viewport = self.viewport().rect()
-        aligned = self.style().alignedRect(self.layoutDirection(), self._alignment, widget.size(), viewport)
-        x = self.horizontalScrollBar().value()
-        y = self.verticalScrollBar().value()
-        if self.layoutDirection() == Qt.RightToLeft:
-            x = self.horizontalScrollBar().maximum() - x
-        widget.move(aligned.x() if widget.width() <= viewport.width() else -x,
-                    aligned.y() if widget.height() <= viewport.height() else -y)
+        viewport = _class_method(type(self).viewport(self), "rect")()
+        aligned = type(type(self).style(self)).alignedRect(type(self).layoutDirection(self), self._alignment, type(widget).size(widget), viewport)
+        x = _class_method(type(self).horizontalScrollBar(self), "value")()
+        y = _class_method(type(self).verticalScrollBar(self), "value")()
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
+            x = type(self).horizontalScrollBar(self).maximum() - x
+        type(widget).move(widget, aligned.x() if type(widget).width(widget) <= viewport.width() else -x,
+                    aligned.y() if type(widget).height(widget) <= viewport.height() else -y)
 
     def scrollContentsBy(self, dx, dy):
         """Move the child without resizing it or running its layout."""
@@ -147,9 +148,9 @@ class QScrollArea(QAbstractScrollArea):
     def _ensure_rect(self, rect, xmargin, ymargin):
         if self._widget is None:
             return
-        hbar, vbar = self.horizontalScrollBar(), self.verticalScrollBar()
-        viewport = self.viewport()
-        rtl = self.layoutDirection() == Qt.RightToLeft
+        hbar, vbar = type(self).horizontalScrollBar(self), type(self).verticalScrollBar(self)
+        viewport = type(self).viewport(self)
+        rtl = type(self).layoutDirection(self) == Qt.RightToLeft
         x = hbar.maximum() - hbar.value() if rtl else hbar.value()
         x = self._visible_offset(rect.left(), rect.right(), xmargin, x, viewport.width())
         y = self._visible_offset(rect.top(), rect.bottom(), ymargin, vbar.value(), viewport.height())
@@ -163,13 +164,13 @@ class QScrollArea(QAbstractScrollArea):
     def ensureWidgetVisible(self, child, xmargin=50, ymargin=50):
         """Scroll enough to expose a descendant of the content widget."""
         if self._widget is not None and (child is self._widget or self._widget.isAncestorOf(child)):
-            self._ensure_rect(QRect(child.mapTo(self._widget, QPoint()), child.size()), xmargin, ymargin)
+            self._ensure_rect(QRect(type(child).mapTo(child, self._widget, QPoint()), type(child).size(child)), xmargin, ymargin)
 
     def _ensure_focused_visible(self, old, new):
-        if new is not None and self.isVisible() and self._widget is not None and self._widget.isAncestorOf(new):
-            bounds = QRect(new.mapTo(self.viewport(), QPoint()), new.size())
-            if not self.viewport().rect().contains(bounds):
-                self.ensureWidgetVisible(new)
+        if new is not None and type(self).isVisible(self) and self._widget is not None and self._widget.isAncestorOf(new):
+            bounds = QRect(new.mapTo(type(self).viewport(self), QPoint()), new.size())
+            if not _class_method(type(self).viewport(self), "rect")().contains(bounds):
+                type(self).ensureWidgetVisible(self, new)
 
     def viewportSizeHint(self):
         """Return the preferred content size."""
@@ -181,13 +182,13 @@ class QScrollArea(QAbstractScrollArea):
     def eventFilter(self, watched, event):
         """Update scroll extents on content resize or layout changes."""
         if watched is self._widget:
-            if event.type() == QEvent.ParentChange and watched.parentWidget() is not self.viewport():
+            if event.type() == QEvent.ParentChange and watched.parentWidget() is not type(self).viewport(self):
                 self._widget = None
                 watched.destroyed.disconnect(self._widget_destroyed)
                 watched.removeEventFilter(self)
                 self._layout_viewport()
-                self.updateGeometry()
+                type(self).updateGeometry(self)
             elif event.type() in (QEvent.Resize, QEvent.LayoutRequest):
                 self._layout_viewport()
-                self.updateGeometry()
+                type(self).updateGeometry(self)
         return super().eventFilter(watched, event)

@@ -7,6 +7,8 @@ import socket
 import ssl
 from tempfile import TemporaryDirectory
 
+from kestrelui.core._dispatch import _class_method, _signal
+
 from ..core import QIODevice, QTimer, Signal
 from ..core._compat_bytes import _bytearray
 from ._work import _Work
@@ -868,7 +870,7 @@ class QSslSocket(QTcpSocket):
                 protocol = mode
             mode, sslPeerName = sslPeerName, None
         if sslPeerName is not None:
-            self.setPeerVerifyName(sslPeerName)
+            type(self).setPeerVerifyName(self, sslPeerName)
         if self._state in (self.UnconnectedState, self.BoundState):
             self._auto_encrypt = self._retry_allowed = True
         QTcpSocket.connectToHost(self, hostName, port, mode, protocol)
@@ -876,7 +878,7 @@ class QSslSocket(QTcpSocket):
     def _connected(self):
         super()._connected()
         if self._auto_encrypt and self._state == self.ConnectedState and not self._tls_phase:
-            self.startClientEncryption()
+            type(self).startClientEncryption(self)
 
     def startClientEncryption(self):
         """Start a client TLS handshake on the established connection."""
@@ -894,9 +896,9 @@ class QSslSocket(QTcpSocket):
         self._update_watches()
         if self._tls_mode != mode:
             self._tls_mode = mode
-            self.modeChanged.emit(mode)
+            _signal(self, "modeChanged").emit(mode)
         if self._tls_phase == "context":
-            self._tls_work._submit(_context, self.sslConfiguration(), mode == self.SslServerMode, permissive)
+            self._tls_work._submit(_context, type(self).sslConfiguration(self), mode == self.SslServerMode, permissive)
 
     def _context_ready(self, future):
         if self._tls_phase != "context" or self._sock is None:
@@ -939,7 +941,7 @@ class QSslSocket(QTcpSocket):
             self._configuration._session_protocol = _protocols.get(sock.version(), QSsl.UnknownProtocol)
             self._configuration._negotiated = (sock.selected_alpn_protocol() or "").encode("ascii")
             self._update_watches()
-            self.encrypted.emit()
+            _signal(self, "encrypted").emit()
             if self._sock is sock:
                 self._read_ready()
             return
@@ -950,11 +952,11 @@ class QSslSocket(QTcpSocket):
         error._description = exception.verify_message
         self._ssl_errors = [error]
         sock = self._sock
-        self.peerVerifyError.emit(error)
-        self.sslErrors.emit(list(self._ssl_errors))
+        _signal(self, "peerVerifyError").emit(error)
+        _signal(self, "sslErrors").emit(list(self._ssl_errors))
         if self._sock is not sock:
             return
-        ignored = self._ignore_all or error in self._ignored or self.peerVerifyMode() == self.QueryPeer
+        ignored = self._ignore_all or error in self._ignored or type(self).peerVerifyMode(self) == self.QueryPeer
         if ignored and self._retry_allowed and self._tls_mode == self.SslClientMode:
             self._retry_allowed = False
             endpoint = self._peer
@@ -1059,7 +1061,7 @@ class QSslSocket(QTcpSocket):
 
     def waitForEncrypted(self, msecs=30000):
         """Wait until a TLS handshake completes or the connection ends."""
-        return _wait_until(self.isEncrypted, lambda: self._state != self.UnconnectedState, msecs)
+        return _wait_until(_class_method(self, "isEncrypted"), lambda: self._state != self.UnconnectedState, msecs)
 
     def _finish_disconnect(self):
         self._tls_work._cancel()
@@ -1069,5 +1071,5 @@ class QSslSocket(QTcpSocket):
         self._send_needs_read = self._receive_needs_write = False
         if self._tls_mode != self.UnencryptedMode:
             self._tls_mode = self.UnencryptedMode
-            self.modeChanged.emit(self._tls_mode)
+            _signal(self, "modeChanged").emit(self._tls_mode)
         super()._finish_disconnect()

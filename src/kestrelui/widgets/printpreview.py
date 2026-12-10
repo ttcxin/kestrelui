@@ -4,6 +4,7 @@ from bisect import bisect_right
 from enum import IntEnum
 from math import isfinite
 
+from kestrelui.core._dispatch import _class_method, _signal
 from kestrelui.core import QEvent, QRect, QRectF, QSize, Qt, Signal, delete
 from kestrelui.gui import QPageLayout, QPainter, QPrinter
 from kestrelui.gui.pagedpaint import _publish
@@ -31,8 +32,8 @@ class _PreviewArea(QAbstractScrollArea):
         self._tops = []
         self._navigating = False
         super().__init__(preview)
-        self.setFrameShape(self.NoFrame)
-        self.viewport().setObjectName("printPreviewViewport")
+        type(self).setFrameShape(self, self.NoFrame)
+        _class_method(type(self).viewport(self), "setObjectName")("printPreviewViewport")
 
     def _metrics(self, size):
         preview = self._preview
@@ -72,53 +73,53 @@ class _PreviewArea(QAbstractScrollArea):
             top += height + _GAP
         if rows:
             self._preview._zoom = scale / _POINTS_TO_LOGICAL
-        for bar, length in ((self.horizontalScrollBar(), size.width()), (self.verticalScrollBar(), size.height())):
+        for bar, length in ((type(self).horizontalScrollBar(self), size.width()), (type(self).verticalScrollBar(self), size.height())):
             bar.setPageStep(length)
             bar.setSingleStep(32)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def reflow(self):
         self._layout_viewport()
-        self.go_to_page(self._preview.currentPage())
+        type(self).go_to_page(self, self._preview.currentPage())
 
     def go_to_page(self, page):
         if page and self._tops:
             self._navigating = True
             try:
                 row = (page - 1) // self._preview._columns
-                self.verticalScrollBar().setValue(self._tops[row] - _GAP)
+                type(self).verticalScrollBar(self).setValue(self._tops[row] - _GAP)
             finally:
                 self._navigating = False
 
     def scrollContentsBy(self, dx, dy):
         super().scrollContentsBy(dx, dy)
         if not self._navigating and not self._arranging_scroll_area and dy and self._tops:
-            row = max(0, bisect_right(self._tops, self.verticalScrollBar().value() + _GAP) - 1)
-            if self.verticalScrollBar().value() == self.verticalScrollBar().maximum():
+            row = max(0, bisect_right(self._tops, type(self).verticalScrollBar(self).value() + _GAP) - 1)
+            if type(self).verticalScrollBar(self).value() == type(self).verticalScrollBar(self).maximum():
                 row = len(self._tops) - 1
             preview = self._preview
             if (preview._current - 1) // preview._columns != row:
                 preview._current = row * preview._columns + 1
-                preview.previewChanged.emit()
+                _signal(preview, "previewChanged").emit()
 
     def resizeEvent(self, event):
         old_zoom = self._preview._zoom
         super().resizeEvent(event)
-        self.go_to_page(self._preview.currentPage())
+        type(self).go_to_page(self, self._preview.currentPage())
         if self._preview._zoom != old_zoom:
-            self._preview.previewChanged.emit()
+            _signal(self._preview, "previewChanged").emit()
 
     def viewportEvent(self, event):
         if event.type() != QEvent.Paint:
             return super().viewportEvent(event)
-        viewport = self.viewport()
+        viewport = type(self).viewport(self)
         option = QStyleOption()
         option.initFrom(viewport)
         with QPainter(viewport) as painter:
-            style = viewport.style()
+            style = type(viewport).style(viewport)
             style.drawControl(PREVIEW_BACKDROP, option, painter, viewport)
-            x = self.horizontalScrollBar().value()
-            y = self.verticalScrollBar().value()
+            x = type(self).horizontalScrollBar(self).value()
+            y = type(self).verticalScrollBar(self).value()
             damage = event.rect().translated(x, y)
             start = max(0, bisect_right(self._tops, damage.top()) - 1)
             for row in range(start, len(self._rows)):
@@ -175,7 +176,7 @@ class QPrintPreviewWidget(QWidget):
         """Request the first set of pages on initial show."""
         super().showEvent(event)
         if not self._loaded:
-            self.updatePreview()
+            type(self).updatePreview(self)
 
     def pageCount(self):
         """Return the number of recorded sheets."""
@@ -188,10 +189,10 @@ class QPrintPreviewWidget(QWidget):
     def setCurrentPage(self, page):
         """Scroll to an existing page and make it current."""
         page = int(page)
-        if 1 <= page <= self.pageCount() and page != self._current:
+        if 1 <= page <= type(self).pageCount(self) and page != self._current:
             self._current = page
             self._area.go_to_page(page)
-            self.previewChanged.emit()
+            _signal(self, "previewChanged").emit()
 
     def zoomFactor(self):
         """Return the logical display scale relative to actual size at 96 DPI."""
@@ -206,16 +207,16 @@ class QPrintPreviewWidget(QWidget):
         if self._zoom_mode != self.CustomZoom or self._zoom != factor:
             self._zoom, self._zoom_mode = factor, self.CustomZoom
             self._area.reflow()
-            self.previewChanged.emit()
+            _signal(self, "previewChanged").emit()
 
     def zoomIn(self, factor=1.1):
         """Multiply the zoom by factor."""
-        self.setZoomFactor(self._zoom * factor)
+        type(self).setZoomFactor(self, self._zoom * factor)
 
     def zoomOut(self, factor=1.1):
         """Divide the zoom by a positive factor."""
         if factor > 0:
-            self.setZoomFactor(self._zoom / factor)
+            type(self).setZoomFactor(self, self._zoom / factor)
 
     def zoomMode(self):
         """Return the current zoom policy."""
@@ -227,15 +228,15 @@ class QPrintPreviewWidget(QWidget):
         if mode != self._zoom_mode:
             self._zoom_mode = mode
             self._area.reflow()
-            self.previewChanged.emit()
+            _signal(self, "previewChanged").emit()
 
     def fitToWidth(self):
         """Fit a row of sheets to the viewport width."""
-        self.setZoomMode(self.FitToWidth)
+        type(self).setZoomMode(self, self.FitToWidth)
 
     def fitInView(self):
         """Fit a complete row of sheets to the viewport."""
-        self.setZoomMode(self.FitInView)
+        type(self).setZoomMode(self, self.FitInView)
 
     def viewMode(self):
         """Return the page arrangement."""
@@ -249,19 +250,19 @@ class QPrintPreviewWidget(QWidget):
             self._columns = int(mode) + 1
             self._group_pages()
             self._area.reflow()
-            self.previewChanged.emit()
+            _signal(self, "previewChanged").emit()
 
     def setSinglePageViewMode(self):
         """Arrange one sheet per row."""
-        self.setViewMode(self.SinglePageView)
+        type(self).setViewMode(self, self.SinglePageView)
 
     def setFacingPagesViewMode(self):
         """Arrange two sheets side by side."""
-        self.setViewMode(self.FacingPagesView)
+        type(self).setViewMode(self, self.FacingPagesView)
 
     def setAllPagesViewMode(self):
         """Arrange an overview with up to three sheets per row."""
-        self.setViewMode(self.AllPagesView)
+        type(self).setViewMode(self, self.AllPagesView)
 
     def orientation(self):
         """Return the configured printer orientation."""
@@ -269,17 +270,17 @@ class QPrintPreviewWidget(QWidget):
 
     def setOrientation(self, orientation):
         """Change the printer orientation and request a fresh preview."""
-        if orientation != self.orientation():
+        if orientation != type(self).orientation(self):
             self._printer.setPageOrientation(orientation)
-            self.updatePreview()
+            type(self).updatePreview(self)
 
     def setPortraitOrientation(self):
         """Use portrait paper and regenerate the preview."""
-        self.setOrientation(QPageLayout.Portrait)
+        type(self).setOrientation(self, QPageLayout.Portrait)
 
     def setLandscapeOrientation(self):
         """Use landscape paper and regenerate the preview."""
-        self.setOrientation(QPageLayout.Landscape)
+        type(self).setOrientation(self, QPageLayout.Landscape)
 
     def _group_pages(self):
         sizes = [(page.cullRect().width(), page.cullRect().height()) for page in self._pages]
@@ -293,22 +294,22 @@ class QPrintPreviewWidget(QWidget):
         self._recording = True
         try:
             printer = _RecordingPrinter(self._printer)
-            self.paintRequested.emit(printer)
+            _signal(self, "paintRequested").emit(printer)
             self._pages = tuple(printer.pages)
-            self._current = min(max(1, self._current), self.pageCount())
+            self._current = min(max(1, self._current), type(self).pageCount(self))
             self._loaded = True
             self._group_pages()
             self._area.reflow()
         finally:
             self._recording = False
-        self.previewChanged.emit()
+        _signal(self, "previewChanged").emit()
 
     def print_(self):
         """Request painting to the associated output printer."""
         previous = self._printer._preview_page
         self._printer._preview_page = self._current
         try:
-            self.paintRequested.emit(self._printer)
+            _signal(self, "paintRequested").emit(self._printer)
         finally:
             self._printer._preview_page = previous
 
@@ -323,10 +324,10 @@ class QPrintPreviewDialog(QDialog):
             flags, parent = parent, None
         self._printer, parent = _printer_parent(printer, parent)
         super().__init__(parent, flags)
-        self.setWindowTitle("Print Preview")
+        type(self).setWindowTitle(self, "Print Preview")
         self._preview = QPrintPreviewWidget(self._printer, self)
         self._preview.setObjectName("printPreview")
-        self._preview.paintRequested.connect(self.paintRequested)
+        self._preview.paintRequested.connect(_signal(self, "paintRequested"))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -391,7 +392,7 @@ class QPrintPreviewDialog(QDialog):
 
     def _set_icons(self):
         for button, glyph in self._tools.values():
-            button.setIcon(preview_icon(glyph, self.palette()))
+            button.setIcon(preview_icon(glyph, type(self).palette(self)))
 
     def _sync_toolbar(self):
         preview = self._preview

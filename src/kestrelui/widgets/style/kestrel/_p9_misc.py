@@ -12,7 +12,7 @@ from . import register_control, register_style_hint
 def _tooltip_mask(style, option, widget, output):
     if not isinstance(output, QStyleHintReturnMask) or option is None and widget is None:
         return 0
-    rect = widget.rect() if option is None else option.rect
+    rect = type(widget).rect(widget) if option is None else option.rect
     path = QPainterPath()
     path.addRoundedRect(rect, 4, 4)
     output.region = QRegion._from_path(path._path)
@@ -24,7 +24,7 @@ def _tooltip_mask(style, option, widget, output):
 def _rect_mask(style, option, widget, output):
     if not isinstance(output, QStyleHintReturnMask) or option is None and widget is None:
         return 0
-    output.region = QRegion(widget.rect() if option is None else option.rect)
+    output.region = QRegion(type(widget).rect(widget) if option is None else option.rect)
     return 1
 
 

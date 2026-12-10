@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from struct import Struct, error as StructError
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QSize, Qt, Signal
 from kestrelui.gui import QCursor
 
@@ -37,7 +38,7 @@ class QSplitterHandle(QWidget):
         self._orientation = None
         self._anchor = None
         self._position = None
-        self.setOrientation(orientation)
+        type(self).setOrientation(self, orientation)
 
     def orientation(self):
         """Return the splitter's main axis."""
@@ -47,52 +48,52 @@ class QSplitterHandle(QWidget):
         """Update the handle cursor for a new splitter axis."""
         self._orientation = Qt.Orientation(orientation)
         cursor = Qt.SplitHCursor if self._orientation == Qt.Horizontal else Qt.SplitVCursor
-        self.setCursor(QCursor(cursor))
+        type(self).setCursor(self, QCursor(cursor))
 
     def splitter(self):
         """Return the splitter that owns the handle."""
-        return self.parentWidget()
+        return type(self).parentWidget(self)
 
     def opaqueResize(self):
         """Return whether panes resize during the drag."""
-        return self.splitter().opaqueResize()
+        return _class_method(type(self).splitter(self), "opaqueResize")()
 
     def moveSplitter(self, pos):
         """Move this handle to the requested splitter coordinate."""
-        splitter = self.splitter()
-        splitter.moveSplitter(pos, splitter.indexOf(self))
+        splitter = type(self).splitter(self)
+        type(splitter).moveSplitter(splitter, pos, type(splitter).indexOf(splitter, self))
 
     def closestLegalPosition(self, pos):
         """Return the closest allowed handle coordinate."""
-        splitter = self.splitter()
+        splitter = type(self).splitter(self)
         return splitter.closestLegalPosition(pos, splitter.indexOf(self))
 
     def _pointer(self, event):
-        return self.splitter()._logical_axis(self.mapTo(self.splitter(), event.pos()))
+        return type(self).splitter(self)._logical_axis(type(self).mapTo(self, type(self).splitter(self), event.pos()))
 
     def mousePressEvent(self, event):
         """Begin a divider drag and preserve the pointer offset."""
         if event.button() != Qt.LeftButton:
             return super().mousePressEvent(event)
-        splitter = self.splitter()
-        self._position = splitter._handle_position(splitter.indexOf(self))
+        splitter = type(self).splitter(self)
+        self._position = splitter._handle_position(type(splitter).indexOf(splitter, self))
         self._anchor = self._pointer(event) - self._position
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
         """Treat the second press as a new divider drag."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Resize panes or move the preview to the legal divider position."""
         if self._anchor is None:
             return super().mouseMoveEvent(event)
         position = self._pointer(event) - self._anchor
-        if self.opaqueResize():
-            self.moveSplitter(position)
+        if type(self).opaqueResize(self):
+            type(self).moveSplitter(self, position)
         else:
             self._position = position
-            self.splitter()._show_preview(self.closestLegalPosition(position))
+            type(self).splitter(self)._show_preview(type(self).closestLegalPosition(self, position))
         event.accept()
 
     def mouseReleaseEvent(self, event):
@@ -101,30 +102,30 @@ class QSplitterHandle(QWidget):
             return super().mouseReleaseEvent(event)
         pos = self._position
         self._anchor = self._position = None
-        self.splitter()._show_preview(None)
-        if not self.opaqueResize():
-            self.moveSplitter(pos)
+        type(self).splitter(self)._show_preview(None)
+        if not type(self).opaqueResize(self):
+            type(self).moveSplitter(self, pos)
         event.accept()
 
     def event(self, event):
         """Discard an unfinished drag if input is interrupted."""
         kind = event.type()
         if getattr(self, "_anchor", None) is not None and (
-                kind in (QEvent.Hide, QEvent.UngrabMouse) or kind == QEvent.EnabledChange and not self.isEnabled()):
+                kind in (QEvent.Hide, QEvent.UngrabMouse) or kind == QEvent.EnabledChange and not type(self).isEnabled(self)):
             self._anchor = self._position = None
-            self.splitter()._show_preview(None)
+            type(self).splitter(self)._show_preview(None)
         return super().event(event)
 
     def sizeHint(self):
         """Return the style's desired divider width."""
-        width = self.splitter().handleWidth()
+        width = type(self).splitter(self).handleWidth()
         return QSize(width, width)
 
     def paintEvent(self, event):
         """Draw the divider using the active style."""
         option = QStyleOption()
         option.initFrom(self)
-        if self.orientation() == Qt.Horizontal:
+        if type(self).orientation(self) == Qt.Horizontal:
             option.state |= QStyle.State_Horizontal
         option.preview = False
         with QStylePainter(self) as painter:
@@ -134,14 +135,14 @@ class QSplitterHandle(QWidget):
 class _SplitPreview(QWidget):
     def __init__(self, splitter):
         super().__init__(splitter)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.hide()
+        type(self).setAttribute(self, Qt.WA_TransparentForMouseEvents)
+        type(self).hide(self)
 
     def paintEvent(self, event):
         """Draw the prospective divider without moving adjacent panes."""
         option = QStyleOption()
         option.initFrom(self)
-        if self.parentWidget().orientation() == Qt.Horizontal:
+        if type(self).parentWidget(self).orientation() == Qt.Horizontal:
             option.state |= QStyle.State_Horizontal
         option.preview = True
         with QStylePainter(self) as painter:
@@ -190,13 +191,13 @@ class QSplitter(QFrame):
 
     def addWidget(self, widget):
         """Append a pane."""
-        self.insertWidget(self.count(), widget)
+        type(self).insertWidget(self, type(self).count(self), widget)
 
     def insertWidget(self, index, widget):
         """Insert a pane or move an existing pane within the splitter."""
-        if index < 0 or index > self.count():
-            index = self.count()
-        old = self.indexOf(widget)
+        if index < 0 or index > type(self).count(self):
+            index = type(self).count(self)
+        old = type(self).indexOf(self, widget)
         if old >= 0:
             self._panes.insert(index, self._panes.pop(old))
         else:
@@ -204,7 +205,7 @@ class QSplitter(QFrame):
             hidden = widget.isHidden() and widget.testAttribute(Qt.WA_WState_ExplicitShowHide)
             widget.setParent(self)
             self._pending_panes.pop(widget, None)
-            handle = self.createHandle()
+            handle = _virtual(self, "createHandle")()
             handle.hide()
             pane = _Pane(widget, handle)
             self._panes.insert(index, pane)
@@ -219,12 +220,12 @@ class QSplitter(QFrame):
     def _validate_pane(self, widget):
         if not isinstance(widget, QWidget):
             raise TypeError("splitter panes must be widgets")
-        if widget is self or widget.isAncestorOf(self) or self.indexOf(widget) >= 0:
+        if widget is self or widget.isAncestorOf(self) or type(self).indexOf(self, widget) >= 0:
             raise ValueError("invalid replacement splitter pane")
 
     def replaceWidget(self, index, widget):
         """Install a replacement and return the detached previous pane."""
-        if not 0 <= index < self.count() or self.indexOf(widget) >= 0:
+        if not 0 <= index < type(self).count(self) or type(self).indexOf(self, widget) >= 0:
             return None
         self._validate_pane(widget)
         pane = self._panes[index]
@@ -245,7 +246,7 @@ class QSplitter(QFrame):
             panes, self._pending_panes = self._pending_panes, {}
             for widget in panes:
                 if not widget._deleted and QWidget.parentWidget(widget) is self:
-                    self.addWidget(widget)
+                    type(self).addWidget(self, widget)
 
     def count(self):
         """Return the number of panes."""
@@ -254,7 +255,7 @@ class QSplitter(QFrame):
 
     def widget(self, index):
         """Return the pane at index or None."""
-        return self._panes[index].widget if 0 <= index < self.count() else None
+        return self._panes[index].widget if 0 <= index < type(self).count(self) else None
 
     def indexOf(self, widget):
         """Return the index of a pane or handle, or -1."""
@@ -263,7 +264,7 @@ class QSplitter(QFrame):
 
     def handle(self, index):
         """Return the handle preceding a pane, including the hidden first handle."""
-        return self._panes[index].handle if 0 <= index < self.count() else None
+        return self._panes[index].handle if 0 <= index < type(self).count(self) else None
 
     def createHandle(self):
         """Create the handle used for a new pane."""
@@ -273,7 +274,7 @@ class QSplitter(QFrame):
         """Return the configured divider width or the style default."""
         if self._handle_width >= 0:
             return self._handle_width
-        return type(self).style(self).pixelMetric(QStyle.PM_SplitterWidth, None, self) or 6
+        return _virtual(type(self).style(self), "pixelMetric")(QStyle.PM_SplitterWidth, None, self) or 6
 
     def setHandleWidth(self, width):
         """Set the divider width, or use the style default with a negative value."""
@@ -291,14 +292,14 @@ class QSplitter(QFrame):
 
     def isCollapsible(self, index):
         """Return whether the specified pane can collapse."""
-        if not 0 <= index < self.count():
+        if not 0 <= index < type(self).count(self):
             return False
         override = self._panes[index].collapsible
         return self._collapsible if override is None else override
 
     def setCollapsible(self, index, collapse):
         """Override collapsibility for one pane."""
-        if 0 <= index < self.count():
+        if 0 <= index < type(self).count(self):
             self._panes[index].collapsible = bool(collapse)
             self._refresh()
 
@@ -312,7 +313,7 @@ class QSplitter(QFrame):
 
     def setStretchFactor(self, index, stretch):
         """Set how heavily a pane participates in resizing."""
-        widget = self.widget(index)
+        widget = type(self).widget(self, index)
         if widget is not None:
             policy = widget.sizePolicy()
             policy.setHorizontalStretch(stretch)
@@ -331,7 +332,7 @@ class QSplitter(QFrame):
             pane.size = max(0, min(_MAX_SIZE, int(requests[i]))) if i < len(requests) else 0
             # A manually hidden child remains hidden when sizing is restored.
             if not pane.widget.isHidden() or pane.collapsed:
-                pane.collapsed = pane.size == 0 and self.isCollapsible(i)
+                pane.collapsed = pane.size == 0 and type(self).isCollapsible(self, i)
                 if not pane.collapsed and pane.widget.isHidden():
                     self._set_pane_visible(pane, True)
         self._refresh(force=True)
@@ -363,13 +364,13 @@ class QSplitter(QFrame):
         return [i for i, pane in enumerate(self._panes) if pane.collapsed or not pane.widget.isHidden()]
 
     def _area(self):
-        return self.contentsRect()
+        return type(self).contentsRect(self)
 
     def _logical_axis(self, point):
         rect = self._area()
         if self._orientation == Qt.Vertical:
             return point.y() - rect.y()
-        if self.layoutDirection() == Qt.RightToLeft:
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             return rect.right() - point.x()
         return point.x() - rect.x()
 
@@ -377,7 +378,7 @@ class QSplitter(QFrame):
         rect = self._area()
         horizontal = self._orientation == Qt.Horizontal
         breadth = rect.height() if horizontal else rect.width()
-        if horizontal and self.layoutDirection() == Qt.RightToLeft:
+        if horizontal and type(self).layoutDirection(self) == Qt.RightToLeft:
             start = rect.width() - start - size
         return axis_rect(horizontal, start, 0, size, breadth).translated(rect.topLeft())
 
@@ -419,22 +420,22 @@ class QSplitter(QFrame):
         try:
             ids = self._pane_ids()
             for i in ids:
-                if self._panes[i].collapsed and not self.isCollapsible(i):
+                if self._panes[i].collapsed and not type(self).isCollapsible(self, i):
                     self._panes[i].collapsed = False
             active = [i for i in ids if not self._panes[i].collapsed]
-            space = self._axis(self._area().size()) - max(0, len(ids) - 1) * self.handleWidth()
+            space = self._axis(self._area().size()) - max(0, len(ids) - 1) * type(self).handleWidth(self)
             allocated = self._allocate(active, space, force)
             for i in ids:
                 self._panes[i].size = allocated.get(i, 0)
             self._place_panes(ids)
         finally:
             self._laying_panes = False
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _place_panes(self, ids):
         position = 0
-        handle_width = self.handleWidth()
+        handle_width = type(self).handleWidth(self)
         used = set(ids)
         for i, pane in enumerate(self._panes):
             shown = i in used and i != ids[0]
@@ -462,7 +463,7 @@ class QSplitter(QFrame):
         if index not in ids:
             return 0
         before = ids[:ids.index(index)]
-        return sum(self._panes[i].size for i in before) + len(before) * self.handleWidth()
+        return sum(self._panes[i].size for i in before) + len(before) * type(self).handleWidth(self)
 
     def _shrink(self, indices, distance, sizes, *, collapse):
         for i in indices:
@@ -471,7 +472,7 @@ class QSplitter(QFrame):
             start = sizes[i]
             if not start:
                 continue
-            if collapse and self.isCollapsible(i) and (start - distance) * 2 < minimum:
+            if collapse and type(self).isCollapsible(self, i) and (start - distance) * 2 < minimum:
                 sizes[i] = 0
             else:
                 sizes[i] = max(minimum, start - distance)
@@ -533,11 +534,11 @@ class QSplitter(QFrame):
         for i, size in sizes.items():
             pane = self._panes[i]
             pane.size = size
-            pane.collapsed = size == 0 and self.isCollapsible(i)
+            pane.collapsed = size == 0 and type(self).isCollapsible(self, i)
             if size and pane.widget.isHidden():
                 self._set_pane_visible(pane, True)
         self._refresh()
-        self.splitterMoved.emit(self._handle_position(index), index)
+        _signal(self, "splitterMoved").emit(self._handle_position(index), index)
 
     def _show_preview(self, pos):
         if pos is None:
@@ -546,7 +547,7 @@ class QSplitter(QFrame):
             return
         if self._preview is None:
             self._preview = _SplitPreview(self)
-        size = max(2, self.handleWidth())
+        size = max(2, type(self).handleWidth(self))
         self._preview.setGeometry(self._axis_rect(pos - size, size))
         self._preview.raise_()
         self._preview.show()
@@ -555,8 +556,8 @@ class QSplitter(QFrame):
         """Encode splitter settings and pane sizes in the versioned KSP format."""
         width = self._handle_width if self._handle_width >= 0 else 0xFFFFFFFF
         header = _STATE_HEADER.pack(_STATE_MAGIC, self._orientation, self._collapsible,
-                                    self._opaque, width, self.count())
-        return header + b"".join(_STATE_SIZE.pack(size) for size in self.sizes())
+                                    self._opaque, width, type(self).count(self))
+        return header + b"".join(_STATE_SIZE.pack(size) for size in type(self).sizes(self))
 
     def restoreState(self, state):
         """Restore a compatible KSP state, returning False for malformed data."""
@@ -579,7 +580,7 @@ class QSplitter(QFrame):
         self._handle_width = -1 if width == 0xFFFFFFFF else width
         for pane in self._panes:
             pane.handle.setOrientation(self._orientation)
-        self.setSizes(sizes)
+        type(self).setSizes(self, sizes)
         return True
 
     def _hint(self, minimum):
@@ -590,10 +591,10 @@ class QSplitter(QFrame):
             item = QWidgetItem(self._panes[i].widget)
             hints.append(item.minimumSize() if minimum else item.sizeHint())
         horizontal = self._orientation == Qt.Horizontal
-        along = sum(self._axis(hint) for hint in hints) + self.handleWidth() * max(0, len(ids) - 1)
+        along = sum(self._axis(hint) for hint in hints) + type(self).handleWidth(self) * max(0, len(ids) - 1)
         across = max((hint.height() if horizontal else hint.width() for hint in hints), default=0)
         size = QSize(along, across) if horizontal else QSize(across, along)
-        margins = self.contentsMargins()
+        margins = type(self).contentsMargins(self)
         return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
 
     def sizeHint(self):
@@ -643,7 +644,7 @@ class QSplitter(QFrame):
             self._layoutChanged()
         if event.removed() and pending is not None and not self._destroying:
             pending.pop(child, None)
-            index = self.indexOf(child)
+            index = type(self).indexOf(self, child)
             if index >= 0 and self._panes[index].widget is child:
                 pane = self._panes.pop(index)
                 if not child._deleted:

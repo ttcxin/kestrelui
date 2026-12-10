@@ -1,5 +1,6 @@
 """Application style hints and their change notifications."""
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, Qt, Signal
 
 
@@ -37,7 +38,7 @@ class QStyleHints(QObject):
 
         hints = QGuiApplication.styleHints()
         if hints is not None:
-            getattr(hints, name + "Changed").emit(value)
+            _signal(hints, name + "Changed").emit(value)
 
     def mouseDoubleClickInterval(self):
         """Return the maximum interval between the two clicks of a double-click."""

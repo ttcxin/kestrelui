@@ -2,6 +2,7 @@
 
 import skia
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import Qt
 from kestrelui.gui import QPalette
 from kestrelui.gui.text import Selection
@@ -44,7 +45,7 @@ def draw_label_text(style, widget, canvas, rect, palette, *, option=None, dpr=1.
     layout = widget._layout_for(rect.width())
     position = widget._text_position(rect, layout)
     selections = []
-    if widget.hasSelectedText() or widget._focused_link is not None:
+    if type(widget).hasSelectedText(widget) or widget._focused_link is not None:
         color = palette.color(QPalette.Highlight)
         rule = widget._qss_rule() if widget._qss_context is not None else None
         if rule is None or rule.get("selection-background-color") is None:
@@ -63,9 +64,9 @@ def draw_label_text(style, widget, canvas, rect, palette, *, option=None, dpr=1.
 
             option = QStyleOption._from_widget(widget)
             option.rect = rect
-        if style.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+        if _virtual(style, "styleHint")(QStyle.SH_UnderlineShortcut, option, widget):
             underlines = widget._mnemonic_span
-    color = palette.color(widget.foregroundRole()).rgba()
+    color = palette.color(type(widget).foregroundRole(widget)).rgba()
     if not direct:
         layout.draw(canvas, position.x(), position.y(), color, selections, underlines=underlines)
         return

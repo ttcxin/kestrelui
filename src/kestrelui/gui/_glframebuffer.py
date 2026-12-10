@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import ctypes as C
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QRect, QSize
 
 from ._glfunctions import _modern, pixel_store, read_image
@@ -113,7 +114,7 @@ class QOpenGLFramebufferObject(_Resource):
             samples = min(samples, max_samples)
         fmt.setSamples(samples)
         internal = fmt.internalTextureFormat()
-        es2 = gl._context().isOpenGLES() and not _modern(gl)
+        es2 = _class_method(gl._context(), "isOpenGLES")() and not _modern(gl)
         if es2 and internal == 0x8058:
             internal = 0x1908
         self._adopt(gl, gl._name("Framebuffers"))

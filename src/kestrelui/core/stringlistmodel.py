@@ -1,5 +1,7 @@
 """A one-column model backed by a list of strings."""
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from .abstractitemmodel import QAbstractListModel, _ROOT
 from .object import QObject
 from .qt import Qt
@@ -13,7 +15,7 @@ class QStringListModel(QAbstractListModel):
         if isinstance(strings, QObject):
             parent, strings = strings, None
         super().__init__(parent)
-        self.setSupportedDropActions(Qt.CopyAction | Qt.MoveAction)
+        type(self).setSupportedDropActions(self, Qt.CopyAction | Qt.MoveAction)
         self._strings = [str(value) for value in strings] if strings is not None else []
 
     def stringList(self):
@@ -23,9 +25,9 @@ class QStringListModel(QAbstractListModel):
     def setStringList(self, strings):
         """Replace the entire string list."""
         values = [str(value) for value in strings]
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._strings = values
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def rowCount(self, parent=_ROOT):
         """Return the number of top-level strings."""
@@ -40,12 +42,12 @@ class QStringListModel(QAbstractListModel):
 
     def setData(self, index, value, role=Qt.EditRole):
         """Update a string with a display or edit role assignment."""
-        if self.data(index, role) is None:
+        if _virtual(self, "data")(index, role) is None:
             return False
         value = value.toString() if isinstance(value, QVariant) else str(value)
         if self._strings[index.row()] != value:
             self._strings[index.row()] = value
-            self.dataChanged.emit(index, index, [Qt.DisplayRole, Qt.EditRole])
+            _signal(self, "dataChanged").emit(index, index, [Qt.DisplayRole, Qt.EditRole])
         return True
 
     def flags(self, index):
@@ -58,32 +60,32 @@ class QStringListModel(QAbstractListModel):
         """Insert a contiguous range of empty strings."""
         if parent.isValid() or count <= 0 or not 0 <= row <= len(self._strings):
             return False
-        self.beginInsertRows(parent, row, row + count - 1)
+        type(self).beginInsertRows(self, parent, row, row + count - 1)
         self._strings[row:row] = [""] * count
-        self.endInsertRows()
+        type(self).endInsertRows(self)
         return True
 
     def removeRows(self, row, count, parent=_ROOT):
         """Remove a contiguous range of strings."""
         if parent.isValid() or count <= 0 or not 0 <= row <= len(self._strings) - count:
             return False
-        self.beginRemoveRows(parent, row, row + count - 1)
+        type(self).beginRemoveRows(self, parent, row, row + count - 1)
         del self._strings[row:row + count]
-        self.endRemoveRows()
+        type(self).endRemoveRows(self)
         return True
 
     def moveRows(self, sourceParent, sourceRow, count, destinationParent, destinationChild):
         """Move a contiguous range of strings."""
         if sourceParent.isValid() or destinationParent.isValid():
             return False
-        if not self.beginMoveRows(sourceParent, sourceRow, sourceRow + count - 1,
+        if not type(self).beginMoveRows(self, sourceParent, sourceRow, sourceRow + count - 1,
                                   destinationParent, destinationChild):
             return False
         picked = self._strings[sourceRow:sourceRow + count]
         del self._strings[sourceRow:sourceRow + count]
         pos = destinationChild - count if destinationChild > sourceRow else destinationChild
         self._strings[pos:pos] = picked
-        self.endMoveRows()
+        type(self).endMoveRows(self)
         return True
 
     def sort(self, column, order=Qt.AscendingOrder):
@@ -92,9 +94,9 @@ class QStringListModel(QAbstractListModel):
             return
         permutation = sorted(range(len(self._strings)), key=self._strings.__getitem__,
                              reverse=order == Qt.DescendingOrder)
-        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
-        old = self.persistentIndexList()
+        _signal(self, "layoutAboutToBeChanged").emit([], self.VerticalSortHint)
+        old = type(self).persistentIndexList(self)
         positions = {row: pos for pos, row in enumerate(permutation)}
         self._strings = [self._strings[row] for row in permutation]
-        self.changePersistentIndexList(old, [self.index(positions[index.row()], 0) for index in old])
-        self.layoutChanged.emit([], self.VerticalSortHint)
+        type(self).changePersistentIndexList(self, old, [_virtual(self, "index")(positions[index.row()], 0) for index in old])
+        _signal(self, "layoutChanged").emit([], self.VerticalSortHint)

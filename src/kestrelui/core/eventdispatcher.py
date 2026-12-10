@@ -2,6 +2,8 @@
 
 from threading import Event
 
+from kestrelui.core._dispatch import _signal
+
 from .eventloop import QEventLoop, _current_data, _report_exception, _routing_lock
 from .object import QObject
 from .signals import Signal
@@ -60,11 +62,11 @@ class QAbstractEventDispatcher(QObject):
     def interrupt(self):
         """Interrupt the dispatcher's current or next native wait."""
         self._interrupted.set()
-        self.wakeUp()
+        type(self).wakeUp(self)
 
     def installNativeEventFilter(self, filterObj):
         """Give a native event filter priority over previously installed filters."""
-        self.removeNativeEventFilter(filterObj)
+        type(self).removeNativeEventFilter(self, filterObj)
         self._native_filters.insert(0, filterObj)
 
     def removeNativeEventFilter(self, filterObj):
@@ -87,9 +89,9 @@ class QAbstractEventDispatcher(QObject):
             timeout = 0
         if timeout == 0:
             return backend.processNative(0)
-        self.aboutToBlock.emit()
+        _signal(self, "aboutToBlock").emit()
         try:
             return backend.processNative(timeout)
         finally:
             self._interrupted.clear()
-            self.awake.emit()
+            _signal(self, "awake").emit()

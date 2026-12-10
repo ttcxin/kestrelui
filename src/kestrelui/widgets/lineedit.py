@@ -4,6 +4,7 @@ from enum import IntEnum
 from dataclasses import replace
 from unicodedata import bidirectional
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QMargins, QMimeData, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kestrelui.gui import QCursor, QDrag, QPainter, QValidator
 from kestrelui.gui.text import LayoutOptions, TextDirection, TextLayout
@@ -90,20 +91,20 @@ class QLineEdit(QWidget):
         self._ime_pending = False
         self._caret_on = False
         self._blink = QTimer(self)
-        self._blink.timeout.connect(self._blink_caret)
+        _signal(self._blink, "timeout").connect(self._blink_caret)
         self._drag_timer = QTimer(self)
-        self._drag_timer.timeout.connect(self._drag_scroll)
+        _signal(self._drag_timer, "timeout").connect(self._drag_scroll)
         self._drag_point = None
         self._text_drag_press = self._drop_position = None
-        self.setAcceptDrops(True)
+        type(self).setAcceptDrops(self, True)
         self._double_click = None
         self._edited_since_finish = False
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setCursor(QCursor(Qt.IBeamCursor))
-        self.setAttribute(Qt.WA_InputMethodEnabled)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
+        type(self).setSizePolicy(self, QSizePolicy.Expanding, QSizePolicy.Fixed)
+        type(self).setCursor(self, QCursor(Qt.IBeamCursor))
+        type(self).setAttribute(self, Qt.WA_InputMethodEnabled)
         if text:
-            self.setText(text)
+            type(self).setText(self, text)
 
     def text(self):
         """Return committed text, omitting the blank positions of an input mask."""
@@ -111,7 +112,7 @@ class QLineEdit(QWidget):
 
     def setText(self, text):
         """Replace the text, clear history and put the cursor after the text."""
-        self._set_text(str(text), self.text())
+        self._set_text(str(text), type(self).text(self))
 
     def _set_text(self, text, old_text):
         old = self._snapshot()
@@ -131,7 +132,7 @@ class QLineEdit(QWidget):
         self._modified = False
         self._clean_text = buffer
         self._apply(buffer, cursor, cursor, old, old_text=old_text)
-        if self.isVisible() and len(buffer) > 256:
+        if type(self).isVisible(self) and len(buffer) > 256:
             self._visual().prepareDrawing()
 
     def displayText(self):
@@ -148,7 +149,7 @@ class QLineEdit(QWidget):
 
     def _password_character(self):
         if self._qss_context is not None:
-            value = self.style().styleHint(QStyle.SH_LineEdit_PasswordCharacter, None, self)
+            value = type(self).style(self).styleHint(QStyle.SH_LineEdit_PasswordCharacter, None, self)
             if 0 < value <= 0x10ffff and not 0xd800 <= value <= 0xdfff:
                 return chr(value)
         return "•"
@@ -160,7 +161,7 @@ class QLineEdit(QWidget):
         self._request_update()
 
     def _reveal_password_character(self, index):
-        delay = self.style().styleHint(QStyle.SH_LineEdit_PasswordMaskDelay, None, self)
+        delay = type(self).style(self).styleHint(QStyle.SH_LineEdit_PasswordMaskDelay, None, self)
         if delay <= 0:
             return
         if self._password_timer is None:
@@ -191,7 +192,7 @@ class QLineEdit(QWidget):
         if not self._mask:
             self._max_length = max(0, int(length))
             if len(self._buffer) > self._max_length:
-                self.setText(self._buffer)
+                type(self).setText(self, self._buffer)
 
     def echoMode(self):
         """Return the echo mode."""
@@ -214,7 +215,7 @@ class QLineEdit(QWidget):
         previous = self._read_only
         self._read_only = bool(readOnly)
         self._preedit = ""
-        self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
+        type(self).setAttribute(self, Qt.WA_InputMethodEnabled, not self._read_only)
         self._refresh()
         if _Accessible._active and previous != self._read_only:
             _a11y.state(self, readOnly=True, editable=True)
@@ -273,7 +274,7 @@ class QLineEdit(QWidget):
         margins = QMargins(*args)
         if margins != self._text_margins:
             self._text_margins = margins
-            self.updateGeometry()
+            type(self).updateGeometry(self)
             self._refresh()
 
     def setCursorPosition(self, position):
@@ -293,7 +294,7 @@ class QLineEdit(QWidget):
         if self._buffer.isascii() and "\r\n" not in self._buffer:
             pos += steps
         else:
-            layout = TextLayout(self._buffer, self.font()._spec())
+            layout = TextLayout(self._buffer, type(self).font(self)._spec())
             move = layout.nextCursorPosition if steps >= 0 else layout.previousCursorPosition
             for _ in range(min(abs(steps), len(self._buffer))):
                 pos = move(pos)
@@ -301,7 +302,7 @@ class QLineEdit(QWidget):
 
     def _word(self, forward):
         pos = self._cursor_pos
-        layout = TextLayout(self._buffer, self.font()._spec())
+        layout = TextLayout(self._buffer, type(self).font(self)._spec())
         if forward:
             pos = layout.nextWordBoundary(pos)
             while pos < len(self._buffer) and self._buffer[pos].isspace():
@@ -346,7 +347,7 @@ class QLineEdit(QWidget):
 
     def selectAll(self):
         """Select all editor contents."""
-        self.setSelection(0, len(self._buffer))
+        type(self).setSelection(self, 0, len(self._buffer))
 
     def deselect(self):
         """Clear the selection without moving the caret."""
@@ -359,17 +360,17 @@ class QLineEdit(QWidget):
 
     def selectedText(self):
         """Return the selected committed text."""
-        if not self.hasSelectedText():
+        if not type(self).hasSelectedText(self):
             return ""
-        return self._buffer[self.selectionStart():self.selectionEnd()]
+        return self._buffer[type(self).selectionStart(self):type(self).selectionEnd(self)]
 
     def selectionStart(self):
         """Return the lower selection endpoint or -1."""
-        return min(self._anchor, self._cursor_pos) if self.hasSelectedText() else -1
+        return min(self._anchor, self._cursor_pos) if type(self).hasSelectedText(self) else -1
 
     def selectionEnd(self):
         """Return the upper selection endpoint or -1."""
-        return max(self._anchor, self._cursor_pos) if self.hasSelectedText() else -1
+        return max(self._anchor, self._cursor_pos) if type(self).hasSelectedText(self) else -1
 
     def selectionLength(self):
         """Return the selected character count."""
@@ -397,14 +398,14 @@ class QLineEdit(QWidget):
 
     def cut(self):
         """Copy the selection when visible and remove it when editable."""
-        if not self._read_only and self.hasSelectedText():
-            self.copy()
+        if not self._read_only and type(self).hasSelectedText(self):
+            type(self).copy(self)
             self._insert("", None)
 
     def copy(self):
         """Copy a selection to the clipboard in normal echo mode."""
-        if self._echo == self.Normal and self.hasSelectedText():
-            QApplication.clipboard().setText(self.selectedText())
+        if self._echo == self.Normal and type(self).hasSelectedText(self):
+            QApplication.clipboard().setText(type(self).selectedText(self))
 
     def paste(self):
         """Insert text from the clipboard when editable."""
@@ -424,7 +425,7 @@ class QLineEdit(QWidget):
     def hasAcceptableInput(self):
         """Check required mask slots and the installed validator."""
         return ((not self._mask or self._mask.acceptable(self._buffer))
-                and self._validation(self.text(), self._cursor_pos)[0] == QValidator.Acceptable)
+                and self._validation(type(self).text(self), self._cursor_pos)[0] == QValidator.Acceptable)
 
     def inputMask(self):
         """Return the configured input mask."""
@@ -432,7 +433,7 @@ class QLineEdit(QWidget):
 
     def setInputMask(self, mask):
         """Parse a fixed-position mask and reapply it to the existing text."""
-        text = self.text()
+        text = type(self).text(self)
         self._mask_source = str(mask)
         self._mask = InputMask(self._mask_source) if self._mask_source else None
         self._set_text(text, text)
@@ -474,7 +475,7 @@ class QLineEdit(QWidget):
             self._completer.setWidget(None)
         self._completer = completer
         if completer is not None:
-            completer.setWidget(self)
+            type(completer).setWidget(completer, self)
 
     def createStandardContextMenu(self, position=None):
         """Create a menu for the editing operations currently available."""
@@ -482,20 +483,20 @@ class QLineEdit(QWidget):
 
         menu = QMenu(self)
         menu._is_context_menu = True
-        writable = not self.isReadOnly()
-        selection = self.hasSelectedText()
-        copyable = self.echoMode() == self.Normal and selection
+        writable = not type(self).isReadOnly(self)
+        selection = type(self).hasSelectedText(self)
+        copyable = type(self).echoMode(self) == self.Normal and selection
         clipboard = self._kestrel_app.clipboard().text()
         entries = (
-            ("&Undo", self.undo, writable and self.isUndoAvailable()),
-            ("&Redo", self.redo, writable and self.isRedoAvailable()),
+            ("&Undo", _class_method(self, "undo"), writable and type(self).isUndoAvailable(self)),
+            ("&Redo", _class_method(self, "redo"), writable and type(self).isRedoAvailable(self)),
             None,
-            ("Cu&t", self.cut, writable and copyable),
-            ("&Copy", self.copy, copyable),
-            ("&Paste", self.paste, writable and bool(clipboard)),
-            ("&Delete", self.del_, writable and selection),
+            ("Cu&t", _class_method(self, "cut"), writable and copyable),
+            ("&Copy", _class_method(self, "copy"), copyable),
+            ("&Paste", _class_method(self, "paste"), writable and bool(clipboard)),
+            ("&Delete", _class_method(self, "del_"), writable and selection),
             None,
-            ("Select &All", self.selectAll, bool(self.text()) and len(self.selectedText()) < len(self.text())),
+            ("Select &All", _class_method(self, "selectAll"), bool(type(self).text(self)) and len(type(self).selectedText(self)) < len(type(self).text(self))),
         )
         for entry in entries:
             if entry is None:
@@ -507,7 +508,7 @@ class QLineEdit(QWidget):
 
     def contextMenuEvent(self, event):
         """Open the standard editor menu at the requested screen position."""
-        menu = self.createStandardContextMenu(event.pos())
+        menu = type(self).createStandardContextMenu(self, event.pos())
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(event.globalPos())
         event.accept()
@@ -532,7 +533,7 @@ class QLineEdit(QWidget):
         if self._password_index is not None and previous != buffer:
             self._mask_password()
         self._buffer, self._cursor_pos, self._anchor = buffer, pos, anchor
-        new_text = self.text()
+        new_text = type(self).text(self)
         if buffer != previous and user:
             self._modified = buffer != self._clean_text
         if _Accessible._active and new_text != old_text and self._echo != self.NoEcho:
@@ -545,18 +546,18 @@ class QLineEdit(QWidget):
         if new_text != old_text:
             if user:
                 self._edited_since_finish = True
-                self.textEdited.emit(new_text)
-            self.textChanged.emit(new_text)
+                _signal(self, "textEdited").emit(new_text)
+            _signal(self, "textChanged").emit(new_text)
         if cursor != pos:
             if _Accessible._active and self._echo != self.NoEcho:
                 _Accessible.updateAccessibility(QAccessibleTextCursorEvent(self, pos))
-            self.cursorPositionChanged.emit(cursor, pos)
+            _signal(self, "cursorPositionChanged").emit(cursor, pos)
         old_selection = sorted((cursor, old_anchor)) if cursor != old_anchor else None
         selection = sorted((pos, anchor)) if pos != anchor else None
         if selection != old_selection or selection and previous != buffer:
             if _Accessible._active and self._echo != self.NoEcho:
                 _Accessible.updateAccessibility(QAccessibleTextSelectionEvent(self, *(selection or (-1, -1))))
-            self.selectionChanged.emit()
+            _signal(self, "selectionChanged").emit()
         self._refresh()
         if user and new_text != old_text and self._completer is not None:
             self._completer._editor_edited(new_text)
@@ -572,7 +573,7 @@ class QLineEdit(QWidget):
         self._apply(self._buffer, pos, anchor, self._snapshot())
 
     def _validation(self, text, pos):
-        return self._validator.validate(text, pos) if self._validator else (QValidator.Acceptable, text, pos)
+        return type(self._validator).validate(self._validator, text, pos) if self._validator else (QValidator.Acceptable, text, pos)
 
     def _insert(self, text, group, *, user=True):
         start, end = sorted((self._cursor_pos, self._anchor))
@@ -595,7 +596,7 @@ class QLineEdit(QWidget):
         state, adjusted, adjusted_pos = (self._validation(candidate, pos) if validate
                                           else (QValidator.Acceptable, candidate, pos))
         if state == QValidator.Invalid or rejected:
-            self.inputRejected.emit()
+            _signal(self, "inputRejected").emit()
         if state == QValidator.Invalid or rejected and buffer == self._buffer:
             return
         if not self._mask:
@@ -645,7 +646,7 @@ class QLineEdit(QWidget):
         self._apply(*state, old, user=True, edit_start=start)
 
     def _delete(self, backward):
-        if self.hasSelectedText():
+        if type(self).hasSelectedText(self):
             self._insert("", None)
             return
         pos = self._cursor_pos
@@ -654,7 +655,7 @@ class QLineEdit(QWidget):
         elif self._buffer.isascii() and "\r\n" not in self._buffer:
             other = max(0, pos - 1) if backward else min(len(self._buffer), pos + 1)
         else:
-            layout = TextLayout(self._buffer, self.font()._spec())
+            layout = TextLayout(self._buffer, type(self).font(self)._spec())
             other = layout.previousCursorPosition(pos) if backward else layout.nextCursorPosition(pos)
         if self._edit_limits:
             low, high = self._edit_limits(self._buffer)
@@ -675,7 +676,7 @@ class QLineEdit(QWidget):
         self._replace(0, len(self._buffer), "")
 
     def _delete_to(self, pos):
-        if self.hasSelectedText():
+        if type(self).hasSelectedText(self):
             self._insert("", None)
         else:
             if self._edit_limits:
@@ -685,34 +686,34 @@ class QLineEdit(QWidget):
             self._replace(start, end, "")
 
     def _finish(self, returning):
-        if not self.hasAcceptableInput() and self._validator:
-            fixed = self._validator.fixup(self.text())
+        if not type(self).hasAcceptableInput(self) and self._validator:
+            fixed = self._validator.fixup(type(self).text(self))
             if isinstance(fixed, str) and self._validation(fixed, len(fixed))[0] == QValidator.Acceptable:
                 self._replace(0, len(self._buffer), fixed, user=False)
-        acceptable = self.hasAcceptableInput()
-        self._invalid = self._validation(self.text(), self._cursor_pos)[0] == QValidator.Invalid
+        acceptable = type(self).hasAcceptableInput(self)
+        self._invalid = self._validation(type(self).text(self), self._cursor_pos)[0] == QValidator.Invalid
         self._request_update()
         if acceptable and (returning or self._edited_since_finish):
             self._edited_since_finish = False
             if returning:
-                self.returnPressed.emit()
-            self.editingFinished.emit()
+                _signal(self, "returnPressed").emit()
+            _signal(self, "editingFinished").emit()
         return acceptable
 
     def _update_ime(self):
         self._ime_pending = False
-        if self.hasFocus():
-            self._kestrel_app.inputMethod().update(Qt.ImCursorRectangle)
+        if type(self).hasFocus(self):
+            _class_method(type(self._kestrel_app).inputMethod(), "update")(Qt.ImCursorRectangle)
 
     def _refresh(self):
-        self._caret_on = self.hasFocus()
+        self._caret_on = type(self).hasFocus(self)
         if self._caret_on:
-            self._blink.start(530)
+            type(self._blink).start(self._blink, 530)
             if not self._read_only and not self._ime_pending:
                 self._ime_pending = True
                 QTimer.singleShot(0, self._update_ime)
         else:
-            self._blink.stop()
+            type(self._blink).stop(self._blink)
         # Read the cursor lazily when the pending paint or platform queries it.
         self._request_update()
 
@@ -721,7 +722,7 @@ class QLineEdit(QWidget):
         self._request_update()
 
     def _visual(self):
-        text = self.displayText().translate(_SINGLE_LINE)
+        text = type(self).displayText(self).translate(_SINGLE_LINE)
         composing = self._preedit and self._echo != self.NoEcho
         preedit = None
         if composing:
@@ -731,8 +732,8 @@ class QLineEdit(QWidget):
             start, end = sorted((self._cursor_pos, self._anchor))
             text = text[:start] + text[end:]
             preedit = (start, string, self._preedit_pos)
-        direction = TextDirection.RightToLeft if self.layoutDirection() == Qt.RightToLeft else TextDirection.Auto
-        spec = self.font()._spec()
+        direction = TextDirection.RightToLeft if type(self).layoutDirection(self) == Qt.RightToLeft else TextDirection.Auto
+        spec = type(self).font(self)._spec()
         if self._tabular:
             spec = replace(spec, features=(*spec.features, ("tnum", 1)))
         key = text, preedit, direction, spec
@@ -753,7 +754,7 @@ class QLineEdit(QWidget):
         if width <= available:
             self._scroll = 0
             extra = available - width
-            alignment = QStyle.visualAlignment(self.layoutDirection(), self._effective_alignment())
+            alignment = QStyle.visualAlignment(type(self).layoutDirection(self), self._effective_alignment())
             margin = extra / 2 if alignment & Qt.AlignHCenter else extra if alignment & Qt.AlignRight else 0
         else:
             margin = 0
@@ -775,7 +776,7 @@ class QLineEdit(QWidget):
             if not self._drag_timer.isActive():
                 self._drag_timer.start(35)
         else:
-            self._drag_timer.stop()
+            type(self._drag_timer).stop(self._drag_timer)
         self._move(self._hit(point), True)
 
     def _drag_scroll(self):
@@ -799,9 +800,9 @@ class QLineEdit(QWidget):
         return super().event(event)
 
     def _logical_rtl(self):
-        if self.layoutDirection() == Qt.RightToLeft:
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             return True
-        for char in self.displayText():
+        for char in type(self).displayText(self):
             bidi = bidirectional(char)
             if bidi in ("L", "R", "AL"):
                 return bidi != "L"
@@ -819,16 +820,16 @@ class QLineEdit(QWidget):
             movements = ("cursorForward", "cursorBackward", "cursorWordForward", "cursorWordBackward")
             if method in movements and not self._move_style and self._logical_rtl():
                 method = movements[movements.index(method) ^ 1]
-            if method in movements and not args[0] and self.hasSelectedText():
+            if method in movements and not args[0] and type(self).hasSelectedText(self):
                 forward = method in movements[::2]
-                self._move(self.selectionEnd() if forward else self.selectionStart())
+                self._move(type(self).selectionEnd(self) if forward else type(self).selectionStart(self))
             elif method in movements[:2] and self._move_style and self._echo != self.NoEcho:
                 self._preedit = ""
                 layout = self._visual()
                 move = layout.rightCursorPosition if method == "cursorForward" else layout.leftCursorPosition
                 self._move(move(self._cursor_pos), *args, edit_bounds=True)
             elif not self._read_only or method in (*movements, "home", "end", "selectAll", "deselect", "copy"):
-                getattr(self, method)(*args)
+                getattr(type(self), method)(self, *args)
             event.accept()
         elif printable(event) and not self._read_only:
             self._insert(event.text(), "insert")
@@ -850,10 +851,10 @@ class QLineEdit(QWidget):
             self._double_click = None
             hit = self._hit(event.pos())
             if (self._drag_enabled and self._echo == self.Normal and not event.modifiers() & Qt.ShiftModifier
-                    and self.hasSelectedText() and self.selectionStart() <= hit < self.selectionEnd()):
+                    and type(self).hasSelectedText(self) and type(self).selectionStart(self) <= hit < type(self).selectionEnd(self)):
                 self._text_drag_press = event.pos()
             elif triple:
-                self.selectAll()
+                type(self).selectAll(self)
             else:
                 self._move(hit, bool(event.modifiers() & Qt.ShiftModifier), edit_bounds=True)
             self._drag_point = event.pos()
@@ -862,11 +863,11 @@ class QLineEdit(QWidget):
     def mouseDoubleClickEvent(self, event):
         """Select the Unicode word segment at the pointer."""
         if event.button() != Qt.LeftButton or clear_rect(self).contains(event.pos()):
-            self.mousePressEvent(event)
+            _virtual(self, "mousePressEvent")(event)
             return
         pos = self._hit(event.pos())
-        start, end = TextLayout(self._buffer, self.font()._spec()).wordAt(pos)
-        self.setSelection(start, end - start)
+        start, end = TextLayout(self._buffer, type(self).font(self)._spec()).wordAt(pos)
+        type(self).setSelection(self, start, end - start)
         self._double_click = self._kestrel_app._clock(), event.pos()
         self._drag_point = None
         event.accept()
@@ -891,23 +892,23 @@ class QLineEdit(QWidget):
             event.ignore()
             return
         self._drag_point = None
-        self._drag_timer.stop()
+        type(self._drag_timer).stop(self._drag_timer)
         if self._text_drag_press is not None:
             self._text_drag_press = None
             self._move(self._hit(event.pos()), edit_bounds=True)
         if self._clear_press:
             self._clear_press = False
             if clear_rect(self).contains(event.pos()):
-                self.clear()
+                type(self).clear(self)
                 self._edited_since_finish = True
-                self.textEdited.emit("")
+                _signal(self, "textEdited").emit("")
         event.accept()
 
     def _start_text_drag(self):
         mime = QMimeData()
-        mime.setText(self.selectedText())
+        mime.setText(type(self).selectedText(self))
         before = self._buffer
-        start, end = self.selectionStart(), self.selectionEnd()
+        start, end = type(self).selectionStart(self), type(self).selectionEnd(self)
         drag = QDrag(self)
         drag.setMimeData(mime)
         actions = Qt.CopyAction if self._read_only else Qt.CopyAction | Qt.MoveAction
@@ -920,12 +921,12 @@ class QLineEdit(QWidget):
 
     def dragEnterEvent(self, event):
         """Accept a text payload in a writable field."""
-        self.dragMoveEvent(event)
+        _virtual(self, "dragMoveEvent")(event)
 
     def dragMoveEvent(self, event):
         """Show the insertion position for a dragged text payload."""
         if self._read_only or not event.mimeData().hasText():
-            self.dragLeaveEvent(event)
+            _virtual(self, "dragLeaveEvent")(event)
             event.ignore()
             return
         self._drop_position = self._hit(event.pos())
@@ -939,15 +940,15 @@ class QLineEdit(QWidget):
 
     def dropEvent(self, event):
         """Insert the dragged text and relocate a moved local selection."""
-        self.dragLeaveEvent(event)
+        _virtual(self, "dragLeaveEvent")(event)
         if self._read_only or not event.mimeData().hasText():
             event.ignore()
             return
         position = self._hit(event.pos())
         text = event.mimeData().text().translate(_SINGLE_LINE)
         before = self._buffer
-        if event.source() is self and event.dropAction() == Qt.MoveAction and self.hasSelectedText():
-            start, end = self.selectionStart(), self.selectionEnd()
+        if event.source() is self and event.dropAction() == Qt.MoveAction and type(self).hasSelectedText(self):
+            start, end = type(self).selectionStart(self), type(self).selectionEnd(self)
             if start <= position <= end:
                 event.acceptProposedAction()
                 return
@@ -962,15 +963,15 @@ class QLineEdit(QWidget):
     def focusInEvent(self, event):
         """Restart the caret and select text on tab traversal."""
         if event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
-            self.selectAll()
+            type(self).selectAll(self)
         self._refresh()
 
     def focusOutEvent(self, event):
         """Finish valid input and stop the blink timer."""
-        self._blink.stop()
+        type(self._blink).stop(self._blink)
         if self._password_index is not None:
             self._mask_password()
-        self._drag_timer.stop()
+        type(self._drag_timer).stop(self._drag_timer)
         self._drag_point = None
         self._caret_on = self._revealed = False
         self._preedit = ""
@@ -1008,32 +1009,32 @@ class QLineEdit(QWidget):
             return QRect(round(min(max(area.left(), x + caret), max(area.left(), area.right()))),
                          round(y), 1, min(area.height(), round(height)))
         return {
-            Qt.ImEnabled: not self._read_only, Qt.ImSurroundingText: self.text(),
+            Qt.ImEnabled: not self._read_only, Qt.ImSurroundingText: type(self).text(self),
             Qt.ImCursorPosition: self._cursor_pos, Qt.ImAnchorPosition: self._anchor,
-            Qt.ImCurrentSelection: self.selectedText(), Qt.ImHints: self.inputMethodHints(),
-            Qt.ImMaximumTextLength: self.maxLength(), Qt.ImFont: self.font(),
+            Qt.ImCurrentSelection: type(self).selectedText(self), Qt.ImHints: type(self).inputMethodHints(self),
+            Qt.ImMaximumTextLength: type(self).maxLength(self), Qt.ImFont: type(self).font(self),
         }.get(query)
 
     _focus_ring_for_text_input = True
 
     def _focus_ring_target(self):
-        parent = self.parentWidget()
-        if self._embedded and parent is not None and parent.focusProxy() is self:
+        parent = type(self).parentWidget(self)
+        if self._embedded and parent is not None and type(parent).focusProxy(parent) is self:
             return parent
         return self
 
     def _focus_ring_option(self):
         option = QStyleOption._from_widget(self)
-        if self.isReadOnly():
+        if type(self).isReadOnly(self):
             option.state |= QStyle.State_ReadOnly
-        option.invalid = self._invalid or bool(self.property("invalid"))
+        option.invalid = self._invalid or bool(type(self).property(self, "invalid"))
         return option
 
     def paintEvent(self, event):
         """Draw the input panel and its text through the Kestrel style."""
-        style = self.style()
+        style = type(self).style(self)
         if (type(self) is QLineEdit and type(style) is KestrelStyle and self._paint_canvas is not None
-                and not self.paintingActive() and not self._embedded and
+                and not type(self).paintingActive(self) and not self._embedded and
                 not (self._buffer or self._preedit or self._caret_on or self._placeholder
                      or self._drop_position is not None)):
             self._scroll = 0.
@@ -1043,8 +1044,8 @@ class QLineEdit(QWidget):
         type(self).initStyleOption(self, option)
         with QPainter(self) as painter:
             if self._frame and not self._embedded:
-                style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, self)
-            style.drawPrimitive(EDITOR_CONTENTS, option, painter, self)
+                _virtual(style, "drawPrimitive")(QStyle.PE_PanelLineEdit, option, painter, self)
+            _virtual(style, "drawPrimitive")(EDITOR_CONTENTS, option, painter, self)
             if self._drop_position is not None:
                 layout, area, x, y, _, _ = self._placement()
                 left, top, _, height = layout.cursorRect(self._drop_position)
@@ -1056,15 +1057,15 @@ class QLineEdit(QWidget):
         if option is None:
             return
         option.initFrom(self)
-        option.lineWidth = self.style().pixelMetric(QStyle.PM_DefaultFrameWidth, option, self) if self._frame else 0
+        option.lineWidth = _virtual(type(self).style(self), "pixelMetric")(QStyle.PM_DefaultFrameWidth, option, self) if self._frame else 0
         option.midLineWidth = 0
         if self._read_only:
             option.state |= QStyle.State_ReadOnly
-        option.invalid = self._invalid or bool(self.property("invalid"))
+        option.invalid = self._invalid or bool(type(self).property(self, "invalid"))
 
     def sizeHint(self):
         """Return the preferred width and Kestrel control height."""
-        metrics = self.fontMetrics()
+        metrics = type(self).fontMetrics(self)
         left, top, right, bottom = QLineEdit.getTextMargins(self)
         return self._qss_size(QSize(max(160, metrics.horizontalAdvance("M" * 15) + 2 * INPUT_PADDING) + left + right,
                                     max(CONTROL_HEIGHT, metrics.height() + 10) + top + bottom), add=True)
@@ -1072,5 +1073,5 @@ class QLineEdit(QWidget):
     def minimumSizeHint(self):
         """Allow a short, horizontally scrolling editor."""
         left, top, right, bottom = QLineEdit.getTextMargins(self)
-        return self._qss_size(QSize(48 + left + right, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)
+        return self._qss_size(QSize(48 + left + right, max(CONTROL_HEIGHT, type(self).fontMetrics(self).height() + 10)
                                     + top + bottom), add=True)

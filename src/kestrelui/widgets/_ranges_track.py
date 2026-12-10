@@ -1,5 +1,6 @@
 """Shared linear range geometry and pointer interaction."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEvent, QRect, QSize, Qt
 
 from .abstractslider import QAbstractSlider
@@ -45,16 +46,16 @@ class _LinearSlider(QAbstractSlider):
         self._drag_anchor = 0
         self._drag_value = 0
         self._handle_hover = False
-        self.setOrientation(orientation)
+        type(self).setOrientation(self, orientation)
         self._set_axis_policy()
-        self.setMouseTracking(True)
+        type(self).setMouseTracking(self, True)
 
     def _set_axis_policy(self):
         along = QSizePolicy.Minimum if self._scrollbar else QSizePolicy.Expanding
         across = QSizePolicy.Fixed
-        if self.orientation() == Qt.Vertical:
+        if type(self).orientation(self) == Qt.Vertical:
             along, across = across, along
-        self.setSizePolicy(along, across)
+        type(self).setSizePolicy(self, along, across)
 
     def setOrientation(self, orientation):
         """Change the track axis and update its layout policy."""
@@ -65,31 +66,31 @@ class _LinearSlider(QAbstractSlider):
         """Discard track presses when pointer interaction is interrupted."""
         kind = event.type()
         if kind in (QEvent.Hide, QEvent.UngrabMouse) or (
-                kind == QEvent.EnabledChange and not self.isEnabled()):
+                kind == QEvent.EnabledChange and not type(self).isEnabled(self)):
             self._pointer = None
             self._pressed_subcontrol = QStyle.SC_None
             self._repeat_line = self.SliderNoAction
         return super().event(event)
 
     def _axis(self, pos):
-        return pos.x() if self.orientation() == Qt.Horizontal else pos.y()
+        return pos.x() if type(self).orientation(self) == Qt.Horizontal else pos.y()
 
     def _axis_size(self, size):
-        return size.width() if self.orientation() == Qt.Horizontal else size.height()
+        return size.width() if type(self).orientation(self) == Qt.Horizontal else size.height()
 
     def _option(self):
         option = QStyleOptionSlider()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         return option
 
     def _handle_rect(self, option=None):
         option = self._option() if option is None else option
-        rect = self.style().subControlRect(self._control, option, self._handle, self)
+        rect = _virtual(type(self).style(self), "subControlRect")(self._control, option, self._handle, self)
         return rect if not rect.isEmpty() else track_handle(option, self._scrollbar)
 
     def _absolute_position(self, pointer, offset, handle):
         start, span = self._travel(handle)
-        return QStyle.sliderValueFromPosition(self.minimum(), self.maximum(), pointer - offset - start,
+        return QStyle.sliderValueFromPosition(type(self).minimum(self), type(self).maximum(self), pointer - offset - start,
                                               span, self._upside_down())
 
     def _styled_track(self):
@@ -101,7 +102,7 @@ class _LinearSlider(QAbstractSlider):
 
     def _travel(self, handle):
         if not self._styled_track():
-            return 0, self._axis_size(self.size()) - self._axis_size(handle.size())
+            return 0, self._axis_size(type(self).size(self)) - self._axis_size(handle.size())
         option = self._option()
         option.sliderPosition = option.maximum if option.upsideDown else option.minimum
         start = self._axis(self._handle_rect(option).topLeft())
@@ -116,12 +117,12 @@ class _LinearSlider(QAbstractSlider):
     def _begin_drag(self, pointer, offset):
         self._drag_offset = offset
         self._drag_anchor = pointer
-        self._drag_value = self.sliderPosition()
-        self.setSliderDown(True)
+        self._drag_value = type(self).sliderPosition(self)
+        type(self).setSliderDown(self, True)
 
     def _page_action(self, point, handle):
         if self._styled_track():
-            part = self.style().hitTestComplexControl(self._control, self._option(), point, self)
+            part = type(self).style(self).hitTestComplexControl(self._control, self._option(), point, self)
             add, sub = ((QStyle.SC_ScrollBarAddPage, QStyle.SC_ScrollBarSubPage) if self._scrollbar
                         else (QStyle.SC_SliderAddPage, QStyle.SC_SliderSubPage))
             return {add: self.SliderPageStepAdd, sub: self.SliderPageStepSub}.get(part, self.SliderNoAction)
@@ -136,48 +137,48 @@ class _LinearSlider(QAbstractSlider):
     def _repeat_step(self, action):
         if action in (self.SliderSingleStepAdd, self.SliderSingleStepSub):
             if self._repeat_line != action:
-                self.setRepeatAction(self.SliderNoAction)
+                type(self).setRepeatAction(self, self.SliderNoAction)
             else:
                 super()._repeat_step(action)
         elif self._pointer is not None and self._page_action(self._pointer, self._handle_rect()) != action:
-            self.setRepeatAction(self.SliderNoAction)
+            type(self).setRepeatAction(self, self.SliderNoAction)
         else:
             super()._repeat_step(action)
 
     def mousePressEvent(self, event):
         """Drag the handle or page toward a track press."""
-        if event.button() != Qt.LeftButton or self.minimum() == self.maximum():
+        if event.button() != Qt.LeftButton or type(self).minimum(self) == type(self).maximum(self):
             return super().mousePressEvent(event)
         handle = self._handle_rect()
         pointer = self._axis(event.pos())
         styled = self._styled_track()
         if self._scrollbar and styled:
-            self._pressed_subcontrol = self.style().hitTestComplexControl(self._control, self._option(), event.pos(), self)
-            self.update()
+            self._pressed_subcontrol = type(self).style(self).hitTestComplexControl(self._control, self._option(), event.pos(), self)
+            type(self).update(self)
         line = self._line_action(self._pressed_subcontrol)
         if line != self.SliderNoAction:
             self._pointer = event.pos()
             self._repeat_line = line
-            self.triggerAction(line)
-            self.setRepeatAction(line, 300, 100)
+            type(self).triggerAction(self, line)
+            type(self).setRepeatAction(self, line, 300, 100)
         elif handle.contains(event.pos()):
             self._begin_drag(pointer, pointer - self._axis(handle.topLeft()))
         elif self._scrollbar and event.modifiers() & Qt.ShiftModifier:
             offset = self._axis_size(handle.size()) // 2
             self._begin_drag(pointer, offset)
-            self.setSliderPosition(self._absolute_position(pointer, offset, handle))
-            self._drag_value = self.sliderPosition()
+            type(self).setSliderPosition(self, self._absolute_position(pointer, offset, handle))
+            self._drag_value = type(self).sliderPosition(self)
         else:
             action = self._page_action(event.pos(), handle)
             if action != self.SliderNoAction:
                 self._pointer = event.pos()
-                self.triggerAction(action)
-                self.setRepeatAction(action, 300, 100)
+                type(self).triggerAction(self, action)
+                type(self).setRepeatAction(self, action, 300, 100)
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
         """Treat another track or handle press as normal interaction."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Map drag movement to a bounded position."""
@@ -185,22 +186,22 @@ class _LinearSlider(QAbstractSlider):
         pointer = self._axis(event.pos())
         hot = QStyle.SC_None
         if self._scrollbar and self._styled_track():
-            hot = self.style().hitTestComplexControl(self._control, self._option(), event.pos(), self)
+            hot = type(self).style(self).hitTestComplexControl(self._control, self._option(), event.pos(), self)
             if hot != self._hot_subcontrol:
                 self._hot_subcontrol = hot
-                self.update()
+                type(self).update(self)
         hover = handle.contains(event.pos())
         if hover != self._handle_hover:
             self._handle_hover = hover
             self._request_update()
-        if self.isSliderDown():
+        if type(self).isSliderDown(self):
             if self._scrollbar:
                 _, span = self._travel(handle)
                 delta = (pointer - self._drag_anchor) * (-1 if self._upside_down() else 1)
-                position = self._drag_value + round(delta * (self.maximum() - self.minimum()) / max(1, span))
+                position = self._drag_value + round(delta * (type(self).maximum(self) - type(self).minimum(self)) / max(1, span))
             else:
                 position = self._absolute_position(pointer, self._drag_offset, handle)
-            self.setSliderPosition(position)
+            type(self).setSliderPosition(self, position)
         elif self._pointer is not None:
             self._pointer = event.pos()
             self._repeat_line = self._line_action(hot)
@@ -210,13 +211,13 @@ class _LinearSlider(QAbstractSlider):
 
     def mouseReleaseEvent(self, event):
         """Stop repeating and commit any untracked drag."""
-        if event.button() != Qt.LeftButton or not (self.isSliderDown() or self._pointer is not None):
+        if event.button() != Qt.LeftButton or not (type(self).isSliderDown(self) or self._pointer is not None):
             return super().mouseReleaseEvent(event)
         self._pointer = None
         self._pressed_subcontrol = QStyle.SC_None
-        self.update()
-        self.setRepeatAction(self.SliderNoAction)
-        self.setSliderDown(False)
+        type(self).update(self)
+        type(self).setRepeatAction(self, self.SliderNoAction)
+        type(self).setSliderDown(self, False)
         event.accept()
 
     def leaveEvent(self, event):
@@ -227,7 +228,7 @@ class _LinearSlider(QAbstractSlider):
         super().leaveEvent(event)
 
     def _axis_hint(self, length, breadth):
-        return QSize(length, breadth) if self.orientation() == Qt.Horizontal else QSize(breadth, length)
+        return QSize(length, breadth) if type(self).orientation(self) == Qt.Horizontal else QSize(breadth, length)
 
     def paintEvent(self, event):
         """Draw the track and handle through the style."""

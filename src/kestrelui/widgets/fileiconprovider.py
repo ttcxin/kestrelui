@@ -46,7 +46,7 @@ class QFileIconProvider:
             kind = self.IconType(type)
             name = ("computer", "home", "folder", "computer", "computer", "folder", "file")[kind]
         app = QApplication.instance()
-        palette = app.palette() if app else kestrelLightPalette()
+        palette = app.__class__.palette() if app else kestrelLightPalette()
         key = name, palette.color(QPalette.Text).rgba(), palette.color(QPalette.Disabled, QPalette.Text).rgba()
         if key not in self._icons:
             self._icons[key] = file_glyph_icon(name, palette)

@@ -128,7 +128,7 @@ class QUdpSocket(QAbstractSocket):
             return
         received = False
         for _ in range(32):
-            if self._read_limit and self.bytesAvailable() >= self._read_limit:
+            if self._read_limit and type(self).bytesAvailable(self) >= self._read_limit:
                 break
             try:
                 packet = self._receive_packet(sock)
@@ -150,7 +150,7 @@ class QUdpSocket(QAbstractSocket):
             data, records, _, endpoint = sock.recvmsg(65536, 256)
         else:
             data, endpoint = sock.recvfrom(65536)
-        packet = QNetworkDatagram(data, self.localAddress(), self.localPort())
+        packet = QNetworkDatagram(data, type(self).localAddress(self), type(self).localPort(self))
         sender = _host(endpoint)
         if sender._ip is not None and getattr(sender._ip, "ipv4_mapped", None) is not None:
             sender = QHostAddress(sender.toIPv4Address())
@@ -159,11 +159,11 @@ class QUdpSocket(QAbstractSocket):
             if level == socket.IPPROTO_IP and kind == getattr(socket, "IP_PKTINFO", 8) and len(payload) >= 12:
                 index, _, address = struct.unpack_from("=I4s4s", payload)
                 packet.setInterfaceIndex(index)
-                packet.setDestination(socket.inet_ntoa(address), self.localPort())
+                packet.setDestination(socket.inet_ntoa(address), type(self).localPort(self))
             elif level == socket.IPPROTO_IPV6 and kind == socket.IPV6_PKTINFO and len(payload) >= 20:
                 address, index = struct.unpack_from("=16sI", payload)
                 packet.setInterfaceIndex(index)
-                packet.setDestination(socket.inet_ntop(socket.AF_INET6, address), self.localPort())
+                packet.setDestination(socket.inet_ntop(socket.AF_INET6, address), type(self).localPort(self))
             elif ((level, kind) in ((socket.IPPROTO_IP, socket.IP_TTL),
                                     (socket.IPPROTO_IPV6, socket.IPV6_HOPLIMIT)) and len(payload) >= 4):
                 packet.setHopLimit(struct.unpack_from("=i", payload)[0])
@@ -171,20 +171,20 @@ class QUdpSocket(QAbstractSocket):
 
     def _update_watches(self):
         super()._update_watches()
-        if self._read_watch is not None and self._read_limit and self.bytesAvailable() >= self._read_limit:
+        if self._read_watch is not None and self._read_limit and type(self).bytesAvailable(self) >= self._read_limit:
             self._read_watch.setEnabled(False)
 
     def bytesAvailable(self):
         """Return the buffered bytes and the size of the next pending packet."""
-        return super().bytesAvailable() + max(0, self.pendingDatagramSize())
+        return super().bytesAvailable() + max(0, type(self).pendingDatagramSize(self))
 
     def readData(self, maxlen):
         """Consume bytes from the next datagram through the device API."""
-        return bytes(self.receiveDatagram(maxlen).data())
+        return bytes(type(self).receiveDatagram(self, maxlen).data())
 
     def canReadLine(self):
         """Return whether the next datagram or byte buffer contains a newline."""
-        return self.isReadable() and (super().canReadLine() or bool(
+        return type(self).isReadable(self) and (super().canReadLine() or bool(
             self._packets and b"\n" in self._packets[0]._data))
 
     def hasPendingDatagrams(self):
@@ -197,7 +197,7 @@ class QUdpSocket(QAbstractSocket):
 
     def waitForReadyRead(self, msecs=30000):
         """Wait for a pending datagram or a socket error."""
-        return self.hasPendingDatagrams() or super().waitForReadyRead(msecs)
+        return type(self).hasPendingDatagrams(self) or super().waitForReadyRead(msecs)
 
     def receiveDatagram(self, maxSize=-1):
         """Take a packet, optionally truncating its payload."""
@@ -211,7 +211,7 @@ class QUdpSocket(QAbstractSocket):
 
     def readDatagram(self, maxlen):
         """Take a packet as (payload, sender address, sender port)."""
-        packet = self.receiveDatagram(maxlen)
+        packet = type(self).receiveDatagram(self, maxlen)
         return bytes(packet.data()), packet.senderAddress(), max(0, packet.senderPort())
 
     def writeData(self, data):

@@ -5,6 +5,7 @@ from enum import IntFlag
 from numbers import Integral
 from pathlib import Path
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QObject
 
 from ._glresources import _Resource, current_gl
@@ -53,16 +54,16 @@ class QOpenGLShader(QObject, _Resource):
 
     def create(self):
         """Allocate the requested shader stage."""
-        if not self.isCreated():
+        if not type(self).isCreated(self):
             gl = current_gl()
             self._adopt(gl, gl.glCreateShader(self._stages[self._type]))
-        return self.isCreated()
+        return type(self).isCreated(self)
 
     def compileSourceCode(self, source):
         """Compile GLSL source and keep the compiler status and log."""
         self._source = source.encode() if isinstance(source, str) else bytes(source)
         self._compiled = False
-        if not self.create():
+        if not type(self).create(self):
             self._log = "Could not allocate shader stage"
             return False
         gl = self._gl()
@@ -82,7 +83,7 @@ class QOpenGLShader(QObject, _Resource):
             self._log = str(error)
             self._compiled = False
             return False
-        return self.compileSourceCode(source)
+        return type(self).compileSourceCode(self, source)
 
     def sourceCode(self):
         """Return the most recently supplied source bytes."""
@@ -90,11 +91,11 @@ class QOpenGLShader(QObject, _Resource):
 
     def isCompiled(self):
         """Return whether the latest compile succeeded."""
-        return self._compiled and self.isCreated()
+        return self._compiled and type(self).isCreated(self)
 
     def shaderId(self):
         """Return the native shader name."""
-        return self._id if self.isCreated() else 0
+        return self._id if type(self).isCreated(self) else 0
 
     def shaderType(self):
         """Return the stage selected at construction."""
@@ -132,7 +133,7 @@ class QOpenGLShader(QObject, _Resource):
             self._defer(lambda gl: gl.glDeleteShader(name))
 
     def _destroy(self):
-        self.destroy()
+        type(self).destroy(self)
         super()._destroy()
 
 
@@ -148,24 +149,24 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def create(self):
         """Allocate a program in the current context."""
-        if not self.isCreated():
+        if not type(self).isCreated(self):
             gl = current_gl()
             self._adopt(gl, gl.glCreateProgram())
             self._linked = False
-        return self.isCreated()
+        return type(self).isCreated(self)
 
     def createProgram(self):
         """Allocate a program and report success."""
-        return self.create()
+        return type(self).create(self)
 
     def programId(self):
         """Return the native program name, creating it when needed."""
-        self.create()
+        type(self).create(self)
         return self._id
 
     def addShader(self, shader):
         """Attach a compiled shader to this program."""
-        if not shader.isCompiled() or not self.create():
+        if not shader.isCompiled() or not type(self).create(self):
             self._log = shader.log()
             return False
         if shader not in self._shaders:
@@ -177,7 +178,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def _add_source(self, stage, method, source):
         shader = QOpenGLShader(stage, self)
-        if getattr(shader, method)(source) and self.addShader(shader):
+        if getattr(shader, method)(source) and type(self).addShader(self, shader):
             return True
         self._log = shader.log()
         shader._destroy()
@@ -201,7 +202,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
     def removeShader(self, shader):
         """Detach one shader from this program."""
         if shader in self._shaders:
-            if self.isCreated() and shader.isCreated():
+            if type(self).isCreated(self) and shader.isCreated():
                 self._gl().glDetachShader(self._id, shader.shaderId())
             self._shaders.remove(shader)
             if shader.parent() is self:
@@ -210,12 +211,12 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def removeAllShaders(self):
         """Detach all shaders from this program."""
-        for shader in self.shaders():
-            self.removeShader(shader)
+        for shader in type(self).shaders(self):
+            type(self).removeShader(self, shader)
 
     def link(self):
         """Link the attached stages and store the result and diagnostics."""
-        if not self.create():
+        if not type(self).create(self):
             return False
         gl = self._gl()
         gl.glLinkProgram(self._id)
@@ -225,7 +226,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def isLinked(self):
         """Return whether the active attachment set has been linked."""
-        return self._linked and self.isCreated()
+        return self._linked and type(self).isCreated(self)
 
     def log(self):
         """Return the latest shader or program diagnostic."""
@@ -233,7 +234,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def bind(self):
         """Link as needed and make the program active."""
-        if not self.isLinked() and not self.link():
+        if not type(self).isLinked(self) and not type(self).link(self):
             return False
         self._gl().glUseProgram(self._id)
         return True
@@ -248,42 +249,42 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def bindAttributeLocation(self, name, location):
         """Choose an attribute location for the next link."""
-        program = self.programId()
+        program = type(self).programId(self)
         self._gl().glBindAttribLocation(program, location, self._name(name))
         self._linked = False
 
     def attributeLocation(self, name):
         """Return a linked attribute location or -1."""
-        return self._gl().glGetAttribLocation(self._id, self._name(name)) if self.isLinked() else -1
+        return self._gl().glGetAttribLocation(self._id, self._name(name)) if type(self).isLinked(self) else -1
 
     def uniformLocation(self, name):
         """Return a linked uniform location or -1."""
-        return self._gl().glGetUniformLocation(self._id, self._name(name)) if self.isLinked() else -1
+        return self._gl().glGetUniformLocation(self._id, self._name(name)) if type(self).isLinked(self) else -1
 
     def _location(self, value, lookup):
         return int(value) if isinstance(value, Integral) else lookup(value)
 
     def enableAttributeArray(self, location):
         """Enable a vertex attribute array by index or name."""
-        location = self._location(location, self.attributeLocation)
+        location = self._location(location, _class_method(self, "attributeLocation"))
         if location >= 0:
             self._gl().glEnableVertexAttribArray(location)
 
     def disableAttributeArray(self, location):
         """Disable a vertex attribute array by index or name."""
-        location = self._location(location, self.attributeLocation)
+        location = self._location(location, _class_method(self, "attributeLocation"))
         if location >= 0:
             self._gl().glDisableVertexAttribArray(location)
 
     def setAttributeBuffer(self, location, type, offset, tupleSize, stride=0):
         """Describe an attribute in the bound vertex buffer."""
-        location = self._location(location, self.attributeLocation)
+        location = self._location(location, _class_method(self, "attributeLocation"))
         if location >= 0:
             self._gl().glVertexAttribPointer(location, tupleSize, type, True, stride, offset)
 
     def setAttributeArray(self, location, values, tupleSize, stride=0):
         """Describe a float attribute backed by a retained ctypes array."""
-        location = self._location(location, self.attributeLocation)
+        location = self._location(location, _class_method(self, "attributeLocation"))
         if location >= 0:
             data = (C.c_float * len(values))(*values)
             if not hasattr(self, "_attribute_data"):
@@ -293,14 +294,14 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def setAttributeValue(self, location, *values):
         """Set a constant scalar or vector vertex attribute."""
-        location = self._location(location, self.attributeLocation)
+        location = self._location(location, _class_method(self, "attributeLocation"))
         if location >= 0:
             values = _components(values)
             self._gl()._raw(f"VertexAttrib{len(values)}f")(location, *values)
 
     def setUniformValue(self, location, *values):
         """Upload a scalar, vector, color or QMatrix4x4 uniform."""
-        location = self._location(location, self.uniformLocation)
+        location = self._location(location, _class_method(self, "uniformLocation"))
         if location < 0:
             return
         gl = self._gl()
@@ -322,7 +323,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
 
     def setUniformValueArray(self, location, values, count, tupleSize=1):
         """Upload a flat array of scalar or vector uniform values."""
-        location = self._location(location, self.uniformLocation)
+        location = self._location(location, _class_method(self, "uniformLocation"))
         if location >= 0:
             needed = count * tupleSize
             if count < 0 or not 1 <= tupleSize <= 4 or len(values) < needed:
@@ -347,7 +348,7 @@ class QOpenGLShaderProgram(QObject, _Resource):
             self._defer(lambda gl: gl.glDeleteProgram(name))
 
     def _destroy(self):
-        self.destroy()
+        type(self).destroy(self)
         self._shaders.clear()
         super()._destroy()
 

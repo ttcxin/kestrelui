@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from itertools import accumulate, groupby
 from math import ceil, floor
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QPointF, QRectF, Qt
 
 from .pen import QPen
@@ -105,10 +106,10 @@ class DocumentFlow:
 
     def __init__(self, layout, width, link=None, direction=None, nowrap=False):
         self.layout = layout
-        self.doc = layout.document()
+        self.doc = type(layout).document(layout)
         self.width, self.link, self.direction, self.nowrap = width, link, direction, nowrap
-        self.margin = self.doc.documentMargin()
-        self.page = self.doc.pageSize().height()
+        self.margin = _class_method(self.doc, "documentMargin")()
+        self.page = _class_method(self.doc, "pageSize")().height()
         self.bands, self._bottoms = [], []
         self.blocks, self.frames = {}, {}
         self._cell_boxes = {}

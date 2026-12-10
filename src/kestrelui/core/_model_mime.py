@@ -4,6 +4,8 @@ import base64
 import binascii
 import json
 
+from kestrelui.core._dispatch import _virtual
+
 from .mimedata import QMimeData
 
 ITEM_DATA = "application/x-qabstractitemmodeldatalist"
@@ -44,14 +46,14 @@ def _decode(value):
 def make_mime(model, indexes):
     from .abstractitemmodel import _path
 
-    if ITEM_DATA not in model.mimeTypes():
+    if ITEM_DATA not in _virtual(model, "mimeTypes")():
         return None
     indexes = sorted({index for index in indexes if index.isValid() and index.model() is model}, key=_path)
     if not indexes:
         return None
     rows = {}
     for index in indexes:
-        rows.setdefault(_path(index.parent()) + ((index.row(), 0),), {})[index.column()] = model.itemData(index)
+        rows.setdefault(_path(index.parent()) + ((index.row(), 0),), {})[index.column()] = _virtual(model, "itemData")(index)
     records = list(rows.values())
     wire = []
     for row in records:

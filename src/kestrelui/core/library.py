@@ -90,14 +90,14 @@ class QLibrary(QObject):
 
     def setFileName(self, fileName):
         """Set the library to load, releasing this object's previous handle."""
-        self.setFileNameAndVersion(fileName, None)
+        type(self).setFileNameAndVersion(self, fileName, None)
 
     def setFileNameAndVersion(self, fileName, version):
         """Set the library name and a version to try before unversioned names."""
         name = os.fsdecode(fileName)
         version = None if version is None else str(version)
         if (name, version) != (self._name, self._version):
-            if self.isLoaded() and not self.unload():
+            if type(self).isLoaded(self) and not type(self).unload(self):
                 return
             self._name, self._version, self._error = name, version, ""
 
@@ -117,7 +117,7 @@ class QLibrary(QObject):
 
     def setLoadHints(self, hints):
         """Set hints to apply on the next load."""
-        if not self.isLoaded():
+        if not type(self).isLoaded(self):
             self._hints = self.LoadHints(hints)
 
     def isLoaded(self):
@@ -126,7 +126,7 @@ class QLibrary(QObject):
 
     def load(self):
         """Load the named library, probing platform filenames as needed."""
-        if self.isLoaded():
+        if type(self).isLoaded(self):
             return True
         if not self._name:
             self._error = "No library filename specified"
@@ -167,7 +167,7 @@ class QLibrary(QObject):
 
     def _resolve_symbol(self, symbol, restype=ctypes.c_int, argtypes=None):
         """Resolve a symbol to a ctypes pointer with an optional call signature."""
-        if not self.load():
+        if not type(self).load(self):
             return None
         symbol = symbol.decode() if isinstance(symbol, bytes) else symbol
         try:
@@ -231,8 +231,8 @@ class QPluginLoader(QObject):
         """Set the Python module path for this loader."""
         filename = os.fsdecode(fileName)
         if filename != self._name:
-            if self.isLoaded():
-                self.unload()
+            if type(self).isLoaded(self):
+                type(self).unload(self)
             self._name, self._error = filename, ""
 
     def loadHints(self):
@@ -241,7 +241,7 @@ class QPluginLoader(QObject):
 
     def setLoadHints(self, hints):
         """Store QLibrary hints for API compatibility."""
-        if not self.isLoaded():
+        if not type(self).isLoaded(self):
             self._hints = _LoadHint(hints)
 
     def isLoaded(self):
@@ -251,7 +251,7 @@ class QPluginLoader(QObject):
     def load(self):
         """Import the selected Python file and check for the plugin factory."""
         with _plugin_lock:
-            if self.isLoaded():
+            if type(self).isLoaded(self):
                 return True
             if not self._name:
                 self._error = "No plugin filename specified"
@@ -299,7 +299,7 @@ class QPluginLoader(QObject):
     def instance(self):
         """Return the cached factory result, importing the module if necessary."""
         with _plugin_lock:
-            if not self.load():
+            if not type(self).load(self):
                 return None
             plugin = _plugins[self._loaded_path]
             if plugin.instance is _missing:
@@ -321,6 +321,6 @@ class QPluginLoader(QObject):
         return []
 
     def _destroy(self):
-        if self.isLoaded():
-            self.unload()
+        if type(self).isLoaded(self):
+            type(self).unload(self)
         super()._destroy()

@@ -60,33 +60,33 @@ class QPicture(QPaintDevice):
 
     def width(self):
         """Return the width of the logical drawing bounds."""
-        return self.boundingRect().width()
+        return type(self).boundingRect(self).width()
 
     def height(self):
         """Return the height of the logical drawing bounds."""
-        return self.boundingRect().height()
+        return type(self).boundingRect(self).height()
 
     def play(self, painter):
         """Replay recorded operations using the target painter's transform and clip."""
-        if self.isNull() or self.paintingActive() or not painter.isActive():
+        if type(self).isNull(self) or type(self).paintingActive(self) or not painter.isActive():
             return False
         painter._canvas.drawPicture(self._picture)
         return True
 
     def data(self):
         """Return the versioned Kestrel representation of the picture."""
-        if self.isNull():
+        if type(self).isNull(self):
             return b""
         payload = bytes(self._picture.serialize())
-        return _HEADER.pack(_MAGIC, *self.boundingRect().getRect(), len(payload)) + payload
+        return _HEADER.pack(_MAGIC, *type(self).boundingRect(self).getRect(), len(payload)) + payload
 
     def size(self):
         """Return the serialized size in bytes."""
-        return len(self.data())
+        return len(type(self).data(self))
 
     def setData(self, data, size=None):
         """Replace the picture with a valid Kestrel recording."""
-        if self.paintingActive():
+        if type(self).paintingActive(self):
             return
         raw = bytes(data)[:size]
         if len(raw) < _HEADER.size:
@@ -108,7 +108,7 @@ class QPicture(QPaintDevice):
 
     def load(self, source, format=None):
         """Load a Kestrel picture from a filename or a readable binary device."""
-        if not self._accept_format(format) or self.paintingActive():
+        if not self._accept_format(format) or type(self).paintingActive(self):
             return False
         other = QPicture()
         try:
@@ -129,10 +129,10 @@ class QPicture(QPaintDevice):
 
     def save(self, destination, format=None):
         """Save the current recording to a filename or writable binary device."""
-        if self.isNull() or self.paintingActive() or not self._accept_format(format):
+        if type(self).isNull(self) or type(self).paintingActive(self) or not self._accept_format(format):
             return False
         try:
-            data = self.data()
+            data = type(self).data(self)
             if hasattr(destination, "write"):
                 return destination.write(data) in (None, len(data))
             with open(os.fspath(destination), "wb") as stream:
@@ -142,7 +142,7 @@ class QPicture(QPaintDevice):
 
     def swap(self, other):
         """Exchange two inactive pictures."""
-        if self.paintingActive() or other.paintingActive():
+        if type(self).paintingActive(self) or other.paintingActive():
             raise RuntimeError("cannot swap pictures during painting")
         self._picture, other._picture = other._picture, self._picture
         self._bounds, other._bounds = other._bounds, self._bounds

@@ -40,7 +40,7 @@ def _tab_right_button(style, option, widget):
 
 @register_focus_path(QStyle.CE_TabBarTab)
 def _tab_focus(style, option, widget):
-    tab = widget.tabRect(widget.currentIndex())
+    tab = type(widget).tabRect(widget, type(widget).currentIndex(widget))
     strip = widget._visual_tab_rect(widget._clip)
     if not tab.intersects(strip):
         return QPainterPath()
@@ -176,7 +176,7 @@ def tab_label(style, option, painter, widget, *, part=None, close_part=None):
     content = QRect(content.x() + (content.width() - width) // 2, content.y(), width, content.height())
     if total_icon:
         mode = QIcon.Normal if enabled else QIcon.Disabled
-        pixmap = option.icon.pixmap(option.iconSize, mode=mode, devicePixelRatio=widget.devicePixelRatio())
+        pixmap = option.icon.pixmap(option.iconSize, mode=mode, devicePixelRatio=type(widget).devicePixelRatio(widget))
         if not pixmap.isNull():
             pix_width, pix_height = pixmap.width() / pixmap.devicePixelRatio(), pixmap.height() / pixmap.devicePixelRatio()
             icon_x = content.right() + 1 - pix_width if rtl else content.x()

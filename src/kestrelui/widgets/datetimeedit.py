@@ -3,6 +3,7 @@
 from datetime import date as pydate, datetime as pydatetime, time as pytime
 from enum import IntFlag
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QDate, QDateTime, QEvent, QLocale, QPoint, QSize, QTime, Qt, Signal
 from kestrelui.core._datetime_format import _tokens
 from kestrelui.gui import QPainter, QValidator
@@ -26,15 +27,15 @@ _POPUP_BUTTON = 24
 class _CalendarButton(QAbstractButton):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setFocusPolicy(Qt.NoFocus)
-        self.setToolTip("Open calendar")
-        self.clicked.connect(parent._show_calendar)
+        type(self).setFocusPolicy(self, Qt.NoFocus)
+        type(self).setToolTip(self, "Open calendar")
+        _signal(self, "clicked").connect(parent._show_calendar)
 
     def paintEvent(self, event):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(DATE_POPUP_BUTTON, option, painter, self)
+            type(self).style(self).drawPrimitive(DATE_POPUP_BUTTON, option, painter, self)
 
 
 class _CalendarPopup(QWidget):
@@ -45,11 +46,11 @@ class _CalendarPopup(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(DATE_POPUP_PANEL, option, painter, self)
+            type(self).style(self).drawPrimitive(DATE_POPUP_PANEL, option, painter, self)
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape:
-            self.hide()
+            type(self).hide(self)
             event.accept()
         else:
             event.ignore()
@@ -125,7 +126,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._preferred_day = None
         super().__init__(parent)
         self._calendar_button = _CalendarButton(self)
-        self._calendar_button.hide()
+        type(self._calendar_button).hide(self._calendar_button)
         self._install_format(self._locale_format())
 
     def _make(self, date, time):
@@ -167,7 +168,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Set the date, preserving the current time when possible."""
         date = QDate(date)
         if date.isValid():
-            self._set_value(self._make(date, self.time()))
+            self._set_value(self._make(date, type(self).time(self)))
 
     def time(self):
         """Return the current wall time."""
@@ -177,7 +178,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Set the wall time, preserving the date when possible."""
         time = QTime(time)
         if time.isValid():
-            self._set_value(self._make(self.date(), time))
+            self._set_value(self._make(type(self).date(self), time))
 
     def _set_value(self, value, *, editing=False, stepping=False):
         if not value.isValid():
@@ -189,14 +190,14 @@ class QDateTimeEdit(QAbstractSpinBox):
         if not stepping:
             self._preferred_day = None
         self._sync_editor()
-        if self._calendar is not None and self._calendar.selectedDate() != self.date():
-            self._calendar.setSelectedDate(self.date())
+        if self._calendar is not None and self._calendar.selectedDate() != type(self).date(self):
+            self._calendar.setSelectedDate(type(self).date(self))
         if self._value != old or self._value.timeSpec() != old.timeSpec():
-            self.dateTimeChanged.emit(self.dateTime())
+            _signal(self, "dateTimeChanged").emit(type(self).dateTime(self))
         if self._value.date() != old.date():
-            self.dateChanged.emit(self.date())
+            _signal(self, "dateChanged").emit(type(self).date(self))
         if self._value.time() != old.time():
-            self.timeChanged.emit(self.time())
+            _signal(self, "timeChanged").emit(type(self).time(self))
 
     def timeSpec(self):
         """Return the currently displayed time specification."""
@@ -243,7 +244,7 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def setMinimumDateTime(self, dateTime):
         """Set the lower bound, raising the upper bound when needed."""
-        self.setDateTimeRange(dateTime, self._max_datetime)
+        type(self).setDateTimeRange(self, dateTime, self._max_datetime)
 
     def setMaximumDateTime(self, dateTime):
         """Set the upper bound, lowering the lower bound when needed."""
@@ -251,17 +252,17 @@ class QDateTimeEdit(QAbstractSpinBox):
         if value.isValid():
             value = self._normalize(value)
             low = self._min_datetime if self._key(self._min_datetime) <= self._key(value) else value
-            self.setDateTimeRange(low, value)
+            type(self).setDateTimeRange(self, low, value)
 
     def clearMinimumDateTime(self):
         """Reset the lower date-time bound to the default."""
         date = _BASE_DATE if self._kind == "time" else _MIN_DATE
-        self.setMinimumDateTime(self._make(date, _MIN_TIME))
+        type(self).setMinimumDateTime(self, self._make(date, _MIN_TIME))
 
     def clearMaximumDateTime(self):
         """Reset the upper date-time bound to the default."""
         date = _BASE_DATE if self._kind == "time" else _MAX_DATE
-        self.setMaximumDateTime(self._make(date, _MAX_TIME))
+        type(self).setMaximumDateTime(self, self._make(date, _MAX_TIME))
 
     def minimumDate(self):
         """Return the date part of the lower bound."""
@@ -275,27 +276,27 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Set the date bounds and preserve their time components."""
         minimum, maximum = QDate(minimum), QDate(maximum)
         if minimum.isValid() and maximum.isValid():
-            self.setDateTimeRange(self._make(minimum, self.minimumTime()), self._make(maximum, self.maximumTime()))
+            type(self).setDateTimeRange(self, self._make(minimum, type(self).minimumTime(self)), self._make(maximum, type(self).maximumTime(self)))
 
     def setMinimumDate(self, date):
         """Set the date part of the lower bound."""
         date = QDate(date)
         if date.isValid():
-            self.setMinimumDateTime(self._make(date, self.minimumTime()))
+            type(self).setMinimumDateTime(self, self._make(date, type(self).minimumTime(self)))
 
     def setMaximumDate(self, date):
         """Set the date part of the upper bound."""
         date = QDate(date)
         if date.isValid():
-            self.setMaximumDateTime(self._make(date, self.maximumTime()))
+            type(self).setMaximumDateTime(self, self._make(date, type(self).maximumTime(self)))
 
     def clearMinimumDate(self):
         """Reset the date part of the lower bound."""
-        self.setMinimumDate(_BASE_DATE if self._kind == "time" else _MIN_DATE)
+        type(self).setMinimumDate(self, _BASE_DATE if self._kind == "time" else _MIN_DATE)
 
     def clearMaximumDate(self):
         """Reset the date part of the upper bound."""
-        self.setMaximumDate(_BASE_DATE if self._kind == "time" else _MAX_DATE)
+        type(self).setMaximumDate(self, _BASE_DATE if self._kind == "time" else _MAX_DATE)
 
     def minimumTime(self):
         """Return the time part of the lower bound."""
@@ -309,30 +310,30 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Set the time bounds and preserve their dates."""
         minimum, maximum = QTime(minimum), QTime(maximum)
         if minimum.isValid() and maximum.isValid():
-            self.setDateTimeRange(self._make(self.minimumDate(), minimum), self._make(self.maximumDate(), maximum))
+            type(self).setDateTimeRange(self, self._make(type(self).minimumDate(self), minimum), self._make(type(self).maximumDate(self), maximum))
 
     def setMinimumTime(self, time):
         """Set the time part of the lower bound."""
         time = QTime(time)
         if time.isValid():
-            self.setMinimumDateTime(self._make(self.minimumDate(), time))
+            type(self).setMinimumDateTime(self, self._make(type(self).minimumDate(self), time))
 
     def setMaximumTime(self, time):
         """Set the time part of the upper bound."""
         time = QTime(time)
         if time.isValid():
-            self.setMaximumDateTime(self._make(self.maximumDate(), time))
+            type(self).setMaximumDateTime(self, self._make(type(self).maximumDate(self), time))
 
     def clearMinimumTime(self):
         """Reset the time part of the lower bound."""
-        self.setMinimumTime(_MIN_TIME)
+        type(self).setMinimumTime(self, _MIN_TIME)
 
     def clearMaximumTime(self):
         """Reset the time part of the upper bound."""
-        self.setMaximumTime(_MAX_TIME)
+        type(self).setMaximumTime(self, _MAX_TIME)
 
     def _locale_format(self):
-        locale = self.locale()
+        locale = type(self).locale(self)
         formatter = {"date": locale.dateFormat, "time": locale.timeFormat,
                      "datetime": locale.dateTimeFormat}[self._kind]
         return formatter(QLocale.ShortFormat)
@@ -358,7 +359,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._section = min(self._section, len(sections) - 1)
         self._sync_editor()
         self._position_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         return True
 
     def displayedSections(self):
@@ -374,23 +375,23 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def sectionAt(self, index):
         """Return the section at the given display position."""
-        return self._sections[index][2] if 0 <= index < self.sectionCount() else self.NoSection
+        return self._sections[index][2] if 0 <= index < type(self).sectionCount(self) else self.NoSection
 
     def currentSection(self):
         """Return the section currently receiving keyboard input."""
-        return self.sectionAt(self._section)
+        return type(self).sectionAt(self, self._section)
 
     def setCurrentSection(self, section):
         """Select the first occurrence of a displayed section."""
-        if section == self.currentSection():
+        if section == type(self).currentSection(self):
             self._select_section()
             return
         index = next((i for i, (_, _, target) in enumerate(self._sections) if target == section), -1)
-        self.setCurrentSectionIndex(index)
+        type(self).setCurrentSectionIndex(self, index)
 
     def setSelectedSection(self, section):
         """Select the given displayed section for editing."""
-        self.setCurrentSection(section)
+        type(self).setCurrentSection(self, section)
 
     def currentSectionIndex(self):
         """Return the index of the section receiving keyboard input."""
@@ -398,7 +399,7 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def setCurrentSectionIndex(self, index):
         """Select the editable section at the given position."""
-        if 0 <= index < self.sectionCount():
+        if 0 <= index < type(self).sectionCount(self):
             if index != self._section:
                 self._finish_digits()
                 self._section = index
@@ -409,11 +410,11 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Return the text shown for the first occurrence of this section."""
         for (_, _, current), (start, end) in zip(self._sections, self._spans):
             if current == section:
-                return self.lineEdit().text()[start:end]
+                return type(self).lineEdit(self).text()[start:end]
         return ""
 
     def _render(self, value, digits=""):
-        locale = self.locale()
+        locale = type(self).locale(self)
         display = []
         spans = []
         length = 0
@@ -441,8 +442,8 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def dateTimeFromText(self, text):
         """Parse date and time sections from a complete editor string."""
-        locale = self.locale()
-        flags = self.displayedSections()
+        locale = type(self).locale(self)
+        flags = type(self).displayedSections(self)
         has_date = flags & (self.YearSection | self.MonthSection | self.DaySection)
         has_time = flags & (self.AmPmSection | self.HourSection | self.MinuteSection | self.SecondSection | self.MSecSection)
         if has_date and has_time:
@@ -451,19 +452,19 @@ class QDateTimeEdit(QAbstractSpinBox):
         if has_date:
             date = locale.toDate(text, self._format)
             date = self._complete_date(date) if date.isValid() else date
-            return self._make(date, self.time()) if date.isValid() else QDateTime()
+            return self._make(date, type(self).time(self)) if date.isValid() else QDateTime()
         time = locale.toTime(text, self._format)
         if time.isValid():
-            present = self.time()
+            present = type(self).time(self)
             time = QTime(time.hour() if flags & self.HourSection else present.hour(),
                          time.minute() if flags & self.MinuteSection else present.minute(),
                          time.second() if flags & self.SecondSection else present.second(),
                          time.msec() if flags & self.MSecSection else present.msec())
-        return self._make(self.date(), time) if time.isValid() else QDateTime()
+        return self._make(type(self).date(self), time) if time.isValid() else QDateTime()
 
     def _complete_date(self, date):
-        current = self.date()
-        sections = self.displayedSections()
+        current = type(self).date(self)
+        sections = type(self).displayedSections(self)
         year = date.year() if sections & self.YearSection else current.year()
         if any(token == "yy" for _, token, _ in self._sections) and not any(
                 token == "yyyy" for _, token, _ in self._sections):
@@ -473,14 +474,14 @@ class QDateTimeEdit(QAbstractSpinBox):
         return QDate(year, month, min(day, QDate(year, month, 1).daysInMonth()))
 
     def _sync_editor(self):
-        editor = self.lineEdit()
+        editor = type(self).lineEdit(self)
         if editor is None or not self._pattern:
             return
         text, self._spans = self._render(self._draft or self._value, self._digits)
-        if not self._digits and self._draft is None and self._value == self._min_datetime and self.specialValueText():
-            text = self.specialValueText()
-        editor.setText(text)
-        if editor.hasFocus():
+        if not self._digits and self._draft is None and self._value == self._min_datetime and type(self).specialValueText(self):
+            text = type(self).specialValueText(self)
+        type(editor).setText(editor, text)
+        if type(editor).hasFocus(editor):
             self._select_section()
         self._request_update()
 
@@ -490,7 +491,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._selecting = True
         try:
             start, end = self._spans[self._section]
-            self.lineEdit().setSelection(start, end - start)
+            _class_method(type(self).lineEdit(self), "setSelection")(start, end - start)
         finally:
             self._selecting = False
 
@@ -498,9 +499,9 @@ class QDateTimeEdit(QAbstractSpinBox):
         """Classify a complete pattern or a possible partial section entry."""
         if not self._pattern or self._digits or not input:
             return QValidator.Intermediate, input, pos
-        if input == self._render(self._draft or self._value)[0] or input == self.specialValueText():
+        if input == self._render(self._draft or self._value)[0] or input == type(self).specialValueText(self):
             return QValidator.Acceptable, input, pos
-        value = self.dateTimeFromText(input)
+        value = type(self).dateTimeFromText(self, input)
         if value.isValid():
             state = QValidator.Acceptable if self._key(value) == self._key(self._clamp(value)) else QValidator.Intermediate
         else:
@@ -508,8 +509,8 @@ class QDateTimeEdit(QAbstractSpinBox):
         return state, input, pos
 
     def _editor_edited(self, text):
-        if self.keyboardTracking():
-            value = self.dateTimeFromText(text)
+        if type(self).keyboardTracking(self):
+            value = type(self).dateTimeFromText(self, text)
             if value.isValid():
                 self._set_value(value)
         self._request_update()
@@ -520,8 +521,8 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._finish_digits()
         if self._draft is not None:
             self._set_value(self._draft)
-        elif self.text() != self._render(self._value)[0] and self.text() != self.specialValueText():
-            value = self.dateTimeFromText(self.text())
+        elif type(self).text(self) != self._render(self._value)[0] and type(self).text(self) != type(self).specialValueText(self):
+            value = type(self).dateTimeFromText(self, type(self).text(self))
             if value.isValid():
                 self._set_value(value)
         self._sync_editor()
@@ -576,7 +577,7 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def _accept_entry(self, value):
         self._preferred_day = None
-        if value.isValid() and self.keyboardTracking():
+        if value.isValid() and type(self).keyboardTracking(self):
             self._set_value(value, editing=True)
         elif value.isValid():
             self._draft = value
@@ -596,22 +597,22 @@ class QDateTimeEdit(QAbstractSpinBox):
         number = int(candidate)
         if len(candidate) >= width or (number >= low and number * 10 > high):
             self._finish_digits()
-            self._section = (self._section + 1) % self.sectionCount()
+            self._section = (self._section + 1) % type(self).sectionCount(self)
         self._sync_editor()
 
     def _handle_key(self, event, override=False):
         if not self._sections:
             return super()._handle_key(event, override)
         key, text = event.key(), event.text()
-        editable = not self.isReadOnly() and not event.modifiers() & (Qt.ControlModifier | Qt.MetaModifier | Qt.AltModifier)
+        editable = not type(self).isReadOnly(self) and not event.modifiers() & (Qt.ControlModifier | Qt.MetaModifier | Qt.AltModifier)
         if key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End) and editable:
             if not override:
                 if key in (Qt.Key_Home, Qt.Key_End):
-                    target = self.sectionCount() - 1 if key == Qt.Key_End else 0
+                    target = type(self).sectionCount(self) - 1 if key == Qt.Key_End else 0
                 else:
-                    forward = (key == Qt.Key_Right) != (self.layoutDirection() == Qt.RightToLeft)
-                    target = max(0, min(self.sectionCount() - 1, self._section + (1 if forward else -1)))
-                self.setCurrentSectionIndex(target)
+                    forward = (key == Qt.Key_Right) != (type(self).layoutDirection(self) == Qt.RightToLeft)
+                    target = max(0, min(type(self).sectionCount(self) - 1, self._section + (1 if forward else -1)))
+                type(self).setCurrentSectionIndex(self, target)
             event.accept()
             return True
         if editable and len(text) == 1 and text.isdecimal():
@@ -619,8 +620,8 @@ class QDateTimeEdit(QAbstractSpinBox):
                 self._type_digit(str(int(text)))
             event.accept()
             return True
-        if editable and self.currentSection() == self.AmPmSection and text:
-            locale = self.locale()
+        if editable and type(self).currentSection(self) == self.AmPmSection and text:
+            locale = type(self).locale(self)
             starts = (locale.amText().casefold()[:1], locale.pmText().casefold()[:1])
             lower = text.casefold()
             if lower in starts or lower in ("a", "p"):
@@ -644,18 +645,18 @@ class QDateTimeEdit(QAbstractSpinBox):
 
     def eventFilter(self, watched, event):
         """Keep section selection synchronized with pointer and focus input."""
-        if watched is self.lineEdit() and self._spans:
+        if watched is type(self).lineEdit(self) and self._spans:
             if event.type() == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
-                position = self.lineEdit().cursorPosition()
+                position = _class_method(type(self).lineEdit(self), "cursorPosition")()
                 target = next((i for i, (_, end) in enumerate(self._spans) if position <= end), len(self._spans) - 1)
-                self.setCurrentSectionIndex(target)
+                type(self).setCurrentSectionIndex(self, target)
             elif event.type() == QEvent.FocusIn:
                 self._select_section()
         return super().eventFilter(watched, event)
 
     def _stepped(self, steps):
-        section = self.currentSection()
-        date, time = self.date(), self.time()
+        section = type(self).currentSection(self)
+        date, time = type(self).date(self), type(self).time(self)
         if section in (self.YearSection, self.MonthSection):
             wanted = self._preferred_day or date.day()
             base = QDate(date.year(), date.month(), 1)
@@ -670,37 +671,37 @@ class QDateTimeEdit(QAbstractSpinBox):
             day, millis = divmod(time.msecsSinceStartOfDay() + delta, 86400000)
             if self._kind != "time":
                 date = date.addDays(day)
-            elif day and not self.wrapping():
+            elif day and not type(self).wrapping(self):
                 return QDateTime(self._max_datetime if steps > 0 else self._min_datetime)
             time = QTime.fromMSecsSinceStartOfDay(millis)
-        if date < self.minimumDate():
+        if date < type(self).minimumDate(self):
             return QDateTime(self._min_datetime)
-        if date > self.maximumDate():
+        if date > type(self).maximumDate(self):
             return QDateTime(self._max_datetime)
         return self._make(date, time)
 
     def stepEnabled(self):
         """Return the allowed directions for stepping the selected section."""
-        if self.isReadOnly() or not self._sections:
+        if type(self).isReadOnly(self) or not self._sections:
             return self.StepNone
         flags = self.StepNone
         for step, flag in ((1, self.StepUpEnabled), (-1, self.StepDownEnabled)):
             value = self._stepped(step)
             if value.isValid() and self._clamp(value) != self._value:
                 flags |= flag
-            elif self.wrapping() and self._min_datetime != self._max_datetime:
+            elif type(self).wrapping(self) and self._min_datetime != self._max_datetime:
                 flags |= flag
         return flags
 
     def stepBy(self, steps):
         """Step the currently selected date or time section."""
-        if self.isReadOnly() or not self._sections or not steps:
+        if type(self).isReadOnly(self) or not self._sections or not steps:
             return
         self._interpret_spinbox_text()
-        if self.currentSection() in (self.MonthSection, self.YearSection) and self._preferred_day is None:
-            self._preferred_day = self.date().day()
+        if type(self).currentSection(self) in (self.MonthSection, self.YearSection) and self._preferred_day is None:
+            self._preferred_day = type(self).date(self).day()
         value = self._stepped(int(steps))
-        if self.wrapping() and value.isValid() and self._clamp(value) == self._value:
+        if type(self).wrapping(self) and value.isValid() and self._clamp(value) == self._value:
             value = self._min_datetime if steps > 0 else self._max_datetime
         self._set_value(value, stepping=True)
         self._select_section()
@@ -715,18 +716,18 @@ class QDateTimeEdit(QAbstractSpinBox):
         if not self._use_popup and self._calendar_popup_window is not None:
             self._calendar_popup_window.hide()
         self._position_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _popup_available(self):
-        return self._use_popup and bool(self.displayedSections() & (self.DaySection | self.MonthSection | self.YearSection))
+        return self._use_popup and bool(type(self).displayedSections(self) & (self.DaySection | self.MonthSection | self.YearSection))
 
     def calendarWidget(self):
         """Return the calendar used by the popup, creating it when necessary."""
         if not self._popup_available():
             return None
         if self._calendar is None:
-            self.setCalendarWidget(QCalendarWidget())
+            type(self).setCalendarWidget(self, QCalendarWidget())
         return self._calendar
 
     def setCalendarWidget(self, calendarWidget):
@@ -747,25 +748,25 @@ class QDateTimeEdit(QAbstractSpinBox):
         self._sync_calendar()
 
     def _sync_calendar(self):
-        self._calendar.setLocale(self.locale())
-        self._calendar.setLayoutDirection(self.layoutDirection())
-        self._calendar.setDateRange(self.minimumDate(), self.maximumDate())
-        self._calendar.setSelectedDate(self.date())
+        self._calendar.setLocale(type(self).locale(self))
+        self._calendar.setLayoutDirection(type(self).layoutDirection(self))
+        self._calendar.setDateRange(type(self).minimumDate(self), type(self).maximumDate(self))
+        self._calendar.setSelectedDate(type(self).date(self))
 
     def _show_calendar(self):
-        if not self._popup_available() or self.isReadOnly() or not self.isEnabled():
+        if not self._popup_available() or type(self).isReadOnly(self) or not type(self).isEnabled(self):
             return
         self._interpret_spinbox_text()
-        calendar = self.calendarWidget()
+        calendar = type(self).calendarWidget(self)
         self._sync_calendar()
         popup = self._calendar_popup_window
-        screen = self.screen().availableGeometry()
+        screen = type(self).screen(self).availableGeometry()
         calendar_size = calendar.sizeHint()
         size = calendar_size + QSize(2, 2)
-        origin = self.mapToGlobal(QPoint(0, 0))
-        x = origin.x() if self.layoutDirection() == Qt.LeftToRight else origin.x() + self.width() - size.width()
+        origin = type(self).mapToGlobal(self, QPoint(0, 0))
+        x = origin.x() if type(self).layoutDirection(self) == Qt.LeftToRight else origin.x() + type(self).width(self) - size.width()
         x = min(max(screen.left(), x), max(screen.left(), screen.right() + 1 - size.width()))
-        y = origin.y() + self.height()
+        y = origin.y() + type(self).height(self)
         if y + size.height() > screen.bottom() + 1:
             y = max(screen.top(), origin.y() - size.height())
         popup.setGeometry(x, y, size.width(), size.height())
@@ -775,7 +776,7 @@ class QDateTimeEdit(QAbstractSpinBox):
         calendar.setFocus(Qt.PopupFocusReason)
 
     def _calendar_picked(self, date):
-        self.setDate(date)
+        type(self).setDate(self, date)
         self._calendar_popup_window.hide()
 
     def initStyleOption(self, option):
@@ -790,16 +791,16 @@ class QDateTimeEdit(QAbstractSpinBox):
         if self._calendar_button is None:
             return
         popup = self._popup_available()
-        self._calendar_button.setVisible(popup)
-        self._calendar_button.setEnabled(not self.isReadOnly())
+        _virtual(self._calendar_button, "setVisible")(popup)
+        type(self._calendar_button).setEnabled(self._calendar_button, not type(self).isReadOnly(self))
         if popup:
-            rtl = self.layoutDirection() == Qt.RightToLeft
+            rtl = type(self).layoutDirection(self) == Qt.RightToLeft
             from .style.kestrel._qss_chrome import date_popup_rect
             from .style.kestrel._qss_parts import trim_trailing
 
             _, button = date_popup_rect(self._style_option(), self)
             self._calendar_button.setGeometry(button)
-            self.lineEdit().setGeometry(trim_trailing(self.lineEdit().geometry(), button,
+            type(self).lineEdit(self).setGeometry(trim_trailing(type(self).lineEdit(self).geometry(), button,
                                                        Qt.RightToLeft if rtl else Qt.LeftToRight))
             self._calendar_button.raise_()
 
@@ -822,7 +823,7 @@ class QDateTimeEdit(QAbstractSpinBox):
     def sizeHint(self):
         """Allow enough space for the formatted value and its controls."""
         base = super().sizeHint()
-        width = max(self.fontMetrics().horizontalAdvance(self.text()) + 48, base.width())
+        width = max(type(self).fontMetrics(self).horizontalAdvance(type(self).text(self)) + 48, base.width())
         return QSize(width, base.height())
 
 
@@ -835,7 +836,7 @@ class QDateEdit(QDateTimeEdit):
 
     def __init__(self, date=None, parent=None):
         super().__init__(date, parent)
-        self.dateChanged.connect(self.userDateChanged)
+        _signal(self, "dateChanged").connect(_signal(self, "userDateChanged"))
 
 
 class QTimeEdit(QDateTimeEdit):
@@ -847,4 +848,4 @@ class QTimeEdit(QDateTimeEdit):
 
     def __init__(self, time=None, parent=None):
         super().__init__(time, parent)
-        self.timeChanged.connect(self.userTimeChanged)
+        _signal(self, "timeChanged").connect(_signal(self, "userTimeChanged"))

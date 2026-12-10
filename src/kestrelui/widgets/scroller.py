@@ -5,6 +5,7 @@ from math import copysign, hypot
 from typing import NamedTuple
 from weakref import WeakKeyDictionary
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QCoreApplication, QEasingCurve, QEvent, QObject, QPointF, QRectF, QSizeF, Qt, Signal
 from kestrelui.core.animation import _AnimationDriver
 from kestrelui.gui.windowevents import QScrollEvent, QScrollPrepareEvent
@@ -230,7 +231,7 @@ class QScroller(QObject):
             if self._gesture == self.TouchGesture and hasattr(widget, "setAttribute"):
                 widget.setAttribute(Qt.WA_AcceptTouchEvents, self._saved_touch)
         self._gesture = self._input_widget = None
-        self.stop()
+        type(self).stop(self)
 
     def _destroy(self):
         if not self._deleted and not self._destroying:
@@ -250,7 +251,7 @@ class QScroller(QObject):
     def _set_state(self, state):
         if state != self._state:
             self._state = state
-            self.stateChanged.emit(state)
+            _signal(self, "stateChanged").emit(state)
 
     def scrollerProperties(self):
         """Return a copy of the current settings."""
@@ -261,7 +262,7 @@ class QScroller(QObject):
         properties = QScrollerProperties(properties)
         if self._settings != properties:
             self._settings = properties
-            self.scrollerPropertiesChanged.emit(QScrollerProperties(properties))
+            _signal(self, "scrollerPropertiesChanged").emit(QScrollerProperties(properties))
 
     def pixelPerMeter(self):
         """Return the estimated logical pixels per physical metre on each axis."""
@@ -273,7 +274,7 @@ class QScroller(QObject):
 
     def velocity(self):
         """Return current scroll speed in metres per second."""
-        units = self.pixelPerMeter()
+        units = type(self).pixelPerMeter(self)
         return QPointF(self._velocity.x() / units.x(), self._velocity.y() / units.y())
 
     def finalPosition(self):
@@ -357,7 +358,7 @@ class QScroller(QObject):
         point = QPointF(position)
         now = float(timestamp) / 1000 if timestamp else self._now()
         if action == self.InputPress:
-            self.stop()
+            type(self).stop(self)
             if not self._prepare(point):
                 return False
             self._press = self._pointer = point
@@ -372,10 +373,10 @@ class QScroller(QObject):
         self._sample(point, now)
         if self._state == self.Pressed:
             if action == self.InputRelease:
-                self.stop()
+                type(self).stop(self)
                 return False
             delta = self._press - point
-            if _norm(delta) < max(0., self._metric(QScrollerProperties.DragStartDistance)) * self.pixelPerMeter().x():
+            if _norm(delta) < max(0., self._metric(QScrollerProperties.DragStartDistance)) * type(self).pixelPerMeter(self).x():
                 return False
             ratio = max(0., self._metric(QScrollerProperties.AxisLockThreshold))
             if abs(delta.y()) < abs(delta.x()) * ratio:
@@ -394,17 +395,17 @@ class QScroller(QObject):
             velocity.setY(0)
         elif self._locked_axis == Qt.Vertical:
             velocity.setX(0)
-        max_speed = self._metric(QScrollerProperties.MaximumVelocity) * self.pixelPerMeter().x()
+        max_speed = self._metric(QScrollerProperties.MaximumVelocity) * type(self).pixelPerMeter(self).x()
         speed = _norm(velocity)
         if max_speed >= 0 and speed > max_speed:
             velocity = velocity * (max_speed / speed)
             speed = max_speed
         if (self._last_motion is None or now - self._last_motion > .15 or
-                speed < self._metric(QScrollerProperties.MinimumVelocity) * self.pixelPerMeter().x()):
+                speed < self._metric(QScrollerProperties.MinimumVelocity) * type(self).pixelPerMeter(self).x()):
             velocity = QPointF()
             speed = 0.
         deceleration = max(.01, self._metric(QScrollerProperties.DecelerationFactor))
-        duration = min(1.5, speed / (self.pixelPerMeter().x() * deceleration * 12))
+        duration = min(1.5, speed / (type(self).pixelPerMeter(self).x() * deceleration * 12))
         proposed = self._position + velocity * (duration / 2)
         target = self._snap_to(proposed)
         overshoot = self._limit_overshoot(proposed - self._clamp(proposed),
@@ -463,7 +464,7 @@ class QScroller(QObject):
             else:
                 if target != self._position:
                     self._send(target)
-                self.stop()
+                type(self).stop(self)
                 return
         self._phase = (self._now(), QPointF(start), QPointF(target), QPointF(end), duration, False)
         self._last_tick = float("-inf")
@@ -495,7 +496,7 @@ class QScroller(QObject):
             self._tick(now)
         else:
             self._position = target
-            self.stop()
+            type(self).stop(self)
 
     def stop(self):
         """Stop immediately, returning overshoot to the content range."""
@@ -508,13 +509,13 @@ class QScroller(QObject):
 
     def scrollTo(self, pos, scrollTime=300):
         """Animate the content origin to a position in the valid range."""
-        self.stop()
+        type(self).stop(self)
         if self._prepare(QPointF()):
             self._animate(self._clamp(QPointF(pos)), max(0., float(scrollTime)) / 1000)
 
     def ensureVisible(self, rect, xmargin, ymargin, scrollTime=300):
         """Scroll the smallest distance needed to reveal a content rectangle."""
-        self.stop()
+        type(self).stop(self)
         if not self._prepare(QPointF()):
             return
         rect = QRectF(rect).adjusted(-xmargin, -ymargin, xmargin, ymargin)
@@ -532,7 +533,7 @@ class QScroller(QObject):
             return False
         kind = event.type()
         if kind in (QEvent.Hide, QEvent.TouchCancel):
-            self.stop()
+            type(self).stop(self)
         if self._gesture == self.TouchGesture:
             return self._touch_input(event)
         return self._mouse_input(event)
@@ -543,15 +544,15 @@ class QScroller(QObject):
             return False
         points = event.touchPoints()
         if kind == QEvent.TouchBegin and points:
-            self.handleInput(self.InputPress, points[0].pos())
-            if self.state() == self.Pressed:
+            type(self).handleInput(self, self.InputPress, points[0].pos())
+            if type(self).state(self) == self.Pressed:
                 self._contact_id = points[0].id()
         else:
             point = next((p for p in points if p.id() == self._contact_id), None)
             if point is None:
                 return False
             action = self.InputRelease if point.state() == Qt.TouchPointReleased else self.InputMove
-            self.handleInput(action, point.pos())
+            type(self).handleInput(self, action, point.pos())
         if self._contact_id is not None or kind == QEvent.TouchEnd:
             event.accept()
             return True
@@ -560,7 +561,7 @@ class QScroller(QObject):
     def _mouse_input(self, event):
         kind = event.type()
         if kind == QEvent.MouseMove and self._state in (self.Pressed, self.Dragging):
-            return self.handleInput(self.InputMove, event.localPos())
+            return type(self).handleInput(self, self.InputMove, event.localPos())
         if kind not in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick, QEvent.MouseButtonRelease):
             return False
         button = {self.LeftMouseButtonGesture: Qt.LeftButton, self.RightMouseButtonGesture: Qt.RightButton,
@@ -568,14 +569,14 @@ class QScroller(QObject):
         if event.button() != button:
             return False
         if kind != QEvent.MouseButtonRelease:
-            self.handleInput(self.InputPress, event.localPos())
-            if self.state() == self.Pressed:
+            type(self).handleInput(self, self.InputPress, event.localPos())
+            if type(self).state(self) == self.Pressed:
                 self._press_event = event
                 event.accept()
                 return True
         else:
             press = self._press_event
-            if self.handleInput(self.InputRelease, event.localPos()):
+            if type(self).handleInput(self, self.InputRelease, event.localPos()):
                 self._press_event = None
                 event.accept()
                 return True

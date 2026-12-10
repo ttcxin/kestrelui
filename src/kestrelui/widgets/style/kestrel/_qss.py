@@ -1,5 +1,6 @@
 """Reuse Kestrel control content inside stylesheet geometry."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QSize, Qt
 from kestrelui.gui import QPalette
 from kestrelui.widgets._qss.computed import resolve_brush
@@ -17,7 +18,7 @@ def button_size(base, kind, option, original, widget, rule):
     if rule.get("icon-size") is not None:
         value = rule.metrics(widget).length("icon-size")
         option.iconSize = QSize(value, value)
-    natural = base.sizeFromContents(kind, option, original, widget)
+    natural = _virtual(base, "sizeFromContents")(kind, option, original, widget)
     return rule.metrics(widget).size(natural, add=rule.box)
 
 
@@ -56,7 +57,7 @@ def button(base, option, painter, widget, rule, *, tool=False):
         text, icon, arrow, stacked = option.text, _buttons._icon_size(option), None, False
     if option.features & option.features.HasMenu:
         default = QRect(content.right() - (11 if tool else 9), content.y(), 10, content.height())
-        slot = base.visualRect(option.direction, content, default)
+        slot = type(base).visualRect(option.direction, content, default)
         indicator = part_rule(widget, "menu-indicator")
         parent, frame = rule, option.rect
         if tool:

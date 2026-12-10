@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core.variant import _unwrap_variant
 from kestrelui.core import QAbstractItemModel, QModelIndex, QSize, Qt, Signal
 from kestrelui.core._model_mime import ITEM_DATA
@@ -45,112 +46,112 @@ class QStandardItem:
             self._rows = [[None] * self._columns for _ in range(max(0, args[0]))]
         elif args:
             if len(args) == 2:
-                self.setIcon(args[0])
-            self.setText(args[-1])
+                type(self).setIcon(self, args[0])
+            type(self).setText(self, args[-1])
 
     def text(self):
         """Return the display text."""
-        value = self.data(Qt.DisplayRole)
+        value = _virtual(self, "data")(Qt.DisplayRole)
         return "" if value is None else str(value)
 
     def setText(self, text):
         """Set the cell's display and edit text."""
-        self.setData(str(text), Qt.DisplayRole)
+        _virtual(self, "setData")(str(text), Qt.DisplayRole)
 
     def icon(self):
         """Return the cell's decoration icon."""
-        return self.data(Qt.DecorationRole) or QIcon()
+        return _virtual(self, "data")(Qt.DecorationRole) or QIcon()
 
     def setIcon(self, icon):
         """Set the cell's decoration icon."""
-        self.setData(icon, Qt.DecorationRole)
+        _virtual(self, "setData")(icon, Qt.DecorationRole)
 
     def toolTip(self):
         """Return the tooltip text."""
-        return self.data(Qt.ToolTipRole) or ""
+        return _virtual(self, "data")(Qt.ToolTipRole) or ""
 
     def setToolTip(self, tip):
         """Set the tooltip text."""
-        self.setData(str(tip), Qt.ToolTipRole)
+        _virtual(self, "setData")(str(tip), Qt.ToolTipRole)
 
     def font(self):
         """Return the item's font."""
-        value = self.data(Qt.FontRole)
+        value = _virtual(self, "data")(Qt.FontRole)
         return QFont() if value is None else QFont(value)
 
     def setFont(self, value):
         """Set the item's font through its model role."""
-        self.setData(QFont(value), Qt.FontRole)
+        _virtual(self, "setData")(QFont(value), Qt.FontRole)
 
     def background(self):
         """Return the item's background brush."""
-        value = self.data(Qt.BackgroundRole)
+        value = _virtual(self, "data")(Qt.BackgroundRole)
         return QBrush() if value is None else QBrush(value)
 
     def setBackground(self, value):
         """Set the item's background brush through its model role."""
-        self.setData(QBrush(value), Qt.BackgroundRole)
+        _virtual(self, "setData")(QBrush(value), Qt.BackgroundRole)
 
     def foreground(self):
         """Return the item's foreground brush."""
-        value = self.data(Qt.ForegroundRole)
+        value = _virtual(self, "data")(Qt.ForegroundRole)
         return QBrush() if value is None else QBrush(value)
 
     def setForeground(self, value):
         """Set the item's foreground brush through its model role."""
-        self.setData(QBrush(value), Qt.ForegroundRole)
+        _virtual(self, "setData")(QBrush(value), Qt.ForegroundRole)
 
     def sizeHint(self):
         """Return the item's size hint."""
-        value = self.data(Qt.SizeHintRole)
+        value = _virtual(self, "data")(Qt.SizeHintRole)
         return QSize() if value is None else QSize(value)
 
     def setSizeHint(self, value):
         """Set the item's size hint through its model role."""
-        self.setData(QSize(value), Qt.SizeHintRole)
+        _virtual(self, "setData")(QSize(value), Qt.SizeHintRole)
 
     def textAlignment(self):
         """Return the item's text alignment."""
-        value = self.data(Qt.TextAlignmentRole)
+        value = _virtual(self, "data")(Qt.TextAlignmentRole)
         return Qt.Alignment(0) if value is None else Qt.Alignment(value)
 
     def setTextAlignment(self, value):
         """Set the item's text alignment through its model role."""
-        self.setData(Qt.Alignment(value), Qt.TextAlignmentRole)
+        _virtual(self, "setData")(Qt.Alignment(value), Qt.TextAlignmentRole)
 
     def statusTip(self):
         """Return the item's status message."""
-        value = self.data(Qt.StatusTipRole)
+        value = _virtual(self, "data")(Qt.StatusTipRole)
         return "" if value is None else str(value)
 
     def setStatusTip(self, value):
         """Set the item's status message through its model role."""
-        self.setData(str(value), Qt.StatusTipRole)
+        _virtual(self, "setData")(str(value), Qt.StatusTipRole)
 
     def whatsThis(self):
         """Return the item's context help."""
-        value = self.data(Qt.WhatsThisRole)
+        value = _virtual(self, "data")(Qt.WhatsThisRole)
         return "" if value is None else str(value)
 
     def setWhatsThis(self, value):
         """Set the item's context help through its model role."""
-        self.setData(str(value), Qt.WhatsThisRole)
+        _virtual(self, "setData")(str(value), Qt.WhatsThisRole)
 
     def accessibleText(self):
         """Return the accessible label stored on the item."""
-        return self.data(Qt.AccessibleTextRole) or ""
+        return _virtual(self, "data")(Qt.AccessibleTextRole) or ""
 
     def setAccessibleText(self, text):
         """Provide a label for assistive technology."""
-        self.setData(str(text), Qt.AccessibleTextRole)
+        _virtual(self, "setData")(str(text), Qt.AccessibleTextRole)
 
     def accessibleDescription(self):
         """Return the accessible description stored on the item."""
-        return self.data(Qt.AccessibleDescriptionRole) or ""
+        return _virtual(self, "data")(Qt.AccessibleDescriptionRole) or ""
 
     def setAccessibleDescription(self, description):
         """Provide an extended description for assistive technology."""
-        self.setData(str(description), Qt.AccessibleDescriptionRole)
+        _virtual(self, "setData")(str(description), Qt.AccessibleDescriptionRole)
 
     def clearData(self):
         """Remove all stored roles and notify the attached model."""
@@ -194,7 +195,7 @@ class QStandardItem:
         value = _unwrap_variant(value)
         key = Qt.DisplayRole if role == Qt.EditRole else role
         if key == _FLAGS_ROLE:
-            self.setFlags(_ITEM_FLAGS if value is None else value)
+            type(self).setFlags(self, _ITEM_FLAGS if value is None else value)
             return
         if self._roles.get(key) == value:
             return
@@ -205,11 +206,11 @@ class QStandardItem:
         self._changed([Qt.DisplayRole, Qt.EditRole] if key == Qt.DisplayRole else [role])
 
     def _changed(self, roles):
-        model = self.model()
+        model = type(self).model(self)
         if model is not None:
-            index = self.index()
+            index = type(self).index(self)
             if index.isValid():
-                model.dataChanged.emit(index, index, roles)
+                _signal(model, "dataChanged").emit(index, index, roles)
             else:
                 model._header_item_changed(self, roles)
 
@@ -226,7 +227,7 @@ class QStandardItem:
             self._changed([_FLAGS_ROLE])
 
     def _set_flag(self, flag, enabled):
-        self.setFlags(self._flags | flag if enabled else self._flags & ~flag)
+        type(self).setFlags(self, self._flags | flag if enabled else self._flags & ~flag)
 
     def isDragEnabled(self):
         """Return whether the item can start a drag."""
@@ -269,17 +270,17 @@ class QStandardItem:
 
     def setCheckable(self, enabled):
         """Enable or disable check interaction."""
-        if enabled and self.data(Qt.CheckStateRole) is None:
-            self.setCheckState(Qt.Unchecked)
+        if enabled and _virtual(self, "data")(Qt.CheckStateRole) is None:
+            type(self).setCheckState(self, Qt.Unchecked)
         self._set_flag(Qt.ItemIsUserCheckable, enabled)
 
     def checkState(self):
         """Return the current check state."""
-        return Qt.CheckState(self.data(Qt.CheckStateRole) or Qt.Unchecked)
+        return Qt.CheckState(_virtual(self, "data")(Qt.CheckStateRole) or Qt.Unchecked)
 
     def setCheckState(self, state):
         """Set the current check state."""
-        self.setData(Qt.CheckState(state), Qt.CheckStateRole)
+        _virtual(self, "setData")(Qt.CheckState(state), Qt.CheckStateRole)
 
     def isEditable(self):
         """Return whether editing is enabled."""
@@ -319,7 +320,7 @@ class QStandardItem:
 
     def appendColumn(self, items):
         """Append a column, extending the child grid vertically as needed."""
-        self.insertColumn(self._columns, items)
+        type(self).insertColumn(self, self._columns, items)
 
     def insertColumn(self, column, items):
         """Insert a column of supplied child items."""
@@ -329,7 +330,7 @@ class QStandardItem:
         if not self._accepts(item for item in items if item is not None):
             return
         if len(items) > len(self._rows):
-            self.setRowCount(len(items))
+            type(self).setRowCount(self, len(items))
         self._columns_changed(column, 1, items)
 
     def insertColumns(self, column, count):
@@ -347,7 +348,7 @@ class QStandardItem:
 
     def removeColumn(self, column):
         """Remove a single child column."""
-        self.removeColumns(column, 1)
+        type(self).removeColumns(self, column, 1)
 
     def removeColumns(self, column, count):
         """Remove the specified range of child columns."""
@@ -371,15 +372,15 @@ class QStandardItem:
             self._columns_changed(max(0, count), delta)
 
     def _columns_changed(self, position, delta, items=()):
-        model, parent = self.model(), self.index()
+        model, parent = type(self).model(self), type(self).index(self)
         if delta > 0:
             if model is not None:
-                model.beginInsertColumns(parent, position, position + delta - 1)
+                type(model).beginInsertColumns(model, parent, position, position + delta - 1)
             for row, cells in enumerate(self._rows):
                 cells[position:position] = [items[row]] if row < len(items) else [None] * delta
         else:
             if model is not None:
-                model.beginRemoveColumns(parent, position, position - delta - 1)
+                type(model).beginRemoveColumns(model, parent, position, position - delta - 1)
             for cells in self._rows:
                 for cell in cells[position:position - delta]:
                     if cell is not None:
@@ -390,7 +391,7 @@ class QStandardItem:
         if model is not None:
             if self is model._root:
                 model._shift_headers(Qt.Horizontal, position, delta)
-            (model.endInsertColumns if delta > 0 else model.endRemoveColumns)()
+            (_class_method(model, 'endInsertColumns') if delta > 0 else _class_method(model, "endRemoveColumns"))()
 
     def child(self, row, column=0):
         """Return a child cell, or None for an empty slot."""
@@ -405,13 +406,13 @@ class QStandardItem:
         if row < 0 or column < 0 or (item is not None and not self._accepts([item])):
             return
         if column >= self._columns:
-            self.setColumnCount(column + 1)
+            type(self).setColumnCount(self, column + 1)
         if row >= len(self._rows):
-            self.setRowCount(row + 1)
+            type(self).setRowCount(self, row + 1)
         old = self._rows[row][column]
         if old is item:
             return
-        model = self.model()
+        model = type(self).model(self)
         if old is not None:
             old.setRowCount(0)
             old._detach()
@@ -419,33 +420,33 @@ class QStandardItem:
         if item is not None:
             item._adopt(self, row, column)
         if model is not None:
-            index = model.index(row, column, self.index())
-            model.dataChanged.emit(index, index, [])
+            index = _virtual(model, "index")(row, column, type(self).index(self))
+            _signal(model, "dataChanged").emit(index, index, [])
 
     def takeChild(self, row, column=0):
         """Detach and return a child while retaining its slot."""
-        item = self.child(row, column)
+        item = type(self).child(self, row, column)
         if item is not None:
-            model = self.model()
-            if model is not None and item.rowCount():
-                model.beginRemoveRows(item.index(), 0, item.rowCount() - 1)
+            model = type(self).model(self)
+            if model is not None and type(item).rowCount(item):
+                type(model).beginRemoveRows(model, type(item).index(item), 0, type(item).rowCount(item) - 1)
                 self._rows[row][column] = None
-                model.endRemoveRows()
+                type(model).endRemoveRows(model)
             else:
                 self._rows[row][column] = None
             item._detach()
             if model is not None:
-                index = model.index(row, column, self.index())
-                model.dataChanged.emit(index, index, [])
+                index = _virtual(model, "index")(row, column, type(self).index(self))
+                _signal(model, "dataChanged").emit(index, index, [])
         return item
 
     def appendRow(self, items):
         """Append a child row from one item or a sequence of items."""
-        self.insertRow(self.rowCount(), items)
+        type(self).insertRow(self, type(self).rowCount(self), items)
 
     def appendRows(self, items):
         """Append one child row for each given item."""
-        self._insert(self.rowCount(), [[item] for item in items])
+        self._insert(type(self).rowCount(self), [[item] for item in items])
 
     def insertRow(self, row, items):
         """Insert a child row at the supplied position."""
@@ -461,7 +462,7 @@ class QStandardItem:
     def _accepts(self, cells):
         seen = set()
         for item in cells:
-            if item.model() is not None or item._parent_item is not None or item in seen:
+            if type(item).model(item) is not None or item._parent_item is not None or item in seen:
                 return False
             seen.add(item)
             ancestor = self
@@ -478,16 +479,16 @@ class QStandardItem:
             return False
         columns = max(map(len, rows))
         if self._columns < columns:
-            self.setColumnCount(columns)
-        model = self.model()
+            type(self).setColumnCount(self, columns)
+        model = type(self).model(self)
         if model is not None:
-            model.beginInsertRows(self.index(), row, row + len(rows) - 1)
+            type(model).beginInsertRows(model, type(self).index(self), row, row + len(rows) - 1)
         self._rows[row:row] = [cells + [None] * (self._columns - len(cells)) for cells in rows]
         self._number_rows(row)
         if model is not None:
             if self is model._root:
                 model._shift_headers(Qt.Vertical, row, len(rows))
-            model.endInsertRows()
+            type(model).endInsertRows(model)
         return True
 
     def _number_rows(self, start, column_start=0):
@@ -523,9 +524,9 @@ class QStandardItem:
     def _take(self, row, count):
         if count <= 0 or not 0 <= row <= len(self._rows) - count:
             return []
-        model = self.model()
+        model = type(self).model(self)
         if model is not None:
-            model.beginRemoveRows(self.index(), row, row + count - 1)
+            type(model).beginRemoveRows(model, type(self).index(self), row, row + count - 1)
         rows = self._rows[row:row + count]
         del self._rows[row:row + count]
         for cells in rows:
@@ -536,7 +537,7 @@ class QStandardItem:
         if model is not None:
             if self is model._root:
                 model._shift_headers(Qt.Vertical, row, -count)
-            model.endRemoveRows()
+            type(model).endRemoveRows(model)
         return rows
 
     def parent(self):
@@ -563,9 +564,9 @@ class QStandardItem:
 
     def index(self):
         """Return the cell's model index."""
-        model = self.model()
+        model = type(self).model(self)
         if model is not None and self._parent_item is not None:
-            return model.createIndex(self._row, self._column, self._parent_item)
+            return type(model).createIndex(model, self._row, self._column, self._parent_item)
         return QModelIndex()
 
     def clone(self):
@@ -578,12 +579,12 @@ class QStandardItem:
 
     def sortChildren(self, column, order=Qt.AscendingOrder):
         """Sort the child grids in this subtree by a role."""
-        model = self.model()
+        model = type(self).model(self)
         role = model.sortRole() if model is not None else Qt.DisplayRole
-        parents = [self.index()] if self.index().isValid() else []
+        parents = [type(self).index(self)] if type(self).index(self).isValid() else []
         if model is not None:
-            model.layoutAboutToBeChanged.emit(parents, model.VerticalSortHint)
-            old = model.persistentIndexList()
+            _signal(model, "layoutAboutToBeChanged").emit(parents, model.VerticalSortHint)
+            old = type(model).persistentIndexList(model)
             locations = [(index.internalPointer(), index.internalPointer()._rows[index.row()], index.column())
                          for index in old]
         pending = [self]
@@ -600,9 +601,9 @@ class QStandardItem:
         if model is not None:
             positions = {owner: {id(cells): row for row, cells in enumerate(owner._rows)}
                          for owner in {location[0] for location in locations}}
-            model.changePersistentIndexList(old, [model.createIndex(positions[owner][id(cells)], col, owner)
+            type(model).changePersistentIndexList(model, old, [type(model).createIndex(model, positions[owner][id(cells)], col, owner)
                                                   for owner, cells, col in locations])
-            model.layoutChanged.emit(parents, model.VerticalSortHint)
+            _signal(model, "layoutChanged").emit(parents, model.VerticalSortHint)
 
 
 class QStandardItemModel(QAbstractItemModel):
@@ -614,26 +615,26 @@ class QStandardItemModel(QAbstractItemModel):
         if not isinstance(rows, int):
             parent, rows = rows, 0
         super().__init__(parent)
-        self.setSupportedDropActions(Qt.CopyAction | Qt.MoveAction)
+        type(self).setSupportedDropActions(self, Qt.CopyAction | Qt.MoveAction)
         self._root = QStandardItem(rows, columns)
         self._root._attach(self)
         self._headers = {Qt.Horizontal: {}, Qt.Vertical: {}}
         self._sort_role = Qt.DisplayRole
         self._prototype = None
-        self.dataChanged.connect(self._items_changed)
+        _signal(self, "dataChanged").connect(self._items_changed)
 
     def _items_changed(self, first, last, roles):
         owner = first.internalPointer()
         if owner is not None:
             for row in range(first.row(), last.row() + 1):
                 for column in range(first.column(), last.column() + 1):
-                    item = owner.child(row, column)
+                    item = type(owner).child(owner, row, column)
                     if item is not None:
-                        self.itemChanged.emit(item)
+                        _signal(self, "itemChanged").emit(item)
 
     def _item(self, index):
         if index.model() is self and index.isValid():
-            return index.internalPointer().child(index.row(), index.column())
+            return _class_method(index.internalPointer(), "child")(index.row(), index.column())
         return None
 
     def _owner(self, parent):
@@ -643,7 +644,7 @@ class QStandardItemModel(QAbstractItemModel):
         if index.model() is not self or not index.isValid():
             return None
         owner = index.internalPointer()
-        if not (0 <= index.row() < owner.rowCount() and 0 <= index.column() < owner.columnCount()):
+        if not (0 <= index.row() < type(owner).rowCount(owner) and 0 <= index.column() < type(owner).columnCount(owner)):
             return None
         item = self._item(index)
         if item is None:
@@ -663,8 +664,8 @@ class QStandardItemModel(QAbstractItemModel):
     def index(self, row, column, parent=_ROOT):
         """Return an index for a slot in the parent's grid."""
         owner = self._owner(parent)
-        if owner is not None and 0 <= row < owner.rowCount() and 0 <= column < owner.columnCount():
-            return self.createIndex(row, column, owner)
+        if owner is not None and 0 <= row < type(owner).rowCount(owner) and 0 <= column < type(owner).columnCount(owner):
+            return type(self).createIndex(self, row, column, owner)
         return QModelIndex()
 
     def parent(self, index=None):
@@ -672,30 +673,30 @@ class QStandardItemModel(QAbstractItemModel):
         if index is None:
             return super().parent()
         if index.isValid() and index.model() is self:
-            return index.internalPointer().index()
+            return _class_method(index.internalPointer(), "index")()
         return QModelIndex()
 
     def rowCount(self, parent=_ROOT):
         """Return the number of rows in the parent's grid."""
         owner = self._owner(parent)
-        return owner.rowCount() if owner is not None else 0
+        return type(owner).rowCount(owner) if owner is not None else 0
 
     def columnCount(self, parent=_ROOT):
         """Return the width of the parent's grid."""
         owner = self._owner(parent)
-        return owner.columnCount() if owner is not None else 0
+        return type(owner).columnCount(owner) if owner is not None else 0
 
     def data(self, index, role=Qt.DisplayRole):
         """Read a role from the given cell."""
         item = self._item(index)
-        return item.data(role) if item is not None else None
+        return _virtual(item, "data")(role) if item is not None else None
 
     def setData(self, index, value, role=Qt.EditRole):
         """Write a role, creating an item when necessary."""
         item = self._ensure_item(index)
         if item is None:
             return False
-        item.setData(value, role)
+        _virtual(item, "setData")(value, role)
         return True
 
     def mimeData(self, indexes):
@@ -718,7 +719,7 @@ class QStandardItemModel(QAbstractItemModel):
         if plan is None:
             return False
         records, _, column, owner, _, width, overwrite = plan
-        columns = self.columnCount(owner)
+        columns = _virtual(self, "columnCount")(owner)
         if columns or overwrite:
             return width <= columns
         # A columnless grid can take the incoming columns. The encoded
@@ -730,7 +731,7 @@ class QStandardItemModel(QAbstractItemModel):
         if action == Qt.IgnoreAction:
             return True
         plan = self._mime_drop_plan(data, action, row, column, parent)
-        if plan is None or not self.canDropMimeData(data, action, row, column, parent):
+        if plan is None or not _virtual(self, "canDropMimeData")(data, action, row, column, parent):
             return False
         records, position, offset, parent_index, first, width, overwrite = plan
         if overwrite:
@@ -742,7 +743,7 @@ class QStandardItemModel(QAbstractItemModel):
             return False
         local = getattr(data, "_kestrel_standard_cells", None)
         originals = local[1] if local is not None and local[0] == bytes(data.data(ITEM_DATA)) else [{}] * len(records)
-        rows = [self._dropped_item_row(roles, originals_row, offset, first, max(width, owner.columnCount()))
+        rows = [self._dropped_item_row(roles, originals_row, offset, first, max(width, type(owner).columnCount(owner)))
                 for roles, originals_row in zip(records, originals)]
         return owner._insert(position, rows)
 
@@ -764,7 +765,7 @@ class QStandardItemModel(QAbstractItemModel):
             if row_entry is not None:
                 clone = row_entry._column_cell(column, True)
                 if item is not None:
-                    clone._flags = item.flags()
+                    clone._flags = type(item).flags(item)
             elif item is not None and type(getattr(item, "entry", None)) is type(prototype_entry):
                 new[column] = _clone_drag_item(item)
                 continue
@@ -804,7 +805,7 @@ class QStandardItemModel(QAbstractItemModel):
         """Return item flags, or the defaults for an empty slot."""
         item = self._item(index)
         if item is not None:
-            return item.flags()
+            return type(item).flags(item)
         return _ITEM_FLAGS if index.isValid() else Qt.ItemIsDropEnabled
 
     def invisibleRootItem(self):
@@ -813,7 +814,7 @@ class QStandardItemModel(QAbstractItemModel):
 
     def item(self, row, column=0):
         """Return an item from the top-level grid."""
-        return self._root.child(row, column)
+        return type(self._root).child(self._root, row, column)
 
     def setItem(self, row, column, item=None):
         """Place an item in the top-level grid."""
@@ -829,7 +830,7 @@ class QStandardItemModel(QAbstractItemModel):
 
     def indexFromItem(self, item):
         """Return the index of an item owned by this model."""
-        return item.index() if item is not None and item.model() is self else QModelIndex()
+        return type(item).index(item) if item is not None and type(item).model(item) is self else QModelIndex()
 
     def setRowCount(self, rows):
         """Resize the top-level grid vertically."""
@@ -841,7 +842,7 @@ class QStandardItemModel(QAbstractItemModel):
 
     def appendRow(self, items):
         """Append a populated top-level row."""
-        self._root.appendRow(items)
+        type(self._root).appendRow(self._root, items)
 
     def appendColumn(self, items):
         """Append a populated top-level column."""
@@ -856,12 +857,12 @@ class QStandardItemModel(QAbstractItemModel):
         item = self._item(index)
         if item is None:
             return False
-        item.clearData()
+        type(item).clearData(item)
         return True
 
     def findItems(self, text, flags=Qt.MatchExactly, column=0):
         """Return items matching the given text, using the model's match flags."""
-        matches = self.match(self.index(0, column), Qt.DisplayRole, text, -1, flags)
+        matches = _virtual(self, "match")(_virtual(self, "index")(0, column), Qt.DisplayRole, text, -1, flags)
         return [item for index in matches if (item := self._item(index)) is not None]
 
     def setItemRoleNames(self, roleNames):
@@ -887,7 +888,7 @@ class QStandardItemModel(QAbstractItemModel):
         """Insert a populated row or an empty row under a parent."""
         if isinstance(items, QModelIndex):
             return super().insertRow(row, items)
-        return self._root.insertRow(row, items)
+        return type(self._root).insertRow(self._root, row, items)
 
     def takeRow(self, row):
         """Remove and return a top-level row."""
@@ -928,15 +929,15 @@ class QStandardItemModel(QAbstractItemModel):
         source, dest = self._owner(sourceParent), self._owner(destinationParent)
         if source is None or dest is None or count <= 0:
             return False
-        if not (0 <= sourceRow <= source.rowCount() - count and 0 <= destinationChild <= dest.rowCount()):
+        if not (0 <= sourceRow <= source.rowCount() - count and 0 <= destinationChild <= type(dest).rowCount(dest)):
             return False
         if source is not dest:
             src, dst = _path(sourceParent), _path(destinationParent)
             if len(dst) > len(src) and dst[:len(src)] == src and sourceRow <= dst[len(src)][0] < sourceRow + count:
                 return False
             if dest._columns < source._columns:
-                dest.setColumnCount(source._columns)
-        if not self.beginMoveRows(sourceParent, sourceRow, sourceRow + count - 1,
+                type(dest).setColumnCount(dest, source._columns)
+        if not type(self).beginMoveRows(self, sourceParent, sourceRow, sourceRow + count - 1,
                                   destinationParent, destinationChild):
             return False
         rows = source._rows[sourceRow:sourceRow + count]
@@ -950,12 +951,12 @@ class QStandardItemModel(QAbstractItemModel):
         for cells in rows:
             cells.extend([None] * (dest._columns - len(cells)))
         dest._number_rows(min(position, sourceRow) if source is dest else position)
-        self.endMoveRows()
+        type(self).endMoveRows(self)
         return True
 
     def clear(self):
         """Reset the model to an empty grid and discard header items."""
-        self.beginResetModel()
+        type(self).beginResetModel(self)
         self._root._attach(None)
         self._root = QStandardItem()
         self._root._attach(self)
@@ -963,7 +964,7 @@ class QStandardItemModel(QAbstractItemModel):
             for item in items.values():
                 item._attach(None)
             items.clear()
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def sortRole(self):
         """Return the role used when sorting."""
@@ -975,7 +976,7 @@ class QStandardItemModel(QAbstractItemModel):
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Sort the tree by cell values in the given column."""
-        if 0 <= column < self.columnCount():
+        if 0 <= column < _virtual(self, "columnCount")():
             self._root.sortChildren(column, order)
 
     def _shift_headers(self, orientation, start, delta):
@@ -992,23 +993,23 @@ class QStandardItemModel(QAbstractItemModel):
         for orientation, items in self._headers.items():
             for section, cell in items.items():
                 if cell is item:
-                    self.headerDataChanged.emit(orientation, section, section)
-                    self.itemChanged.emit(item)
+                    _signal(self, "headerDataChanged").emit(orientation, section, section)
+                    _signal(self, "itemChanged").emit(item)
                     return
 
     def _set_header_item(self, section, orientation, item):
-        if section < 0 or item.model() is not None or item._parent_item is not None:
+        if section < 0 or type(item).model(item) is not None or item._parent_item is not None:
             return
-        if orientation == Qt.Horizontal and section >= self.columnCount():
-            self.setColumnCount(section + 1)
-        if orientation == Qt.Vertical and section >= self.rowCount():
-            self.setRowCount(section + 1)
+        if orientation == Qt.Horizontal and section >= _virtual(self, "columnCount")():
+            type(self).setColumnCount(self, section + 1)
+        if orientation == Qt.Vertical and section >= _virtual(self, "rowCount")():
+            type(self).setRowCount(self, section + 1)
         old = self._headers[orientation].get(section)
         if old is not None:
             old._attach(None)
         self._headers[orientation][section] = item
         item._attach(self)
-        self.headerDataChanged.emit(orientation, section, section)
+        _signal(self, "headerDataChanged").emit(orientation, section, section)
 
     def setHorizontalHeaderItem(self, column, item):
         """Install the header item for a column."""
@@ -1022,7 +1023,7 @@ class QStandardItemModel(QAbstractItemModel):
         item = self._headers[orientation].pop(section, None)
         if item is not None:
             item._attach(None)
-            self.headerDataChanged.emit(orientation, section, section)
+            _signal(self, "headerDataChanged").emit(orientation, section, section)
         return item
 
     def takeHorizontalHeaderItem(self, column):
@@ -1044,38 +1045,38 @@ class QStandardItemModel(QAbstractItemModel):
     def setHorizontalHeaderLabels(self, labels):
         """Set top-level column titles, extending the grid if needed."""
         for section, label in enumerate(labels):
-            self.setHorizontalHeaderItem(section, QStandardItem(str(label)))
+            type(self).setHorizontalHeaderItem(self, section, QStandardItem(str(label)))
 
     def setVerticalHeaderLabels(self, labels):
         """Set top-level row labels, extending the grid if needed."""
         for section, label in enumerate(labels):
-            self.setVerticalHeaderItem(section, QStandardItem(str(label)))
+            type(self).setVerticalHeaderItem(self, section, QStandardItem(str(label)))
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         """Return a header role or the default section number."""
         item = self._headers[orientation].get(section)
-        value = item.data(role) if item is not None else None
+        value = _virtual(item, "data")(role) if item is not None else None
         return value if value is not None else super().headerData(section, orientation, role)
 
     def setHeaderData(self, section, orientation, value, role=Qt.EditRole):
         """Set a role on an existing header section."""
-        count = self.columnCount() if orientation == Qt.Horizontal else self.rowCount()
+        count = _virtual(self, "columnCount")() if orientation == Qt.Horizontal else _virtual(self, "rowCount")()
         if not 0 <= section < count:
             return False
         item = self._headers[orientation].get(section)
         if item is None:
             item = QStandardItem()
-            item.setData(value, role)
+            _virtual(item, "setData")(value, role)
             self._set_header_item(section, orientation, item)
         else:
-            item.setData(value, role)
+            _virtual(item, "setData")(value, role)
         return True
 
 
 def _clone_drag_item(item):
-    clone = item.clone()
-    if item.rowCount() and not clone.rowCount():
-        clone._columns = item.columnCount()
+    clone = _virtual(item, "clone")()
+    if type(item).rowCount(item) and not type(clone).rowCount(clone):
+        clone._columns = type(item).columnCount(item)
         clone._rows = [[_clone_drag_item(child) if child is not None else None for child in row]
                        for row in item._rows]
         clone._number_rows(0)

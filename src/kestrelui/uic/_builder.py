@@ -4,6 +4,7 @@ from functools import cache, partial
 import logging
 
 from kestrelui import QtCore as C, QtGui as G, QtWidgets as W
+from kestrelui.core._dispatch import _signal
 
 from ._items import populate
 from ._values import UnsupportedValue, Values, boolean, flags, symbol, text
@@ -103,7 +104,7 @@ class Builder:
         if not name:
             return
         if isinstance(obj, C.QObject):
-            obj.setObjectName(name)
+            type(obj).setObjectName(obj, name)
         self.objects[name] = obj
 
     def publish_names(self):
@@ -188,7 +189,7 @@ class Builder:
         if isinstance(widget, W.QAbstractButton) and button_group is not None:
             def add_button(group):
                 entry = attrs.get("buttonGroupId")
-                group.addButton(widget, int(text(entry)) if entry is not None else -1)
+                type(group).addButton(group, widget, int(text(entry)) if entry is not None else -1)
             self.references.append(partial(self.reference, add_button, text(button_group), "button group"))
         self.headers(widget, node)
         for child in node:
@@ -317,7 +318,7 @@ class Builder:
         layout = self.form.resolve(node.get("class"))()
         self.name(layout, node)
         if container is None:
-            widget.setLayout(layout)
+            type(widget).setLayout(widget, layout)
         else:
             self.place(container, layout, item)
         properties = {prop.get("name"): prop for prop in node.findall("property")}
@@ -327,9 +328,9 @@ class Builder:
         for index, key in enumerate(_MARGIN_NAMES):
             if key in properties:
                 margins[index] = self.values.read(properties[key][0])
-        layout.setContentsMargins(*margins)
+        type(layout).setContentsMargins(layout, *margins)
         if "spacing" not in properties:
-            layout.setSpacing(self.layout_metric("spacing", -1))
+            type(layout).setSpacing(layout, self.layout_metric("spacing", -1))
         self.properties(layout, node, ("margin", *_MARGIN_NAMES))
         for entry in node.findall("item"):
             child = next(iter(entry), None)
@@ -386,7 +387,7 @@ class Builder:
             if alignment:
                 layout.itemAt(row, role).setAlignment(alignment)
         elif isinstance(layout, W.QBoxLayout) and kind == "Widget":
-            layout.addWidget(item, int(node.get("stretch", "0")), alignment)
+            type(layout).addWidget(layout, item, int(node.get("stretch", "0")), alignment)
         else:
             getattr(layout, "add" + kind)(item)
             if alignment:
@@ -426,10 +427,10 @@ def bound_signal(obj, signature):
     aliases = {"str": "QString", "float": "double", "qreal": "double", "bytes": "QByteArray"}
     types = [aliases.get(arg.removeprefix("const").rstrip("&"), arg.removeprefix("const").rstrip("&"))
              for arg in parameters.removesuffix(")").split(",") if arg]
-    meta = obj.metaObject()
+    meta = type(obj).metaObject(obj)
     index = meta.indexOfSignal(f"{name}({','.join(types)})")
     if index >= 0:
         method = meta.method(index)
-        return getattr(obj, method._attr)[method._types]
-    default = getattr(obj, name, None)
-    return default if not types and hasattr(default, "connect") else None
+        return _signal(obj, method._attr)[method._types]
+    declaration = getattr(type(obj), name, None)
+    return declaration.__get__(obj) if not types and isinstance(declaration, C.pyqtSignal) else None

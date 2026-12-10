@@ -1,5 +1,6 @@
 """Kestrel input chrome and viewport painting for text editors."""
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QRectF, Qt
 from kestrelui.gui import QBrush, QPainter, QPainterPath, QPalette, QPen, QTextFormat
 from kestrelui.gui.text import Selection, TextLayout
@@ -25,16 +26,16 @@ def _focus_path(style, option, editor):
 def _panel(style, option, painter, editor):
     palette = option.palette
     dark = _dark_palette(palette)
-    readonly = editor.isReadOnly()
+    readonly = type(editor).isReadOnly(editor)
     border = palette.color(QPalette.Mid)
-    if not readonly and editor.isEnabled():
+    if not readonly and type(editor).isEnabled(editor):
         border = blend(border, palette.color(QPalette.Dark), style.hoverProgress(editor))
-    if editor.hasFocus():
+    if type(editor).hasFocus(editor):
         border = palette.color(QPalette.Highlight)
-    if editor.property("invalid"):
+    if type(editor).property(editor, "invalid"):
         border = tokenColor("danger", dark)
     fill = palette.color(QPalette.Window if readonly else QPalette.Base)
-    if not editor.frameWidth():
+    if not type(editor).frameWidth(editor):
         painter.fillRect(option.rect, fill)
         return
     painter.setRenderHint(QPainter.Antialiasing)
@@ -56,7 +57,7 @@ def _selection_rects(editor, record, geometry, x, y, palette, extras):
         if rule is None or rule.get("selection-background-color") is None:
             color.setAlphaF(tokenColor("selection", _dark_palette(palette)).alphaF())
         selections.append((editor._cursor, QBrush(color), False))
-    width = editor.viewport().width()
+    width = _class_method(type(editor).viewport(editor), "width")()
     for cursor, brush, full_width in selections:
         if brush.style() == Qt.NoBrush:
             continue
@@ -86,28 +87,28 @@ def _selection_rects(editor, record, geometry, x, y, palette, extras):
 
 @register_primitive(TEXT_EDIT_CONTENTS)
 def _contents(style, option, painter, editor):
-    document = editor.document()
+    document = type(editor).document(editor)
     area = option.rect
     palette = option.palette
     ink = palette.color(QPalette.Text)
-    x = editor._horizontal_pad() - editor.horizontalScrollBar().value()
+    x = editor._horizontal_pad() - _class_method(type(editor).horizontalScrollBar(editor), "value")()
     editor._layout_blocks_last_paint = 0
     rule = editor._qss_rule() if editor._qss_context is not None else None
-    viewport_rule = editor.viewport()._qss_rule() if editor.viewport()._qss_context is not None else None
-    if editor.frameWidth() and (rule is None or not rule.box):
-        frame = editor.frameWidth()
-        inner = QRectF(editor.rect()).adjusted(frame, frame, -frame, -frame).translated(
-            -editor.viewport().x(), -editor.viewport().y())
+    viewport_rule = type(editor).viewport(editor)._qss_rule() if type(editor).viewport(editor)._qss_context is not None else None
+    if type(editor).frameWidth(editor) and (rule is None or not rule.box):
+        frame = type(editor).frameWidth(editor)
+        inner = QRectF(type(editor).rect(editor)).adjusted(frame, frame, -frame, -frame).translated(
+            -_class_method(type(editor).viewport(editor), "x")(), -_class_method(type(editor).viewport(editor), "y")())
         path = QPainterPath()
         path.addRoundedRect(inner, max(0, CONTROL_RADIUS - frame), max(0, CONTROL_RADIUS - frame))
         painter.setClipPath(path, Qt.IntersectClip)
-    base = palette.brush(QPalette.Window if editor.isReadOnly() else QPalette.Base)
+    base = palette.brush(QPalette.Window if type(editor).isReadOnly(editor) else QPalette.Base)
     styled_background = (rule is not None and (rule.get("background-color") is not None
                                                 or rule.get("background-image") is not None)
                          or viewport_rule is not None and viewport_rule.box)
     if not styled_background:
-        painter.fillRect(area, palette.brush(QPalette.Window) if editor.backgroundVisible() else base)
-    if document.isEmpty() and not editor._preedit and editor.placeholderText():
+        painter.fillRect(area, palette.brush(QPalette.Window) if type(editor).backgroundVisible(editor) else base)
+    if type(document).isEmpty(document) and not editor._preedit and type(editor).placeholderText(editor):
         options = document.defaultTextOption()._engine_options(editor._content_width, 1.12)
         placeholder = TextLayout(editor.placeholderText(), document.defaultFont()._spec(), options)
         placeholder.draw(painter._canvas, x, document.documentMargin(), palette.color(QPalette.PlaceholderText).rgba())
@@ -121,7 +122,7 @@ def _contents(style, option, painter, editor):
         if geom.engine.preeditCursor is not None:
             first = editor._cursor.positionInBlock()
             underline = ((first, first + len(editor._preedit)),)
-        if editor.backgroundVisible() and not document._container_count and not styled_background:
+        if type(editor).backgroundVisible(editor) and not document._container_count and not styled_background:
             painter.fillRect(QRectF(0., y if record.number else 0., area.width(),
                                    geom.height + (y if not record.number else 0.)), base)
         foregrounds = []
@@ -151,7 +152,7 @@ def _contents(style, option, painter, editor):
             cursor = type(cursor)(editor._doc)
             cursor.setPosition(min(context.cursorPosition, editor._doc.characterCount() - 1))
         caret = editor._caret_geometry(cursor)
-        dpr = editor.devicePixelRatioF()
+        dpr = type(editor).devicePixelRatioF(editor)
         left = min(area.right() + 1 - 1., max(0., round(caret.x() * dpr) / dpr))
         top = round(caret.y() * dpr) / dpr
         height = round(caret.height() * dpr) / dpr

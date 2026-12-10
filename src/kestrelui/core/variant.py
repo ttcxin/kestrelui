@@ -432,6 +432,8 @@ for _name, _type, _constructor, *_status in (
 
 def _unwrap_variant(value, memo=None):
     """Unwrap explicit variants at native Python API boundaries."""
+    if value is None or type(value) is str:
+        return value
     if isinstance(value, QVariant):
         return _unwrap_variant(value.value(), memo)
     if not isinstance(value, (list, dict, tuple)):

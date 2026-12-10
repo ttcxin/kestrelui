@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core._signedflag import _SignedFlag
 from kestrelui.core import Qt, Signal
 from kestrelui.gui.keysequence import _platform
@@ -83,9 +84,9 @@ class QDialogButtonBox(QWidget):
         self._center = False
         self._entries = {}
         self._layout_box = QBoxLayout(self._box_direction(), self)
-        self._layout_box.setContentsMargins(0, 0, 0, 0)
-        self._layout_box.setSpacing(8)
-        self.setStandardButtons(self.NoButton if buttons is None else buttons)
+        type(self._layout_box).setContentsMargins(self._layout_box, 0, 0, 0, 0)
+        type(self._layout_box).setSpacing(self._layout_box, 8)
+        type(self).setStandardButtons(self, self.NoButton if buttons is None else buttons)
 
     def _box_direction(self):
         return QBoxLayout.LeftToRight if self._orientation == Qt.Horizontal else QBoxLayout.TopToBottom
@@ -117,7 +118,7 @@ class QDialogButtonBox(QWidget):
             standard = self.StandardButton(button)
             if standard not in _STANDARD:
                 return None
-            duplicate = self.button(standard)
+            duplicate = type(self).button(self, standard)
             if duplicate is not None:
                 return duplicate
             text, role = _STANDARD[standard]
@@ -128,28 +129,28 @@ class QDialogButtonBox(QWidget):
         if role == self.InvalidRole:
             return None
         if button in self._entries:
-            self.removeButton(button)
+            type(self).removeButton(self, button)
 
         def clicked(checked=False):
             self._click(button, role)
 
         self._entries[button] = role, standard, clicked
-        button.clicked.connect(clicked)
-        button.setParent(self)
-        button.show()
+        _signal(button, "clicked").connect(clicked)
+        type(button).setParent(button, self)
+        type(button).show(button)
         self._rebuild()
         return None if existing else button
 
     def _click(self, button, role):
-        self.clicked.emit(button)
+        _signal(self, "clicked").emit(button)
         if self._deleted:
             return
         if role in (self.AcceptRole, self.YesRole):
-            self.accepted.emit()
+            _signal(self, "accepted").emit()
         elif role in (self.RejectRole, self.NoRole):
-            self.rejected.emit()
+            _signal(self, "rejected").emit()
         elif role == self.HelpRole:
-            self.helpRequested.emit()
+            _signal(self, "helpRequested").emit()
 
     def button(self, which):
         """Find the push button representing a standard command."""
@@ -179,14 +180,14 @@ class QDialogButtonBox(QWidget):
     def setStandardButtons(self, buttons):
         """Replace standard buttons, retaining separately added custom buttons."""
         buttons = self.StandardButton(buttons)
-        for button in self.buttons():
-            standard = self.standardButton(button)
+        for button in type(self).buttons(self):
+            standard = type(self).standardButton(self, button)
             if standard and not standard & buttons:
-                self.removeButton(button)
+                type(self).removeButton(self, button)
                 button.deleteLater()
         for standard in _STANDARD:
-            if standard & buttons and self.button(standard) is None:
-                self.addButton(standard)
+            if standard & buttons and type(self).button(self, standard) is None:
+                type(self).addButton(self, standard)
 
     def removeButton(self, button):
         """Detach a button without deleting it."""
@@ -200,31 +201,31 @@ class QDialogButtonBox(QWidget):
 
     def clear(self):
         """Remove and dispose of all buttons."""
-        for button in self.buttons():
-            self.removeButton(button)
+        for button in type(self).buttons(self):
+            type(self).removeButton(self, button)
             button.deleteLater()
 
     def _ordered(self):
         order = _role_order()
-        return sorted(self._entries, key=lambda button: order.index(self.buttonRole(button)))
+        return sorted(self._entries, key=lambda button: order.index(type(self).buttonRole(self, button)))
 
     def _rebuild(self):
         box = self._layout_box
-        while box.count():
-            box.takeAt(0)
-        box.addStretch()
+        while _virtual(box, "count")():
+            _virtual(box, "takeAt")(0)
+        type(box).addStretch(box)
         for button in self._ordered():
-            box.addWidget(button)
+            type(box).addWidget(box, button)
         if self._center:
             box.addStretch()
 
     def showEvent(self, event):
         """Provide a default accept button when the dialog has none."""
         from .dialog import QDialog
-        window = self.window()
+        window = type(self).window(self)
         if isinstance(window, QDialog) and window._main_default is None:
             default = next((button for button in self._ordered() if isinstance(button, QPushButton)
-                            and self.buttonRole(button) == self.AcceptRole), None)
+                            and type(self).buttonRole(self, button) == self.AcceptRole), None)
             if default is not None:
                 default.setDefault(True)
 

@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core._signedflag import _SignedFlag
 from kestrelui.core import QEvent, Qt, Signal
 from kestrelui.gui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocumentFragment
@@ -50,7 +51,7 @@ class QTextEdit(_TextEditor):
         self._auto_format = self.AutoNone
         super().__init__(parent=parent)
         if text:
-            self.setHtml(text)
+            type(self).setHtml(self, text)
 
     def event(self, event):
         """Handle Tab and Backtab inside an editable table."""
@@ -71,7 +72,7 @@ class QTextEdit(_TextEditor):
                             cursor.setPosition(table.cellAt(row, 0).firstPosition())
                         finally:
                             cursor.endEditBlock()
-                    self.setTextCursor(cursor)
+                    type(self).setTextCursor(self, cursor)
                 event.accept()
                 return True
         return super().event(event)
@@ -99,9 +100,9 @@ class QTextEdit(_TextEditor):
     def setText(self, text):
         """Replace content with HTML or plain text according to its syntax."""
         if Qt.mightBeRichText(text):
-            self.setHtml(text)
+            type(self).setHtml(self, text)
         else:
-            self.setPlainText(text)
+            type(self).setPlainText(self, text)
 
     def append(self, text):
         """Append a paragraph, detecting rich text when markup is present."""
@@ -132,7 +133,7 @@ class QTextEdit(_TextEditor):
         """Copy the selection to the clipboard with its rich formatting."""
         if not self._cursor.hasSelection():
             return
-        mime = self.createMimeDataFromSelection()
+        mime = _virtual(self, "createMimeDataFromSelection")()
         self._kestrel_app.clipboard().setMimeData(mime)
 
     def canInsertFromMimeData(self, source):
@@ -142,7 +143,7 @@ class QTextEdit(_TextEditor):
     def insertFromMimeData(self, source):
         """Insert accepted HTML or fall back to the plain-text representation."""
         if self._accept_rich and getattr(source, "hasHtml", lambda: False)():
-            self.insertHtml(source.html())
+            type(self).insertHtml(self, source.html())
         else:
             super().insertFromMimeData(source)
 
@@ -151,10 +152,10 @@ class QTextEdit(_TextEditor):
         return self._cursor.charFormat()
 
     def _sync_format(self):
-        fmt = self.currentCharFormat()
+        fmt = type(self).currentCharFormat(self)
         if fmt != self._last_char_format:
             self._last_char_format = QTextCharFormat(fmt)
-            self.currentCharFormatChanged.emit(fmt)
+            _signal(self, "currentCharFormatChanged").emit(fmt)
 
     def setCurrentCharFormat(self, format):
         """Replace the selection's character format or future insertion format."""
@@ -167,7 +168,7 @@ class QTextEdit(_TextEditor):
     def _set_font_property(self, setter, value):
         fmt = QTextCharFormat()
         getattr(fmt, setter)(value)
-        self.mergeCurrentCharFormat(fmt)
+        type(self).mergeCurrentCharFormat(self, fmt)
 
     def setFontWeight(self, weight):
         """Change the font weight of the current format."""
@@ -175,7 +176,7 @@ class QTextEdit(_TextEditor):
 
     def fontWeight(self):
         """Return the font weight of the current format."""
-        return self.currentCharFormat().fontWeight()
+        return type(self).currentCharFormat(self).fontWeight()
 
     def setFontItalic(self, italic):
         """Change the italic flag of the current format."""
@@ -183,7 +184,7 @@ class QTextEdit(_TextEditor):
 
     def fontItalic(self):
         """Return whether the current format is italic."""
-        return self.currentCharFormat().fontItalic()
+        return type(self).currentCharFormat(self).fontItalic()
 
     def setFontUnderline(self, underline):
         """Change the underline flag of the current format."""
@@ -191,7 +192,7 @@ class QTextEdit(_TextEditor):
 
     def fontUnderline(self):
         """Return whether the current format is underlined."""
-        return self.currentCharFormat().fontUnderline()
+        return type(self).currentCharFormat(self).fontUnderline()
 
     def setFontPointSize(self, size):
         """Change the font size in points."""
@@ -200,7 +201,7 @@ class QTextEdit(_TextEditor):
 
     def fontPointSize(self):
         """Return the explicit font size in points."""
-        return self.currentCharFormat().fontPointSize()
+        return type(self).currentCharFormat(self).fontPointSize()
 
     def setFontFamily(self, family):
         """Change the current font family."""
@@ -208,11 +209,11 @@ class QTextEdit(_TextEditor):
 
     def fontFamily(self):
         """Return the current font family."""
-        return self.currentCharFormat().fontFamily() or self._doc.defaultFont().family()
+        return type(self).currentCharFormat(self).fontFamily() or self._doc.defaultFont().family()
 
     def currentFont(self):
         """Return the resolved font at the caret."""
-        return self.currentCharFormat()._font(self._doc.defaultFont())
+        return type(self).currentCharFormat(self)._font(self._doc.defaultFont())
 
     def setCurrentFont(self, font):
         """Change the current format to use the supplied font properties."""
@@ -226,8 +227,8 @@ class QTextEdit(_TextEditor):
         """Return the current foreground color."""
         from kestrelui.gui import QPalette
 
-        fmt = self.currentCharFormat()
-        return fmt.foreground().color() if fmt.hasProperty(fmt.ForegroundBrush) else self.palette().color(QPalette.Text)
+        fmt = type(self).currentCharFormat(self)
+        return fmt.foreground().color() if fmt.hasProperty(fmt.ForegroundBrush) else type(self).palette(self).color(QPalette.Text)
 
     def setTextBackgroundColor(self, color):
         """Change the current character background color."""
@@ -235,7 +236,7 @@ class QTextEdit(_TextEditor):
 
     def textBackgroundColor(self):
         """Return the current character background color."""
-        return self.currentCharFormat().background().color()
+        return type(self).currentCharFormat(self).background().color()
 
     def setAlignment(self, alignment):
         """Set the alignment on the selected paragraphs."""
@@ -279,8 +280,8 @@ class QTextEdit(_TextEditor):
                 if name in fragment.charFormat().anchorNames():
                     cursor = QTextCursor(self._doc)
                     cursor.setPosition(fragment.position())
-                    rect = self.cursorRect(cursor)
-                    bar = self.verticalScrollBar()
+                    rect = type(self).cursorRect(self, cursor)
+                    bar = type(self).verticalScrollBar(self)
                     bar.setValue(bar.value() + rect.top())
                     return
                 iterator += 1
@@ -291,7 +292,7 @@ class QTextEdit(_TextEditor):
         return self._link_at(pos)
 
     def _link_at(self, point):
-        x = point.x() - self._horizontal_pad() + self.horizontalScrollBar().value()
+        x = point.x() - self._horizontal_pad() + _class_method(type(self).horizontalScrollBar(self), "value")()
         for record, geometry, y in self._visible_rows():
             if not y <= point.y() < y + geometry.height:
                 continue

@@ -35,7 +35,7 @@ def rounded(painter, rect, radius, color):
 
 def item_feedback(widget, action, palette, *, pressed=False):
     """Return the animated hover and press fill for a menu item."""
-    hover = _transition(widget, ("menu-hover", action), action is widget.activeAction(), 120)
+    hover = _transition(widget, ("menu-hover", action), action is type(widget).activeAction(widget), 120)
     press = _transition(widget, ("menu-press", action), pressed, 120)
     if not hover and not press:
         return None
@@ -102,7 +102,7 @@ def _panel(style, option, painter, widget):
             rect, font = customized.rect, customized.font
         part = menu_row(widget, action) if styled else None
         boxed = part is not None and paint(painter, widget, part, rect)
-        if action.isSeparator() and not action.text():
+        if type(action).isSeparator(action) and not type(action).text(action):
             if not boxed:
                 painter.fillRect(QRect(rect.x() + 8, rect.center().y(), max(0, rect.width() - 16), 1),
                                  tokenColor("divider", dark))
@@ -116,34 +116,34 @@ def _panel(style, option, painter, widget):
                 rect = part.metrics(widget).rects(rect)["content"]
             if part.font:
                 font = part.apply_font(widget._font_for(action))
-        group = palette.currentColorGroup() if action.isEnabled() else QPalette.Disabled
+        group = palette.currentColorGroup() if type(action).isEnabled(action) else QPalette.Disabled
         painter.setFont(font)
         inset = 0 if boxed else 12
         gutter = QRect(rect.x() + inset, rect.y() + (rect.height() - 16) // 2, 16, 16)
         gutter = QStyle.visualRect(option.direction, rect, gutter)
-        icon = customized.icon if customized is not None else action.icon()
-        has_icon = action.isIconVisibleInMenu() and not icon.isNull()
+        icon = customized.icon if customized is not None else type(action).icon(action)
+        has_icon = type(action).isIconVisibleInMenu(action) and not icon.isNull()
         indicator_painted = False
         icon_painted = False
         if styled:
             local = action_states(widget, action)
             indicator = rule(widget, "indicator", local)
             menu_icon = rule(widget, "icon", local)
-            if action.isCheckable() and indicator.values:
+            if type(action).isCheckable(action) and indicator.values:
                 target = place(widget, part, indicator, frame, gutter, Qt.AlignLeft | Qt.AlignVCenter, intrinsic=True)
                 indicator_painted = paint(painter, widget, indicator, target)
             elif menu_icon.values:
                 gutter = place(widget, part, menu_icon, frame, gutter, Qt.AlignLeft | Qt.AlignVCenter, intrinsic=True)
                 icon_painted = paint(painter, widget, menu_icon, gutter)
-        if action.isChecked() and not indicator_painted:
+        if type(action).isChecked(action) and not indicator_painted:
             style.drawGlyph("check", painter, gutter.adjusted(1, 1, -1, -1), palette,
                             palette.color(group, QPalette.Highlight))
         elif has_icon and not (indicator_painted or icon_painted):
             mode = QIcon.Normal if action.isEnabled() else QIcon.Disabled
             painter.drawPixmap(gutter, icon.pixmap(gutter.size(), mode=mode,
-                                                           devicePixelRatio=widget.devicePixelRatio()))
+                                                           devicePixelRatio=type(widget).devicePixelRatio(widget)))
         reserve = 0 if boxed else 12
-        if action.menu() is not None:
+        if type(action).menu(action) is not None:
             slot = QRect(rect.right() - reserve - 9, rect.y() + (rect.height() - 10) // 2, 10, 10)
             slot = QStyle.visualRect(option.direction, rect, slot)
             name = "chevron-left" if option.direction == Qt.RightToLeft else "chevron-right"
@@ -161,11 +161,11 @@ def _panel(style, option, painter, widget):
             painter.setPen(palette.color(group, QPalette.PlaceholderText))
             painter.drawText(shortcut_rect, int(Qt.AlignVCenter | Qt.AlignHCenter) | int(Qt.TextSingleLine), shortcut)
             reserve += width + 16
-        leading = inset if action.isSeparator() and not has_icon else inset + max(20, gutter.width() + 4)
+        leading = inset if type(action).isSeparator(action) and not has_icon else inset + max(20, gutter.width() + 4)
         text_rect = rect.adjusted(leading, 0, -reserve, 0)
         if text_rect.width() > 0:
             _text(style, option, painter, widget, QStyle.visualRect(option.direction, rect, text_rect),
-                  action.text(), QPalette.Text, group, part)
+                  type(action).text(action), QPalette.Text, group, part)
 
 
 @register_control(QStyle.CE_MenuBarEmptyArea)
@@ -199,7 +199,7 @@ def _bar_item(style, option, painter, widget):
         target = QRect(content.x(), content.y() + (content.height() - 16) // 2, 16, 16)
         mode = QIcon.Normal if action.isEnabled() else QIcon.Disabled
         painter.drawPixmap(QStyle.visualRect(option.direction, rect, target),
-                           icon.pixmap(target.size(), mode=mode, devicePixelRatio=widget.devicePixelRatio()))
+                           icon.pixmap(target.size(), mode=mode, devicePixelRatio=type(widget).devicePixelRatio(widget)))
         content.adjust(20, 0, 0, 0)
     _text(style, option, painter, widget, QStyle.visualRect(option.direction, rect, content),
           action.text(), QPalette.WindowText, group, part)

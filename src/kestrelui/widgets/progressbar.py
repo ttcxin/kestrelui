@@ -3,6 +3,7 @@
 from enum import IntEnum
 import re
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEasingCurve, QSize, Qt, QVariantAnimation, Signal
 from kestrelui.gui.accessible import QAccessible as _Accessible
 
@@ -41,12 +42,12 @@ class QProgressBar(QWidget):
         self._inverted = False
         self._direction = self.TopToBottom
         self._animation = QVariantAnimation(self)
-        self._animation.setStartValue(0.0)
-        self._animation.setEndValue(1.0)
-        self._animation.setDuration(1400)
-        self._animation.setLoopCount(-1)
-        self._animation.setEasingCurve(QEasingCurve.InOutCubic)
-        self._animation.valueChanged.connect(lambda phase: self._request_update())
+        type(self._animation).setStartValue(self._animation, 0.0)
+        type(self._animation).setEndValue(self._animation, 1.0)
+        type(self._animation).setDuration(self._animation, 1400)
+        type(self._animation).setLoopCount(self._animation, -1)
+        type(self._animation).setEasingCurve(self._animation, QEasingCurve.InOutCubic)
+        _signal(self._animation, "valueChanged").connect(lambda phase: self._request_update())
         self._set_axis_policy()
 
     def minimum(self):
@@ -55,7 +56,7 @@ class QProgressBar(QWidget):
 
     def setMinimum(self, minimum):
         """Set the lower bound, raising the maximum if needed."""
-        self.setRange(minimum, self._range_maximum)
+        type(self).setRange(self, minimum, self._range_maximum)
 
     def maximum(self):
         """Return the upper bound."""
@@ -63,15 +64,15 @@ class QProgressBar(QWidget):
 
     def setMaximum(self, maximum):
         """Set the upper bound, lowering the minimum if needed."""
-        self.setRange(min(self._range_minimum, int(maximum)), maximum)
+        type(self).setRange(self, min(self._range_minimum, int(maximum)), maximum)
 
     def setRange(self, minimum, maximum):
         """Set the bounds, resetting a value outside the new range."""
         self._range_minimum = int(minimum)
         self._range_maximum = max(self._range_minimum, int(maximum))
         if self._reset or (not self._busy() and not self._range_minimum <= self._value <= self._range_maximum):
-            self.reset()
-        self.updateGeometry()
+            type(self).reset(self)
+        type(self).updateGeometry(self)
         self._sync_animation()
         self._request_update()
 
@@ -89,7 +90,7 @@ class QProgressBar(QWidget):
             self._value = value
             if _Accessible._active:
                 _a11y.value(self, value)
-            self.valueChanged.emit(value)
+            _signal(self, "valueChanged").emit(value)
             self._request_update()
 
     def reset(self):
@@ -105,12 +106,12 @@ class QProgressBar(QWidget):
     def setFormat(self, format):
         """Change the template used for the progress label."""
         self._format = str(format)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def resetFormat(self):
         """Restore the default percentage template."""
-        self.setFormat("%p%")
+        type(self).setFormat(self, "%p%")
 
     def text(self):
         """Expand percentage, value and total-step fields in the template."""
@@ -131,7 +132,7 @@ class QProgressBar(QWidget):
     def setTextVisible(self, visible):
         """Show or hide the progress label."""
         self._text_visible = bool(visible)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def alignment(self):
@@ -151,14 +152,14 @@ class QProgressBar(QWidget):
         """Set the track axis."""
         self._orientation = Qt.Orientation(orientation)
         self._set_axis_policy()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _set_axis_policy(self):
         along, across = QSizePolicy.Expanding, QSizePolicy.Fixed
         if self._orientation == Qt.Vertical:
             along, across = across, along
-        self.setSizePolicy(along, across)
+        type(self).setSizePolicy(self, along, across)
 
     def invertedAppearance(self):
         """Return whether the progress fill direction is reversed."""
@@ -182,10 +183,10 @@ class QProgressBar(QWidget):
         return self._range_minimum == self._range_maximum == 0
 
     def _sync_animation(self):
-        if self._busy() and self.isVisible() and self._kestrel_app.isEffectEnabled(Qt.UI_General):
+        if self._busy() and type(self).isVisible(self) and self._kestrel_app.isEffectEnabled(Qt.UI_General):
             self._animation.start()
         else:
-            self._animation.stop()
+            type(self._animation).stop(self._animation)
 
     def showEvent(self, event):
         """Start a visible busy animation."""
@@ -194,14 +195,14 @@ class QProgressBar(QWidget):
 
     def hideEvent(self, event):
         """Stop ticking while hidden."""
-        self._animation.stop()
+        type(self._animation).stop(self._animation)
         super().hideEvent(event)
 
     def initStyleOption(self, option):
         """Populate the progress style option."""
         option.initFrom(self)
         option.minimum, option.maximum, option.progress = self._range_minimum, self._range_maximum, self._value
-        option.text = self.text()
+        option.text = type(self).text(self)
         option.textVisible = self._text_visible
         option.textAlignment = self._alignment
         option.orientation = self._orientation
@@ -209,10 +210,10 @@ class QProgressBar(QWidget):
         option.bottomToTop = self._direction == self.BottomToTop
         option.reset = self._reset
         option.busyPhase = self._animation.currentValue() if (
-            self._animation.state() == self._animation.Running and self._kestrel_app.isEffectEnabled(Qt.UI_General)) else 0.0
+            type(self._animation).state(self._animation) == self._animation.Running and self._kestrel_app.isEffectEnabled(Qt.UI_General)) else 0.0
 
     def _hint(self, track):
-        metrics = self.fontMetrics()
+        metrics = type(self).fontMetrics(self)
         label = metrics.horizontalAdvance("100%") + 8 if self._text_visible else 0
         size = QSize(track + label, max(32, metrics.height() + 8))
         return size if self._orientation == Qt.Horizontal else size.transposed()
@@ -228,6 +229,6 @@ class QProgressBar(QWidget):
     def paintEvent(self, event):
         """Draw the progress indicator through the active style."""
         option = QStyleOptionProgressBar()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawControl(QStyle.CE_ProgressBar, option)

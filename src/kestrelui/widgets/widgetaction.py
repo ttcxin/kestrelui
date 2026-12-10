@@ -1,5 +1,7 @@
 """Actions that embed application-owned controls."""
 
+from kestrelui.core._dispatch import _virtual
+
 from .action import QAction
 
 
@@ -26,7 +28,7 @@ class QWidgetAction(QAction):
         if widget is not None:
             widget.hide()
             widget.setParent(None)
-            self.setVisible(True)
+            type(self).setVisible(self, True)
         self._notify()
 
     def createWidget(self, parent):
@@ -40,7 +42,7 @@ class QWidgetAction(QAction):
 
     def requestWidget(self, parent):
         """Acquire a presentation for an action container."""
-        widget = self.createWidget(parent)
+        widget = _virtual(self, "createWidget")(parent)
         if widget is not None:
             self._created_widgets.append(widget)
         elif not self._default_in_use:
@@ -59,7 +61,7 @@ class QWidgetAction(QAction):
             widget.setParent(None)
         elif widget in self._created_widgets:
             self._created_widgets.remove(widget)
-            self.deleteWidget(widget)
+            _virtual(self, "deleteWidget")(widget)
 
     def createdWidgets(self):
         """Return the custom presentations created by the action."""

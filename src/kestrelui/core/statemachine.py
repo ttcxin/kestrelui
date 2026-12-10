@@ -7,6 +7,8 @@ from itertools import count
 from threading import RLock
 from weakref import WeakKeyDictionary, ref
 
+from kestrelui.core._dispatch import _class_method, _signal
+
 from .animation import QAnimationGroup, QPropertyAnimation
 from .application import QCoreApplication
 from .events import QEvent
@@ -33,7 +35,7 @@ class QAbstractState(QObject):
 
     def parentState(self):
         """Return the immediate enclosing state."""
-        parent = self.parent()
+        parent = type(self).parent(self)
         return parent if isinstance(parent, QState) else None
 
     def machine(self):
@@ -89,7 +91,7 @@ class QState(QAbstractState):
         mode = self.ChildMode(mode)
         if mode != self._child_mode:
             self._child_mode = mode
-            self.childModeChanged.emit()
+            _signal(self, "childModeChanged").emit()
 
     def initialState(self):
         """Return the initial child of an exclusive state."""
@@ -99,9 +101,9 @@ class QState(QAbstractState):
         """Set the child to enter by default."""
         if state is not None and state.parentState() is not self:
             return
-        if self.initialState() is not state:
+        if type(self).initialState(self) is not state:
             self._initial = ref(state) if state is not None else None
-            self.initialStateChanged.emit()
+            _signal(self, "initialStateChanged").emit()
 
     def errorState(self):
         """Return the local recovery state."""
@@ -109,13 +111,13 @@ class QState(QAbstractState):
 
     def setErrorState(self, state):
         """Set the recovery state for errors in this part of the machine."""
-        if self.errorState() is not state:
+        if type(self).errorState(self) is not state:
             self._error_state = ref(state) if state is not None else None
-            self.errorStateChanged.emit()
+            _signal(self, "errorStateChanged").emit()
 
     def transitions(self):
         """Return outgoing transitions in insertion order."""
-        return [child for child in self.children() if isinstance(child, QAbstractTransition)]
+        return [child for child in type(self).children(self) if isinstance(child, QAbstractTransition)]
 
     def addTransition(self, *args):
         """Add a transition object, bound signal and target, or eventless target."""
@@ -140,7 +142,7 @@ class QState(QAbstractState):
         """Detach an outgoing transition without deleting it."""
         if transition.sourceState() is self:
             transition.setParent(None)
-            machine = self if isinstance(self, QStateMachine) else self.machine()
+            machine = self if isinstance(self, QStateMachine) else type(self).machine(self)
             if machine is not None:
                 machine._refresh_inputs()
 
@@ -184,7 +186,7 @@ class QHistoryState(QAbstractState):
         historyType = self.HistoryType(historyType)
         if historyType != self._history_type:
             self._history_type = historyType
-            self.historyTypeChanged.emit()
+            _signal(self, "historyTypeChanged").emit()
 
     def defaultState(self):
         """Return the single fallback target of the default transition."""
@@ -192,10 +194,10 @@ class QHistoryState(QAbstractState):
 
     def setDefaultState(self, state):
         """Set a fallback state for entry before any history is recorded."""
-        if self.defaultState() is not state:
+        if type(self).defaultState(self) is not state:
             transition = _EventlessTransition()
             transition.setTargetState(state)
-            self.setDefaultTransition(transition if state is not None else None)
+            type(self).setDefaultTransition(self, transition if state is not None else None)
 
     def defaultTransition(self):
         """Return the fallback transition executed on first entry."""
@@ -205,15 +207,15 @@ class QHistoryState(QAbstractState):
         """Install a first-entry transition, including any custom action."""
         if transition is self._default:
             return
-        previous = self.defaultState()
+        previous = type(self).defaultState(self)
         if self._default is not None and self._default.parent() is self:
             self._default.setParent(None)
         self._default = transition
         if transition is not None:
             transition.setParent(self)
-        self.defaultTransitionChanged.emit()
-        if previous is not self.defaultState():
-            self.defaultStateChanged.emit()
+        _signal(self, "defaultTransitionChanged").emit()
+        if previous is not type(self).defaultState(self):
+            _signal(self, "defaultStateChanged").emit()
 
 
 class QAbstractTransition(QObject):
@@ -239,21 +241,21 @@ class QAbstractTransition(QObject):
 
     def sourceState(self):
         """Return the state that owns this outgoing transition."""
-        parent = self.parent()
+        parent = type(self).parent(self)
         return parent if isinstance(parent, QState) else None
 
     def machine(self):
         """Return the machine containing the source state."""
-        source = self.sourceState()
+        source = type(self).sourceState(self)
         return source if isinstance(source, QStateMachine) else source.machine() if source else None
 
     def targetState(self):
         """Return the first target, if any."""
-        return next(iter(self.targetStates()), None)
+        return next(iter(type(self).targetStates(self)), None)
 
     def setTargetState(self, target):
         """Set one target or make this transition targetless."""
-        self.setTargetStates([] if target is None else [target])
+        type(self).setTargetStates(self, [] if target is None else [target])
 
     def targetStates(self):
         """Return the live transition targets in insertion order."""
@@ -262,12 +264,12 @@ class QAbstractTransition(QObject):
     def setTargetStates(self, targets):
         """Set the destination states of this transition."""
         targets = list(targets)
-        previous = self.targetStates()
+        previous = type(self).targetStates(self)
         if previous != targets:
             self._targets = [ref(target) for target in targets]
             if previous[:1] != targets[:1]:
-                self.targetStateChanged.emit()
-            self.targetStatesChanged.emit()
+                _signal(self, "targetStateChanged").emit()
+            _signal(self, "targetStatesChanged").emit()
 
     def transitionType(self):
         """Return the current transition type."""
@@ -299,11 +301,11 @@ class QAbstractTransition(QObject):
         """Run the transition's action after exit and before entry."""
 
     def _fire(self, event):
-        self.onTransition(event)
-        self.triggered.emit()
+        type(self).onTransition(self, event)
+        _signal(self, "triggered").emit()
 
     def _refresh(self):
-        machine = self.machine()
+        machine = type(self).machine(self)
         if machine is not None:
             machine._refresh_inputs()
 
@@ -358,11 +360,11 @@ class QSignalTransition(QAbstractTransition):
 
     def setSenderObject(self, sender):
         """Replace the sender while retaining the signal signature."""
-        if sender is not self.senderObject():
+        if sender is not type(self).senderObject(self):
             self._sender = ref(sender) if sender is not None else None
             self._bound = None
             self._refresh()
-            self.senderObjectChanged.emit()
+            _signal(self, "senderObjectChanged").emit()
 
     def signal(self):
         """Return the normalized signal signature as bytes."""
@@ -376,14 +378,14 @@ class QSignalTransition(QAbstractTransition):
             self._bound = signal if isinstance(signal, _BoundSignal) else None
             if self._bound is not None:
                 sender = self._bound._source()
-                if sender is not self.senderObject():
+                if sender is not type(self).senderObject(self):
                     self._sender = ref(sender)
-                    self.senderObjectChanged.emit()
+                    _signal(self, "senderObjectChanged").emit()
             self._refresh()
-            self.signalChanged.emit()
+            _signal(self, "signalChanged").emit()
 
     def _bound_signal(self):
-        sender = self.senderObject()
+        sender = type(self).senderObject(self)
         if sender is None or not self._signal:
             return None
         if self._bound is not None:
@@ -402,7 +404,7 @@ class QSignalTransition(QAbstractTransition):
 
     def eventTest(self, event):
         """Match a signal event against the configured sender and overload."""
-        if not isinstance(event, QStateMachine.SignalEvent) or event.sender() is not self.senderObject():
+        if not isinstance(event, QStateMachine.SignalEvent) or event.sender() is not type(self).senderObject(self):
             return False
         bound = self._bound_signal()
         if bound is None:
@@ -442,7 +444,7 @@ class QEventTransition(QAbstractTransition):
     def eventTest(self, event):
         """Match a wrapped event by source object and event type."""
         return (isinstance(event, QStateMachine.WrappedEvent)
-                and event.object() is self.eventSource()
+                and event.object() is type(self).eventSource(self)
                 and event.event().type() == self._event_type)
 
 
@@ -556,7 +558,7 @@ class QStateMachine(QState):
             parent, childMode = childMode, self.ExclusiveStates
         super().__init__(childMode)
         if parent is not None:
-            self.setParent(parent)
+            type(self).setParent(self, parent)
         self._running = self._starting = self._stopping = False
         self._processing = self._scheduled = False
         self._lock = RLock()
@@ -596,7 +598,7 @@ class QStateMachine(QState):
 
     def setRunning(self, running):
         """Request an asynchronous start or stop."""
-        (self.start if running else self.stop)()
+        (_class_method(self, 'start') if running else _class_method(self, "stop"))()
 
     def start(self):
         """Queue entry into the initial configuration."""
@@ -689,7 +691,7 @@ class QStateMachine(QState):
         with self._lock:
             record = self._delayed.pop(event_id, None)
             if record is not None:
-                self.postEvent(record[1])
+                type(self).postEvent(self, record[1])
 
     def _schedule(self):
         if not self._scheduled and not self._processing and not self._destroying:
@@ -771,25 +773,25 @@ class QStateMachine(QState):
             self._starting = False
             self._reset_configuration(empty)
             self._history.clear()
-            self.clearError()
+            type(self).clearError(self)
             self._running = True
             self._refresh_inputs()
             try:
-                if self.childMode() == self.ParallelStates:
+                if type(self).childMode(self) == self.ParallelStates:
                     raise _StateError(self.StateMachineChildModeSetToParallelError, self,
                                       "the machine itself cannot be a parallel state")
                 self._step([], empty, initial=self._initial_child(self))
             except _StateError as error:
                 self._recover(error, empty)
             if self._running:
-                self.runningChanged.emit(True)
-                self.started.emit()
+                _signal(self, "runningChanged").emit(True)
+                _signal(self, "started").emit()
         while self._running:
             if self._stopping:
-                self._halt(self.stopped)
+                self._halt(_signal(self, "stopped"))
                 break
             if self in self._completed:
-                self._halt(self.finished)
+                self._halt(_signal(self, "finished"))
                 break
             event = empty
             try:
@@ -821,7 +823,7 @@ class QStateMachine(QState):
             for queue in self._queues:
                 queue.clear()
             for event_id in tuple(self._delayed):
-                self.cancelDelayedEvent(event_id)
+                type(self).cancelDelayedEvent(self, event_id)
         for bound, connection in self._signal_links.values():
             if _live(bound._owner) is not None and connection._active:
                 bound.disconnect(connection)
@@ -833,7 +835,7 @@ class QStateMachine(QState):
         for animation in tuple(self._jobs):
             self._finish_animation(animation, notify=False)
         if signal is not None:
-            self.runningChanged.emit(False)
+            _signal(self, "runningChanged").emit(False)
             signal.emit()
 
     def _destroy(self):
@@ -844,11 +846,11 @@ class QStateMachine(QState):
 
     def onEntry(self, event):
         """Start this machine when it is used as a state in another machine."""
-        self.start()
+        type(self).start(self)
 
     def onExit(self, event):
         """Stop this machine when its containing chart leaves it."""
-        self.stop()
+        type(self).stop(self)
 
     def _initial_child(self, state):
         initial = state.initialState()
@@ -1028,7 +1030,7 @@ class QStateMachine(QState):
                 if self._restore == self.RestoreProperties and key not in self._saved:
                     self._saved[key] = self._read(key)
                 changes[key] = state, value
-        plans = self._plan_animations(changes, [*animations, *self.defaultAnimations()])
+        plans = self._plan_animations(changes, [*animations, *type(self).defaultAnimations(self)])
         by_state, jobs = {}, {}
         for key, (state, value) in changes.items():
             if key in plans:
@@ -1057,10 +1059,10 @@ class QStateMachine(QState):
                 self._write(key, value)
             state.onEntry(event)
             state._active = True
-            state.activeChanged.emit(True)
-            state.entered.emit()
+            _signal(state, "activeChanged").emit(True)
+            _signal(state, "entered").emit()
             if isinstance(state, QState) and state not in self._pending_assignments:
-                state.propertiesAssigned.emit()
+                _signal(state, "propertiesAssigned").emit()
             for transition in defaults.pop(state, ()):
                 transition._fire(event)
             self._check_completion(state)
@@ -1074,8 +1076,8 @@ class QStateMachine(QState):
                 self._finish_animation(animation, superseded=incoming)
         state.onExit(event)
         state._active = False
-        state.activeChanged.emit(False)
-        state.exited.emit()
+        _signal(state, "activeChanged").emit(False)
+        _signal(state, "exited").emit()
         self._configuration.discard(state)
         self._refresh_inputs()
         self._completed.difference_update((state, *_ancestors(state)))
@@ -1098,7 +1100,7 @@ class QStateMachine(QState):
                 break
             self._completed.add(parent)
             if parent is not self:
-                parent.finished.emit()
+                _signal(parent, "finished").emit()
             else:
                 break
 
@@ -1115,7 +1117,7 @@ class QStateMachine(QState):
                 except _StateError as second:
                     self._error, self._error_string = second.code, str(second)
                 break
-        self._halt(self.stopped)
+        self._halt(_signal(self, "stopped"))
 
     @staticmethod
     def _effective_assignments(states):
@@ -1201,4 +1203,4 @@ class QStateMachine(QState):
                 if not pending:
                     del self._pending_assignments[state]
                     if notify and state.active():
-                        state.propertiesAssigned.emit()
+                        _signal(state, "propertiesAssigned").emit()

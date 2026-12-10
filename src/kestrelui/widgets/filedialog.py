@@ -7,6 +7,7 @@ from os import path as _path
 import sys
 import re
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import (
     QByteArray as _QByteArray, QDir, QEvent, QFileInfo, QMimeDatabase as _QMimeDatabase, QSaveFile as _QSaveFile, QStandardPaths,
     QStorageInfo, QStringListModel, QUrl as _QUrl, Qt, QIODevice as _QIODevice, Signal,
@@ -94,7 +95,7 @@ class QFileDialog(QDialog):
 
     def __init__(self, parent=None, caption="", directory="", filter=""):
         super().__init__(parent)
-        self.setWindowTitle(caption or "Open")
+        type(self).setWindowTitle(self, caption or "Open")
         self._file_mode = self.AnyFile
         self._accept_mode = self.AcceptOpen
         self._options = self.Option(0)
@@ -113,110 +114,110 @@ class QFileDialog(QDialog):
         self._changing_directory = False
 
         self._model = QFileSystemModel(self)
-        self._model.setNameFilterDisables(False)
+        type(self._model).setNameFilterDisables(self._model, False)
         layout = QVBoxLayout(self)
         toolbar = QHBoxLayout()
-        layout.addLayout(toolbar)
-        self._back = self._tool(toolbar, "Back", self.back, Qt.LeftArrow)
-        self._forward = self._tool(toolbar, "Forward", self.forward, Qt.RightArrow)
+        type(layout).addLayout(layout, toolbar)
+        self._back = self._tool(toolbar, "Back", _class_method(self, "back"), Qt.LeftArrow)
+        self._forward = self._tool(toolbar, "Forward", _class_method(self, "forward"), Qt.RightArrow)
         self._up = self._tool(toolbar, "Up", self._go_up, Qt.UpArrow)
         self._location = QLineEdit(self)
-        self._location.setObjectName("lookInEdit")
-        self._location.setPlaceholderText("Directory path")
-        toolbar.addWidget(self._location, 1)
-        self._location.installEventFilter(self)
+        type(self._location).setObjectName(self._location, "lookInEdit")
+        type(self._location).setPlaceholderText(self._location, "Directory path")
+        type(toolbar).addWidget(toolbar, self._location, 1)
+        type(self._location).installEventFilter(self._location, self)
         self._completion_source = QStringListModel([], self)
         self._completer = QCompleter(self._completion_source, self)
-        self._completer.setCompletionMode(QCompleter.InlineCompletion)
-        self._completer.activated[str].connect(self._location_entered)
-        self._location.setCompleter(self._completer)
-        self._location.textEdited.connect(self._update_completion)
+        type(self._completer).setCompletionMode(self._completer, QCompleter.InlineCompletion)
+        _signal(self._completer, 'activated')[str].connect(self._location_entered)
+        type(self._location).setCompleter(self._location, self._completer)
+        _signal(self._location, "textEdited").connect(self._update_completion)
         self._new_folder = self._tool(toolbar, "New Folder", self._make_directory)
-        self._list_button = self._tool(toolbar, "List", lambda: self.setViewMode(self.List))
-        self._detail_button = self._tool(toolbar, "Details", lambda: self.setViewMode(self.Detail))
+        self._list_button = self._tool(toolbar, "List", lambda: type(self).setViewMode(self, self.List))
+        self._detail_button = self._tool(toolbar, "Details", lambda: type(self).setViewMode(self, self.Detail))
         for button in (self._list_button, self._detail_button):
-            button.setCheckable(True)
+            type(button).setCheckable(button, True)
 
         center = QHBoxLayout()
-        layout.addLayout(center, 1)
+        type(layout).addLayout(layout, center, 1)
         self._places = QListWidget(self)
-        self._places.setObjectName("sidebar")
-        self._places.setFixedWidth(122)
-        self._places.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        center.addWidget(self._places)
+        type(self._places).setObjectName(self._places, "sidebar")
+        type(self._places).setFixedWidth(self._places, 122)
+        type(self._places).setHorizontalScrollBarPolicy(self._places, Qt.ScrollBarAlwaysOff)
+        type(center).addWidget(center, self._places)
         self._add_places()
         self._stack = QStackedWidget(self)
-        center.addWidget(self._stack, 1)
+        type(center).addWidget(center, self._stack, 1)
         self._list = QListView(self)
-        self._list.setObjectName("listView")
+        type(self._list).setObjectName(self._list, "listView")
         self._details = QTreeView(self)
-        self._details.setObjectName("treeView")
-        self._details.setRootIsDecorated(False)
-        self._details.setItemsExpandable(False)
+        type(self._details).setObjectName(self._details, "treeView")
+        type(self._details).setRootIsDecorated(self._details, False)
+        type(self._details).setItemsExpandable(self._details, False)
         for view in (self._list, self._details):
-            self._stack.addWidget(view)
-            view.setEditTriggers(view.NoEditTriggers)
-            view.setSelectionBehavior(view.SelectRows)
-            view.setModel(self._model)
-            view.activated.connect(self._activate_index)
-            view.selectionModel().currentChanged.connect(
+            type(self._stack).addWidget(self._stack, view)
+            type(view).setEditTriggers(view, view.NoEditTriggers)
+            type(view).setSelectionBehavior(view, view.SelectRows)
+            _virtual(view, "setModel")(self._model)
+            _signal(view, "activated").connect(self._activate_index)
+            _signal(type(view).selectionModel(view), "currentChanged").connect(
                 lambda index, previous, view=view: self._current_changed(view, index))
-            view.installEventFilter(self)
-        self._details.setSortingEnabled(True)
-        self._details.sortByColumn(0, Qt.AscendingOrder)
+            type(view).installEventFilter(view, self)
+        type(self._details).setSortingEnabled(self._details, True)
+        type(self._details).sortByColumn(self._details, 0, Qt.AscendingOrder)
         for column, width in enumerate((156, 72, 92, 128)):
-            self._details.setColumnWidth(column, width)
-        self._details.header().setSectionResizeMode(0, self._details.header().Stretch)
+            type(self._details).setColumnWidth(self._details, column, width)
+        _class_method(type(self._details).header(self._details), "setSectionResizeMode")(0, type(self._details).header(self._details).Stretch)
 
         fields = QGridLayout()
-        layout.addLayout(fields)
+        type(layout).addLayout(layout, fields)
         name_label = QLabel("File &name", self)
         self._filename = QLineEdit(self)
-        self._filename.setObjectName("fileNameEdit")
-        self._filename.installEventFilter(self)
-        name_label.setBuddy(self._filename)
+        type(self._filename).setObjectName(self._filename, "fileNameEdit")
+        type(self._filename).installEventFilter(self._filename, self)
+        type(name_label).setBuddy(name_label, self._filename)
         type_label = QLabel("Files of &type", self)
         self._types = QComboBox(self)
-        self._types.setObjectName("fileTypeCombo")
-        self._types.setMinimumWidth(0)
+        type(self._types).setObjectName(self._types, "fileTypeCombo")
+        type(self._types).setMinimumWidth(self._types, 0)
         self._dialog_labels = {self.LookIn: self._location, self.FileName: name_label, self.FileType: type_label}
-        self._types.currentIndexChanged[int].connect(self._filter_changed)
-        type_label.setBuddy(self._types)
-        fields.addWidget(name_label, 0, 0)
-        fields.addWidget(self._filename, 0, 1)
-        fields.addWidget(type_label, 1, 0)
-        fields.addWidget(self._types, 1, 1)
-        fields.setColumnStretch(1, 1)
+        _signal(self._types, 'currentIndexChanged')[int].connect(self._filter_changed)
+        type(type_label).setBuddy(type_label, self._types)
+        type(fields).addWidget(fields, name_label, 0, 0)
+        type(fields).addWidget(fields, self._filename, 0, 1)
+        type(fields).addWidget(fields, type_label, 1, 0)
+        type(fields).addWidget(fields, self._types, 1, 1)
+        type(fields).setColumnStretch(fields, 1, 1)
 
         self._buttons = QDialogButtonBox(QDialogButtonBox.Open | QDialogButtonBox.Cancel, self)
-        self._buttons.setObjectName("buttonBox")
-        self._buttons.accepted.connect(self.accept)
-        self._buttons.rejected.connect(self.reject)
-        layout.addWidget(self._buttons)
-        self.setAcceptMode(self.AcceptOpen)
-        self.setFileMode(self.AnyFile)
-        self.setViewMode(self.List)
-        self.setNameFilter(filter or "All Files (*)")
+        type(self._buttons).setObjectName(self._buttons, "buttonBox")
+        _signal(self._buttons, "accepted").connect(_virtual(self, "accept"))
+        _signal(self._buttons, "rejected").connect(_virtual(self, "reject"))
+        type(layout).addWidget(layout, self._buttons)
+        type(self).setAcceptMode(self, self.AcceptOpen)
+        type(self).setFileMode(self, self.AnyFile)
+        type(self).setViewMode(self, self.List)
+        type(self).setNameFilter(self, filter or "All Files (*)")
         start = os.path.abspath(os.path.expanduser(os.fspath(directory or os.getcwd())))
         if os.path.isdir(start):
-            self.setDirectory(start)
+            type(self).setDirectory(self, start)
         else:
             base, filename = os.path.split(start)
-            self.setDirectory(base if os.path.isdir(base) else os.getcwd())
-            self.selectFile(filename)
-        self.resize(640, 420)
+            type(self).setDirectory(self, base if os.path.isdir(base) else os.getcwd())
+            type(self).selectFile(self, filename)
+        type(self).resize(self, 640, 420)
 
     def _tool(self, layout, title, operation, arrow=None):
         button = QToolButton(self)
-        button.setText(title)
-        button.setToolTip(title)
-        button.setObjectName({"New Folder": "newFolderButton"}.get(title, title.lower() + "Button"))
+        type(button).setText(button, title)
+        type(button).setToolTip(button, title)
+        type(button).setObjectName(button, {"New Folder": "newFolderButton"}.get(title, title.lower() + "Button"))
         if arrow is not None:
-            button.setArrowType(arrow)
+            type(button).setArrowType(button, arrow)
         else:
-            button.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        button.clicked.connect(lambda checked: operation())
-        layout.addWidget(button)
+            type(button).setToolButtonStyle(button, Qt.ToolButtonTextOnly)
+        _signal(button, "clicked").connect(lambda checked: operation())
+        type(layout).addWidget(layout, button)
         return button
 
     def _add_places(self):
@@ -237,19 +238,19 @@ class QFileDialog(QDialog):
             places.append(("Computer", os.path.abspath(os.sep), "computer"))
         for label, path, glyph in places:
             if os.path.isdir(path):
-                item = QListWidgetItem(file_glyph_icon(glyph, self.palette()), label, self._places)
-                item.setData(Qt.UserRole, path)
+                item = QListWidgetItem(file_glyph_icon(glyph, type(self).palette(self)), label, self._places)
+                _virtual(item, "setData")(Qt.UserRole, path)
                 self._sidebar_urls.append(_QUrl.fromLocalFile(path))
-        self._places.itemClicked.connect(lambda item: self._enter(item.data(Qt.UserRole)))
-        self._places.itemActivated.connect(lambda item: self._enter(item.data(Qt.UserRole)))
+        _signal(self._places, "itemClicked").connect(lambda item: self._enter(item.data(Qt.UserRole)))
+        _signal(self._places, "itemActivated").connect(lambda item: self._enter(item.data(Qt.UserRole)))
 
     def _view(self):
-        return self._stack.currentWidget()
+        return type(self._stack).currentWidget(self._stack)
 
     def _set_roots(self):
-        index = self._display_index(self._model.index(self._model.rootPath()))
+        index = self._display_index(_virtual(self._model, "index")(type(self._model).rootPath(self._model)))
         for view in (self._list, self._details):
-            view.setRootIndex(index)
+            _virtual(view, "setRootIndex")(index)
 
 
     def directoryUrl(self):
@@ -260,17 +261,17 @@ class QFileDialog(QDialog):
         """Display the local directory identified by a URL."""
         path = _QUrl(directory).toLocalFile()
         if path:
-            self.setDirectory(path)
+            type(self).setDirectory(self, path)
 
     def selectedUrls(self):
         """Return the current selection as local file URLs."""
-        return [_QUrl.fromLocalFile(path) for path in self.selectedFiles()]
+        return [_QUrl.fromLocalFile(path) for path in type(self).selectedFiles(self)]
 
     def selectUrl(self, url):
         """Select the local file identified by a URL."""
         path = _QUrl(url).toLocalFile()
         if path:
-            self.selectFile(path)
+            type(self).selectFile(self, path)
 
     def supportedSchemes(self):
         """Return the requested URL scheme allowlist."""
@@ -301,7 +302,7 @@ class QFileDialog(QDialog):
         self._places.clear()
         for url in self._sidebar_urls:
             path = url.toLocalFile()
-            item = QListWidgetItem(file_glyph_icon("folder", self.palette()), os.path.basename(path) or path, self._places)
+            item = QListWidgetItem(file_glyph_icon("folder", type(self).palette(self)), os.path.basename(path) or path, self._places)
             item.setData(Qt.UserRole, path)
 
     def filter(self):
@@ -403,24 +404,24 @@ class QFileDialog(QDialog):
             if mime.isValid() and mime.globPatterns():
                 patterns = " ".join(mime.globPatterns())
                 mime_filters[mime.name()] = f"{mime.comment()} ({patterns})"
-        self.setNameFilters(mime_filters.values())
+        type(self).setNameFilters(self, mime_filters.values())
         self._mime_filters = mime_filters
 
     def selectedMimeTypeFilter(self):
         """Return the MIME name associated with the active filter."""
-        selected = self.selectedNameFilter()
+        selected = type(self).selectedNameFilter(self)
         return next((name for name, name_filter in self._mime_filters.items() if name_filter == selected), "")
 
     def selectMimeTypeFilter(self, filter):
         """Activate the named MIME filter if it is available."""
         name = _QMimeDatabase().mimeTypeForName(filter).name()
-        self.selectNameFilter(self._mime_filters.get(name, ""))
+        type(self).selectNameFilter(self, self._mime_filters.get(name, ""))
 
     def saveState(self):
         """Serialize directory, history, sidebar, view mode and header sizes."""
         value = [
-            self._model.rootPath(), self.history(), [url.toString() for url in self.sidebarUrls()],
-            int(self.viewMode()), bytes(self._details.header().saveState()).hex(),
+            self._model.rootPath(), type(self).history(self), [url.toString() for url in type(self).sidebarUrls(self)],
+            int(type(self).viewMode(self)), bytes(self._details.header().saveState()).hex(),
         ]
         return _QByteArray(b"KestrelFileDialog1\0" + _json.dumps(value, ensure_ascii=True).encode())
 
@@ -442,10 +443,10 @@ class QFileDialog(QDialog):
                 return False
         except (ValueError, TypeError):
             return False
-        self.setDirectory(directory)
-        self.setHistory(history)
-        self.setSidebarUrls(sidebar)
-        self.setViewMode(mode)
+        type(self).setDirectory(self, directory)
+        type(self).setHistory(self, history)
+        type(self).setSidebarUrls(self, sidebar)
+        type(self).setViewMode(self, mode)
         return True
 
     def directory(self):
@@ -463,26 +464,26 @@ class QFileDialog(QDialog):
 
     def _enter(self, path):
         if self._navigate(path):
-            self.directoryUrlEntered.emit(self.directoryUrl())
-            self.directoryEntered.emit(self._model.rootPath())
+            _signal(self, "directoryUrlEntered").emit(type(self).directoryUrl(self))
+            _signal(self, "directoryEntered").emit(self._model.rootPath())
 
     def _navigate(self, path, remember=True):
         path = QDir.cleanPath(os.path.abspath(path))
         if not os.path.isdir(path):
             return False
-        if _same_path(path, self._model.rootPath(), _path, sys.platform):
+        if _same_path(path, type(self._model).rootPath(self._model), _path, sys.platform):
             self._location.setText(self._model.rootPath())
             self._location.setProperty("invalid", False)
             return False
         self._changing_directory = True
         try:
-            self._model.setRootPath(path)
+            type(self._model).setRootPath(self._model, path)
             self._set_roots()
-            self._location.setText(path)
-            self._location.setProperty("invalid", False)
-            self._filename.setProperty("invalid", False)
+            type(self._location).setText(self._location, path)
+            type(self._location).setProperty(self._location, "invalid", False)
+            type(self._filename).setProperty(self._filename, "invalid", False)
             if self._accept_mode != self.AcceptSave:
-                self._filename.clear()
+                type(self._filename).clear(self._filename)
             self._current = ""
         finally:
             self._changing_directory = False
@@ -490,16 +491,16 @@ class QFileDialog(QDialog):
             del self._history[self._history_index + 1:]
             self._history.append(path)
             self._history_index = len(self._history) - 1
-        self._back.setEnabled(self._history_index > 0)
-        self._forward.setEnabled(self._history_index < len(self._history) - 1)
-        self._up.setEnabled(os.path.dirname(path) != path)
-        for row in range(self._places.count()):
-            item = self._places.item(row)
-            if _same_path(item.data(Qt.UserRole), path, _path, sys.platform):
+        type(self._back).setEnabled(self._back, self._history_index > 0)
+        type(self._forward).setEnabled(self._forward, self._history_index < len(self._history) - 1)
+        type(self._up).setEnabled(self._up, os.path.dirname(path) != path)
+        for row in range(type(self._places).count(self._places)):
+            item = type(self._places).item(self._places, row)
+            if _same_path(_virtual(item, "data")(Qt.UserRole), path, _path, sys.platform):
                 self._places.setCurrentItem(item)
                 break
         else:
-            self._places.clearSelection()
+            type(self._places).clearSelection(self._places)
         return True
 
     def back(self):
@@ -515,8 +516,8 @@ class QFileDialog(QDialog):
         if 0 <= index < len(self._history) and os.path.isdir(self._history[index]):
             self._history_index = index
             if self._navigate(self._history[index], remember=False):
-                self.directoryUrlEntered.emit(self.directoryUrl())
-            self.directoryEntered.emit(self._model.rootPath())
+                _signal(self, "directoryUrlEntered").emit(type(self).directoryUrl(self))
+            _signal(self, "directoryEntered").emit(self._model.rootPath())
 
     def _go_up(self):
         self._enter(os.path.dirname(self._model.rootPath()))
@@ -526,7 +527,7 @@ class QFileDialog(QDialog):
         if not ok or not name.strip():
             return
         name = name.strip()
-        if name in (".", "..") or os.path.basename(name) != name or not self.directory().mkdir(name):
+        if name in (".", "..") or os.path.basename(name) != name or not type(self).directory(self).mkdir(name):
             QMessageBox.warning(self, "Could Not Create Folder", f"Could not create “{name}”.")
             return
         self._model._refilter()
@@ -544,8 +545,8 @@ class QFileDialog(QDialog):
         if os.path.isdir(path):
             self._enter(path)
         elif self._file_mode not in (self.Directory, self.DirectoryOnly):
-            self.selectFile(path)
-            self.accept()
+            type(self).selectFile(self, path)
+            _virtual(self, "accept")()
         else:
             self._location.setProperty("invalid", True)
 
@@ -556,7 +557,7 @@ class QFileDialog(QDialog):
                 self._go_up()
                 return True
             if watched in (self._location, self._filename) and event.key() in (Qt.Key_Return, Qt.Key_Enter):
-                handler = self._location_entered if watched is self._location else self.accept
+                handler = self._location_entered if watched is self._location else _virtual(self, 'accept')
                 handler()
                 return True
         return super().eventFilter(watched, event)
@@ -571,8 +572,8 @@ class QFileDialog(QDialog):
                 self._filename.setText(self._model.fileName(index))
         if path != self._current:
             self._current = path
-            self.currentUrlChanged.emit(_QUrl.fromLocalFile(path) if path else _QUrl())
-            self.currentChanged.emit(path)
+            _signal(self, "currentUrlChanged").emit(_QUrl.fromLocalFile(path) if path else _QUrl())
+            _signal(self, "currentChanged").emit(path)
 
     def _activate_index(self, index):
         index = self._source_index(index)
@@ -581,20 +582,20 @@ class QFileDialog(QDialog):
             self._enter(path)
         elif path:
             if self._file_mode != self.ExistingFiles:
-                self.selectFile(path)
-            self.accept()
+                type(self).selectFile(self, path)
+            _virtual(self, "accept")()
 
     def setViewMode(self, mode):
         """Show the list or detail view and retain the highlighted entry."""
         mode = self.ViewMode(mode)
         current_view = self._view()
-        index = current_view.currentIndex() if current_view else None
-        selected = current_view.selectionModel().selectedRows() if current_view else []
+        index = type(current_view).currentIndex(current_view) if current_view else None
+        selected = _class_method(type(current_view).selectionModel(current_view), "selectedRows")() if current_view else []
         self._view_mode = mode
         view = self._details if mode == self.Detail else self._list
-        self._stack.setCurrentWidget(view)
-        self._list_button.setChecked(mode == self.List)
-        self._detail_button.setChecked(mode == self.Detail)
+        type(self._stack).setCurrentWidget(self._stack, view)
+        type(self._list_button).setChecked(self._list_button, mode == self.List)
+        type(self._detail_button).setChecked(self._detail_button, mode == self.Detail)
         if current_view is not view and index is not None and index.isValid():
             selection = view.selectionModel()
             selection.clear()
@@ -614,13 +615,13 @@ class QFileDialog(QDialog):
         """Set whether the primary action is Open or Save."""
         self._accept_mode = self.AcceptMode(mode)
         standard = QDialogButtonBox.Save if self._accept_mode == self.AcceptSave else QDialogButtonBox.Open
-        self._buttons.setStandardButtons(standard | QDialogButtonBox.Cancel)
-        button = self._buttons.button(standard)
-        button.setDefault(True)
-        self._buttons.button(QDialogButtonBox.Cancel).setAutoDefault(False)
+        type(self._buttons).setStandardButtons(self._buttons, standard | QDialogButtonBox.Cancel)
+        button = type(self._buttons).button(self._buttons, standard)
+        type(button).setDefault(button, True)
+        _class_method(type(self._buttons).button(self._buttons, QDialogButtonBox.Cancel), "setAutoDefault")(False)
         for label in (self.Accept, self.Reject):
             if label in self._label_overrides:
-                self.setLabelText(label, self._label_overrides[label])
+                type(self).setLabelText(self, label, self._label_overrides[label])
 
     def acceptMode(self):
         """Return the dialog's primary action mode."""
@@ -630,7 +631,7 @@ class QFileDialog(QDialog):
         """Set the kind of selection accepted by the dialog."""
         self._file_mode = self.FileMode(mode)
         for view in (self._list, self._details):
-            view.setSelectionMode(view.ExtendedSelection if mode == self.ExistingFiles else view.SingleSelection)
+            type(view).setSelectionMode(view, view.ExtendedSelection if mode == self.ExistingFiles else view.SingleSelection)
         self._update_listing_filter()
 
     def fileMode(self):
@@ -643,9 +644,9 @@ class QFileDialog(QDialog):
         changed = self._options ^ options
         self._options = options
         if changed & self.HideNameFilterDetails:
-            self._fill_filters(self.selectedNameFilter())
+            self._fill_filters(type(self).selectedNameFilter(self))
         if changed & self.ReadOnly:
-            self._new_folder.setEnabled(not self.testOption(self.ReadOnly))
+            self._new_folder.setEnabled(not type(self).testOption(self, self.ReadOnly))
         if changed & self.ShowDirsOnly:
             self._update_listing_filter()
 
@@ -655,7 +656,7 @@ class QFileDialog(QDialog):
 
     def setOption(self, option, on=True):
         """Enable or disable a single option."""
-        self.setOptions(self._options | option if on else self._options & ~option)
+        type(self).setOptions(self, self._options | option if on else self._options & ~option)
 
     def testOption(self, option):
         """Return whether an option is set."""
@@ -671,7 +672,7 @@ class QFileDialog(QDialog):
 
     def setNameFilter(self, filter):
         """Set the available filters from a double-semicolon-delimited string."""
-        self.setNameFilters(str(filter).split(";;"))
+        type(self).setNameFilters(self, str(filter).split(";;"))
 
     def setNameFilters(self, filters):
         """Set the available display labels and wildcard patterns."""
@@ -685,13 +686,13 @@ class QFileDialog(QDialog):
         return self._name_filters.copy()
 
     def _fill_filters(self, current):
-        old = self._types.blockSignals(True)
-        self._types.clear()
+        old = type(self._types).blockSignals(self._types, True)
+        type(self._types).clear(self._types)
         for filter in self._name_filters:
             label, _ = _name_filter(filter)
-            self._types.addItem(label if self.testOption(self.HideNameFilterDetails) else filter, filter)
-        self._types.setCurrentIndex(self._name_filters.index(current) if current in self._name_filters else 0)
-        self._types.blockSignals(old)
+            type(self._types).addItem(self._types, label if type(self).testOption(self, self.HideNameFilterDetails) else filter, filter)
+        type(self._types).setCurrentIndex(self._types, self._name_filters.index(current) if current in self._name_filters else 0)
+        type(self._types).blockSignals(self._types, old)
 
     def selectNameFilter(self, filter):
         """Select the specified file type filter if available."""
@@ -703,22 +704,22 @@ class QFileDialog(QDialog):
 
     def selectedNameFilter(self):
         """Return the full selected file type filter."""
-        return self._types.currentData() or ""
+        return type(self._types).currentData(self._types) or ""
 
     def _filter_changed(self, index):
         self._update_listing_filter()
         if index >= 0:
-            self.filterSelected.emit(self.selectedNameFilter())
+            _signal(self, "filterSelected").emit(type(self).selectedNameFilter(self))
 
     def _update_listing_filter(self):
         flags = QDir.Dirs | QDir.AllDirs | QDir.NoDotAndDotDot
-        if self._file_mode != self.DirectoryOnly and not self.testOption(self.ShowDirsOnly):
+        if self._file_mode != self.DirectoryOnly and not type(self).testOption(self, self.ShowDirsOnly):
             flags |= QDir.Files
-        _, patterns = _name_filter(self.selectedNameFilter())
+        _, patterns = _name_filter(type(self).selectedNameFilter(self))
         self._changing_directory = True
         try:
-            self._model.setFilter(flags)
-            self._model.setNameFilters(patterns)
+            type(self._model).setFilter(self._model, flags)
+            type(self._model).setNameFilters(self._model, patterns)
             self._set_roots()
         finally:
             self._changing_directory = False
@@ -730,12 +731,12 @@ class QFileDialog(QDialog):
         if os.path.isabs(filename):
             directory, name = os.path.split(filename)
             if os.path.isdir(directory):
-                self.setDirectory(directory)
+                type(self).setDirectory(self, directory)
                 filename = name
         self._filename.setText(filename)
         self._filename.setProperty("invalid", False)
         if filename:
-            index = self._display_index(self._model.index(self._resolve(filename)))
+            index = self._display_index(_virtual(self._model, "index")(self._resolve(filename)))
             if index.isValid() and index.parent() == self._view().rootIndex():
                 self._view().setCurrentIndex(index)
 
@@ -763,12 +764,12 @@ class QFileDialog(QDialog):
         """Focus the file name when the chooser opens."""
         super().showEvent(event)
         self._accepted_paths = []
-        self._filename.setFocus()
-        self._filename.selectAll()
+        type(self._filename).setFocus(self._filename)
+        type(self._filename).selectAll(self._filename)
 
     def accept(self):
         """Validate the selection, confirm overwrites, and emit the accepted paths."""
-        paths = self.selectedFiles()
+        paths = type(self).selectedFiles(self)
         directories = self._file_mode in (self.Directory, self.DirectoryOnly)
         if len(paths) == 1 and not directories and os.path.isdir(paths[0]):
             self._enter(paths[0])
@@ -782,19 +783,19 @@ class QFileDialog(QDialog):
         if not valid:
             self._filename.setProperty("invalid", True)
             return
-        if self._accept_mode == self.AcceptSave and os.path.exists(paths[0]) and not self.testOption(self.DontConfirmOverwrite):
+        if self._accept_mode == self.AcceptSave and os.path.exists(paths[0]) and not type(self).testOption(self, self.DontConfirmOverwrite):
             answer = QMessageBox.question(self, "Confirm Save",
                                           f"Replace “{os.path.basename(paths[0])}”?",
                                           QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
         self._accepted_paths = paths
-        urls = self.selectedUrls()
-        self.urlsSelected.emit(urls)
-        self.filesSelected.emit(paths.copy())
+        urls = type(self).selectedUrls(self)
+        _signal(self, "urlsSelected").emit(urls)
+        _signal(self, "filesSelected").emit(paths.copy())
         if len(paths) == 1:
-            self.urlSelected.emit(urls[0])
-            self.fileSelected.emit(paths[0])
+            _signal(self, "urlSelected").emit(urls[0])
+            _signal(self, "fileSelected").emit(paths[0])
         super().accept()
 
 

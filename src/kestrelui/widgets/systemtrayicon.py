@@ -94,11 +94,11 @@ class QSystemTrayIcon(_WidgetProperties, QObject):
 
     def show(self):
         """Request visibility."""
-        self.setVisible(True)
+        type(self).setVisible(self, True)
 
     def hide(self):
         """Clear requested visibility."""
-        self.setVisible(False)
+        type(self).setVisible(self, False)
 
     def showMessage(self, title, message, icon=MessageIcon.Information, msecs=10000):
         """Store the most recent notification without sending it to the desktop."""

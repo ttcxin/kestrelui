@@ -30,17 +30,18 @@ def get_property(widget, name):
     """Read a declared, dynamic or method-backed Qt property."""
     if name == "class":
         return names(type(widget))[0]
+    cls = type(widget)
     try:
-        value = widget.property(name)
+        value = cls.property(widget, name)
         if value is not None:
             return value
         getter = _GETTERS.get(name)
         if getter is None and name and not name.startswith("_"):
             setter = "set" + name[0].upper() + name[1:]
-            if callable(getattr(widget, setter, None)) or name in widget._property_setter_aliases:
-                getter = name if hasattr(widget, name) else "is" + name[0].upper() + name[1:]
-        method = getattr(widget, getter, None) if getter else None
-        return method() if callable(method) else None
+            if callable(getattr(cls, setter, None)) or name in widget._property_setter_aliases:
+                getter = name if hasattr(cls, name) else "is" + name[0].upper() + name[1:]
+        method = getattr(cls, getter, None) if getter else None
+        return method(widget) if callable(method) else None
     except (AttributeError, TypeError, RuntimeError):
         # During early construction a method-backed property may be unset.
         return None
@@ -60,7 +61,7 @@ def _string(value):
 
 def _call(widget, name, default=False):
     try:
-        return getattr(widget, name)()
+        return getattr(type(widget), name)(widget)
     except (AttributeError, TypeError):
         return default
 
@@ -74,7 +75,7 @@ def _indeterminate(widget):
 
 
 def _chosen(widget):
-    return _call(widget, "isCheckable") or hasattr(widget, "isChecked")
+    return _call(widget, "isCheckable") or hasattr(type(widget), "isChecked")
 
 
 def _unchecked(widget):
@@ -91,10 +92,10 @@ def _tab_position(widget):
 
 
 def _open(widget):
-    if hasattr(widget, "showPopup"):
-        return bool(getattr(widget, "_popup", None) and widget._popup.isVisible())
+    if hasattr(type(widget), "showPopup"):
+        return bool(getattr(widget, "_popup", None) and type(widget._popup).isVisible(widget._popup))
     menu = _call(widget, "menu", None)
-    return menu.isVisible() if menu else widget.isVisible()
+    return type(menu).isVisible(menu) if menu else type(widget).isVisible(widget)
 
 
 def _exclusive(widget):
