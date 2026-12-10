@@ -29,6 +29,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Large documents](large_documents.py) | Browse a large log beside a virtual list of its source lines. | [View](../docs/screenshots/examples/large_documents.png) |
 | [Mdi editor](mdi_editor.py) | Explore multiple documents and a shared history of document renames. | [View](../docs/screenshots/examples/mdi_editor.png) |
 | [Media viewer](media_viewer.py) | Play a GIF beside an SVG preview and export the current frame. | [View](../docs/screenshots/examples/media_viewer.png) |
+| [Network fetch](network_fetch.py) | Fetch a URL, inspect response headers, and follow download progress with a local echo server. | [View](../docs/screenshots/examples/network_fetch.png) |
 | [OpenGL cube](opengl_cube.py) | Rotate a lit GL cube with a slider and composite it into the raster window. | [View](../docs/screenshots/examples/opengl_cube.png) |
 | [OpenGL viewpoints](gl_layers.py) | Switch a docked OpenGL preview between viewpoints and inspect its framebuffer size. | |
 | [Platform demo](platform_demo.py) | Run an interactive demonstration of KiteUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |

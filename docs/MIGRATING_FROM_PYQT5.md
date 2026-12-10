@@ -1,6 +1,6 @@
 # Migrating from PyQt5
 
-Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, `QtPrintSupport`,
+Change `PyQt5` to `kiteui` in imports from `QtCore`, `QtGui`, `QtNetwork`, `QtPrintSupport`,
 `QtSvg`, and `QtWidgets`. For example, `from PyQt5 import QtCore, QtWidgets` becomes
 `from kiteui import QtCore, QtWidgets`. The
 [coverage table](API_COVERAGE.md) shows where each class belongs and which
@@ -809,8 +809,34 @@ window, a compiled dialog, and packed resources in the same application.
 
 ### Unsupported modules
 
-KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
+KiteUI does not provide QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml or QtQuick. Native Qt ABI integrations require a Qt runtime.
+
+### QtNetwork
+
+- Import networking classes from `kiteui.QtNetwork` or keep PyQt5 imports
+  when launching through `kiteui.run`. The port rewriter recognizes the
+  module and reports unsupported names.
+- HTTP requests use HTTP/1.1. The HTTP/2 usage attribute is false. Request
+  bodies are buffered. Upload and download progress timing can differ with
+  dispatcher and transport buffering.
+- `QHostInfo` uses system resolution. Linux supplies the most complete
+  interface and datagram metadata. Local sockets use POSIX pathname sockets.
+  Windows named pipes and Linux abstract local sockets are unavailable.
+- Waiting synchronously for socket operations can dispatch other callbacks.
+  Use signals to drive asynchronous interactions.
+- TLS uses Python's linked OpenSSL. Accepting certificate errors via
+  `ignoreSslErrors` can require a second automatic client connection.
+  Reusing a failed TLS handshake on the same stream is unavailable, and the
+  error may carry no certificate. PSK, OCSP and DTLS are outside the subset.
+- The access manager supports direct HTTP and HTTPS plus HTTP proxies and
+  CONNECT. It supports Basic authentication. Raw TCP/UDP proxy preferences
+  are stored, without routing raw sockets through a proxy.
+- The in-memory cookie jar has no public suffix or SameSite support. Disk
+  cache files use KiteUI's format and do not support conditional HTTP
+  revalidation.
+
+See [Networking](NETWORK.md) for usage and limits.
 
 ### OpenGL
 

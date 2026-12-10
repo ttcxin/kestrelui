@@ -11,7 +11,7 @@ platform-specific classes. It lists top-level classes, plus selected compatibili
 See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 
 The legacy `Qt` aggregate re-exports the public globals of QtCore, QtGui,
-QtWidgets, QtPrintSupport and QtSvg.
+QtWidgets, QtNetwork, QtPrintSupport and QtSvg.
 
 ## Method and enum surface
 
@@ -26,12 +26,13 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| QtCore | 193 | 18 | 530 | 514 | 239 |
+| QtCore | 193 | 18 | 518 | 514 | 240 |
 | QtGui | 167 | 23 | 455 | 678 | 250 |
 | QtWidgets | 196 | 5 | 1,667 | 919 | 653 |
 | QtSvg | 4 | 0 | 24 | 4 | 7 |
 | QtPrintSupport | 7 | 0 | 153 | 16 | 31 |
 | QtOpenGL | 0 | 0 | 0 | 0 | 0 |
+| QtNetwork | 31 | 0 | 217 | 8 | 67 |
 
 <!-- api-surface:end -->
 
@@ -427,6 +428,62 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QWheelEvent` | implemented |  |
 | `QWindow` | partial | SDL and offscreen raster window lifecycle, geometry and input |
 | `QWindowStateChangeEvent` | implemented |  |
+
+## QtNetwork
+
+| Name | Implemented / partial / missing | Notes |
+| --- | --- | --- |
+| `QAbstractNetworkCache` | implemented | Base cache API for body devices and metadata. |
+| `QAbstractSocket` | partial | TCP/UDP descriptors, I/O, options, state and waits. Raw socket proxy preferences are stored. |
+| `QAuthenticator` | implemented | Mutable credentials, authentication realm and options. |
+| `QDnsDomainNameRecord` | missing | QHostInfo provides system host-address resolution. |
+| `QDnsHostAddressRecord` | missing | QHostInfo provides system host-address resolution. |
+| `QDnsLookup` | missing | QHostInfo provides system host-address resolution. |
+| `QDnsMailExchangeRecord` | missing |  |
+| `QDnsServiceRecord` | missing |  |
+| `QDnsTextRecord` | missing |  |
+| `QHostAddress` | implemented | IPv4, IPv6, scopes, special addresses and subnet operations. |
+| `QHostInfo` | partial | System resolver with asynchronous callbacks and cancellation of delivery. |
+| `QHstsPolicy` | missing |  |
+| `QHttp2Configuration` | missing | HTTP/1.1 is supported. |
+| `QHttpMultiPart` | partial | Multipart subtypes, custom boundary and buffered request bodies. |
+| `QHttpPart` | implemented | Raw or typed headers and body data from bytes or a device. |
+| `QLocalServer` | partial | POSIX filesystem sockets and access permissions. |
+| `QLocalSocket` | partial | POSIX AF_UNIX stream with sequential I/O and waits. |
+| `QNetworkAccessManager` | partial | HTTP/1.1, TLS, HTTP proxy, redirects, gzip/deflate, authentication, cache and local URL schemes. |
+| `QNetworkAddressEntry` | partial | Address, mask, prefix and broadcast fields. |
+| `QNetworkCacheMetaData` | implemented | Cache URL, headers, dates, attributes and persistence flag. |
+| `QNetworkConfiguration` | missing |  |
+| `QNetworkConfigurationManager` | missing |  |
+| `QNetworkCookie` | partial | Cookie values, scope, security, expiry and raw forms. |
+| `QNetworkCookieJar` | partial | In-memory host, domain, path, expiry and secure-transport matching. |
+| `QNetworkDatagram` | partial | Payload, endpoint metadata and Linux ancillary packet data. |
+| `QNetworkDiskCache` | partial | Persistent HTTP cache with explicit freshness and size eviction. |
+| `QNetworkInterface` | partial | Interface enumeration and Linux address, hardware and flag details. |
+| `QNetworkProxy` | partial | Direct routing and HTTP proxy with CONNECT support for HTTPS. |
+| `QNetworkProxyFactory` | missing |  |
+| `QNetworkProxyQuery` | missing |  |
+| `QNetworkReply` | partial | Buffered sequential response, metadata, progress, TLS signals and abort. |
+| `QNetworkRequest` | partial | URL, headers, attributes, TLS, redirect and timeout settings. |
+| `QNetworkSession` | missing |  |
+| `QOcspCertificateStatus` | missing |  |
+| `QOcspResponse` | missing |  |
+| `QOcspRevocationReason` | missing |  |
+| `QPasswordDigestor` | missing |  |
+| `QSsl` | implemented | Common protocol, encoding, key, and option identifiers. |
+| `QSslCertificate` | partial | PEM/DER certificate values, hashing and available peer metadata. |
+| `QSslCertificateExtension` | missing |  |
+| `QSslCipher` | partial | Available or negotiated cipher name, protocol and bit strength. |
+| `QSslConfiguration` | partial | Protocol policy, verification modes, CA trust, local chain, key and ALPN. |
+| `QSslDiffieHellmanParameters` | missing |  |
+| `QSslEllipticCurve` | missing |  |
+| `QSslError` | partial | OpenSSL verification error mapping and error descriptions. |
+| `QSslKey` | partial | Encoded key value, passphrase and PEM key loading by OpenSSL. |
+| `QSslPreSharedKeyAuthenticator` | partial | Identity and key storage. PSK handshakes are unavailable. |
+| `QSslSocket` | partial | Client and server TLS, peer verification and opt-in client retry. |
+| `QTcpServer` | implemented | TCP listen, descriptor adoption, accept queue, signals and waits. |
+| `QTcpSocket` | implemented | Nonblocking TCP transport and sequential I/O. |
+| `QUdpSocket` | partial | Unicast, broadcast, connected I/O and multicast membership. |
 
 ## QtPrintSupport
 
