@@ -1,10 +1,5 @@
 [
   [
-    "QtCore.QThread.loopLevel",
-    1,
-    1
-  ],
-  [
     "QtGui.QOpenGLContext.openGLModuleType",
     1,
     1
@@ -32,17 +27,17 @@
   [
     "QtCore.QResource.children",
     0,
-    149
+    151
   ],
   [
     "QtCore.QXmlStreamAttributes.data",
     0,
-    145
+    146
   ],
   [
     "QtGui.QPolygon.data",
     0,
-    145
+    146
   ],
   [
     "QtCore.QXmlStreamAttributes.size",
@@ -77,7 +72,7 @@
   [
     "QtCore.QRandomGenerator.max",
     0,
-    62
+    63
   ],
   [
     "QtCore.QXmlStreamAttributes.replace",
@@ -87,7 +82,12 @@
   [
     "QtCore.QRandomGenerator.min",
     0,
-    59
+    60
+  ],
+  [
+    "QtCore.QMetaProperty.type",
+    0,
+    51
   ],
   [
     "QtCore.pyqtProperty.write",
@@ -125,14 +125,9 @@
     51
   ],
   [
-    "QtCore.QMetaProperty.type",
-    0,
-    50
-  ],
-  [
     "QtWidgets.QFileSystemModel.remove",
     0,
-    47
+    48
   ],
   [
     "QtGui.QScreen.model",
@@ -142,7 +137,7 @@
   [
     "QtGui.QFontDatabase.font",
     0,
-    40
+    41
   ],
   [
     "QtGui.QSessionManager.release",
@@ -177,7 +172,7 @@
   [
     "QtGui.QPictureIO.parameters",
     0,
-    22
+    20
   ],
   [
     "QtCore.QTextStream.read",
@@ -300,11 +295,6 @@
     12
   ],
   [
-    "QtGui.QPictureIO.description",
-    0,
-    12
-  ],
-  [
     "QtWidgets.QWizard.setPixmap",
     0,
     12
@@ -333,6 +323,11 @@
     "QtCore.QTextStream.Ok",
     0,
     10
+  ],
+  [
+    "QtGui.QPictureIO.description",
+    0,
+    9
   ],
   [
     "QtGui.QFontDatabase.bold",
@@ -2065,51 +2060,6 @@
     0
   ],
   [
-    "QtCore.QThread.HighPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.HighestPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.IdlePriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.InheritPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.LowPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.LowestPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.NormalPriority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.Priority",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.TimeCriticalPriority",
-    0,
-    0
-  ],
-  [
     "QtCore.QThread.eventDispatcher",
     0,
     0
@@ -2120,17 +2070,7 @@
     0
   ],
   [
-    "QtCore.QThread.priority",
-    0,
-    0
-  ],
-  [
     "QtCore.QThread.setEventDispatcher",
-    0,
-    0
-  ],
-  [
-    "QtCore.QThread.setPriority",
     0,
     0
   ],
@@ -4356,6 +4296,11 @@
   ],
   [
     "QtPrintSupport.QPrinterInfo.supportsCustomPageSizes",
+    0,
+    0
+  ],
+  [
+    "QtSql.QSqlDatabase.registerSqlDriver",
     0,
     0
   ],

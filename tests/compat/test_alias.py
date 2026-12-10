@@ -20,7 +20,7 @@ def alias_cleanup():
 
 @pytest.mark.usefixtures("alias_cleanup")
 @pytest.mark.parametrize("root", ["PyQt5", "PySide2", "qtpy"])
-@pytest.mark.parametrize("module", ["Qt", "QtCore", "QtGui", "QtWidgets", "QtTest", "QtPrintSupport", "QtSvg", "sip"])
+@pytest.mark.parametrize("module", ["Qt", "QtCore", "QtGui", "QtWidgets", "QtTest", "QtPrintSupport", "QtSql", "QtSvg", "sip"])
 @pytest.mark.parametrize("form", ["ordinary", "as", "from", "dynamic"])
 def test_module_identity_and_spec(root, module, form):
     canonical = importlib.import_module(f"kiteui.{module}")

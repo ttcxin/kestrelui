@@ -11,7 +11,7 @@ platform-specific classes. It lists top-level classes, plus selected compatibili
 See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 
 The legacy `Qt` aggregate re-exports the public globals of QtCore, QtGui,
-QtWidgets, QtPrintSupport and QtSvg.
+QtWidgets, QtPrintSupport, QtSql and QtSvg.
 
 ## Method and enum surface
 
@@ -26,12 +26,13 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 
 | Module | Shared exports | KiteUI-only exports | Missing members | KiteUI-only members | Matched enums |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| QtCore | 193 | 18 | 530 | 514 | 239 |
+| QtCore | 193 | 18 | 518 | 514 | 240 |
 | QtGui | 167 | 23 | 455 | 678 | 250 |
 | QtWidgets | 196 | 5 | 1,667 | 919 | 653 |
 | QtSvg | 4 | 0 | 24 | 4 | 7 |
 | QtPrintSupport | 7 | 0 | 153 | 16 | 31 |
 | QtOpenGL | 0 | 0 | 0 | 0 | 0 |
+| QtSql | 14 | 0 | 8 | 8 | 23 |
 
 <!-- api-surface:end -->
 
@@ -440,6 +441,25 @@ QtOpenGL import namespace supports availability probes. Its legacy classes are o
 | `QPrintPreviewWidget` | implemented | Per-page Skia recording, zoom, and single, facing or overview layouts. |
 | `QPrinter` | partial | Paged PDF output and OS command-line spool submission. |
 | `QPrinterInfo` | partial | POSIX queue discovery through lpstat. Media capabilities are unavailable. |
+
+## QtSql
+
+| Name | Implemented / partial / missing | Notes |
+| --- | --- | --- |
+| `QSql` | implemented | Table, cursor, parameter and precision enums. |
+| `QSqlDatabase` | partial | Thread-owned QSQLITE connections, including files and URIs. |
+| `QSqlDriver` | partial | SQLite features, metadata and SQL generation. Notifications and native handles are unavailable. |
+| `QSqlError` | implemented | Error categories, engine codes and paired messages. |
+| `QSqlField` | implemented | Column values, type IDs, generated flags and schema metadata. |
+| `QSqlIndex` | implemented | Ordered key fields and per-field sort direction. |
+| `QSqlQuery` | implemented | Prepared and batch SQL, scrolling and forward-only reads with SQLite. |
+| `QSqlQueryModel` | implemented | Incremental SQL results with field headers and row records. |
+| `QSqlRecord` | implemented | Ordered, detached field records with indexed or named access. |
+| `QSqlRelation` | implemented | Lookup table, key and display column descriptors. |
+| `QSqlRelationalDelegate` | partial | Combo-box foreign-key editing plus the standard Kite item delegate. |
+| `QSqlRelationalTableModel` | implemented | Inner and left joins, display labels and writable keys. |
+| `QSqlResult` | partial | SQLite cursor and binding storage behind QSqlQuery. |
+| `QSqlTableModel` | implemented | Filtered and sorted table editing with the three submission strategies. |
 
 ## QtSvg
 

@@ -373,6 +373,17 @@ class QSortFilterProxyModel(_ProxyModel):
         grid = self._grid(parent)
         return len(grid.columns) if grid is not None else 0
 
+    def canFetchMore(self, parent=_ROOT):
+        """Return whether the source has another batch under this index."""
+        source = self._source
+        return source is not None and type(source).canFetchMore(source, type(self).mapToSource(self, parent))
+
+    def fetchMore(self, parent=_ROOT):
+        """Fetch a source batch and apply this proxy's filter and sort."""
+        source = self._source
+        if source is not None:
+            type(source).fetchMore(source, type(self).mapToSource(self, parent))
+
     def mapToSource(self, proxyIndex):
         """Return the source index that supplies this cell."""
         if proxyIndex.isValid() and proxyIndex.model() is self and self._source is not None:

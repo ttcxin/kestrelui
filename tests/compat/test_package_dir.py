@@ -19,6 +19,10 @@ SNAPSHOT = json.loads(
 @pytest.mark.parametrize("module_name", SNAPSHOT)
 def test_fresh_directory_matches_main(module_name):
     expected = SNAPSHOT[module_name]
+    if module_name == "kiteui.Qt":
+        from kiteui.QtSql import __all__ as sql_exports
+
+        expected = sorted({*expected, "QtSql", *sql_exports})
     result = subprocess.check_output(
         [sys.executable, "-c", dedent("""
             from importlib import import_module

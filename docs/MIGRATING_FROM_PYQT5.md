@@ -800,6 +800,36 @@ window, a compiled dialog, and packed resources in the same application.
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml or QtQuick. Native Qt ABI integrations require a Qt runtime.
 
+### SQLite and QtSql
+
+- Import `kiteui.QtSql` or keep `PyQt5.QtSql` under `python -m kiteui.run`.
+  The built-in driver uses Python's SQLite and accepts both `QSQLITE` and
+  `QSQLITE3`. Other driver names return an invalid connection. Driver
+  registration, native handles and change notifications are unavailable.
+- SQL NULL is Python `None`. In the PyQt5 reference it reads as an empty
+  string in many SQLite results. KiteUI accepts `bytes` directly as BLOB
+  input and returns BLOBs as `QByteArray`. Dates, times and datetimes
+  round-trip through ISO-formatted SQLite text.
+- KiteUI enables SQLite `file:` URIs automatically. It recognizes
+  `QSQLITE_OPEN_URI`, `QSQLITE_OPEN_READONLY` and `QSQLITE_BUSY_TIMEOUT`.
+  Other connection options have no effect.
+- Connections and active cursors belong to the thread that created them.
+  Clone settings into a new connection for worker threads. A thread may
+  remove a connection it owns or one whose owner has exited.
+- The Python SQLite API omits result-origin metadata. Column names and
+  values come from SQLite. KiteUI infers declared types and originating
+  tables for simple projections, with limited coverage for expressions,
+  views and complex joins. Native SQLite diagnostics can vary by version.
+- The relational model selects the base keys alongside related labels so
+  the editor can disambiguate duplicate labels. It uses its own SQL
+  quoting and aliases. The delegate inherits KiteUI's existing standard
+  item delegate behavior.
+- Prepared statement validation uses SQLite's EXPLAIN facility. PRAGMA
+  validation happens on execution because SQLite can apply PRAGMAs during
+  statement compilation.
+
+See [SQLite connections, queries and models](SQL.md).
+
 ### OpenGL
 
 - `PyQt5.QtOpenGL` is available for import probes. Legacy `QGLWidget` and

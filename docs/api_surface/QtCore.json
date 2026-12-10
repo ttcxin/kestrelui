@@ -2472,6 +2472,16 @@
       "ScientificNotation": 2,
       "SmartNotation": 0
     },
+    "QtCore.QThread": {
+      "HighPriority": 4,
+      "HighestPriority": 5,
+      "IdlePriority": 0,
+      "InheritPriority": 7,
+      "LowPriority": 2,
+      "LowestPriority": 1,
+      "NormalPriority": 3,
+      "TimeCriticalPriority": 6
+    },
     "QtCore.QTimeLine": {
       "Backward": 1,
       "CosineCurve": 5,
@@ -6562,6 +6572,16 @@
       "FixedNotation": 1,
       "ScientificNotation": 2,
       "SmartNotation": 0
+    },
+    "QtCore.QThread.Priority": {
+      "HighPriority": 4,
+      "HighestPriority": 5,
+      "IdlePriority": 0,
+      "InheritPriority": 7,
+      "LowPriority": 2,
+      "LowestPriority": 1,
+      "NormalPriority": 3,
+      "TimeCriticalPriority": 6
     },
     "QtCore.QTimeLine.CurveShape": {
       "CosineCurve": 5,
@@ -14928,68 +14948,6 @@
         }
       },
       "missing": {
-        "HighPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 4
-        },
-        "HighestPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 5
-        },
-        "IdlePriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 0
-        },
-        "InheritPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 7
-        },
-        "LowPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 2
-        },
-        "LowestPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 1
-        },
-        "NormalPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 3
-        },
-        "Priority": {
-          "kind": "enum",
-          "owner": "QThread",
-          "values": {
-            "HighPriority": 4,
-            "HighestPriority": 5,
-            "IdlePriority": 0,
-            "InheritPriority": 7,
-            "LowPriority": 2,
-            "LowestPriority": 1,
-            "NormalPriority": 3,
-            "TimeCriticalPriority": 6
-          }
-        },
-        "TimeCriticalPriority": {
-          "enum": "Priority",
-          "kind": "enum_member",
-          "owner": "QThread",
-          "value": 6
-        },
         "eventDispatcher": {
           "arities": [
             [
@@ -15010,37 +14968,7 @@
           "kind": "callable",
           "owner": "QThread"
         },
-        "loopLevel": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QThread"
-        },
-        "priority": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QThread"
-        },
         "setEventDispatcher": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QThread"
-        },
-        "setPriority": {
           "arities": [
             [
               1,

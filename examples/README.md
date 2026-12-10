@@ -42,6 +42,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Table editor](pyqt5_style/table_editor.py) | Edit an inventory table and filter it by item name. | [View](../docs/screenshots/examples/pyqt5_style/table_editor.png) |
 | [Todo](pyqt5_style/todo.py) | A to-do list that remembers its entries between launches. | [View](../docs/screenshots/examples/pyqt5_style/todo.png) |
 | [Rich text editor](rich_text_editor.py) | Edit lists and tables, add images and export a rich text document. | [Light](../docs/screenshots/rich_text_editor_light_2x.png) · [Dark](../docs/screenshots/rich_text_editor_dark_2x.png) |
+| [SQLite browser](sql_browser.py) | Open a database, edit and filter tables, choose foreign keys, and run SQL. | |
 | [State machine](state_machine.py) | A traffic light with a pause/resume history state and animated geometry. | [View](../docs/screenshots/examples/state_machine.png) |
 | [Style sheets](style_sheets.py) | Theme a profile form with gradients, subcontrols and a severity property. | [View](../docs/screenshots/examples/style_sheets.png) |
 | [Stylesheet controls](stylesheet_polish.py) | Try embedded editors, slider handles and dock title buttons in Paper and Kite Midnight. | [View](../docs/screenshots/examples/stylesheet_polish.png) |

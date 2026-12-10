@@ -9,7 +9,7 @@ import tokenize
 
 
 _SOURCE_ROOTS = {"PyQt5", "qtpy"}
-_STAR_MODULES = ("QtCore", "QtGui", "QtWidgets", "QtPrintSupport", "QtSvg")
+_STAR_MODULES = ("QtCore", "QtGui", "QtWidgets", "QtPrintSupport", "QtSvg", "QtSql")
 
 
 def dynamic_import_argument(node):

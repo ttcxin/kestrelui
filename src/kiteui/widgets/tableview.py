@@ -101,6 +101,14 @@ class QTableView(QAbstractItemView):
             self._sort_indicator_changed(self.horizontalHeader().sortIndicatorSection(),
                                          self.horizontalHeader().sortIndicatorOrder())
 
+    def currentChanged(self, current, previous):
+        """Submit pending edits when the current cell leaves its row."""
+        model = type(self).model(self)
+        if (previous.isValid() and previous.model() is model
+                and (previous.row() != current.row() or previous.parent() != current.parent())):
+            type(model).submit(model)
+        super().currentChanged(current, previous)
+
     def setRootIndex(self, index):
         """Display the grid belonging to the supplied index."""
         super().setRootIndex(index)

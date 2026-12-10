@@ -15,7 +15,7 @@ import tokenize
 from ._port_rewrite import _STAR_MODULES, dynamic_import_argument, rewrite
 
 
-_COMPAT_MODULES = frozenset({"QtCore", "QtGui", "QtPrintSupport", "QtSvg", "QtWidgets", "sip", "uic"})
+_COMPAT_MODULES = frozenset({"QtCore", "QtGui", "QtPrintSupport", "QtSql", "QtSvg", "QtWidgets", "sip", "uic"})
 _QT_NAME = re.compile(r"(?:Q[A-Z]\w*|Qt|pyqt\w+|q[A-Z]\w*|QT_VERSION_STR|PYQT_VERSION_STR)")
 
 
