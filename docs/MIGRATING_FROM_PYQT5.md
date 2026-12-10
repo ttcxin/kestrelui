@@ -335,9 +335,21 @@ selectors, skips at-rules and treats `!important` as ordinary precedence.
   tooltip opacity, line-edit password character and mask delay, and
   `qproperty-<name>` on a writable property. Kite keeps its external focus
   ring unless an applicable rule uses `outline: none` or a focus border.
-- A plain `QWidget` draws its stylesheet background with
-  `Qt.WA_StyledBackground`. For Qt 5-style placeholder text coloring, set
-  `QPalette.PlaceholderText`; the engine uses that role for the placeholder.
+- `QWidget` and `QFrame`-based controls draw their matched stylesheet boxes.
+  A custom subclass of plain `QWidget` can opt in with
+  `Qt.WA_StyledBackground` or draw `PE_Widget` in its paint event.
+  A standalone capture of an unflagged widget can still use its Window
+  palette brush when drawing the window background.
+- `background-color: none` clears a matched color while preserving an
+  independent background image. An explicit `transparent` brush also
+  updates the widget's background palette roles. Stylesheet colors are
+  resolved on the matching widget. A child with `autoFillBackground`
+  uses its own resolved background role. Stylesheet box rules suppress
+  automatic palette filling during polish and release it when the box rule
+  is removed.
+- Set `QPalette.PlaceholderText` to choose the placeholder color.
+- Functional stylesheet colors accept normalized alpha from 0 to 1,
+  percentages or byte-scale values above 1.
 - Subcontrol sizes, origins and alignment use logical pixels. Explicit
   `left` and `right` alignment is physical in RTL. Unspecified parts use
   Kite geometry and rendering. Nonzero negative margins can extend the

@@ -144,6 +144,16 @@ def _channel(raw):
     return max(0., min(1., value))
 
 
+def _alpha(raw):
+    if raw.endswith("%"):
+        percent = max(0., min(100., number(raw[:-1])))
+        return int(percent * 2.55 + .5) / 255
+    value = number(raw)
+    if value <= 1:
+        return int(255 * max(0., value)) / 255
+    return min(255., value) / 255
+
+
 @lru_cache(maxsize=512)
 def color(raw):
     """Parse a named, hexadecimal, functional or palette color."""
@@ -160,11 +170,14 @@ def color(raw):
     model = name.rstrip("a")
     if model not in ("rgb", "hsv", "hsl") or name not in (model, model + "a") or len(args) != len(name):
         raise ValueError("invalid color function")
+    channels = tuple(map(_channel, args[:3] if model == "rgb" else args[1:3]))
+    if name.endswith("a"):
+        channels += (_alpha(args[3]),)
     if model == "rgb":
-        return QColor.fromRgbF(*map(_channel, args))
+        return QColor.fromRgbF(*channels)
     hue = (number(args[0][:-1]) * 3.6 if args[0].endswith("%") else number(args[0])) % 360 / 360
     make = QColor.fromHsvF if model == "hsv" else QColor.fromHslF
-    return make(hue, *map(_channel, args[1:]))
+    return make(hue, *channels)
 
 
 _GRADIENT_POINTS = {
@@ -369,6 +382,9 @@ def _single(name, raw):
     if name in ("combobox-popup", "menu-scrollable", "show-decoration-selected"):
         if low in ("0", "1", "false", "true"):
             return low in ("1", "true")
+    if name == "background-color" and low == "none":
+        # Keep the declaration in the cascade so it clears a less specific brush.
+        return None
     if name in _BRUSH_PROPERTIES:
         return brush(raw)
     if name in _DIMENSIONS:

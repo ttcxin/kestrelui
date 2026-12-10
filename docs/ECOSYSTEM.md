@@ -431,8 +431,12 @@ Both stages use `viewer.screenshot()` and KiteUI's `grab()`. The
 captured canvas dimensions match the native canvas multiplied by DPR.
 The same color checks run against the corresponding region of each
 window screenshot. The window frames include the rendered layer list
-and controls. No Python traceback or GL error was printed during the
-scripted session.
+and controls. The runner compares background pixels inside the fully
+visible labels and along slider edges with the active panel's Window
+color. It also checks foreground pixels in those controls. Napari clears
+the global widget background on labels and sliders with
+`background-color: none`, which lets the emphasized frame show through.
+No Python traceback or GL error was printed during the scripted session.
 
 The informational upstream widget check selected the color swatch, dims,
 dims sorter, scrollbar, range-slider popup and tooltip files. **15

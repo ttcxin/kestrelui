@@ -367,30 +367,34 @@ class _WidgetPaint:
             transparent = Qt.WA_TranslucentBackground in self._attrs
             if background and transparent:
                 canvas.clear(skia.ColorTRANSPARENT)
+            auto_fill = self._auto_fill and type(self).autoFillBackground(self)
+            system_fill = background and not transparent and Qt.WA_NoSystemBackground not in self._attrs
             styled = False
             if self._qss_context is not None:
                 from ._qss.render import draw_box
+                from .widget import QWidget
 
                 rule = self._qss_rule()
                 mode = self._qss_background_mode
-                if rule.box and (mode != "attribute" or Qt.WA_StyledBackground in self._attrs):
+                if rule.box:
                     styled = True
-                    if background and onscreen and not transparent:
+                    draws_box = (mode != "attribute" or type(self) is QWidget
+                                 or Qt.WA_StyledBackground in self._attrs)
+                    if draws_box and background and onscreen and not transparent:
                         canvas.clear(skia.ColorTRANSPARENT)
-                    if mode != "control":
+                    fill_palette = auto_fill or (system_fill and not draws_box)
+                    paint_box = draws_box and mode != "control"
+                    if fill_palette or paint_box:
                         with QPainter(self) as painter:
-                            draw_box(painter, self, rule, self.rect())
-                elif rule.box:
-                    styled = True
-                    role = self.backgroundRole() if self._auto_fill else QPalette.Window
-                    if self._auto_fill or (background and not transparent and Qt.WA_NoSystemBackground not in self._attrs):
-                        with QPainter(self) as painter:
-                            painter.fillRect(self.rect(), self._qss_base_palette().brush(role))
-            if not styled and ((background and not transparent and Qt.WA_NoSystemBackground not in self._attrs)
-                    or self._auto_fill or Qt.WA_StyledBackground in self._attrs):
+                            if fill_palette:
+                                role = self._background_role if auto_fill else QPalette.Window
+                                painter.fillRect(self.rect(), type(self).palette(self).brush(role))
+                            if paint_box:
+                                draw_box(painter, self, rule, self.rect())
+            if not styled and (system_fill or auto_fill or Qt.WA_StyledBackground in self._attrs):
                 with QPainter(self) as painter:
-                    if self._auto_fill:
-                        painter.fillRect(self.rect(), type(self).palette(self).brush(self.backgroundRole()))
+                    if auto_fill:
+                        painter.fillRect(self.rect(), type(self).palette(self).brush(self._background_role))
                     elif type(self).style(self) is None:
                         painter.fillRect(self.rect(), type(self).palette(self).brush(QPalette.Window))
                     else:

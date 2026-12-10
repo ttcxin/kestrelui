@@ -47,7 +47,9 @@ def _dom(root):
         if node.tag.startswith(f"{{{_NAMESPACE}}}"):
             node.tag = _tag(node)
     root.set("xmlns", _NAMESPACE)
-    return skia.SVGDOM.MakeFromStream(skia.MemoryStream(ET.tostring(root, encoding="utf-8")))
+    # The stream must own the serialized XML after the temporary Python bytes are released.
+    stream = skia.MemoryStream(ET.tostring(root, encoding="utf-8"), copyData=True)
+    return skia.SVGDOM.MakeFromStream(stream)
 
 
 def _rect_values(rect):

@@ -9,11 +9,11 @@ from .values import CORNERS, SIDES, Gradient, Length, PaletteColor
 
 _PALETTE_ROLES = {
     "color": (QPalette.WindowText, QPalette.Text, QPalette.ButtonText, QPalette.ToolTipText),
-    "background-color": (QPalette.Window, QPalette.Base, QPalette.Button, QPalette.ToolTipBase),
     "alternate-background-color": (QPalette.AlternateBase,),
     "selection-background-color": (QPalette.Highlight,),
     "selection-color": (QPalette.HighlightedText,),
 }
+_BACKGROUND_ROLES = (QPalette.Window, QPalette.Base, QPalette.Button)
 
 
 def resolve_brush(value, palette):
@@ -42,12 +42,13 @@ class Computed:
     """A cascade result shared by widgets with equivalent selector inputs."""
 
     __slots__ = ("values", "box", "insets", "focus_border", "font", "palette", "properties", "geometry",
-                 "_without_panel", "_palette_roles")
+                 "_without_panel", "_palette_roles", "_background")
 
     def __init__(self, values, *, focus_border=False):
         self.values = values
-        self.box = any(name.startswith(("border-", "background-", "padding-", "margin-"))
-                       for name in values)
+        self._background = values.get("background-color")
+        self.box = (self._background is not None or values.get("background-image") is not None
+                    or any(name.startswith(("border-", "padding-", "margin-")) for name in values))
         self.insets = any(name.startswith(("margin-", "padding-"))
                           or name == "border-image"
                           or name.startswith("border-") and name.endswith("-style") and values[name] != "none"
@@ -58,7 +59,9 @@ class Computed:
             (roles, QBrush(value) if isinstance(value, QColor) else value)
             for name, roles in _PALETTE_ROLES.items() if (value := values.get(name)) is not None
         )
-        self.palette = bool(self._palette_roles)
+        if isinstance(self._background, QColor):
+            self._background = QBrush(self._background)
+        self.palette = bool(self._palette_roles) or self._background is not None
         self.properties = tuple((name[10:], value) for name, value in values.items()
                                 if name.startswith("qproperty-"))
         self.geometry = tuple((name, value) for name, value in values.items()
@@ -79,11 +82,17 @@ class Computed:
         """Read a normalized declaration."""
         return self.values.get(name, default)
 
-    def apply_palette(self, palette):
+    def apply_palette(self, palette, background_role=QPalette.Window):
         """Overlay the Qt palette roles affected by declarations."""
+        roles_and_values = self._palette_roles
+        if self._background is not None:
+            roles = _BACKGROUND_ROLES
+            if background_role not in roles and background_role != QPalette.NoRole:
+                roles += (background_role,)
+            roles_and_values += ((roles, self._background),)
         resolved = (
             (roles, value if isinstance(value, QBrush) else resolve_brush(value, palette))
-            for roles, value in self._palette_roles
+            for roles, value in roles_and_values
         )
         return palette._with_role_brushes((role, brush) for roles, brush in resolved for role in roles)
 

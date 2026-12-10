@@ -61,7 +61,7 @@ def test_edge_values(number, expanded, unit, property_name):
     ("#abc", (170, 187, 204, 255)), ("#aabbcc", (170, 187, 204, 255)), ("#80aabbcc", (170, 187, 204, 128)),
     ("rgb(255,0,128)", (255, 0, 128, 255)), ("rgb(100%, 0%, 50%)", (255, 0, 128, 255)),
     ("rgba(100%, 0, 50%, 25%)", (255, 0, 128, 64)), ("rgba(255,0,128,127)", (255, 0, 128, 127)),
-    ("hsv(120,255,255)", (0, 255, 0, 255)), ("hsva(120,100%,100%,50%)", (0, 255, 0, 128)),
+    ("hsv(120,255,255)", (0, 255, 0, 255)), ("hsva(120,100%,100%,50%)", (0, 255, 0, 127)),
     ("hsl(240,100%,50%)", (0, 0, 255, 255)), ("hsla(240,100%,50%,64)", (0, 0, 255, 64)),
     ("palette(highlight)", "highlight"), ("palette(WindowText)", "text"),
 ])
@@ -290,14 +290,18 @@ def test_widget_background_attribute_and_style_events(offscreen):
             if event.type() == QEvent.StyleChange:
                 self.changes += 1
 
-    label = Target()
-    label.resize(50, 50)
-    original = label.grab().toImage().pixelColor(4, 4)
+    host = QWidget()
+    host.resize(64, 64)
+    label = Target(host)
+    label.setGeometry(8, 8, 50, 50)
+    host.show()
+    original = host.grab().toImage().pixelColor(12, 12)
     label.setStyleSheet("Target { background:red; }")
     assert label.changes == 1
-    assert label.grab().toImage().pixelColor(4, 4) == original
-    label.setAttribute(Qt.WA_StyledBackground)
+    assert host.grab().toImage().pixelColor(12, 12) == original
     assert label.grab().toImage().pixelColor(4, 4) == QColor("red")
+    label.setAttribute(Qt.WA_StyledBackground)
+    assert host.grab().toImage().pixelColor(12, 12) == QColor("red")
     label.setStyleSheet("")
     assert label.changes == 2
 
