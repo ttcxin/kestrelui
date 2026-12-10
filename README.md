@@ -99,6 +99,8 @@ python -m kestrelui.run path/to/app.py --profile studio
 The [migration guide](docs/MIGRATING_FROM_PYQT5.md),
 [API coverage](docs/API_COVERAGE.md) and
 [compatibility report](docs/COMPAT_REPORT.md) describe the supported subset.
+See the [packaging guide](docs/PACKAGING.md) to freeze an application with
+PyInstaller or Nuitka.
 
 ## Features
 

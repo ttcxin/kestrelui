@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Ship PyInstaller hooks for lazy imports, package data, and optional
+  bundled SDL2. Add `kestrelui.freeze` for alias-mode builds and
+  `kestrelui.bundlecheck` to catch Qt artifacts and check native-library
+  licences. Document PyInstaller and Nuitka recipes in the
+  [packaging guide](docs/PACKAGING.md).
+
 - Keep internal Qt calls and signal emission working when application attributes
   or Designer child names shadow Qt methods or signals. Virtual hooks still
   honor callable instance overrides.

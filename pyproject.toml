@@ -27,10 +27,13 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://example.org/kestrelui"
-Documentation = "https://example.org/kestrelui/docs"
-Repository = "https://example.org/kestrelui/source"
-Issues = "https://example.org/kestrelui/issues"
+Homepage = "https://github.com/ttcxin/kestrelui"
+Documentation = "https://github.com/ttcxin/kestrelui/tree/main/docs"
+Repository = "https://github.com/ttcxin/kestrelui"
+Issues = "https://github.com/ttcxin/kestrelui/issues"
+
+[project.entry-points.pyinstaller40]
+hook-dirs = "kestrelui._pyinstaller:get_hook_dirs"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-xdist>=3.8"]
@@ -57,4 +60,7 @@ exclude = ["**/__pycache__", "/tests", "/tmp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --import-mode=importlib"
-markers = ["perf: functional test with a timing budget"]
+markers = [
+    "perf: functional test with a timing budget",
+    "freeze: builds and runs frozen applications in an opt-in wheel environment",
+]

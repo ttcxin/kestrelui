@@ -35,3 +35,28 @@ def test_incompatible_library_version(monkeypatch, actual):
     found = r"\.".join(map(str, actual))
     with pytest.raises(RuntimeError, match=rf"requires SDL 2\.24.*found {found}"):
         _lib.load_sdl()
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_frozen_sdl_prefers_packaged_library(tmp_path, monkeypatch, frozen):
+    bundled = tmp_path / "libSDL2.so"
+    bundled.touch()
+    override = tmp_path / "sdl-override.so"
+    seen = []
+
+    def version_at(pointer):
+        version = C.cast(pointer, C.POINTER(_lib.SDL_version)).contents
+        version.major, version.minor, version.patch = (2, 32, 10)
+
+    def load(path):
+        seen.append(path)
+        return type("Library", (), {"SDL_GetVersion": staticmethod(version_at)})()
+
+    monkeypatch.setattr(_lib, "_bundled_path", lambda: bundled)
+    monkeypatch.setattr(_lib.C, "CDLL", load)
+    monkeypatch.setattr(_lib, "bind", lambda library: library)
+    monkeypatch.setattr(_lib.sys, "frozen", frozen, raising=False)
+    monkeypatch.setenv("KESTRELUI_SDL2_LIBRARY", str(override))
+
+    assert _lib.load_sdl()[1] == (2, 32, 10)
+    assert seen == [str(bundled if frozen else override)]

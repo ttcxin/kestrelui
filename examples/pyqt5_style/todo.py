@@ -66,6 +66,7 @@ class TodoList(QWidget):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frames", type=int, default=0)
+    parser.add_argument("--capture", help="save the main window to a PNG and exit")
     options = parser.parse_args()
     if options.frames < 0:
         parser.error("--frames must be nonnegative")
@@ -73,6 +74,12 @@ def main():
     app = QApplication([])
     window = TodoList(QSettings("KestrelUI Examples", "To-do list"))
     window.show()
+    if options.capture:
+        app.processEvents()
+        if not window.grab().save(options.capture, "PNG"):
+            parser.error(f"could not save {options.capture}")
+        return 0
+
     timer = QTimer(window)
     remaining = options.frames
 
