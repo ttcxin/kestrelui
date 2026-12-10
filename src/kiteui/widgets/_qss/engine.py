@@ -83,7 +83,8 @@ def _plan(sheets, cls):
 class Context:
     """Retain a widget's cascade plan and its last notified state."""
 
-    __slots__ = ("engine", "plan", "sheets", "rule", "busy", "suspended", "added_hover", "parts", "static_ancestors")
+    __slots__ = ("engine", "plan", "sheets", "rule", "busy", "suspended", "added_hover",
+                 "suppress_auto_fill", "parts", "static_ancestors")
 
     def __init__(self, engine, sheets, plan):
         self.engine = engine
@@ -91,6 +92,7 @@ class Context:
         self.plan = plan
         self.rule = EMPTY
         self.busy = self.suspended = self.added_hover = False
+        self.suppress_auto_fill = False
         self.parts = {}
         self.static_ancestors = {}
 
@@ -309,6 +311,7 @@ class Engine:
             layout_changed = bool((previous or context).plan.groups)
         if context is not None:
             context.rule = new
+            context.suppress_auto_fill = new.box
             context.busy = True
         try:
             if force and new.properties:

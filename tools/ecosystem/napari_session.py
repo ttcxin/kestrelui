@@ -30,6 +30,45 @@ def _mask_counts(array, dpr):
     return {name: int(mask.sum() / dpr ** 2) for name, mask in masks.items()}
 
 
+def _control_backgrounds(capture, window, panel, dpr):
+    """Check the panel color inside rendered labels and outside slider grooves."""
+    import numpy as np
+    from qtpy.QtCore import QPoint, QRect
+    from qtpy.QtWidgets import QLabel, QSlider
+
+    expected = panel.palette().window().color().getRgb()[:3]
+    counts = {"labels": 0, "sliders": 0}
+    for cls, group in ((QLabel, "labels"), (QSlider, "sliders")):
+        for widget in panel.findChildren(cls):
+            if not widget.isVisible() or widget.width() < 8 or widget.height() < 8:
+                continue
+            if cls is QLabel and (widget.parentWidget() is not panel or not widget.text()):
+                continue
+            origin = widget.mapTo(window, QPoint())
+            bounds = QRect(origin, widget.size())
+            ancestor = widget.parentWidget()
+            while ancestor is not window and QRect(
+                    ancestor.mapTo(window, QPoint()), ancestor.size()).contains(bounds):
+                ancestor = ancestor.parentWidget()
+            if ancestor is not window or not window.rect().contains(bounds):
+                continue
+            x, y = origin.x() * dpr, origin.y() * dpr
+            width, height = widget.width() * dpr, widget.height() * dpr
+            rgb = capture[y:y + height, x:x + width, :3]
+            assert rgb.shape[:2] == (height, width)
+            # Text and slider handles sit between these two inset edge strips.
+            edges = np.concatenate((rgb[dpr:2 * dpr, 2 * dpr:-2 * dpr],
+                                    rgb[-2 * dpr:-dpr, 2 * dpr:-2 * dpr]))
+            matches = np.all(edges == expected, axis=2)
+            assert matches.mean() >= .95, (type(widget).__name__, widget.geometry(),
+                                          expected, float(matches.mean()))
+            assert np.count_nonzero(np.any(rgb != expected, axis=2)) >= 4 * dpr ** 2, (
+                type(widget).__name__, "missing foreground pixels")
+            counts[group] += 1
+    assert counts["labels"] >= 2 and counts["sliders"] >= 1, counts
+    return {"rgb": expected, **counts}
+
+
 def run(output, dpr):
     """Exercise the viewer with only built-in readers and save checked images."""
     import numpy as np
@@ -72,10 +111,13 @@ def run(output, dpr):
         assert saved.shape[:2] == (round(native.height() * dpr), round(native.width() * dpr))
         capture = win.grab()
         assert capture.devicePixelRatio() == dpr and capture.save(str(output / f"{name}-window.png"))
+        rendered = _pixels(capture)
+        results[f"{name}/control_background"] = _control_backgrounds(
+            rendered, win, qt_viewer.controls.currentWidget(), dpr)
         origin = native.mapTo(win, QPoint())
         x, y = round(origin.x() * dpr), round(origin.y() * dpr)
         height, width = saved.shape[:2]
-        composed = _pixels(capture)[y:y + height, x:x + width]
+        composed = rendered[y:y + height, x:x + width]
         assert composed.shape == saved.shape
         canvas_counts, window_counts = _mask_counts(saved, dpr), _mask_counts(composed, dpr)
         for kind, minimum in expected.items():

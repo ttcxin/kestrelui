@@ -1317,7 +1317,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         palette = self._qss_base_palette()
         context = self._qss_context
         if context is not None and (rule := context.resolve(self)).palette:
-            palette = rule.apply_palette(palette)
+            palette = rule.apply_palette(palette, self._background_role)
         return palette
 
     def _qss_base_palette(self):
@@ -1362,11 +1362,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setAutoFillBackground(self, enabled):
         """Control whether the palette brush fills the widget before painting."""
         self._auto_fill = bool(enabled)
+        if self._qss_context is not None:
+            self._qss_context.suppress_auto_fill = False
         self._request_update()
 
     def autoFillBackground(self):
         """Return whether the widget fills its palette background."""
-        return self._auto_fill
+        context = self._qss_context
+        return self._auto_fill and (context is None or not context.suppress_auto_fill)
 
     def _set_attr(self, attribute, enabled):
         (self._attrs.add if enabled else self._attrs.discard)(attribute)
