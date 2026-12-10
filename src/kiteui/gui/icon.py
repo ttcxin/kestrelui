@@ -8,12 +8,14 @@ from weakref import WeakSet as _WeakSet
 import re
 from enum import IntEnum
 
-import numpy as np
-
+from kiteui._lazy import exports as _exports
 from kiteui.core import QRect, QSize, Qt
 from kiteui.core.geometry import _round
 
 from .image import QImage, QPixmap, _gray
+
+
+__getattr__, __dir__ = _exports(globals(), aliases={"np": ("numpy", None)}, wildcard=True)
 
 
 class QIcon:
@@ -249,6 +251,9 @@ class QIcon:
                               pixmap.width() / size.width(), pixmap.height() / size.height()))
         pixmap.setDevicePixelRatio(ratio)
         if mode == self.Disabled and actual_mode != self.Disabled and not pixmap.isNull():
+            import numpy as np
+
+
             rgba = pixmap.toImage()._rgba()
             rgba[..., :3] = _gray(rgba[..., :3])[..., np.newaxis]
             rgba[..., 3] = (rgba[..., 3].astype(np.uint16) * 2 + 2) // 5

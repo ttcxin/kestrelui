@@ -8,9 +8,9 @@ from itertools import count as _count
 from weakref import WeakSet as _WeakSet
 from enum import IntEnum
 
-import numpy as np
 import skia
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QPoint, QRect, QRectF, QSize, Qt
 from kiteui.core.geometry import _round
 
@@ -18,6 +18,9 @@ from .color import QColor
 from .colorspace import QColorSpace, _png_profile
 from .pixelformat import QPixelFormat
 from .paintdevice import QPaintDevice
+
+
+__getattr__, __dir__ = _exports(globals(), aliases={"np": ("numpy", None)}, wildcard=True)
 
 
 class _ImageFormat(IntEnum):
@@ -96,6 +99,8 @@ def _packed(rgba):
 
 
 def _gray(rgb):
+    import numpy as np
+
     r, g, b = np.moveaxis(rgb.astype(np.uint16), -1, 0)
     return (11*r + 16*g + 5*b) // 32
 
@@ -467,6 +472,8 @@ class QImage(QPaintDevice):
 
     def allGray(self):
         """Check that every pixel or indexed palette entry is gray."""
+        import numpy as np
+
         if self._format in _INDEXED:
             return all((c >> 16) & 255 == (c >> 8) & 255 == c & 255 for c in self._table)
         if self.isNull() or self._format == self.Format_Grayscale8:
@@ -510,6 +517,8 @@ class QImage(QPaintDevice):
             self._refresh_staged()
 
     def _mask(self, array, *, reverse=False):
+        import numpy as np
+
         result = QImage(self.size(), self.Format_MonoLSB)
         result._dpr = self._dpr
         if reverse:
@@ -525,6 +534,8 @@ class QImage(QPaintDevice):
 
     def createMaskFromColor(self, color, mode=Qt.MaskInColor):
         """Build a binary mask by comparing a packed ARGB color to each pixel."""
+        import numpy as np
+
         if self.isNull():
             return QImage()
         matching = np.all(self._rgba() == QColor.fromRgba(color).getRgb(), axis=-1)
@@ -534,6 +545,8 @@ class QImage(QPaintDevice):
 
     def createHeuristicMask(self, clipTight=True):
         """Mask off the corner color connected to the image boundary."""
+        import numpy as np
+
         from collections import deque
         from collections import Counter
 
@@ -564,6 +577,8 @@ class QImage(QPaintDevice):
         return self._mask(mask, reverse=True)
 
     def _array(self):
+        import numpy as np
+
         if self.depth() < 8:
             return np.ndarray((self._height, (self._width + 7) // 8), np.uint8, self._data,
                               strides=(self._stride, 1))
@@ -578,11 +593,15 @@ class QImage(QPaintDevice):
         return x % 8 if self._format == self.Format_MonoLSB else 7 - x % 8
 
     def _indexes(self):
+        import numpy as np
+
         if self._format in _MONO:
             return np.unpackbits(self._array(), axis=1, bitorder=self._bit_order())[:, :self._width]
         return self._array()[..., 0]
 
     def _rgba(self, *, straight=True):
+        import numpy as np
+
         self._sync_staged()
         data = self._array()
         if self._format in _INDEXED:
@@ -608,6 +627,8 @@ class QImage(QPaintDevice):
         return result
 
     def _write_rgba(self, rgba):
+        import numpy as np
+
         data = self._array()
         if self._format in _INDEXED:
             self._write_indexed(rgba)
@@ -629,6 +650,8 @@ class QImage(QPaintDevice):
                 data[..., channel] = rgb[..., index]
 
     def _write_indexed(self, rgba):
+        import numpy as np
+
         colors, indexes = np.unique(rgba.reshape(-1, 4), axis=0, return_inverse=True)
         if len(colors) > (2 if self._format in _MONO else 256):
             if self._format in _MONO:
@@ -796,6 +819,8 @@ class QImage(QPaintDevice):
 
     def copy(self, *args):
         """Copy the image or an area, padding outside the source with zeros."""
+        import numpy as np
+
         rect = (args[0] if len(args) == 1 else QRect(*args)) if args else self.rect()
         if rect.isNull():
             rect = self.rect()
@@ -843,6 +868,8 @@ class QImage(QPaintDevice):
         return skia.ImageInfo.Make(self._width, self._height, color, alpha, self._color_space._space)
 
     def _begin_paint(self):
+        import numpy as np
+
         if self.isNull() or self._format in _INDEXED:
             return None
         self._changed()
@@ -911,6 +938,8 @@ class QImage(QPaintDevice):
 
     def setAlphaChannel(self, alphaChannel):
         """Multiply existing pixel alpha by the grayscale values of the supplied image."""
+        import numpy as np
+
         if self.isNull() or alphaChannel.size() != self.size() or self._surface is not None:
             return
         rgba = self._rgba()
@@ -929,6 +958,8 @@ class QImage(QPaintDevice):
 
     def transformed(self, matrix, mode=Qt.FastTransformation):
         """Return the raster mapped into the transformed image bounds."""
+        import numpy as np
+
         if self.isNull() or not matrix.isInvertible():
             return QImage()
         if matrix.type() <= matrix.TxTranslate:
@@ -983,6 +1014,8 @@ class QImage(QPaintDevice):
 
     def mirrored(self, horizontal=False, vertical=True):
         """Return an image flipped horizontally, vertically, or both."""
+        import numpy as np
+
         if self.isNull():
             return QImage()
         result = QImage(self)
@@ -1013,6 +1046,8 @@ class QImage(QPaintDevice):
 
     def loadFromData(self, data, format=None, *, size=None, devicePixelRatio=1.):
         """Decode encoded image data and return whether it succeeded."""
+        import numpy as np
+
         if self.paintingActive():
             return False
         result = QImage()
@@ -1073,6 +1108,8 @@ class QImage(QPaintDevice):
             return False
 
     def _bmp_data(self):
+        import numpy as np
+
         stride = (self._width * 3 + 3) & ~3
         rows = np.zeros((self._height, stride), np.uint8)
         rows[:, :self._width * 3] = self._rgba()[::-1, :, 2::-1].reshape(self._height, -1)
@@ -1094,6 +1131,8 @@ def _encoded_names(format):
 
 
 def _decoded_format(data, codec, rgba):
+    import numpy as np
+
     header = bytes(memoryview(data)[:32])
     kind = codec.getEncodedFormat()
     if kind == skia.kPNG and len(header) >= 26:
@@ -1176,6 +1215,8 @@ class QPixmap(QPaintDevice):
 
     def mask(self):
         """Return a bitmap with bits set where the pixmap has visible pixels."""
+        import numpy as np
+
         if not self.hasAlphaChannel() or self.isNull():
             return QBitmap()
         alpha = self._image._rgba()[..., 3]
@@ -1188,6 +1229,8 @@ class QPixmap(QPaintDevice):
 
     def createHeuristicMask(self, clipTight=True):
         """Build a bitmap from the background color along the pixmap edges."""
+        import numpy as np
+
         mask = self._image.createHeuristicMask(clipTight)
         result = QBitmap(mask.size())
         if not mask.isNull():
@@ -1204,6 +1247,8 @@ class QPixmap(QPaintDevice):
 
     def scroll(self, dx, dy, *rect):
         """Move pixels within a rectangle and return the newly exposed region."""
+        import numpy as np
+
         from .region import QRegion
 
         if self.paintingActive():
@@ -1285,6 +1330,8 @@ class QPixmap(QPaintDevice):
 
     def createMaskFromColor(self, maskColor, mode=Qt.MaskInColor):
         """Make a one-bit mask from pixels whose color matches maskColor."""
+        import numpy as np
+
         if self.isNull():
             return QBitmap()
         rgba = self._image._rgba()

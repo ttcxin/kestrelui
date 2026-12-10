@@ -2,7 +2,6 @@
 
 from datetime import date, datetime, time
 from enum import IntEnum, IntFlag
-import locale as _platform_locale
 import math
 import os
 import re
@@ -11,6 +10,7 @@ import struct
 from ._datetime_format import format_pattern, parse_pattern
 from ._locale_data import LABELS, LOCALES, TIME_PATTERNS
 from ._locale_enums import COUNTRY as _COUNTRY_VALUES, LANGUAGE as _LANGUAGE_VALUES, SCRIPT as _SCRIPT_VALUES
+from ._locale_name import _system_locale_name
 from .datetime import QDate, QDateTime, QTime, _parse_zone
 from .qt import Qt
 
@@ -95,9 +95,7 @@ class QLocale:
     @staticmethod
     def system():
         """Read the locale from the environment or the platform."""
-        name = (os.environ.get("LC_ALL") or os.environ.get("LC_NUMERIC") or os.environ.get("LANG")
-                or _platform_locale.getlocale()[0] or "C")
-        return QLocale(name)
+        return QLocale(_system_locale_name())
 
     @staticmethod
     def setDefault(locale):
