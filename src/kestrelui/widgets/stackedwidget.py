@@ -1,5 +1,6 @@
 """Widget container backed by a stacked layout."""
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import Signal
 
 from .frame import QFrame
@@ -17,14 +18,14 @@ class QStackedWidget(QFrame):
         self._stack = QStackedLayout()
         # The stack is an implementation detail, unlike user-added pages.
         self._stack._send_child_added = False
-        self.setLayout(self._stack)
-        self._stack.setContentsMargins(0, 0, 0, 0)
-        self._stack.currentChanged.connect(self.currentChanged.emit)
-        self._stack.widgetRemoved.connect(self.widgetRemoved.emit)
+        type(self).setLayout(self, self._stack)
+        type(self._stack).setContentsMargins(self._stack, 0, 0, 0, 0)
+        _signal(self._stack, "currentChanged").connect(_signal(self, "currentChanged").emit)
+        _signal(self._stack, "widgetRemoved").connect(_signal(self, "widgetRemoved").emit)
 
     def addWidget(self, widget):
         """Append a page and return its index."""
-        return self._stack.addWidget(widget)
+        return type(self._stack).addWidget(self._stack, widget)
 
     def insertWidget(self, index, widget):
         """Insert a page and return its final index."""
@@ -44,11 +45,11 @@ class QStackedWidget(QFrame):
 
     def currentWidget(self):
         """Return the active page, if any."""
-        return self._stack.currentWidget()
+        return type(self._stack).currentWidget(self._stack)
 
     def setCurrentWidget(self, widget):
         """Select a page already in the stack."""
-        self._stack.setCurrentWidget(widget)
+        type(self._stack).setCurrentWidget(self._stack, widget)
 
     def indexOf(self, widget):
         """Return the index of a page, or -1 if absent."""

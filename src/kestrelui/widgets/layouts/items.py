@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QSize, Qt
 
 from .._layoutengine import ItemSpec, distribute
@@ -82,7 +83,7 @@ def _axis_spec(item, axis, stretch=0, width=None):
             return _axis_spec(item, axis, stretch, width)
     transient, stable = measurements
     if width is not None and not _layout_measurement(
-        (id(item), "height-dependent"), item.hasHeightForWidth
+        (id(item), "height-dependent"), _virtual(item, 'hasHeightForWidth')
     ):
         width = None
     cache = stable if width is None and stable is not None else transient
@@ -104,24 +105,24 @@ def _compute_axis_spec(item, axis, stretch, width):
             return spec
         return ItemSpec(spec.minimum, spec.hint, spec.maximum, stretch,
                         spec.grow, spec.expand, spec.shrink)
-    minimum = max(0, _dimension(item.minimumSize(), axis))
-    maximum = max(minimum, _dimension(item.maximumSize(), axis))
-    hint = _dimension(item.sizeHint(), axis)
-    if axis == 1 and width is not None and item.hasHeightForWidth():
-        minimum_height = item.minimumHeightForWidth(width)
+    minimum = max(0, _dimension(_virtual(item, "minimumSize")(), axis))
+    maximum = max(minimum, _dimension(_virtual(item, "maximumSize")(), axis))
+    hint = _dimension(_virtual(item, "sizeHint")(), axis)
+    if axis == 1 and width is not None and _virtual(item, "hasHeightForWidth")():
+        minimum_height = _virtual(item, "minimumHeightForWidth")(width)
         if minimum_height >= 0:
             minimum = minimum_height
-        requested = item.heightForWidth(width)
+        requested = _virtual(item, "heightForWidth")(width)
         if requested >= 0:
             hint = requested
         maximum = max(minimum, hint, maximum)
     return ItemSpec(minimum, _bounded(hint, minimum, maximum), maximum, stretch,
-                    maximum > hint, bool(item.expandingDirections() & AXES[axis]))
+                    maximum > hint, bool(_virtual(item, "expandingDirections")() & AXES[axis]))
 
 
 def _content_width(item, available):
     spec = _axis_spec(item, 0)
-    if int(item.alignment()) & _HORIZONTAL_MASK:
+    if int(type(item).alignment(item)) & _HORIZONTAL_MASK:
         available = min(available, spec.hint)
     return _bounded(available, spec.minimum, spec.maximum)
 
@@ -129,7 +130,7 @@ def _content_width(item, available):
 def _fit_rect(item, rect):
     width = _content_width(item, rect.width())
     vertical = _axis_spec(item, 1, width=width)
-    alignment = int(item.alignment())
+    alignment = int(type(item).alignment(item))
     height = rect.height()
     if alignment & _VERTICAL_MASK:
         height = min(height, vertical.hint)
@@ -184,7 +185,7 @@ class QLayoutItem:
 
     def minimumHeightForWidth(self, width):
         """Return a minimum height for width, or -1 if unavailable."""
-        return self.heightForWidth(width)
+        return _virtual(self, "heightForWidth")(width)
 
     def alignment(self):
         """Return the item's alignment flags."""
@@ -219,7 +220,7 @@ class QSpacerItem(QLayoutItem):
 
     def __init__(self, w, h, hPolicy=QSizePolicy.Minimum, vPolicy=QSizePolicy.Minimum):
         super().__init__()
-        self.changeSize(w, h, hPolicy, vPolicy)
+        type(self).changeSize(self, w, h, hPolicy, vPolicy)
 
     def changeSize(self, w, h, hPolicy=QSizePolicy.Minimum, vPolicy=QSizePolicy.Minimum):
         """Change the dimensions and policies before invalidating the containing layout."""
@@ -266,7 +267,7 @@ class QWidgetItem(QLayoutItem):
 
     def _spec(self, axis, width=None):
         widget = self._widget
-        policy = widget.sizePolicy()
+        policy = type(widget).sizePolicy(widget)
         if axis == 0:
             flags, stretch = policy.horizontalPolicy(), policy.horizontalStretch()
         else:
@@ -275,12 +276,12 @@ class QWidgetItem(QLayoutItem):
         expand = bool(flags & QSizePolicy.ExpandFlag)
         shrink = bool(flags & QSizePolicy.ShrinkFlag)
         ignore = flags & QSizePolicy.IgnoreFlag
-        hint = max(0, _dimension(widget.sizeHint(), axis))
-        minimum_hint = max(0, _dimension(widget.minimumSizeHint(), axis))
-        explicit_minimum = max(0, _dimension(widget.minimumSize(), axis))
-        maximum = max(0, _dimension(widget.maximumSize(), axis))
-        if axis == 1 and width is not None and widget.hasHeightForWidth():
-            requested = widget.heightForWidth(width)
+        hint = max(0, _dimension(_virtual(widget, "sizeHint")(), axis))
+        minimum_hint = max(0, _dimension(_virtual(widget, "minimumSizeHint")(), axis))
+        explicit_minimum = max(0, _dimension(type(widget).minimumSize(widget), axis))
+        maximum = max(0, _dimension(type(widget).maximumSize(widget), axis))
+        if axis == 1 and width is not None and _virtual(widget, "hasHeightForWidth")():
+            requested = _virtual(widget, "heightForWidth")(width)
             if requested >= 0:
                 hint = minimum_hint = requested
         minimum = (minimum_hint if shrink else hint) if not ignore else 0
@@ -294,36 +295,36 @@ class QWidgetItem(QLayoutItem):
 
     def sizeHint(self):
         """Return the widget's effective preferred size."""
-        if self.isEmpty():
+        if _virtual(self, "isEmpty")():
             return QSize(0, 0)
         return QSize(*(self._spec(axis).hint for axis in range(2)))
 
     def minimumSize(self):
         """Return the widget's effective minimum size."""
-        if self.isEmpty():
+        if _virtual(self, "isEmpty")():
             return QSize(0, 0)
         return QSize(*(self._spec(axis).minimum for axis in range(2)))
 
     def maximumSize(self):
         """Return the widget's effective maximum size."""
-        if self.isEmpty():
+        if _virtual(self, "isEmpty")():
             return QSize(0, 0)
         return QSize(*(self._spec(axis).maximum for axis in range(2)))
 
     def expandingDirections(self):
         """Return the widget's expanding axes that lack explicit alignment."""
-        if self.isEmpty():
+        if _virtual(self, "isEmpty")():
             return Qt.Orientation(0)
-        directions = self._widget.sizePolicy().expandingDirections()
+        directions = type(self._widget).sizePolicy(self._widget).expandingDirections()
         for axis, mask in enumerate(ALIGN_MASKS):
-            if self.alignment() & mask:
+            if type(self).alignment(self) & mask:
                 directions &= ~AXES[axis]
         return directions
 
     def setGeometry(self, rect):
         """Fit the widget into its cell using its bounds and alignment."""
-        if not self.isEmpty():
-            self._widget.setGeometry(_fit_rect(self, rect))
+        if not _virtual(self, "isEmpty")():
+            type(self._widget).setGeometry(self._widget, _fit_rect(self, rect))
 
     def geometry(self):
         """Return a copy of the widget's current rectangle."""
@@ -332,21 +333,21 @@ class QWidgetItem(QLayoutItem):
     def isEmpty(self):
         """Return whether the widget is hidden and its policy releases space."""
         widget = self._widget
-        return widget.isHidden() and not widget.sizePolicy().retainSizeWhenHidden()
+        return type(widget).isHidden(widget) and not type(widget).sizePolicy(widget).retainSizeWhenHidden()
 
     def hasHeightForWidth(self):
         """Return whether the widget provides width-dependent heights."""
-        return not self.isEmpty() and self._widget.hasHeightForWidth()
+        return not _virtual(self, "isEmpty")() and _virtual(self._widget, "hasHeightForWidth")()
 
     def heightForWidth(self, width):
         """Return the widget's bounded preferred height at this width."""
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
         return self._spec(1, _content_width(self, width)).hint
 
     def minimumHeightForWidth(self, width):
         """Return the widget's bounded minimum height at this width."""
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
         return self._spec(1, _content_width(self, width)).minimum
 

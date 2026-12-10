@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEvent, QMargins, QRect, QSize, Qt
 
 from .style import QStyle, QStyleOptionFrame, QStylePainter
@@ -61,7 +62,7 @@ class QFrame(QWidget):
 
     def setFrameShape(self, shape):
         """Change the shape while retaining the current shadow."""
-        self.setFrameStyle((self._frame_style & ~self.Shape_Mask) | self.Shape(shape))
+        type(self).setFrameStyle(self, (self._frame_style & ~self.Shape_Mask) | self.Shape(shape))
 
     def frameShadow(self):
         """Return the shadow bits of the frame style."""
@@ -69,7 +70,7 @@ class QFrame(QWidget):
 
     def setFrameShadow(self, shadow):
         """Change the shadow while retaining the frame shape."""
-        self.setFrameStyle((self._frame_style & ~self.Shadow_Mask) | self.Shadow(shadow))
+        type(self).setFrameStyle(self, (self._frame_style & ~self.Shadow_Mask) | self.Shadow(shadow))
 
     def frameStyle(self):
         """Return the combined shape and shadow bits."""
@@ -112,49 +113,49 @@ class QFrame(QWidget):
 
     def frameWidth(self):
         """Return the space reserved for this frame's border."""
-        shape = self.frameShape()
+        shape = type(self).frameShape(self)
         if shape == self.NoFrame:
             return 0
         if shape == self.StyledPanel:
-            return self.style().pixelMetric(QStyle.PM_DefaultFrameWidth, None, self)
+            return _virtual(type(self).style(self), "pixelMetric")(QStyle.PM_DefaultFrameWidth, None, self)
         if shape == self.WinPanel:
             return 2
-        if shape in (self.Box, self.HLine, self.VLine) and self.frameShadow() in (self.Raised, self.Sunken):
+        if shape in (self.Box, self.HLine, self.VLine) and type(self).frameShadow(self) in (self.Raised, self.Sunken):
             return self._line_width * 2 + self._mid_line_width
         return self._line_width
 
     def frameRect(self):
         """Return the frame rectangle adjusted to the current widget size."""
         margins = self._frame_insets
-        return self.rect().adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
+        return type(self).rect(self).adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
 
     def setFrameRect(self, rect):
         """Set the frame rectangle, using the widget rectangle for a null value."""
         rect = QRect(rect)
-        bounds = self.rect()
+        bounds = type(self).rect(self)
         margins = QMargins() if rect.isNull() else QMargins(
             rect.left(), rect.top(), bounds.right() - rect.right(), bounds.bottom() - rect.bottom())
         if margins != self._frame_insets:
             self._frame_insets = margins
-            self.updateGeometry()
+            type(self).updateGeometry(self)
             self._activate_layout()
             self._send(QEvent.ContentsRectChange)
 
     def contentsMargins(self):
         """Return user margins plus the space occupied by the frame."""
         base = super().contentsMargins()
-        width = (0 if self._qss_context is not None and self._qss_rule().box else self.frameWidth())
+        width = (0 if self._qss_context is not None and self._qss_rule().box else type(self).frameWidth(self))
         frame = self._frame_insets
         return QMargins(base.left() + frame.left() + width, base.top() + frame.top() + width,
                         base.right() + frame.right() + width, base.bottom() + frame.bottom() + width)
 
     def sizeHint(self):
         """Return the natural separator thickness or the widget's layout hint."""
-        shape = self.frameShape()
+        shape = type(self).frameShape(self)
         if shape == self.HLine:
-            return QSize(-1, max(3, self.frameWidth()))
+            return QSize(-1, max(3, type(self).frameWidth(self)))
         if shape == self.VLine:
-            return QSize(max(3, self.frameWidth()), -1)
+            return QSize(max(3, type(self).frameWidth(self)), -1)
         return super().sizeHint()
 
     def initStyleOption(self, option):
@@ -162,27 +163,27 @@ class QFrame(QWidget):
         if option is None:
             return
         option.initFrom(self)
-        option.rect = self.frameRect()
-        option.frameShape = self.frameShape()
-        option.lineWidth = self.lineWidth()
-        option.midLineWidth = self.midLineWidth()
-        if self.frameShadow() == self.Sunken:
+        option.rect = type(self).frameRect(self)
+        option.frameShape = type(self).frameShape(self)
+        option.lineWidth = type(self).lineWidth(self)
+        option.midLineWidth = type(self).midLineWidth(self)
+        if type(self).frameShadow(self) == self.Sunken:
             option.state |= QStyle.State_Sunken
-        elif self.frameShadow() == self.Raised:
+        elif type(self).frameShadow(self) == self.Raised:
             option.state |= QStyle.State_Raised
 
     def drawFrame(self, painter):
         """Draw the frame using the active style and supplied painter."""
-        if self.frameShape() != self.NoFrame:
+        if type(self).frameShape(self) != self.NoFrame:
             option = QStyleOptionFrame()
-            self.initStyleOption(option)
-            self.style().drawControl(QStyle.CE_ShapedFrame, option, painter, self)
+            type(self).initStyleOption(self, option)
+            _virtual(type(self).style(self), "drawControl")(QStyle.CE_ShapedFrame, option, painter, self)
 
     def paintEvent(self, event):
         """Draw the frame into the widget's paint device."""
-        if self.frameShape() != self.NoFrame:
+        if type(self).frameShape(self) != self.NoFrame:
             with QStylePainter(self) as painter:
-                self.drawFrame(painter)
+                type(self).drawFrame(self, painter)
 
     def changeEvent(self, event):
         """Refresh frame metrics when the style changes."""

@@ -137,7 +137,7 @@ class QThreadPool(QObject):
         with self._condition:
             if self._stopping or self._active + len(self._queue) >= self._limit():
                 return False
-            self.start(runnable)
+            type(self).start(self, runnable)
             return True
 
     def maxThreadCount(self):
@@ -199,7 +199,7 @@ class QThreadPool(QObject):
     def _destroy(self):
         with self._condition:
             self._stopping = True
-        self.waitForDone()
+        type(self).waitForDone(self)
         with self._condition:
             self._condition.notify_all()
         super()._destroy()

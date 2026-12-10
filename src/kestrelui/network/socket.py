@@ -7,6 +7,8 @@ import os
 import socket
 from time import monotonic
 
+from kestrelui.core._dispatch import _class_method, _signal
+
 from ..core import QEventLoop, QIODevice, QObject, QSocketNotifier, QTimer, Signal
 from ._work import _Work
 from .address import QHostAddress, _Protocol
@@ -205,12 +207,12 @@ class _StreamDevice(QIODevice):
         state = type(self._state)(state)
         if self._state != state:
             self._state = state
-            self.stateChanged.emit(state)
+            _signal(self, "stateChanged").emit(state)
 
     def _set_error(self, code, message):
         self._error = type(self._error)(code)
-        self.setErrorString(message)
-        self.errorOccurred.emit(self._error)
+        type(self).setErrorString(self, message)
+        _signal(self, "errorOccurred").emit(self._error)
         # PyQt5 also exposes the legacy signal as an overload of error().
         self._legacyError.emit(self._error)
 
@@ -231,7 +233,7 @@ class _StreamDevice(QIODevice):
 
     def isValid(self):
         """Return whether this object currently owns a socket."""
-        return self.socketDescriptor() != -1
+        return type(self).socketDescriptor(self) != -1
 
     def isSequential(self):
         """Report that socket data is sequential."""
@@ -307,7 +309,7 @@ class _StreamDevice(QIODevice):
         self._generation += 1
         QIODevice.open(self, mode)
         self._error = type(self._error)(_SocketError.UnknownSocketError)
-        self.setErrorString("")
+        type(self).setErrorString(self, "")
         self._out.clear()
         return True
 
@@ -363,7 +365,7 @@ class _StreamDevice(QIODevice):
         self._change_state(_SocketState.ConnectedState)
         self._update_watches()
         if generation == self._generation and self._state == _SocketState.ConnectedState:
-            self.connected.emit()
+            _signal(self, "connected").emit()
 
     def _read_ready(self, *_):
         sock = self._sock
@@ -466,8 +468,8 @@ class _StreamDevice(QIODevice):
         was_connected, self._had_connection = self._had_connection, False
         self._change_state(_SocketState.UnconnectedState)
         if was_connected:
-            self.readChannelFinished.emit()
-            self.disconnected.emit()
+            _signal(self, "readChannelFinished").emit()
+            _signal(self, "disconnected").emit()
 
     def abort(self):
         """Close the device immediately and discard queued writes."""
@@ -651,7 +653,7 @@ class QAbstractSocket(_StreamDevice):
             self._candidates.extend([_ip_endpoint(address, port)])
             self._change_state(self.ConnectingState)
             if generation == self._generation:
-                self.hostFound.emit()
+                _signal(self, "hostFound").emit()
             if generation == self._generation:
                 self._next_candidate()
         else:
@@ -813,7 +815,7 @@ class _Listener(QObject):
                 self._paused = True
                 break
             type(self).incomingConnection(self, connection.detach())
-            self.newConnection.emit()
+            _signal(self, "newConnection").emit()
         self._update_listener()
 
     def _accept_failed(self, error):
@@ -890,7 +892,7 @@ class QTcpServer(_Listener):
 
     def listen(self, address=QHostAddress.Any, port=0):
         """Start listening on an IP address and port."""
-        if self.isListening():
+        if type(self).isListening(self):
             return False
         try:
             sock = _new_bound(address, port, socket.SOCK_STREAM, os.name != "nt")
@@ -909,7 +911,7 @@ class QTcpServer(_Listener):
     def _accept_failed(self, error, emit=True):
         super()._accept_failed(error)
         if emit:
-            self.acceptError.emit(self._error)
+            _signal(self, "acceptError").emit(self._error)
 
     def serverAddress(self):
         """Return the local address of the listener."""
@@ -921,7 +923,7 @@ class QTcpServer(_Listener):
 
     def setSocketDescriptor(self, socketDescriptor):
         """Adopt an already listening descriptor."""
-        if self.isListening():
+        if type(self).isListening(self):
             return False
         sock = None
         try:
@@ -941,7 +943,7 @@ class QTcpServer(_Listener):
         """Adopt a new connection and queue a QTcpSocket."""
         client = QTcpSocket(self)
         if client.setSocketDescriptor(socketDescriptor):
-            self.addPendingConnection(client)
+            type(self).addPendingConnection(self, client)
         else:
             client.deleteLater()
 
@@ -962,8 +964,8 @@ class QTcpServer(_Listener):
 
     def waitForNewConnection(self, msec=0):
         """Return (connection available, timed out) after a blocking wait."""
-        received = _wait_until(self.hasPendingConnections, self.isListening, msec)
-        return received, not received and self.isListening()
+        received = _wait_until(_class_method(self, "hasPendingConnections"), _class_method(self, "isListening"), msec)
+        return received, not received and type(self).isListening(self)
 
     def setProxy(self, networkProxy):
         """Store a listening proxy preference."""

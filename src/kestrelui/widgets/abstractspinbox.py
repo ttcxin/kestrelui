@@ -2,6 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QSize, QTimer, Qt, Signal
 from kestrelui.gui import QPainter, QValidator
 
@@ -14,11 +15,11 @@ from .widget import QWidget
 class _EditorValidator(QValidator):
     def validate(self, input, pos):
         """Delegate validation to the control's virtual method."""
-        return self.parent().validate(input, pos)
+        return _virtual(type(self).parent(self), "validate")(input, pos)
 
     def fixup(self, input):
         """Delegate correction to the control's virtual method."""
-        return self.parent().fixup(input)
+        return type(self).parent(self).fixup(input)
 
 
 class QAbstractSpinBox(QWidget):
@@ -77,10 +78,10 @@ class QAbstractSpinBox(QWidget):
         self._held_step = self._repeat_count = 0
         self._hover_part = self._pressed_part = QStyle.SC_None
         self._repeat = QTimer(self)
-        self._repeat.timeout.connect(self._repeat_step)
-        self.setFocusPolicy(Qt.WheelFocus)
-        self.setMouseTracking(True)
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        _signal(self._repeat, "timeout").connect(self._repeat_step)
+        type(self).setFocusPolicy(self, Qt.WheelFocus)
+        type(self).setMouseTracking(self, True)
+        type(self).setSizePolicy(self, QSizePolicy.Minimum, QSizePolicy.Fixed)
         self._install_editor(QLineEdit(self))
 
     def isGroupSeparatorShown(self):
@@ -93,7 +94,7 @@ class QAbstractSpinBox(QWidget):
         if shown != self._group_separator_visible:
             self._group_separator_visible = shown
             self._sync_editor()
-            self.updateGeometry()
+            type(self).updateGeometry(self)
 
     def lineEdit(self):
         """Return the owned text editor."""
@@ -127,19 +128,19 @@ class QAbstractSpinBox(QWidget):
         self._editor = edit
         edit._embedded = edit._tabular = True
         QLineEdit.setFrame(edit, False)
-        edit.setParent(self)
-        edit.setReadOnly(self._read_only)
-        edit.setValidator(self._validator_adapter)
-        edit.setContextMenuPolicy(Qt.NoContextMenu)
-        edit.installEventFilter(self)
-        edit.textEdited.connect(self._editor_edited)
-        self.setFocusProxy(edit)
-        edit.show()
+        type(edit).setParent(edit, self)
+        type(edit).setReadOnly(edit, self._read_only)
+        type(edit).setValidator(edit, self._validator_adapter)
+        type(edit).setContextMenuPolicy(edit, Qt.NoContextMenu)
+        type(edit).installEventFilter(edit, self)
+        _signal(edit, "textEdited").connect(self._editor_edited)
+        type(self).setFocusProxy(self, edit)
+        type(edit).show(edit)
         return True
 
     def text(self):
         """Return the currently displayed field text."""
-        return self._editor.text()
+        return type(self._editor).text(self._editor)
 
     def selectAll(self):
         """Select the editable part of the field."""
@@ -179,7 +180,7 @@ class QAbstractSpinBox(QWidget):
         self._button_symbols = self.ButtonSymbols(symbols)
         self._stop_repeat()
         self._position_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def isAccelerated(self):
@@ -214,7 +215,7 @@ class QAbstractSpinBox(QWidget):
         """Set or remove an alternative display for the minimum value."""
         self._special_text = str(text)
         self._sync_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def hasFrame(self):
         """Return whether the spin frame is drawn."""
@@ -250,11 +251,11 @@ class QAbstractSpinBox(QWidget):
 
     def stepUp(self):
         """Advance one step."""
-        self.stepBy(1)
+        _virtual(self, "stepBy")(1)
 
     def stepDown(self):
         """Retreat one step."""
-        self.stepBy(-1)
+        _virtual(self, "stepBy")(-1)
 
     def _sync_editor(self):
         pass
@@ -267,7 +268,7 @@ class QAbstractSpinBox(QWidget):
 
     def _finish_editor(self):
         self._interpret_spinbox_text()
-        self.editingFinished.emit()
+        _signal(self, "editingFinished").emit()
 
     def _handle_key(self, event, override=False):
         direction = {Qt.Key_Up: 1, Qt.Key_Down: -1, Qt.Key_PageUp: 10, Qt.Key_PageDown: -10}.get(event.key())
@@ -277,7 +278,7 @@ class QAbstractSpinBox(QWidget):
             if direction is None:
                 self._finish_editor()
             elif not self._read_only:
-                self.stepBy(direction)
+                _virtual(self, "stepBy")(direction)
         event.accept()
         return True
 
@@ -308,9 +309,9 @@ class QAbstractSpinBox(QWidget):
         """Show the editor's commands with numeric step actions."""
         menu = self._editor.createStandardContextMenu()
         menu.addSeparator()
-        enabled = self.stepEnabled()
-        menu.addAction("Step &Up", self.stepUp).setEnabled(bool(enabled & self.StepUpEnabled))
-        menu.addAction("Step &Down", self.stepDown).setEnabled(bool(enabled & self.StepDownEnabled))
+        enabled = _virtual(self, "stepEnabled")()
+        menu.addAction("Step &Up", _class_method(self, "stepUp")).setEnabled(bool(enabled & self.StepUpEnabled))
+        menu.addAction("Step &Down", _class_method(self, "stepDown")).setEnabled(bool(enabled & self.StepDownEnabled))
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(event.globalPos())
         event.accept()
@@ -325,7 +326,7 @@ class QAbstractSpinBox(QWidget):
         steps = int(self._wheel_delta / 120)
         self._wheel_delta -= 120 * steps
         if steps:
-            self.stepBy(steps * (10 if event.modifiers() & Qt.ControlModifier else 1))
+            _virtual(self, "stepBy")(steps * (10 if event.modifiers() & Qt.ControlModifier else 1))
         event.accept()
 
     def initStyleOption(self, option):
@@ -333,16 +334,16 @@ class QAbstractSpinBox(QWidget):
         option.initFrom(self)
         option.frame = self._spin_frame
         option.buttonSymbols = self._button_symbols
-        option.stepEnabled = self.stepEnabled()
+        option.stepEnabled = _virtual(self, "stepEnabled")()
         option.activeSubControls = self._hover_part
         option.pressedSubControl = self._pressed_part
-        option.invalid = bool(self.property("invalid") or self._editor.property("invalid") or self._editor._invalid)
-        if self.isReadOnly():
+        option.invalid = bool(type(self).property(self, "invalid") or type(self._editor).property(self._editor, "invalid") or self._editor._invalid)
+        if type(self).isReadOnly(self):
             option.state |= QStyle.State_ReadOnly
 
     def _style_option(self):
         option = QStyleOptionSpinBox()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         return option
 
     _focus_ring_for_text_input = True
@@ -351,14 +352,14 @@ class QAbstractSpinBox(QWidget):
     def _part_at(self, point):
         option = self._style_option()
         for part in (QStyle.SC_SpinBoxUp, QStyle.SC_SpinBoxDown):
-            if self.style().subControlRect(QStyle.CC_SpinBox, option, part, self).contains(point):
+            if _virtual(type(self).style(self), "subControlRect")(QStyle.CC_SpinBox, option, part, self).contains(point):
                 return part
         return QStyle.SC_None
 
     def _position_editor(self):
-        edit_field = self.style().subControlRect(QStyle.CC_SpinBox, self._style_option(),
+        edit_field = _virtual(type(self).style(self), "subControlRect")(QStyle.CC_SpinBox, self._style_option(),
                                                  QStyle.SC_SpinBoxEditField, self)
-        self._editor.setGeometry(edit_field)
+        type(self._editor).setGeometry(self._editor, edit_field)
 
     def mousePressEvent(self, event):
         """Step once on press and arm press auto-repeat."""
@@ -367,17 +368,17 @@ class QAbstractSpinBox(QWidget):
             event.ignore()
             return
         self._hover_part = self._pressed_part = part
-        if self.stepEnabled() & int(part) and not self._read_only:
+        if _virtual(self, "stepEnabled")() & int(part) and not self._read_only:
             self._held_step = 1 if part == QStyle.SC_SpinBoxUp else -1
             self._repeat_count = 0
-            self.stepBy(self._held_step)
+            _virtual(self, "stepBy")(self._held_step)
             self._repeat.start(300)
         self._request_update()
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
         """Treat a second button click as another spin press."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Track the active step button while the pointer moves."""
@@ -394,15 +395,15 @@ class QAbstractSpinBox(QWidget):
         event.accept()
 
     def _repeat_step(self):
-        if not self.isEnabled() or not self._held_step:
+        if not type(self).isEnabled(self) or not self._held_step:
             self._stop_repeat()
             return
-        self.stepBy(self._held_step)
+        _virtual(self, "stepBy")(self._held_step)
         self._repeat_count += 1
         self._repeat.start(max(30, 100 - self._repeat_count * 5) if self._accelerated else 100)
 
     def _stop_repeat(self):
-        self._repeat.stop()
+        type(self._repeat).stop(self._repeat)
         self._held_step = 0
 
     def mouseReleaseEvent(self, event):
@@ -431,26 +432,26 @@ class QAbstractSpinBox(QWidget):
         """Update field geometry when the style or layout direction changes."""
         if event.type() in (QEvent.LayoutDirectionChange, QEvent.StyleChange):
             self._position_editor()
-        if not self.isEnabled():
+        if not type(self).isEnabled(self):
             self._stop_repeat()
         self._request_update()
 
     def paintEvent(self, event):
         """Draw the spin panel and step buttons."""
         with QPainter(self) as painter:
-            self.style().drawComplexControl(QStyle.CC_SpinBox, self._style_option(), painter, self)
+            _virtual(type(self).style(self), "drawComplexControl")(QStyle.CC_SpinBox, self._style_option(), painter, self)
 
     def minimumSizeHint(self):
         """Return the minimum useful field and button size."""
-        editor = self._editor.minimumSizeHint()
+        editor = _virtual(self._editor, "minimumSizeHint")()
         return QSize(editor.width() + self._button_width(), editor.height())
 
     def sizeHint(self):
         """Return a comfortable size for the editable value."""
-        hint = self.minimumSizeHint()
+        hint = _virtual(self, "minimumSizeHint")()
         return QSize(max(hint.width(), 80), hint.height())
 
     def _button_width(self):
         option = self._style_option()
-        field = self.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, self)
-        return max(0, self.width() - field.width())
+        field = _virtual(type(self).style(self), "subControlRect")(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, self)
+        return max(0, type(self).width(self) - field.width())

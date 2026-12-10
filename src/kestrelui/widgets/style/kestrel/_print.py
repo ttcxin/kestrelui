@@ -74,11 +74,11 @@ class PreviewSeparator(QWidget):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.setFixedSize(1, 20)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        type(self).setFixedSize(self, 1, 20)
+        type(self).setAttribute(self, Qt.WA_TransparentForMouseEvents)
 
     def paintEvent(self, event):
         """Paint the divider using the dialog's current palette."""
-        palette = self.palette()
+        palette = type(self).palette(self)
         with QPainter(self) as painter:
-            painter.fillRect(self.rect(), tokenColor("divider", _dark_palette(palette)))
+            painter.fillRect(type(self).rect(self), tokenColor("divider", _dark_palette(palette)))

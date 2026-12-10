@@ -2,6 +2,7 @@
 
 from math import atan2, degrees
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QSize, Qt
 
 from .abstractslider import QAbstractSlider
@@ -50,59 +51,59 @@ class QDial(QAbstractSlider):
 
     def notchSize(self):
         """Return the value interval used for the dial's notch marks."""
-        arc_length = max(1, min(self.width(), self.height()) - 28) * 3.14159 * (1 if self._wrapping else 5 / 6)
-        step = max(1, self.singleStep())
-        count = self.maximum() - self.minimum()
+        arc_length = max(1, min(type(self).width(self), type(self).height(self)) - 28) * 3.14159 * (1 if self._wrapping else 5 / 6)
+        step = max(1, type(self).singleStep(self))
+        count = type(self).maximum(self) - type(self).minimum(self)
         return max(step, round(count * self._notch_target / (arc_length * step)) * step)
 
     def _stepped_position(self, delta):
         value = super()._stepped_position(delta)
         if self._wrapping:
-            value = self.minimum() + (value - self.minimum()) % (self.maximum() - self.minimum() + 1)
+            value = type(self).minimum(self) + (value - type(self).minimum(self)) % (type(self).maximum(self) - type(self).minimum(self) + 1)
         return value
 
     def _point_to_value(self, event):
-        x = event.pos().x() - self.width() / 2
-        y = event.pos().y() - self.height() / 2
+        x = event.pos().x() - type(self).width(self) / 2
+        y = event.pos().y() - type(self).height(self) / 2
         if x == y == 0:
-            return self.sliderPosition()
+            return type(self).sliderPosition(self)
         angle = degrees(atan2(-x, y)) % 360
         if self._wrapping:
-            count = self.maximum() - self.minimum() + 1
+            count = type(self).maximum(self) - type(self).minimum(self) + 1
             offset = round(angle * count / 360) % count
-            if self.invertedAppearance():
+            if type(self).invertedAppearance(self):
                 offset = (-offset) % count
         else:
             fraction = min(1.0, max(0.0, (angle - 30) / 300))
-            if self.invertedAppearance():
+            if type(self).invertedAppearance(self):
                 fraction = 1 - fraction
-            offset = round(fraction * (self.maximum() - self.minimum()))
-        return self.minimum() + offset
+            offset = round(fraction * (type(self).maximum(self) - type(self).minimum(self)))
+        return type(self).minimum(self) + offset
 
     def mousePressEvent(self, event):
         """Start a drag and move the pointer to the pressed angle."""
         if event.button() != Qt.LeftButton:
             return super().mousePressEvent(event)
-        self.setSliderDown(True)
-        self.setSliderPosition(self._point_to_value(event))
+        type(self).setSliderDown(self, True)
+        type(self).setSliderPosition(self, self._point_to_value(event))
         event.accept()
 
     def mouseDoubleClickEvent(self, event):
         """Treat a second press as another angular selection."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseMoveEvent(self, event):
         """Update the position from the pointer angle during a drag."""
-        if not self.isSliderDown():
+        if not type(self).isSliderDown(self):
             return super().mouseMoveEvent(event)
-        self.setSliderPosition(self._point_to_value(event))
+        type(self).setSliderPosition(self, self._point_to_value(event))
         event.accept()
 
     def mouseReleaseEvent(self, event):
         """Finish the angular drag and commit the position."""
-        if not self.isSliderDown() or event.button() != Qt.LeftButton:
+        if not type(self).isSliderDown(self) or event.button() != Qt.LeftButton:
             return super().mouseReleaseEvent(event)
-        self.setSliderDown(False)
+        type(self).setSliderDown(self, False)
         event.accept()
 
     def initStyleOption(self, option):
@@ -111,8 +112,8 @@ class QDial(QAbstractSlider):
         option.dialWrapping = self._wrapping
         option.notchTarget = self._notch_target
         option.tickPosition = int(self._notches_visible)
-        option.tickInterval = self.notchSize()
-        option.upsideDown = self.invertedAppearance()
+        option.tickInterval = type(self).notchSize(self)
+        option.upsideDown = type(self).invertedAppearance(self)
 
     def sizeHint(self):
         """Return the preferred dial dimensions."""
@@ -125,6 +126,6 @@ class QDial(QAbstractSlider):
     def paintEvent(self, event):
         """Draw the dial ring, active arc and pointer through the style."""
         option = QStyleOptionSlider()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawComplexControl(QStyle.CC_Dial, option)

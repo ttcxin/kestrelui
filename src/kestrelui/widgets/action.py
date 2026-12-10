@@ -3,6 +3,7 @@
 from enum import IntEnum
 from weakref import WeakKeyDictionary
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QEvent, QObject, Qt, Signal
 from kestrelui.core.object import _method_property
 from kestrelui.gui import QFont, QIcon, QKeySequence
@@ -26,16 +27,16 @@ class _ActionShortcut(QObject):
         return self._id
 
     def isEnabled(self):
-        return self.parent().isEnabled()
+        return type(self).parent(self).isEnabled()
 
     def autoRepeat(self):
-        return self.parent().autoRepeat()
+        return type(self).parent(self).autoRepeat()
 
     def context(self):
-        return self.parent().shortcutContext()
+        return type(self).parent(self).shortcutContext()
 
     def _shortcut_widgets(self):
-        action = self.parent()
+        action = type(self).parent(self)
         for widget in action.associatedWidgets():
             # A hidden menu still presents its commands through a visible
             # menu bar, tool button, or another containing menu.
@@ -44,7 +45,7 @@ class _ActionShortcut(QObject):
     def event(self, event):
         if event.type() == QEvent.Shortcut:
             if not event.isAmbiguous():
-                self.parent().trigger()
+                type(self).parent(self).trigger()
             return True
         return super().event(event)
 
@@ -141,11 +142,11 @@ class QAction(QObject):
         self._data = self._menu = self._group = None
         self._priority, self._menuRole = self.NormalPriority, self.TextHeuristicRole
         self._font = QFont()
-        if isinstance(self.parent(), QActionGroup):
-            self.parent().addAction(self)
+        if isinstance(type(self).parent(self), QActionGroup):
+            type(self).parent(self).addAction(self)
         for name, value in properties.items():
             if isinstance(getattr(type(self), name, None), Signal):
-                getattr(self, name).connect(value)
+                _signal(self, name).connect(value)
                 continue
             _, setter = _method_property(self, name)
             if setter is None:
@@ -175,9 +176,9 @@ class QAction(QObject):
             self._notify()
 
     def _notify(self):
-        for widget in self.associatedWidgets():
+        for widget in type(self).associatedWidgets(self):
             widget._send(QActionEvent(QEvent.ActionChanged, self))
-        self.changed.emit()
+        _signal(self, "changed").emit()
 
     def iconText(self):
         """Return icon text, deriving it from the label when empty."""
@@ -189,7 +190,7 @@ class QAction(QObject):
 
     def toolTip(self):
         """Return the explicit tooltip or the short label."""
-        return self._toolTip or self.iconText()
+        return self._toolTip or type(self).iconText(self)
 
     def setToolTip(self, text):
         """Set the tooltip text."""
@@ -206,7 +207,7 @@ class QAction(QObject):
     def setShortcut(self, shortcut):
         """Replace the shortcut list with a single sequence."""
         key = QKeySequence(shortcut)
-        self.setShortcuts([key] if not key.isEmpty() else [])
+        type(self).setShortcuts(self, [key] if not key.isEmpty() else [])
 
     def setShortcuts(self, shortcuts):
         """Replace the shortcut list with sequences or a standard binding."""
@@ -262,18 +263,18 @@ class QAction(QObject):
 
     def isEnabled(self):
         """Return whether this visible action and its group allow activation."""
-        return self._enabled and self.isVisible() and (self._group is None or self._group.isEnabled())
+        return self._enabled and type(self).isVisible(self) and (self._group is None or self._group.isEnabled())
 
     def setEnabled(self, enabled):
         """Set the action's own enabled state."""
-        old = self.isEnabled()
+        old = type(self).isEnabled(self)
         self._enabled = bool(enabled)
-        if old != self.isEnabled():
+        if old != type(self).isEnabled(self):
             self._notify()
 
     def setDisabled(self, disabled):
         """Disable or enable the action."""
-        self.setEnabled(not disabled)
+        type(self).setEnabled(self, not disabled)
 
     def isVisible(self):
         """Return whether this action and its group permit presentation."""
@@ -281,9 +282,9 @@ class QAction(QObject):
 
     def setVisible(self, visible):
         """Set the action's own visibility."""
-        old = self.isVisible()
+        old = type(self).isVisible(self)
         self._visible = bool(visible)
-        if old != self.isVisible():
+        if old != type(self).isVisible(self):
             self._notify()
 
     def isCheckable(self):
@@ -306,11 +307,11 @@ class QAction(QObject):
             if self._group is not None and checked:
                 self._group._select(self)
             self._notify()
-            self.toggled.emit(checked)
+            _signal(self, "toggled").emit(checked)
 
     def toggle(self):
         """Invert the check state."""
-        self.setChecked(not self.isChecked())
+        type(self).setChecked(self, not type(self).isChecked(self))
 
     def actionGroup(self):
         """Return the group controlling the action, if any."""
@@ -325,37 +326,37 @@ class QAction(QObject):
 
     def trigger(self):
         """Activate an enabled action and update its check state."""
-        self.activate(self.Trigger)
+        type(self).activate(self, self.Trigger)
 
     def hover(self):
         """Emit the action's hover notification."""
-        self.activate(self.Hover)
+        type(self).activate(self, self.Hover)
 
     def activate(self, event):
         """Process an explicit trigger or hover activation."""
-        if not self.isEnabled() or self._separator:
+        if not type(self).isEnabled(self) or self._separator:
             return
         if event == self.Hover:
-            self.hovered.emit()
+            _signal(self, "hovered").emit()
         elif event == self.Trigger:
             group = self._group
-            if self._checkable and not (self.isChecked() and group is not None
+            if self._checkable and not (type(self).isChecked(self) and group is not None
                                          and group.exclusionPolicy() == group.Exclusive):
-                self.toggle()
-            self.triggered.emit(self.isChecked())
+                type(self).toggle(self)
+            _signal(self, "triggered").emit(type(self).isChecked(self))
 
     def showStatusText(self, widget=None):
         """Send the action status tip to the supplied or owning widget."""
         from .widget import QWidget
-        widget = self.parent() if widget is None else widget
+        widget = type(self).parent(self) if widget is None else widget
         if isinstance(widget, QWidget):
-            status_tip(widget, self.statusTip())
+            status_tip(widget, type(self).statusTip(self))
             return True
         return False
 
     def _destroy(self):
         if not self._deleted:
-            for widget in (*self.associatedWidgets(), *self.associatedGraphicsWidgets()):
+            for widget in (*type(self).associatedWidgets(self), *type(self).associatedGraphicsWidgets(self)):
                 widget.removeAction(self)
             if self._group is not None:
                 self._group.removeAction(self)

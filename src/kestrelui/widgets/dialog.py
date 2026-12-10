@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEventLoop, QRect, Qt, Signal
 
 from .pushbutton import QPushButton
@@ -34,7 +35,7 @@ class QDialog(QWidget):
         self._main_default = None
         self._grip = None
         self._completing = False
-        self._kestrel_app.focusChanged.connect(self._focus_changed)
+        _signal(self._kestrel_app, "focusChanged").connect(self._focus_changed)
 
     def result(self):
         """Return the current dialog result."""
@@ -46,20 +47,20 @@ class QDialog(QWidget):
 
     def setModal(self, modal):
         """Choose whether a normal show blocks the application."""
-        self.setWindowModality(Qt.ApplicationModal if modal else Qt.NonModal)
+        type(self).setWindowModality(self, Qt.ApplicationModal if modal else Qt.NonModal)
 
     def open(self):
         """Show the dialog asynchronously with window modality."""
-        if not self.isVisible():
+        if not type(self).isVisible(self):
             self._result = 0
             self._set_temporary_modality(Qt.WindowModal)
             type(self).show(self)
 
     def _set_temporary_modality(self, modality):
-        old = self.windowModality()
+        old = type(self).windowModality(self)
         if old != modality and self._previous_modality is None:
             self._previous_modality = old
-            self.setWindowModality(modality)
+            type(self).setWindowModality(self, modality)
 
     def exec_(self):
         """Show the modal dialog and wait for its result."""
@@ -67,37 +68,37 @@ class QDialog(QWidget):
             return self.Rejected
         self._result = 0
         loop = self._loop = QEventLoop()
-        if self.windowModality() == Qt.NonModal:
+        if type(self).windowModality(self) == Qt.NonModal:
             self._set_temporary_modality(Qt.ApplicationModal)
-        delete_on_close = self.testAttribute(Qt.WA_DeleteOnClose)
-        self.setAttribute(Qt.WA_DeleteOnClose, False)
+        delete_on_close = type(self).testAttribute(self, Qt.WA_DeleteOnClose)
+        type(self).setAttribute(self, Qt.WA_DeleteOnClose, False)
         try:
             type(self).show(self)
-            if self.isVisible():
+            if type(self).isVisible(self):
                 loop.exec_(QEventLoop.DialogExec)
-            return self.result()
+            return type(self).result(self)
         finally:
             self._loop = None
             if not self._deleted:
                 self._restore_modality()
                 if delete_on_close:
-                    self.setAttribute(Qt.WA_DeleteOnClose)
-                    self.deleteLater()
+                    type(self).setAttribute(self, Qt.WA_DeleteOnClose)
+                    type(self).deleteLater(self)
 
     exec = exec_
 
     def _restore_modality(self):
         if self._previous_modality is not None:
             modality, self._previous_modality = self._previous_modality, None
-            self.setWindowModality(modality)
+            type(self).setWindowModality(self, modality)
 
     def accept(self):
         """Close the dialog with the Accepted result."""
-        self.done(self.Accepted)
+        _virtual(self, "done")(self.Accepted)
 
     def reject(self):
         """Close the dialog with the Rejected result."""
-        self.done(self.Rejected)
+        _virtual(self, "done")(self.Rejected)
 
     def done(self, result):
         """Hide the dialog, return its result, and emit completion signals."""
@@ -112,16 +113,16 @@ class QDialog(QWidget):
             if self._result == self.Accepted:
                 self._emit_accepted()
             elif self._result == self.Rejected:
-                self.rejected.emit()
+                _signal(self, "rejected").emit()
             if not self._deleted:
-                self.finished.emit(self._result)
-            if not self._deleted and self.testAttribute(Qt.WA_DeleteOnClose):
-                self.deleteLater()
+                _signal(self, "finished").emit(self._result)
+            if not self._deleted and type(self).testAttribute(self, Qt.WA_DeleteOnClose):
+                type(self).deleteLater(self)
         finally:
             self._completing = False
 
     def _emit_accepted(self):
-        self.accepted.emit()
+        _signal(self, "accepted").emit()
 
     def hideEvent(self, event):
         """Wake a nested dialog loop when hidden directly."""
@@ -134,9 +135,9 @@ class QDialog(QWidget):
 
     def closeEvent(self, event):
         """Reject a visible dialog when its window is closed."""
-        if self.isVisible() and not self._completing:
-            self.reject()
-            if self.isVisible():
+        if type(self).isVisible(self) and not self._completing:
+            _virtual(self, "reject")()
+            if type(self).isVisible(self):
                 event.ignore()
                 return
         event.accept()
@@ -155,9 +156,9 @@ class QDialog(QWidget):
                 self._position_grip()
 
     def _position_grip(self):
-        if self.isSizeGripEnabled():
-            rect = QRect(max(0, self.width() - 24), max(0, self.height() - 24), 24, 24)
-            self._grip.setGeometry(QStyle.visualRect(self.layoutDirection(), self.rect(), rect))
+        if type(self).isSizeGripEnabled(self):
+            rect = QRect(max(0, type(self).width(self) - 24), max(0, type(self).height(self) - 24), 24, 24)
+            self._grip.setGeometry(QStyle.visualRect(type(self).layoutDirection(self), type(self).rect(self), rect))
             self._grip.raise_()
 
     def resizeEvent(self, event):
@@ -176,23 +177,23 @@ class QDialog(QWidget):
         button._request_update()
 
     def _default_button(self):
-        focus = self.focusWidget()
-        if isinstance(focus, QPushButton) and focus.window() is self and focus.autoDefault() and focus.isEnabled():
+        focus = type(self).focusWidget(self)
+        if isinstance(focus, QPushButton) and type(focus).window(focus) is self and type(focus).autoDefault(focus) and focus.isEnabled():
             return focus
         default = self._main_default
-        if default is not None and not default._deleted and default.window() is self:
+        if default is not None and not default._deleted and type(default).window(default) is self:
             return default
         return None
 
     def _focus_changed(self, old, new):
         for button in (old, new, self._main_default):
-            if isinstance(button, QPushButton) and not button._deleted and button.window() is self:
+            if isinstance(button, QPushButton) and not button._deleted and type(button).window(button) is self:
                 button._request_update()
 
     def keyPressEvent(self, event):
         """Reject on Escape or click the current default on Enter."""
         if event.key() == Qt.Key_Escape:
-            self.reject()
+            _virtual(self, "reject")()
         elif event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers() & (
                 Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier):
             button = self._default_button()

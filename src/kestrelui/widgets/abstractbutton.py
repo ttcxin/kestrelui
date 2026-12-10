@@ -1,5 +1,6 @@
 """Shared state and input handling for clickable widgets."""
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QSize, QTimer, Qt, Signal, delete
 from kestrelui.gui import QIcon, QKeySequence
 from kestrelui.gui.accessible import QAccessible as _Accessible
@@ -39,8 +40,8 @@ class QAbstractButton(_ButtonProperties, QWidget):
         self._group = None
         self._press_source = None
         self._repeat_timer = self._animate_timer = None
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
+        type(self).setSizePolicy(self, QSizePolicy.Minimum, QSizePolicy.Fixed)
 
     def text(self):
         """Return the original label, including mnemonic markers."""
@@ -51,9 +52,9 @@ class QAbstractButton(_ButtonProperties, QWidget):
         text = str(text)
         if text != self._text:
             self._text = text
-            self.setShortcut(QKeySequence.mnemonic(text))
+            type(self).setShortcut(self, QKeySequence.mnemonic(text))
             self._content_changed()
-            if _Accessible._active and not self.accessibleName():
+            if _Accessible._active and not type(self).accessibleName(self):
                 _a11y.event(self, _Accessible.NameChanged)
 
     def icon(self):
@@ -69,7 +70,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
         """Return the maximum size at which to draw the icon."""
         if self._icon_size.isValid():
             return QSize(self._icon_size)
-        side = self.style().pixelMetric(QStyle.PM_ButtonIconSize, widget=self)
+        side = _virtual(type(self).style(self), "pixelMetric")(QStyle.PM_ButtonIconSize, widget=self)
         return QSize(side, side)
 
     def setIconSize(self, size):
@@ -89,7 +90,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
                 delete(self._shortcut)
                 self._shortcut = None
         elif self._shortcut is None:
-            self._shortcut = QShortcut(key, self, self.click)
+            self._shortcut = QShortcut(key, self, _class_method(self, "click"))
         else:
             self._shortcut.setKey(key)
 
@@ -106,7 +107,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
                 self._checked = False
                 if self._group is not None:
                     self._group._record_checked(self)
-                self.checkStateSet()
+                _virtual(self, "checkStateSet")()
             self._request_update()
 
     def isChecked(self):
@@ -122,7 +123,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             return
         if self._checked == checked:
             if call_hook:
-                self.checkStateSet()
+                _virtual(self, "checkStateSet")()
             return
         if not checked and self._is_exclusive() and not force:
             return
@@ -136,7 +137,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
         if self._deleted:
             return
         if call_hook:
-            self.checkStateSet()
+            _virtual(self, "checkStateSet")()
         self._request_update()
         if not self._deleted and self._checked == checked:
             if _Accessible._active:
@@ -145,7 +146,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
 
     def toggle(self):
         """Invert the checked state when permitted."""
-        self.setChecked(not self._checked)
+        type(self).setChecked(self, not self._checked)
 
     def autoExclusive(self):
         """Return whether the button is exclusive with qualifying siblings."""
@@ -162,14 +163,14 @@ class QAbstractButton(_ButtonProperties, QWidget):
     def _is_exclusive(self):
         if self._group is not None:
             return self._group.exclusive()
-        return self._exclusive and self.parentWidget() is not None
+        return self._exclusive and type(self).parentWidget(self) is not None
 
     def _peers(self):
         if self._group is not None:
             return self._group.buttons()
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         return ([] if parent is None else
-                [button for button in parent.children()
+                [button for button in type(parent).children(parent)
                  if isinstance(button, QAbstractButton) and button._exclusive and button._group is None])
 
     def isDown(self):
@@ -224,7 +225,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
         return round(self._kestrel_app._clock() * 1000)
 
     def _begin_repeat(self):
-        if not self.isEnabled():
+        if not type(self).isEnabled(self):
             return
         if self._repeat_timer is None:
             self._repeat_timer = QTimer(self)
@@ -240,7 +241,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
 
     def _repeat_click(self):
         now = self._now_ms()
-        while (not self._deleted and self.isEnabled() and self._down
+        while (not self._deleted and type(self).isEnabled(self) and self._down
                and self._repeat_deadline is not None and self._repeat_deadline <= now):
             self._repeat_deadline += self._repeat_interval
             self._complete_click(repeat=True)
@@ -250,7 +251,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             self._repeat_timer.start(max(1, self._repeat_deadline - self._now_ms()))
 
     def _emit_button_signal(self, name, *args):
-        getattr(self, name).emit(*args)
+        _signal(self, name).emit(*args)
         if not self._deleted and self._group is not None:
             self._group._emit_button_signal(name, self, *args)
 
@@ -270,21 +271,21 @@ class QAbstractButton(_ButtonProperties, QWidget):
         if not repeat:
             self._cancel_press()
         self._emit_button_signal("released")
-        if not self._deleted and self.isEnabled():
-            self.nextCheckState()
+        if not self._deleted and type(self).isEnabled(self):
+            _virtual(self, "nextCheckState")()
             if not self._deleted:
                 self._emit_button_signal("clicked", self._checked)
 
     def click(self):
         """Press and release the button immediately if enabled."""
-        if self.isEnabled():
+        if type(self).isEnabled(self):
             self._begin_press("click")
             if not self._deleted and self._press_source == "click":
                 self._complete_click()
 
     def animateClick(self, msec=100):
         """Press now and schedule the release and click after msec."""
-        if not self.isEnabled():
+        if not type(self).isEnabled(self):
             return
         if self._animate_timer is None:
             self._animate_timer = QTimer(self)
@@ -296,14 +297,14 @@ class QAbstractButton(_ButtonProperties, QWidget):
             self._animate_timer.start(max(0, int(msec)))
 
     def _finish_animation(self):
-        if self._press_source == "animated" and self._down and self.isEnabled():
+        if self._press_source == "animated" and self._down and type(self).isEnabled(self):
             self._complete_click()
         else:
             self._cancel_press()
 
     def hitButton(self, pos):
         """Return whether a widget-local point hits the clickable area."""
-        return self.rect().contains(pos)
+        return type(self).rect(self).contains(pos)
 
     def checkStateSet(self):
         """Update subclass state after an explicit checked-state assignment."""
@@ -314,7 +315,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
 
     def mousePressEvent(self, event):
         """Begin a left-button press inside the hit area."""
-        if event.button() == Qt.LeftButton and self.hitButton(event.pos()):
+        if event.button() == Qt.LeftButton and _virtual(self, "hitButton")(event.pos()):
             event.accept()
             self._begin_press("mouse")
         else:
@@ -326,7 +327,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             event.ignore()
             return
         event.accept()
-        inside = self.hitButton(event.pos())
+        inside = _virtual(self, "hitButton")(event.pos())
         if inside != self._down:
             self._set_down(inside, repeat=True)
             self._emit_button_signal("pressed" if inside else "released")
@@ -337,7 +338,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
             event.ignore()
             return
         event.accept()
-        if self._down and self.hitButton(event.pos()):
+        if self._down and _virtual(self, "hitButton")(event.pos()):
             self._complete_click()
         else:
             was_down = self._down
@@ -347,7 +348,7 @@ class QAbstractButton(_ButtonProperties, QWidget):
 
     def keyPressEvent(self, event):
         """Depress on Space and move between exclusive choices with arrows."""
-        if event.key() == Qt.Key_Space and self.hasFocus():
+        if event.key() == Qt.Key_Space and type(self).hasFocus(self):
             event.accept()
             if not event.isAutoRepeat() and self._press_source != "space":
                 self._begin_press("space")
@@ -365,11 +366,11 @@ class QAbstractButton(_ButtonProperties, QWidget):
 
     def _move_choice(self, key):
         peers = [peer for peer in self._peers() if peer.isVisible() and peer.isEnabled()
-                 and peer.isCheckable() and peer.window() is self.window()]
+                 and peer.isCheckable() and peer.window() is type(self).window(self)]
         if self not in peers or len(peers) < 2:
             return False
         step = -1 if key in (Qt.Key_Left, Qt.Key_Up) else 1
-        if key in (Qt.Key_Left, Qt.Key_Right) and self.layoutDirection() == Qt.RightToLeft:
+        if key in (Qt.Key_Left, Qt.Key_Right) and type(self).layoutDirection(self) == Qt.RightToLeft:
             step = -step
         target = peers[(peers.index(self) + step) % len(peers)]
         target.setFocus(Qt.TabFocusReason if step == 1 else Qt.BacktabFocusReason)
@@ -392,19 +393,19 @@ class QAbstractButton(_ButtonProperties, QWidget):
         """Cancel interrupted presses and keep focus painting current."""
         kind = event.type()
         if kind in (QEvent.Hide, QEvent.FocusOut, QEvent.UngrabMouse) or (
-                kind == QEvent.EnabledChange and not self.isEnabled()):
+                kind == QEvent.EnabledChange and not type(self).isEnabled(self)):
             self._cancel_press()
         if kind in (QEvent.FocusIn, QEvent.FocusOut):
             self._request_update()
         return super().event(event)
 
     def _content_changed(self):
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def _init_button_option(self, option):
         option.initFrom(self)
-        option.text, option.icon, option.iconSize = self._text, self._icon, self.iconSize()
+        option.text, option.icon, option.iconSize = self._text, self._icon, type(self).iconSize(self)
         if self._down:
             option.state |= QStyle.State_Sunken
         option.state |= QStyle.State_On if self._checked else QStyle.State_Off

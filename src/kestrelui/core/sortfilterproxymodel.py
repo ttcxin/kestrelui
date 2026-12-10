@@ -4,6 +4,8 @@ import fnmatch
 import re
 from functools import cmp_to_key, partial
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
+
 from ._model_values import sort_key
 from .abstractitemmodel import QModelIndex, QPersistentModelIndex, _ROOT
 from .identityproxymodel import _ProxyModel
@@ -117,11 +119,11 @@ class QSortFilterProxyModel(_ProxyModel):
         """Return a copy of the legacy filter expression."""
         if self._legacy_filter is not None:
             return QRegExp(self._legacy_filter)
-        return QRegExp(self._filter_pattern, self.filterCaseSensitivity())
+        return QRegExp(self._filter_pattern, type(self).filterCaseSensitivity(self))
 
     def setFilterRegExp(self, expression):
         """Filter on a QRegExp or a legacy pattern string."""
-        regexp = (QRegExp(expression, self.filterCaseSensitivity())
+        regexp = (QRegExp(expression, type(self).filterCaseSensitivity(self))
                   if isinstance(expression, str) else QRegExp(expression))
         if self._legacy_filter == regexp:
             return
@@ -129,7 +131,7 @@ class QSortFilterProxyModel(_ProxyModel):
         self._filter_pattern = regexp.pattern()
         self._filter_options = int(regexp.caseSensitivity() == Qt.CaseInsensitive)
         self._compiled = regexp._compiled
-        self.invalidateFilter()
+        type(self).invalidateFilter(self)
 
     def setFilterFixedString(self, pattern):
         """Match a literal substring of the filter-role value."""
@@ -148,7 +150,7 @@ class QSortFilterProxyModel(_ProxyModel):
         self._legacy_filter = None
         self._filter_pattern, self._filter_options = pattern, options
         self._compiled = QRegularExpression(pattern, options)._compiled
-        self.invalidateFilter()
+        type(self).invalidateFilter(self)
 
     def filterKeyColumn(self):
         """Return the tested column, or -1 to test all columns."""
@@ -158,7 +160,7 @@ class QSortFilterProxyModel(_ProxyModel):
         """Choose the source column used for filtering."""
         if column != self._filter_key:
             self._filter_key = column
-            self.invalidateFilter()
+            type(self).invalidateFilter(self)
 
     def filterCaseSensitivity(self):
         """Return the regex filter's case sensitivity."""
@@ -167,9 +169,9 @@ class QSortFilterProxyModel(_ProxyModel):
     def setFilterCaseSensitivity(self, sensitivity):
         """Set whether the filter treats case as significant."""
         if self._legacy_filter is not None:
-            regexp = self.filterRegExp()
+            regexp = type(self).filterRegExp(self)
             regexp.setCaseSensitivity(sensitivity)
-            self.setFilterRegExp(regexp)
+            type(self).setFilterRegExp(self, regexp)
             return
         self._set_pattern(self._filter_pattern, (self._filter_options & ~1) | (sensitivity == Qt.CaseInsensitive))
 
@@ -181,7 +183,7 @@ class QSortFilterProxyModel(_ProxyModel):
         """Choose the role used for filtering."""
         if self._filter_role != role:
             self._filter_role = role
-            self.invalidateFilter()
+            type(self).invalidateFilter(self)
 
     def sortRole(self):
         """Return the role used for sorting."""
@@ -191,7 +193,7 @@ class QSortFilterProxyModel(_ProxyModel):
         """Choose the role used for sorting."""
         if self._sort_role != role:
             self._sort_role = role
-            self.invalidate()
+            type(self).invalidate(self)
 
     def sortCaseSensitivity(self):
         """Return whether sorting distinguishes case."""
@@ -202,7 +204,7 @@ class QSortFilterProxyModel(_ProxyModel):
         sensitivity = Qt.CaseSensitivity(sensitivity)
         if self._sort_case != sensitivity:
             self._sort_case = sensitivity
-            self.invalidate()
+            type(self).invalidate(self)
 
     def dynamicSortFilter(self):
         """Return whether edits trigger updates to sorting and filtering."""
@@ -214,7 +216,7 @@ class QSortFilterProxyModel(_ProxyModel):
         if enabled != self._dynamic:
             self._dynamic = enabled
             if enabled:
-                self.invalidate()
+                type(self).invalidate(self)
 
     def isRecursiveFilteringEnabled(self):
         """Return whether matching descendants keep ancestors visible."""
@@ -229,7 +231,7 @@ class QSortFilterProxyModel(_ProxyModel):
         enabled = bool(enabled)
         if self._recursive != enabled:
             self._recursive = enabled
-            self.invalidateFilter()
+            type(self).invalidateFilter(self)
 
     def filterAcceptsRow(self, source_row, source_parent):
         """Return whether the filter expression matches this source row."""
@@ -237,10 +239,10 @@ class QSortFilterProxyModel(_ProxyModel):
             return True
         if self._compiled is None:
             return False
-        columns = (range(self._source.columnCount(source_parent))
+        columns = (range(_virtual(self._source, "columnCount")(source_parent))
                    if self._filter_key == -1 else (self._filter_key,))
         for column in columns:
-            cell = self._source.index(source_row, column, source_parent)
+            cell = _virtual(self._source, "index")(source_row, column, source_parent)
             if not cell.isValid():
                 continue
             value = cell.data(self._filter_role)
@@ -269,44 +271,44 @@ class QSortFilterProxyModel(_ProxyModel):
     def sort(self, column, order=Qt.AscendingOrder):
         """Reorder the proxy by a column, with -1 restoring source order."""
         self._sort_column, self._sort_order = column, Qt.SortOrder(order)
-        self.invalidate()
+        type(self).invalidate(self)
 
     def _accepts(self, row, parent):
-        if self.filterAcceptsRow(row, parent):
+        if _virtual(self, "filterAcceptsRow")(row, parent):
             return True
         if not self._recursive:
             return False
-        pending = [self._source.index(row, 0, parent)]
+        pending = [_virtual(self._source, "index")(row, 0, parent)]
         while pending:
             branch = pending.pop()
             if not branch.isValid():
                 continue
-            for child in range(self._source.rowCount(branch)):
-                if self.filterAcceptsRow(child, branch):
+            for child in range(_virtual(self._source, "rowCount")(branch)):
+                if _virtual(self, "filterAcceptsRow")(child, branch):
                     return True
-                pending.append(self._source.index(child, 0, branch))
+                pending.append(_virtual(self._source, "index")(child, 0, branch))
         return False
 
     def _wanted_columns(self, parent):
-        return [column for column in range(self._source.columnCount(parent))
-                if self.filterAcceptsColumn(column, parent)]
+        return [column for column in range(_virtual(self._source, "columnCount")(parent))
+                if _virtual(self, "filterAcceptsColumn")(column, parent)]
 
     def _wanted_rows(self, parent, columns):
-        if self._source.columnCount(parent) == 0:
+        if _virtual(self._source, "columnCount")(parent) == 0:
             return []
-        rows = [row for row in range(self._source.rowCount(parent)) if self._accepts(row, parent)]
+        rows = [row for row in range(_virtual(self._source, "rowCount")(parent)) if self._accepts(row, parent)]
         if 0 <= self._sort_column < len(columns):
             sort_column = columns[self._sort_column]
             descending = self._sort_order == Qt.DescendingOrder
-            indices = {row: self._source.index(row, sort_column, parent) for row in rows}
+            indices = {row: _virtual(self._source, "index")(row, sort_column, parent) for row in rows}
 
             def compare(left, right):
                 first, second = indices[left], indices[right]
                 if descending:
                     first, second = second, first
-                if self.lessThan(first, second):
+                if _virtual(self, "lessThan")(first, second):
                     return -1
-                return 1 if self.lessThan(second, first) else 0
+                return 1 if _virtual(self, "lessThan")(second, first) else 0
 
             if type(self).lessThan is QSortFilterProxyModel.lessThan:
                 insensitive = self._sort_case == Qt.CaseInsensitive
@@ -317,14 +319,14 @@ class QSortFilterProxyModel(_ProxyModel):
         return rows
 
     def _grid_source(self, grid):
-        return self.mapToSource(grid.parent)
+        return type(self).mapToSource(self, grid.parent)
 
     def _make_grid(self, parent):
         grid = _Grid(parent)
-        source_parent = self.mapToSource(parent)
+        source_parent = type(self).mapToSource(self, parent)
         grid.columns = self._wanted_columns(source_parent)
         wanted = self._wanted_rows(source_parent, grid.columns)
-        grid.rows = [_Row(self._source.index(row, 0, source_parent), grid) for row in wanted]
+        grid.rows = [_Row(_virtual(self._source, "index")(row, 0, source_parent), grid) for row in wanted]
         grid.number_rows()
         return grid
 
@@ -349,7 +351,7 @@ class QSortFilterProxyModel(_ProxyModel):
         """Return an index in a filtered parent's grid."""
         grid = self._grid(parent)
         if grid is not None and 0 <= row < len(grid.rows) and 0 <= column < len(grid.columns):
-            return self.createIndex(row, column, grid.rows[row])
+            return type(self).createIndex(self, row, column, grid.rows[row])
         return QModelIndex()
 
     def parent(self, index=None):
@@ -360,7 +362,7 @@ class QSortFilterProxyModel(_ProxyModel):
             parent = index.internalPointer().owner.parent
             if parent.isValid():
                 row = parent.internalPointer()
-                return self.createIndex(row.position, parent.column(), row)
+                return type(self).createIndex(self, row.position, parent.column(), row)
         return QModelIndex()
 
     def rowCount(self, parent=_ROOT):
@@ -397,13 +399,13 @@ class QSortFilterProxyModel(_ProxyModel):
         if not sourceIndex.isValid() or sourceIndex.model() is not self._source:
             return QModelIndex()
         source_parent = sourceIndex.parent()
-        parent = self.mapFromSource(source_parent)
+        parent = type(self).mapFromSource(self, source_parent)
         if source_parent.isValid() and not parent.isValid():
             return QModelIndex()
         grid = self._grid(parent)
         row = grid.lookup.get(sourceIndex.row())
         if row is not None and sourceIndex.column() in grid.columns:
-            return self.createIndex(row.position, grid.columns.index(sourceIndex.column()), row)
+            return type(self).createIndex(self, row.position, grid.columns.index(sourceIndex.column()), row)
         return QModelIndex()
 
     def _header_section(self, section, orientation):
@@ -415,20 +417,20 @@ class QSortFilterProxyModel(_ProxyModel):
         return grid.rows[section].source.row() if section < len(grid.rows) else -1
 
     def _source_header_changed(self, orientation, first, last):
-        count = self.columnCount() if orientation == Qt.Horizontal else self.rowCount()
+        count = _virtual(self, "columnCount")() if orientation == Qt.Horizontal else _virtual(self, "rowCount")()
         sections = (section for section in range(count)
                     if first <= self._header_section(section, orientation) <= last)
         for start, end in _runs(sections):
-            self.headerDataChanged.emit(orientation, start, end)
+            _signal(self, "headerDataChanged").emit(orientation, start, end)
 
     def _source_range(self, position, count, parent, columns):
         grid = self._grid(parent)
-        source_parent = self.mapToSource(parent)
+        source_parent = type(self).mapToSource(self, parent)
         if grid is None:
             return -1, source_parent
         sequence = grid.columns if columns else [row.source.row() for row in grid.rows]
         if count == 0 and position == len(sequence):
-            total = self._source.columnCount(source_parent) if columns else self._source.rowCount(source_parent)
+            total = _virtual(self._source, "columnCount")(source_parent) if columns else _virtual(self._source, "rowCount")(source_parent)
             return total, source_parent
         if not 0 <= position < len(sequence) or position + count > len(sequence):
             return -1, source_parent
@@ -452,7 +454,7 @@ class QSortFilterProxyModel(_ProxyModel):
         parent = grid.parent
         if parent.isValid():
             row = parent.internalPointer()
-            return self.createIndex(row.position, parent.column(), row)
+            return type(self).createIndex(self, row.position, parent.column(), row)
         return _ROOT
 
     def invalidate(self):
@@ -469,7 +471,7 @@ class QSortFilterProxyModel(_ProxyModel):
         layouts = []
         for grid in self._grids():
             parent = self._current_parent(grid)
-            source_parent = self.mapToSource(parent)
+            source_parent = type(self).mapToSource(self, parent)
             columns = self._wanted_columns(source_parent)
             wanted_numbers = self._wanted_rows(source_parent, columns)
             wanted_set = set(wanted_numbers)
@@ -479,66 +481,66 @@ class QSortFilterProxyModel(_ProxyModel):
             # Row deltas are reported in terms of the current proxy order.
             removals = list(_runs(pos for pos, entry in enumerate(grid.rows) if entry not in keep))
             for first, last in reversed(removals):
-                self.beginRemoveRows(parent, first, last)
+                type(self).beginRemoveRows(self, parent, first, last)
                 del grid.rows[first:last + 1]
                 grid.number_rows()
-                self.endRemoveRows()
+                type(self).endRemoveRows(self)
             self._refresh_columns(grid, parent, columns)
             wanted = [available[number] if number in available else
-                      _Row(self._source.index(number, 0, source_parent), grid) for number in wanted_numbers]
+                      _Row(_virtual(self._source, "index")(number, 0, source_parent), grid) for number in wanted_numbers]
             insertions = _runs(pos for pos, entry in enumerate(wanted) if entry not in keep)
             for first, last in insertions:
-                self.beginInsertRows(parent, first, last)
+                type(self).beginInsertRows(self, parent, first, last)
                 grid.rows[first:first] = wanted[first:last + 1]
                 grid.number_rows()
-                self.endInsertRows()
+                type(self).endInsertRows(self)
             if grid.rows != wanted:
                 layouts.append((grid, wanted))
             else:
                 grid.number_rows()
         if layouts:
-            self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
-            old = self.persistentIndexList()
+            _signal(self, "layoutAboutToBeChanged").emit([], self.VerticalSortHint)
+            old = type(self).persistentIndexList(self)
             for grid, wanted in layouts:
                 grid.rows = wanted
                 grid.number_rows()
-            self.changePersistentIndexList(old, [self.createIndex(index.internalPointer().position,
+            type(self).changePersistentIndexList(self, old, [type(self).createIndex(self, index.internalPointer().position,
                                                                    index.column(), index.internalPointer())
                                                  for index in old])
-            self.layoutChanged.emit([], self.VerticalSortHint)
+            _signal(self, "layoutChanged").emit([], self.VerticalSortHint)
 
     def _refresh_columns(self, grid, parent, columns):
         removed = list(_runs(i for i, col in enumerate(grid.columns) if col not in columns))
         for first, last in reversed(removed):
-            self.beginRemoveColumns(parent, first, last)
+            type(self).beginRemoveColumns(self, parent, first, last)
             for entry in grid.rows:
                 if entry.children:
                     entry.children = {(col if col < first else col - (last - first + 1)): child
                                       for col, child in entry.children.items() if not first <= col <= last}
                     self._number_children(entry)
             del grid.columns[first:last + 1]
-            self.endRemoveColumns()
+            type(self).endRemoveColumns(self)
         for first, last in _runs(i for i, col in enumerate(columns) if col not in grid.columns):
-            self.beginInsertColumns(parent, first, last)
+            type(self).beginInsertColumns(self, parent, first, last)
             for entry in grid.rows:
                 if entry.children:
                     entry.children = {(col if col < first else col + last - first + 1): child
                                       for col, child in entry.children.items()}
                     self._number_children(entry)
             grid.columns[first:first] = columns[first:last + 1]
-            self.endInsertColumns()
+            type(self).endInsertColumns(self)
 
     def _number_children(self, entry):
         for column, grid in entry.children.items():
-            grid.parent = self.createIndex(entry.position, column, entry)
+            grid.parent = type(self).createIndex(self, entry.position, column, entry)
 
     def _source_rows_inserting(self, source_parent, first, last):
-        parent = self.mapFromSource(source_parent)
+        parent = type(self).mapFromSource(self, source_parent)
         if not source_parent.isValid() or parent.isValid():
             self._grid(parent)
 
     def _source_rows_removing(self, source_parent, first, last):
-        parent = self.mapFromSource(source_parent)
+        parent = type(self).mapFromSource(self, source_parent)
         if source_parent.isValid() and not parent.isValid():
             return
         grid = self._grid(parent)
@@ -546,10 +548,10 @@ class QSortFilterProxyModel(_ProxyModel):
             return
         removals = list(_runs(row.position for row in grid.rows if first <= row.source.row() <= last))
         for start, end in reversed(removals):
-            self.beginRemoveRows(parent, start, end)
+            type(self).beginRemoveRows(self, parent, start, end)
             del grid.rows[start:end + 1]
             grid.number_rows()
-            self.endRemoveRows()
+            type(self).endRemoveRows(self)
 
     def _source_rows_changed(self, *args):
         self._refresh()
@@ -558,11 +560,11 @@ class QSortFilterProxyModel(_ProxyModel):
         if (self._sort_column >= 0 or self._filter_pattern
                 or type(self).filterAcceptsRow is not QSortFilterProxyModel.filterAcceptsRow):
             return
-        old, new = self.mapFromSource(source), self.mapFromSource(dest)
+        old, new = type(self).mapFromSource(self, source), type(self).mapFromSource(self, dest)
         if (source.isValid() and not old.isValid()) or (dest.isValid() and not new.isValid()):
             return
         origin, target = self._grid(old), self._grid(new)
-        if self.beginMoveRows(old, first, last, new, position):
+        if type(self).beginMoveRows(self, old, first, last, new, position):
             self._row_move = origin, target
 
     def _source_rows_moved(self, source, first, last, dest, position):
@@ -577,7 +579,7 @@ class QSortFilterProxyModel(_ProxyModel):
             origin.number_rows()
             if target is not origin:
                 target.number_rows()
-            self.endMoveRows()
+            type(self).endMoveRows(self)
             self._refresh()
         elif source == dest:
             self._refresh()
@@ -590,22 +592,22 @@ class QSortFilterProxyModel(_ProxyModel):
         self._refresh()
 
     def _source_columns_begin(self, action, source_parent, first, last, *move):
-        parent = self.mapFromSource(source_parent)
+        parent = type(self).mapFromSource(self, source_parent)
         if not source_parent.isValid() or parent.isValid():
             grid = self._grid(parent)
             if (action != "Moved"
                     and type(self).filterAcceptsColumn is QSortFilterProxyModel.filterAcceptsColumn):
                 self._column_change = grid, action, first, last
                 if action == "Inserted":
-                    self.beginInsertColumns(parent, first, last)
+                    type(self).beginInsertColumns(self, parent, first, last)
                 else:
-                    self.beginRemoveColumns(parent, first, last)
+                    type(self).beginRemoveColumns(self, parent, first, last)
                     if first == 0 and last + 1 < len(grid.columns):
                         for entry in grid.rows:
                             entry.source = QPersistentModelIndex(entry.source.siblingAtColumn(last + 1))
                 return
         if self._root_grid is not None:
-            self.layoutAboutToBeChanged.emit([], self.HorizontalSortHint)
+            _signal(self, "layoutAboutToBeChanged").emit([], self.HorizontalSortHint)
             self._columns_layout = self._snapshot_source()
 
     def _source_columns_end(self, *args):
@@ -625,31 +627,31 @@ class QSortFilterProxyModel(_ProxyModel):
                     self._number_children(entry)
             grid.columns = list(range(len(grid.columns) + (delta if inserting else -delta)))
             grid.number_rows()
-            (self.endInsertColumns if inserting else self.endRemoveColumns)()
+            (_class_method(self, 'endInsertColumns') if inserting else _class_method(self, "endRemoveColumns"))()
             self._refresh()
         elif self._columns_layout is not None:
             snapshot, self._columns_layout = self._columns_layout, None
             self._restore_layout(snapshot, self.HorizontalSortHint)
 
     def _snapshot_source(self):
-        return [(index, QPersistentModelIndex(self.mapToSource(index))) for index in self.persistentIndexList()]
+        return [(index, QPersistentModelIndex(type(self).mapToSource(self, index))) for index in type(self).persistentIndexList(self)]
 
     def _restore_layout(self, snapshot, hint):
         self._root_grid = None
-        self.changePersistentIndexList([old for old, source in snapshot],
-                                       [self.mapFromSource(source) for old, source in snapshot])
-        self.layoutChanged.emit([], hint)
+        type(self).changePersistentIndexList(self, [old for old, source in snapshot],
+                                       [type(self).mapFromSource(self, source) for old, source in snapshot])
+        _signal(self, "layoutChanged").emit([], hint)
 
     def _rebuild_layout(self, hint):
         if self._root_grid is not None:
-            self.layoutAboutToBeChanged.emit([], hint)
+            _signal(self, "layoutAboutToBeChanged").emit([], hint)
             self._restore_layout(self._snapshot_source(), hint)
 
     def _source_data_changed(self, first, last, roles=None):
         if self._dynamic:
             self._refresh()
         source_parent = first.parent()
-        parent = self.mapFromSource(source_parent)
+        parent = type(self).mapFromSource(self, source_parent)
         if source_parent.isValid() and not parent.isValid():
             return
         grid = self._grid(parent)
@@ -660,4 +662,4 @@ class QSortFilterProxyModel(_ProxyModel):
         column_runs = list(_runs(columns))
         for top, bottom in _runs(row_numbers):
             for left, right in column_runs:
-                self.dataChanged.emit(self.index(top, left, parent), self.index(bottom, right, parent), roles or [])
+                _signal(self, "dataChanged").emit(_virtual(self, "index")(top, left, parent), _virtual(self, "index")(bottom, right, parent), roles or [])

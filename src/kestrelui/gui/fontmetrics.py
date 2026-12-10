@@ -172,7 +172,7 @@ class QFontMetricsF:
             self._dpi = font._dpi
         else:
             self._font = QFont(font)
-            self._dpi = paintDevice.logicalDpiY() if paintDevice is not None else 96.
+            self._dpi = type(paintDevice).logicalDpiY(paintDevice) if paintDevice is not None else 96.
             if self._dpi > 0 and self._dpi != 96 and self._font.pointSizeF() > 0:
                 self._font.setPointSizeF(self._font.pointSizeF() * self._dpi / 96)
             self._spec, self._caps = self._font._spec(), self._font.capitalization()

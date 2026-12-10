@@ -225,19 +225,19 @@ class QSettings(_QObject):
                 self._fallback_locations = tuple(locations)
         self._values = (self._read() or {}) if self._has_location else {}
         if parent is not None:
-            self.setParent(parent)
+            type(self).setParent(self, parent)
 
     def event(self, event):
         """Flush pending settings for an update request."""
         if event.type() == _QEvent.UpdateRequest:
-            self.sync()
+            type(self).sync(self)
             return True
         return super().event(event)
 
     def _destroy(self):
         if not self._deleted:
             if self._pending:
-                self.sync()
+                type(self).sync(self)
             super()._destroy()
 
     @classmethod
@@ -398,7 +398,7 @@ class QSettings(_QObject):
         return _key(frame[1] for frame in self._frames)
 
     def _full_key(self, key, *, grouped=True):
-        parts = (self.group() if grouped else "", key)
+        parts = (type(self).group(self) if grouped else "", key)
         if not self._registry:
             return _key(parts)
         full = _key(str(part).replace("\\", "/").casefold() for part in parts)
@@ -450,7 +450,7 @@ class QSettings(_QObject):
 
     def allKeys(self):
         """Return all keys relative to the current group."""
-        group = self.group()
+        group = type(self).group(self)
         if self._registry:
             group = _key((group.replace("\\", "/").casefold(),))
         prefix = group + "/" if group else ""
@@ -459,11 +459,11 @@ class QSettings(_QObject):
 
     def childKeys(self):
         """Return immediate setting keys in the current group."""
-        return [key for key in self.allKeys() if "/" not in key]
+        return [key for key in type(self).allKeys(self) if "/" not in key]
 
     def childGroups(self):
         """Return immediate subgroup names in the current group."""
-        return sorted({key.split("/", 1)[0] for key in self.allKeys() if "/" in key})
+        return sorted({key.split("/", 1)[0] for key in type(self).allKeys(self) if "/" in key})
 
     def beginGroup(self, prefix):
         """Make subsequent keys relative to the named subgroup."""
@@ -476,7 +476,7 @@ class QSettings(_QObject):
 
     def beginReadArray(self, prefix):
         """Enter an array and return its recorded length."""
-        count = self.value(_key((prefix, "size")), 0, type=int)
+        count = type(self).value(self, _key((prefix, "size")), 0, type=int)
         prefix = _key((prefix,))
         self._frames.append(["array", prefix, prefix, None, 0])
         return count
@@ -500,7 +500,7 @@ class QSettings(_QObject):
         if self._frames and self._frames[-1][0] == "array":
             _, _, prefix, size, count = self._frames.pop()
             if size is not None:
-                self.setValue(_key((prefix, "size")), count if size < 0 else size)
+                type(self).setValue(self, _key((prefix, "size")), count if size < 0 else size)
 
     def sync(self):
         """Reload external changes and write pending modifications."""
@@ -565,4 +565,4 @@ class QSettings(_QObject):
 
     def __del__(self):
         if getattr(self, "_pending", None):
-            self.sync()
+            type(self).sync(self)

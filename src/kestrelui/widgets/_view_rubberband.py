@@ -1,5 +1,6 @@
 """Rectangular selection gesture shared by item-view viewports."""
 
+from kestrelui.core._dispatch import _class_method, _virtual
 from kestrelui.core import QItemSelection, QRect, Qt
 
 from .rubberband import QRubberBand
@@ -30,7 +31,7 @@ class _ViewRubberBand:
         visible = getattr(type(view), "isSelectionRectVisible", None)
         if visible is None or visible(view):
             self.band.show()
-        width = view.viewport().width()
+        width = _class_method(view.viewport(), "width")()
         xoffset, yoffset = view._offsets(width)
         selected = QItemSelection()
         for slot in view._paint_slots(rect, xoffset, yoffset, width):
@@ -40,7 +41,7 @@ class _ViewRubberBand:
             for column, left, span in view._column_rects(slot, width):
                 cell = view._rtl_rect(QRect(left - xoffset, top, span, height), width)
                 if cell.intersects(rect):
-                    index = view.model().index(row, column, parent)
+                    index = _virtual(type(view).model(view), "index")(row, column, parent)
                     flags = index.flags()
                     if flags & Qt.ItemIsEnabled and flags & Qt.ItemIsSelectable:
                         selected.select(index, index)

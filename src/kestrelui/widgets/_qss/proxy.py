@@ -1,5 +1,6 @@
 """Stylesheet interception layered over the current widget style."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import Qt
 from kestrelui.gui import QPainterPath, QPalette
 
@@ -21,11 +22,11 @@ def _rule(widget, part=""):
 
 
 def _owner_part(widget, part):
-    owner = widget.parentWidget()
+    owner = type(widget).parentWidget(widget)
     context = owner._qss_context if owner is not None else None
     if context is None:
         return EMPTY
-    return context.resolve(owner, part, {"hover": widget.underMouse(),
+    return context.resolve(owner, part, {"hover": type(widget).underMouse(widget),
                                          "pressed": getattr(widget, "_anchor", None) is not None})
 
 
@@ -51,7 +52,7 @@ class StyleSheetStyle(QProxyStyle):
         """Remove the widget's stylesheet overlays until polish runs."""
         if hasattr(target, "_qss_context"):
             self._engine.unpolish(target)
-        self._base_style.unpolish(target)
+        _virtual(self._base_style, "unpolish")(target)
 
     def drawPrimitive(self, element, option, painter, widget=None):
         """Draw styled panels and retain independent content primitives."""
@@ -91,7 +92,7 @@ class StyleSheetStyle(QProxyStyle):
         if element in (self.PE_PanelLineEdit, self.PE_FrameLineEdit, TEXT_EDIT_PANEL) and rule.box:
             return
         if element == STATUS_PANEL:
-            self._base_style.drawPrimitive(element, option, painter, widget)
+            _virtual(self._base_style, "drawPrimitive")(element, option, painter, widget)
             item = _rule(widget, "item")
             if item.box:
                 for child, _, _ in widget._items:
@@ -120,7 +121,7 @@ class StyleSheetStyle(QProxyStyle):
                 draw_box(painter, widget, separator, option.rect)
                 draw_image(painter, separator, option.rect)
                 return
-        return self._base_style.drawPrimitive(element, option, painter, widget)
+        return _virtual(self._base_style, "drawPrimitive")(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
         """Draw push buttons, splitter handles, and size-grip images."""
@@ -129,7 +130,7 @@ class StyleSheetStyle(QProxyStyle):
             indicator = has_parts(widget, ("indicator",)) and bool(option.features & option.HasCheckIndicator)
             if item.values or indicator:
                 return _views._item(self._base_style, option, painter, widget, part=item, proxy=self)
-            return self._base_style.drawControl(element, option, painter, widget)
+            return _virtual(self._base_style, "drawControl")(element, option, painter, widget)
         if element == self.CE_Header and has_parts(widget, ("section", "up-arrow", "down-arrow")):
             if views.header_draw(self._base_style, option, painter, widget):
                 return
@@ -167,7 +168,7 @@ class StyleSheetStyle(QProxyStyle):
         if element == self.CE_SizeGrip and "image" in rule.values:
             draw_image(painter, rule, option.rect)
             return
-        return self._base_style.drawControl(element, option, painter, widget)
+        return _virtual(self._base_style, "drawControl")(element, option, painter, widget)
 
     def drawComplexControl(self, control, option, painter, widget=None):
         """Draw titled group frames and tool buttons with stylesheet geometry."""
@@ -186,7 +187,7 @@ class StyleSheetStyle(QProxyStyle):
             option = QStyleOptionSlider(option)
             option.rect = rule.metrics(widget).rects(option.rect)["content"]
         if control == self.CC_ToolButton and getattr(widget, "_qss_class_name", None) == "QTableCornerButton":
-            section = widget._qss_rule("section", {"hover": widget.underMouse(), "pressed": widget.isDown()})
+            section = widget._qss_rule("section", {"hover": type(widget).underMouse(widget), "pressed": type(widget).isDown(widget)})
             if paint(painter, widget, section, option.rect):
                 return
         if control == self.CC_ToolButton and (rule.box or rule.get("text-align") is not None
@@ -196,7 +197,7 @@ class StyleSheetStyle(QProxyStyle):
         if control == self.CC_GroupBox and widget is not None:
             if controls.group_box(self._base_style, option, painter, widget, rule, _rule(widget, "title")):
                 return
-        return self._base_style.drawComplexControl(control, option, painter, widget)
+        return _virtual(self._base_style, "drawComplexControl")(control, option, painter, widget)
 
     def subControlRect(self, control, option, subControl, widget=None):
         """Return the same part bounds used by painting and input."""
@@ -218,7 +219,7 @@ class StyleSheetStyle(QProxyStyle):
                 return ranges.slider_rect(base, option, subControl, widget)
             if control == self.CC_ScrollBar and ranges.scroll_active(widget):
                 return ranges.scroll_rect(base, option, subControl, widget)
-        return base.subControlRect(control, option, subControl, widget)
+        return _virtual(base, "subControlRect")(control, option, subControl, widget)
 
     def hitTestComplexControl(self, control, option, pos, widget=None):
         """Check styled hit regions in front-to-back order."""
@@ -246,7 +247,7 @@ class StyleSheetStyle(QProxyStyle):
                         return sub
                 return self.SC_None
         if parts:
-            return next((part for part in parts if self.subControlRect(control, option, part, widget).contains(pos)),
+            return next((part for part in parts if _virtual(self, "subControlRect")(control, option, part, widget).contains(pos)),
                         self.SC_None)
         return self._base_style.hitTestComplexControl(control, option, pos, widget)
 
@@ -281,7 +282,7 @@ class StyleSheetStyle(QProxyStyle):
                 return chrome.toolbar_handle(option, widget)
             if element in (self.SE_DockWidgetCloseButton, self.SE_DockWidgetFloatButton, self.SE_DockWidgetTitleBarText):
                 if hasattr(widget, "_title_option"):
-                    title = widget._title_option() if option.rect == widget.rect() else option
+                    title = widget._title_option() if option.rect == type(widget).rect(widget) else option
                     if element == self.SE_DockWidgetTitleBarText:
                         return chrome.dock_title_rect(title, widget)
                     return dict(chrome.dock_buttons(title, widget))[element]
@@ -307,7 +308,7 @@ class StyleSheetStyle(QProxyStyle):
             from ..style.kestrel._base import focus_ring_path
 
             probe = widget._option()
-            handle = self.subControlRect(self.CC_Slider, probe, self.SC_SliderHandle, widget)
+            handle = _virtual(self, "subControlRect")(self.CC_Slider, probe, self.SC_SliderHandle, widget)
             return focus_ring_path(handle, min(handle.width(), handle.height()) / 2)
         indicator = getattr(widget, "_kestrel_focus_indicator", None)
         if indicator is not None and inputs.choice_active(widget):
@@ -316,9 +317,9 @@ class StyleSheetStyle(QProxyStyle):
 
             button = QStyleOptionButton()
             widget.initStyleOption(button)
-            rect = self.subElementRect(indicator[0], button, widget)
+            rect = _virtual(self, "subElementRect")(indicator[0], button, widget)
             return focus_ring_path(rect, indicator[1])
-        return self._base_style.focusRingPath(option, widget)
+        return type(self._base_style).focusRingPath(self._base_style, option, widget)
 
     def sizeFromContents(self, kind, option, size, widget=None):
         """Apply stylesheet box sizing to push and tool button measurements."""
@@ -333,10 +334,10 @@ class StyleSheetStyle(QProxyStyle):
         """Resolve stylesheet metrics used by layouts and splitter geometry."""
         rule = _rule(widget)
         if metric == self.PM_ScrollBarExtent and getattr(widget, "_scrollbar", False) and ranges.scroll_active(widget):
-            axis = "height" if widget.orientation() == Qt.Horizontal else "width"
+            axis = "height" if type(widget).orientation(widget) == Qt.Horizontal else "width"
             box = rule.metrics(widget)
             inset = box.insets[0] + box.insets[2] if axis == "height" else box.insets[1] + box.insets[3]
-            return max(1, box.length(axis, self._base_style.pixelMetric(metric, option, widget)) + inset)
+            return max(1, box.length(axis, _virtual(self._base_style, "pixelMetric")(metric, option, widget)) + inset)
         if metric in (self.PM_IndicatorWidth, self.PM_IndicatorHeight,
                       self.PM_ExclusiveIndicatorWidth, self.PM_ExclusiveIndicatorHeight) and has_parts(widget, ("indicator",)):
             from kestrelui.core import QSize
@@ -357,7 +358,7 @@ class StyleSheetStyle(QProxyStyle):
             return rule.metrics(widget).length("spacing")
         if metric in (self.PM_ButtonIconSize, self.PM_SmallIconSize) and rule.get("icon-size") is not None:
             return rule.metrics(widget).length("icon-size")
-        return self._base_style.pixelMetric(metric, option, widget)
+        return _virtual(self._base_style, "pixelMetric")(metric, option, widget)
 
     def styleHint(self, hint, option=None, widget=None, returnData=None):
         """Supply stylesheet-specific password echo hints."""
@@ -375,4 +376,4 @@ class StyleSheetStyle(QProxyStyle):
             value = _rule(widget).get(name)
             if value is not None:
                 return value
-        return self._base_style.styleHint(hint, option, widget, returnData)
+        return _virtual(self._base_style, "styleHint")(hint, option, widget, returnData)

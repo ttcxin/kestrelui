@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, Qt, Signal, delete
 from kestrelui.gui import QFont, QPalette
 from kestrelui.gui.keysequence import _platform
@@ -130,10 +131,10 @@ class QWizardPage(_WidgetProperties, QWidget):
             self._field_changed()
 
     def _update_complete(self):
-        complete = bool(self.isComplete())
+        complete = bool(_virtual(self, "isComplete")())
         if complete != self._last_complete:
             self._last_complete = complete
-            self.completeChanged.emit()
+            _signal(self, "completeChanged").emit()
             return True
         return False
 
@@ -188,7 +189,7 @@ class QWizardPage(_WidgetProperties, QWidget):
 
     def isFinalPage(self):
         """Return whether the wizard may finish here."""
-        return self._final or self.nextId() == -1
+        return self._final or _virtual(self, "nextId")() == -1
 
     def setFinalPage(self, finalPage):
         """Allow finishing on this page even if more pages follow."""
@@ -276,96 +277,96 @@ class QWizard(_WidgetProperties, QDialog):
         self._side_widget = None
         self._steps = False
         self._step_labels = {}
-        self.setMinimumSize(440, 280)
+        type(self).setMinimumSize(self, 440, 280)
         column = QVBoxLayout(self)
         self._heading = QLabel("", self)
-        font = QFont(self.font())
+        font = QFont(type(self).font(self))
         font.setPixelSize(15)
         font.setWeight(QFont.DemiBold)
-        self._heading.setFont(font)
-        self._heading.setWordWrap(True)
+        type(self._heading).setFont(self._heading, font)
+        type(self._heading).setWordWrap(self._heading, True)
         self._subheading = QLabel("", self)
-        self._subheading.setForegroundRole(QPalette.PlaceholderText)
-        self._subheading.setWordWrap(True)
-        column.addWidget(self._heading)
-        column.addWidget(self._subheading)
+        type(self._subheading).setForegroundRole(self._subheading, QPalette.PlaceholderText)
+        type(self._subheading).setWordWrap(self._subheading, True)
+        type(column).addWidget(column, self._heading)
+        type(column).addWidget(column, self._subheading)
         self._body = QHBoxLayout()
-        column.addLayout(self._body, 1)
+        type(column).addLayout(column, self._body, 1)
         self._step_panel = QWidget(self)
-        self._step_panel.setMinimumWidth(112)
+        type(self._step_panel).setMinimumWidth(self._step_panel, 112)
         self._step_layout = QVBoxLayout(self._step_panel)
-        self._step_layout.setContentsMargins(0, 4, 12, 0)
-        self._body.addWidget(self._step_panel)
+        type(self._step_layout).setContentsMargins(self._step_layout, 0, 4, 12, 0)
+        type(self._body).addWidget(self._body, self._step_panel)
         self._stack = QStackedWidget(self)
-        self._body.addWidget(self._stack, 1)
+        type(self._body).addWidget(self._body, self._stack, 1)
         self._footer = QHBoxLayout()
-        column.addLayout(self._footer)
+        type(column).addLayout(column, self._footer)
         self._buttons = {}
         self._button_layout = None
         actions = {
-            self.BackButton: self.back, self.NextButton: self.next, self.CommitButton: self.next,
-            self.FinishButton: self.accept, self.CancelButton: self.reject, self.HelpButton: self._request_help,
+            self.BackButton: _class_method(self, "back"), self.NextButton: _class_method(self, "next"), self.CommitButton: _class_method(self, "next"),
+            self.FinishButton: _virtual(self, "accept"), self.CancelButton: _virtual(self, "reject"), self.HelpButton: self._request_help,
         }
         for role in self.WizardButton:
             if role in (self.Stretch, self.NoButton):
                 continue
             button = QPushButton(self)
-            button.setAutoDefault(False)
+            type(button).setAutoDefault(button, False)
             self._buttons[role] = button
             if role in actions:
-                button.clicked.connect(actions[role])
+                _signal(button, "clicked").connect(actions[role])
             else:
-                button.clicked.connect(lambda checked=False, which=role: self.customButtonClicked.emit(which))
+                _signal(button, "clicked").connect(lambda checked=False, which=role: _signal(self, "customButtonClicked").emit(which))
         self._arrange_buttons()
         self._refresh()
 
     def _request_help(self):
-        self.helpRequested.emit()
+        _signal(self, "helpRequested").emit()
 
     def changeEvent(self, event):
         """Mirror the side panel and navigation footer when direction changes."""
         if event.type() == QEvent.LayoutDirectionChange and hasattr(self, "_footer"):
-            direction = QHBoxLayout.RightToLeft if self.layoutDirection() == Qt.RightToLeft else QHBoxLayout.LeftToRight
+            direction = QHBoxLayout.RightToLeft if type(self).layoutDirection(self) == Qt.RightToLeft else QHBoxLayout.LeftToRight
             self._body.setDirection(direction)
             self._footer.setDirection(direction)
         super().changeEvent(event)
 
     def _arrange_buttons(self):
-        while self._footer.count():
+        while _virtual(self._footer, "count")():
             self._footer.takeAt(0)
         order = self._button_layout
         if order is None:
             order = [self.HelpButton, self.Stretch, self.BackButton, self.NextButton,
                      self.CommitButton, self.FinishButton, self.CancelButton]
-            if self.testOption(self.CancelButtonOnLeft) or self._platform_name == "mac":
+            if type(self).testOption(self, self.CancelButtonOnLeft) or self._platform_name == "mac":
                 order.remove(self.CancelButton)
                 order.insert(2, self.CancelButton)
-            if self.testOption(self.HelpButtonOnRight):
+            if type(self).testOption(self, self.HelpButtonOnRight):
                 order.remove(self.HelpButton)
                 order.append(self.HelpButton)
             order[2:2] = [self.CustomButton1, self.CustomButton2, self.CustomButton3]
         previous = None
         for role in order:
             if role == self.Stretch:
-                self._footer.addStretch()
+                type(self._footer).addStretch(self._footer)
             elif role in self._buttons:
                 button = self._buttons[role]
-                self._footer.addWidget(button)
+                type(self._footer).addWidget(self._footer, button)
                 if previous is not None:
-                    self.setTabOrder(previous, button)
+                    type(self).setTabOrder(previous, button)
                 previous = button
         self._displayed_roles = set(order)
 
     def _refresh(self):
-        page = self.currentPage()
+        page = type(self).currentPage(self)
         title = page.title() if page is not None else ""
-        subtitle = page.subTitle() if page is not None and not self.testOption(self.IgnoreSubTitles) else ""
-        self._heading.setText(title)
-        self._heading.setVisible(bool(title))
-        self._subheading.setText(subtitle)
-        self._subheading.setVisible(bool(subtitle))
+        subtitle = page.subTitle() if page is not None and not type(self).testOption(self, self.IgnoreSubTitles) else ""
+        type(self._heading).setText(self._heading, title)
+        _virtual(self._heading, "setVisible")(bool(title))
+        type(self._subheading).setText(self._subheading, subtitle)
+        _virtual(self._subheading, "setVisible")(bool(subtitle))
         self._refresh_steps()
-        next_page = self.nextId() if page is not None else -1
+        next_page = _virtual(self, "nextId")() if page is not None else -1
         has_next = next_page in self._pages
         final = page is not None and page.isFinalPage()
         commit = has_next and page.isCommitPage()
@@ -373,41 +374,41 @@ class QWizard(_WidgetProperties, QDialog):
         can_back = len(self._history) > 1 and not self._pages[self._history[-2]].isCommitPage()
         visible = {
             self.BackButton: page is not None and not (
-                (not can_back and len(self._history) == 1 and self.testOption(self.NoBackButtonOnStartPage))
-                or (not has_next and self.testOption(self.NoBackButtonOnLastPage))),
-            self.NextButton: (has_next and not commit) or (page is not None and self.testOption(self.HaveNextButtonOnLastPage)),
+                (not can_back and len(self._history) == 1 and type(self).testOption(self, self.NoBackButtonOnStartPage))
+                or (not has_next and type(self).testOption(self, self.NoBackButtonOnLastPage))),
+            self.NextButton: (has_next and not commit) or (page is not None and type(self).testOption(self, self.HaveNextButtonOnLastPage)),
             self.CommitButton: commit,
-            self.FinishButton: final or (page is not None and self.testOption(self.HaveFinishButtonOnEarlyPages)),
-            self.CancelButton: not (self.testOption(self.NoCancelButton) or
-                                    (final and self.testOption(self.NoCancelButtonOnLastPage))),
-            self.HelpButton: self.testOption(self.HaveHelpButton),
-            self.CustomButton1: self.testOption(self.HaveCustomButton1),
-            self.CustomButton2: self.testOption(self.HaveCustomButton2),
-            self.CustomButton3: self.testOption(self.HaveCustomButton3),
+            self.FinishButton: final or (page is not None and type(self).testOption(self, self.HaveFinishButtonOnEarlyPages)),
+            self.CancelButton: not (type(self).testOption(self, self.NoCancelButton) or
+                                    (final and type(self).testOption(self, self.NoCancelButtonOnLastPage))),
+            self.HelpButton: type(self).testOption(self, self.HaveHelpButton),
+            self.CustomButton1: type(self).testOption(self, self.HaveCustomButton1),
+            self.CustomButton2: type(self).testOption(self, self.HaveCustomButton2),
+            self.CustomButton3: type(self).testOption(self, self.HaveCustomButton3),
         }
         enabled = {
-            self.BackButton: can_back and (has_next or not self.testOption(self.DisabledBackButtonOnLastPage)),
+            self.BackButton: can_back and (has_next or not type(self).testOption(self, self.DisabledBackButtonOnLastPage)),
             self.NextButton: complete and has_next and not commit,
             self.CommitButton: complete and commit,
             self.FinishButton: complete and final,
         }
         default = (self.CommitButton if commit else self.NextButton) if has_next else self.FinishButton
         for role, button in self._buttons.items():
-            text = page.buttonText(role) if page is not None and role in page._button_texts else self.buttonText(role)
-            if button.text() != text:
-                button.setText(text)
+            text = page.buttonText(role) if page is not None and role in page._button_texts else type(self).buttonText(self, role)
+            if type(button).text(button) != text:
+                type(button).setText(button, text)
             showing = bool(visible.get(role) and role in self._displayed_roles)
-            button.setVisible(showing)
-            button.setEnabled(enabled.get(role, True))
-            button.setDefault(showing and role == default and not self.testOption(self.NoDefaultButton))
-        if self.isVisible():
+            _virtual(button, "setVisible")(showing)
+            type(button).setEnabled(button, enabled.get(role, True))
+            type(button).setDefault(button, showing and role == default and not type(self).testOption(self, self.NoDefaultButton))
+        if type(self).isVisible(self):
             type(self).layout(self).activate()
 
     def _refresh_steps(self):
-        self._step_panel.setVisible(self._steps and bool(self._pages) and self._side_widget is None)
+        _virtual(self._step_panel, "setVisible")(self._steps and bool(self._pages) and self._side_widget is None)
         if not self._steps:
             return
-        ids = self.pageIds()
+        ids = type(self).pageIds(self)
         if ids != list(self._step_labels):
             while self._step_layout.count():
                 item = self._step_layout.takeAt(0)
@@ -420,10 +421,10 @@ class QWizard(_WidgetProperties, QDialog):
                 self._step_layout.addWidget(label)
             self._step_layout.addStretch()
         for id, label in self._step_labels.items():
-            current = id == self.currentId()
+            current = id == type(self).currentId(self)
             label.setText(self._pages[id].title())
             label.setForegroundRole(QPalette.Highlight if current else QPalette.PlaceholderText)
-            font = QFont(self.font())
+            font = QFont(type(self).font(self))
             font.setWeight(QFont.DemiBold if current else QFont.Normal)
             label.setFont(font)
 
@@ -460,7 +461,7 @@ class QWizard(_WidgetProperties, QDialog):
     def addPage(self, page):
         """Add a page under the next available ID."""
         id = max(self._pages, default=-1) + 1
-        self.setPage(id, page)
+        type(self).setPage(self, id, page)
         return id
 
     def setPage(self, id, page):
@@ -471,20 +472,20 @@ class QWizard(_WidgetProperties, QDialog):
         self._pages[id] = page
         page._wizard = self
         self._stack.addWidget(page)
-        if page is not self.currentPage():
+        if page is not type(self).currentPage(self):
             page.hide()
         page.completeChanged.connect(self._refresh)
         self._refresh()
-        self.pageAdded.emit(id)
-        if self.isVisible() and self.currentId() == -1:
-            self.restart()
+        _signal(self, "pageAdded").emit(id)
+        if type(self).isVisible(self) and type(self).currentId(self) == -1:
+            type(self).restart(self)
 
     def removePage(self, id):
         """Remove a page and update navigation history."""
-        page = self.page(id)
+        page = type(self).page(self, id)
         if page is None:
             return
-        was_current = id == self.currentId()
+        was_current = id == type(self).currentId(self)
         if id in self._initialized:
             page.cleanupPage()
             self._initialized.discard(id)
@@ -497,16 +498,16 @@ class QWizard(_WidgetProperties, QDialog):
         page._wizard = None
         if was_current:
             if self._history:
-                self._show_page(self.currentId())
-            elif self.isVisible() and self._pages:
-                self.restart()
+                self._show_page(type(self).currentId(self))
+            elif type(self).isVisible(self) and self._pages:
+                type(self).restart(self)
             else:
-                self.currentIdChanged.emit(-1)
-        if self.currentPage() is None:
+                _signal(self, "currentIdChanged").emit(-1)
+        if type(self).currentPage(self) is None:
             for candidate in self._pages.values():
                 candidate.hide()
         self._refresh()
-        self.pageRemoved.emit(id)
+        _signal(self, "pageRemoved").emit(id)
 
     def currentId(self):
         """Return the current page ID or -1."""
@@ -514,7 +515,7 @@ class QWizard(_WidgetProperties, QDialog):
 
     def currentPage(self):
         """Return the currently displayed page."""
-        return self.page(self.currentId())
+        return type(self).page(self, type(self).currentId(self))
 
     def startId(self):
         """Return the explicitly selected or lowest page ID."""
@@ -531,7 +532,7 @@ class QWizard(_WidgetProperties, QDialog):
 
     def visitedPages(self):
         """Return the page IDs on the current navigation path."""
-        return self.visitedIds()
+        return type(self).visitedIds(self)
 
     def hasVisitedPage(self, id):
         """Return whether an ID is on the current path."""
@@ -560,12 +561,12 @@ class QWizard(_WidgetProperties, QDialog):
 
     def nextId(self):
         """Return the next page ID proposed by the current page."""
-        page = self.currentPage()
+        page = type(self).currentPage(self)
         return page.nextId() if page is not None else -1
 
     def validateCurrentPage(self):
         """Run the current page's forward-navigation validation."""
-        page = self.currentPage()
+        page = type(self).currentPage(self)
         return page is None or page.validatePage()
 
     def initializePage(self, id):
@@ -582,24 +583,24 @@ class QWizard(_WidgetProperties, QDialog):
             for field in page._registered_fields.values():
                 field.initial = field.read()
             self._initialized.add(id)
-            self.initializePage(id)
+            _virtual(self, "initializePage")(id)
         self._stack.setCurrentWidget(page)
         for other in self._pages.values():
             other.setVisible(other is page)
         self._refresh()
-        focus = next((child for child in self.window()._focus_chain
+        focus = next((child for child in type(self).window(self)._focus_chain
                       if page.isAncestorOf(child) and child.isVisibleTo(page)
                       and child.isEnabled() and child.focusPolicy() & Qt.TabFocus), None)
         if focus is not None:
             focus.setFocus()
-        self.currentIdChanged.emit(id)
+        _signal(self, "currentIdChanged").emit(id)
 
     def next(self):
         """Validate the current page and advance to the proposed ID."""
-        page = self.currentPage()
-        if page is None or not page.isComplete() or not self.validateCurrentPage():
+        page = type(self).currentPage(self)
+        if page is None or not page.isComplete() or not _virtual(self, "validateCurrentPage")():
             return
-        id = self.nextId()
+        id = _virtual(self, "nextId")()
         if id in self._pages and id not in self._history:
             self._history.append(id)
             self._show_page(id)
@@ -609,36 +610,36 @@ class QWizard(_WidgetProperties, QDialog):
         if len(self._history) < 2 or self._pages[self._history[-2]].isCommitPage():
             return
         id = self._history.pop()
-        if not self.testOption(self.IndependentPages):
-            self.cleanupPage(id)
+        if not type(self).testOption(self, self.IndependentPages):
+            _virtual(self, "cleanupPage")(id)
             self._initialized.discard(id)
-        self._show_page(self.currentId())
+        self._show_page(type(self).currentId(self))
 
     def restart(self):
         """Clear the navigation path, clean up initialized pages, and open the start page."""
-        for id in reversed(self.pageIds()):
+        for id in reversed(type(self).pageIds(self)):
             if id in self._initialized:
-                self.cleanupPage(id)
+                _virtual(self, "cleanupPage")(id)
         self._initialized.clear()
         self._history.clear()
-        id = self.startId()
+        id = type(self).startId(self)
         if id in self._pages:
             self._history.append(id)
             self._show_page(id)
         else:
             self._refresh()
-            self.currentIdChanged.emit(-1)
+            _signal(self, "currentIdChanged").emit(-1)
 
     def showEvent(self, event):
         """Initialize the start page when the dialog is first shown."""
-        if self.currentPage() is None and self._pages:
-            self.restart()
+        if type(self).currentPage(self) is None and self._pages:
+            type(self).restart(self)
         super().showEvent(event)
 
     def accept(self):
         """Validate a complete final page before accepting the wizard."""
-        page = self.currentPage()
-        if page is None or (page.isFinalPage() and page.isComplete() and self.validateCurrentPage()):
+        page = type(self).currentPage(self)
+        if page is None or (page.isFinalPage() and page.isComplete() and _virtual(self, "validateCurrentPage")()):
             super().accept()
 
     def options(self):
@@ -655,7 +656,7 @@ class QWizard(_WidgetProperties, QDialog):
 
     def setOption(self, option, on=True):
         """Set or clear an option flag."""
-        self.setOptions(self._options | option if on else self._options & ~option)
+        type(self).setOptions(self, self._options | option if on else self._options & ~option)
 
     def testOption(self, option):
         """Return whether an option flag is active."""

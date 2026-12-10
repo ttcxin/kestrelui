@@ -25,10 +25,10 @@ class QRubberBand(QWidget):
         flags = Qt.ToolTip | Qt.FramelessWindowHint if parent is None else Qt.Widget
         super().__init__(parent, flags)
         self._shape = self.Shape(shape)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_QuitOnClose, False)
+        type(self).setAttribute(self, Qt.WA_TransparentForMouseEvents)
+        type(self).setAttribute(self, Qt.WA_ShowWithoutActivating)
+        type(self).setAttribute(self, Qt.WA_TranslucentBackground)
+        type(self).setAttribute(self, Qt.WA_QuitOnClose, False)
 
     def shape(self):
         """Return the construction-time band shape."""
@@ -42,11 +42,11 @@ class QRubberBand(QWidget):
 
     def showEvent(self, event):
         """Position the band above its sibling widgets."""
-        self.raise_()
+        type(self).raise_(self)
 
     def paintEvent(self, event):
         """Draw the current band."""
         option = QStyleOptionRubberBand()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawPrimitive(RUBBER_BAND, option)

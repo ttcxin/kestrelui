@@ -45,8 +45,8 @@ def _status(style, option, painter, widget):
     if rule is None or not rule.box:
         painter.fillRect(rect, palette.brush(QPalette.Window))
         painter.fillRect(0, 0, rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
-    if widget.currentMessage():
-        font = QFont(widget.font())
+    if type(widget).currentMessage(widget):
+        font = QFont(type(widget).font(widget))
         if rule is None or not rule.font:
             font.setPixelSize(12)
         painter.setFont(font)
@@ -65,11 +65,11 @@ def _dock_title(style, option, painter, widget):
     palette = option.palette
     painter.fillRect(option.rect, palette.brush(QPalette.Window))
     painter.fillRect(0, 27, option.rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
-    rect = QRect(8, 0, max(0, widget.width() - (40 if widget._close_button.isVisible() else 16)), 28)
+    rect = QRect(8, 0, max(0, type(widget).width(widget) - (40 if type(widget._close_button).isVisible(widget._close_button) else 16)), 28)
     rect = QStyle.visualRect(option.direction, option.rect, rect)
     font = type(widget).font(widget)
     font.setWeight(QFont.DemiBold)
-    _draw_chrome_title(painter, rect, option.direction, widget.windowTitle(), font,
+    _draw_chrome_title(painter, rect, option.direction, type(widget).windowTitle(widget), font,
                        palette.color(QPalette.WindowText))
 
 
@@ -88,14 +88,14 @@ def _chrome_button(style, option, painter, widget):
     palette = option.palette
     dark = _dark_palette(palette)
     painter.setRenderHint(painter.Antialiasing)
-    if widget.isDown():
+    if type(widget).isDown(widget):
         option.state |= QStyle.State_Sunken
     hover, press = _motion(style, option, widget)
     if hover or press:
         fill = tokenColor("hover", dark)
         fill.setAlphaF(hover)
         rounded(painter, option.rect, 6, _blend(fill, tokenColor("pressed", dark), press))
-    rect = QRect((widget.width() - 16) // 2, (widget.height() - 16) // 2, 16, 16)
+    rect = QRect((type(widget).width(widget) - 16) // 2, (type(widget).height(widget) - 16) // 2, 16, 16)
     style.drawGlyph(widget._glyph, painter, rect, palette, palette.color(QPalette.PlaceholderText))
 
 

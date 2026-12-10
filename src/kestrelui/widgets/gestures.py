@@ -66,7 +66,7 @@ class QPanGesture(QGesture):
 
     def delta(self):
         """Return the change of offset since the previous event."""
-        return self.offset() - self.lastOffset()
+        return type(self).offset(self) - type(self).lastOffset(self)
 
 
 class QPinchGesture(QGesture):
@@ -102,13 +102,13 @@ class QSwipeGesture(QGesture):
     def horizontalDirection(self):
         """Return the direction of the horizontal component."""
         from math import cos, radians
-        value = cos(radians(self.swipeAngle()))
+        value = cos(radians(type(self).swipeAngle(self)))
         return self.NoDirection if abs(value) < 1e-8 else self.Right if value > 0 else self.Left
 
     def verticalDirection(self):
         """Return the direction of the vertical component."""
         from math import radians, sin
-        value = sin(radians(self.swipeAngle()))
+        value = sin(radians(type(self).swipeAngle(self)))
         return self.NoDirection if abs(value) < 1e-8 else self.Up if value > 0 else self.Down
 
 

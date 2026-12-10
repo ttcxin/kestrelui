@@ -3,6 +3,7 @@
 from enum import IntEnum
 from weakref import ref
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QMimeData, QPoint, QRect, QRectF as _QRectF, QSize, Qt, QTimer, Signal
 from kestrelui.gui import QDrag, QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
 from kestrelui.gui.accessible import QAccessible as _Accessible
@@ -67,38 +68,38 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         self._layout_connections = ()
         self._drag_point = self._double_click = None
         self._text_drag_press = self._drop_cursor = None
-        self.setAcceptDrops(True)
+        type(self).setAcceptDrops(self, True)
         self._dragged = False
         self._ime_pending = False
         self._input_hints = Qt.InputMethodHint(0)
         self._blink = QTimer(self)
-        self._blink.timeout.connect(self._blink_caret)
+        _signal(self._blink, "timeout").connect(self._blink_caret)
         self._drag_timer = QTimer(self)
-        self._drag_timer.timeout.connect(self._drag_scroll)
+        _signal(self._drag_timer, "timeout").connect(self._drag_scroll)
         self._init_view()
-        self._palette_link = self.palette().color(QPalette.Link).rgba()
-        self.setAttribute(Qt.WA_InputMethodEnabled)
-        self.setDocument(None)
+        self._palette_link = type(self).palette(self).color(QPalette.Link).rgba()
+        type(self).setAttribute(self, Qt.WA_InputMethodEnabled)
+        type(self).setDocument(self, None)
         if text:
-            self.setPlainText(text)
+            type(self).setPlainText(self, text)
 
     def _document_connections(self, document):
         return (
-            (document.contentsChange, self._contents_change),
-            (document.contentsChanged, self._doc_changed),
-            (document.blockCountChanged, self.blockCountChanged),
-            (document.modificationChanged, self.modificationChanged),
-            (document.undoAvailable, self.undoAvailable),
-            (document.redoAvailable, self.redoAvailable),
-            (document.documentLayoutChanged, self._connect_document_layout),
+            (_signal(document, "contentsChange"), self._contents_change),
+            (_signal(document, "contentsChanged"), self._doc_changed),
+            (_signal(document, "blockCountChanged"), _signal(self, "blockCountChanged")),
+            (_signal(document, "modificationChanged"), _signal(self, "modificationChanged")),
+            (_signal(document, "undoAvailable"), _signal(self, "undoAvailable")),
+            (_signal(document, "redoAvailable"), _signal(self, "redoAvailable")),
+            (_signal(document, "documentLayoutChanged"), self._connect_document_layout),
         )
 
     def _connect_document_layout(self):
         for connection in self._layout_connections:
             connection._disconnect()
-        layout = self._doc.documentLayout()
+        layout = type(self._doc).documentLayout(self._doc)
         self._layout_connections = (
-            layout.update.connect(self._layout_changed),
+            _signal(layout, "update").connect(self._layout_changed),
             layout._connect_viewport_size(self._layout_viewport),
         )
         self._layout_changed()
@@ -107,7 +108,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         """Print the editor document, honoring selection and current-page requests."""
         from kestrelui.gui._documentprint import print_document
 
-        print_document(self.document(), device, self.textCursor())
+        print_document(type(self).document(self), device, type(self).textCursor(self))
 
     print = print_
 
@@ -131,18 +132,18 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         if owned and self._plain_layout:
             from . import QPlainTextDocumentLayout
 
-            self._doc.setDocumentLayout(QPlainTextDocumentLayout(self._doc))
+            type(self._doc).setDocumentLayout(self._doc, QPlainTextDocumentLayout(self._doc))
         self._cursor = QTextCursor(self._doc)
         self._cursor._view = self._view_ref
         for signal, slot in self._document_connections(self._doc):
             signal.connect(slot)
         self._connect_document_layout()
         if owned:
-            self._doc.setDefaultFont(self.font())
-        option = self._doc.defaultTextOption()
+            type(self._doc).setDefaultFont(self._doc, type(self).font(self))
+        option = type(self._doc).defaultTextOption(self._doc)
         if option.tabStopDistance() <= 0.:
             option.setTabStopDistance(80.)
-            self._doc.setDefaultTextOption(option)
+            type(self._doc).setDefaultTextOption(self._doc, option)
         self._word_wrap = option.wrapMode()
         self._set_document_wrap()
         self._extra.clear()
@@ -150,13 +151,13 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         self._reset_view()
         if old is not None:
             if old_count != self._doc.blockCount():
-                self.blockCountChanged.emit(self._doc.blockCount())
-            for signal, before, after in zip((self.undoAvailable, self.redoAvailable, self.modificationChanged), old_flags,
+                _signal(self, "blockCountChanged").emit(self._doc.blockCount())
+            for signal, before, after in zip((_signal(self, "undoAvailable"), _signal(self, "redoAvailable"), _signal(self, "modificationChanged")), old_flags,
                                             (self._doc.isUndoAvailable(), self._doc.isRedoAvailable(), self._doc.isModified())):
                 if before != after:
                     signal.emit(after)
             self._sync_cursor()
-            self.textChanged.emit()
+            _signal(self, "textChanged").emit()
             if old.parent() is self:
                 old.deleteLater()
 
@@ -183,33 +184,33 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         if self._width_key is None:
             self._layout_viewport()
         else:
-            (horizontal, vertical), page = self._ranges_for_view(self.viewport().size(), *self._top_location())
-            if (horizontal[1] != self.horizontalScrollBar().maximum()
-                    or vertical[1] != self.verticalScrollBar().maximum()):
+            (horizontal, vertical), page = self._ranges_for_view(_class_method(type(self).viewport(self), "size")(), *self._top_location())
+            if (horizontal[1] != type(self).horizontalScrollBar(self).maximum()
+                    or vertical[1] != type(self).verticalScrollBar(self).maximum()):
                 self._layout_viewport()
             else:
                 self._scroll_page = page
-                self.verticalScrollBar().setPageStep(self.viewport().height() if self._doc._container_count else page)
-                self.updateRequest.emit(self.viewport().rect(), 0)
+                type(self).verticalScrollBar(self).setPageStep(_class_method(type(self).viewport(self), "height")() if self._doc._container_count else page)
+                _signal(self, "updateRequest").emit(_class_method(type(self).viewport(self), "rect")(), 0)
         self._sync_cursor()
-        self.textChanged.emit()
+        _signal(self, "textChanged").emit()
         self._refresh()
 
     def _layout_changed(self, dirty=None):
-        if dirty is not None and self._width_key is not None and self._width_key[-1] == self._doc.documentLayout()._generation:
-            self.viewport().update()
+        if dirty is not None and self._width_key is not None and self._width_key[-1] == type(self._doc).documentLayout(self._doc)._generation:
+            _class_method(type(self).viewport(self), "update")()
             return
         self._clear_view_metrics()
         self._layout_viewport()
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def _reset_view(self):
-        self._known_count = self._doc.blockCount()
+        self._known_count = type(self._doc).blockCount(self._doc)
         self._editing_group = None
         self._preedit = ""
         self._last_top = None
-        self.horizontalScrollBar().setValue(0)
-        self.verticalScrollBar().setValue(0)
+        _class_method(type(self).horizontalScrollBar(self), "setValue")(0)
+        _class_method(type(self).verticalScrollBar(self), "setValue")(0)
         self._layout_viewport()
         self._refresh()
 
@@ -235,8 +236,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         finally:
             cursor.endEditBlock()
         self._editing_group = None
-        if at_end and self.hasFocus():
-            self.ensureCursorVisible()
+        if at_end and type(self).hasFocus(self):
+            type(self).ensureCursorVisible(self)
 
     def appendPlainText(self, text):
         """Append a plain-text paragraph."""
@@ -259,14 +260,14 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         self._editing_group = None
         self._preedit = ""
         self._sync_cursor()
-        self.ensureCursorVisible()
+        type(self).ensureCursorVisible(self)
         self._refresh()
 
     def moveCursor(self, operation, mode=QTextCursor.MoveAnchor):
         """Move the editor cursor and optionally keep the selection anchor."""
-        cursor = self.textCursor()
+        cursor = type(self).textCursor(self)
         cursor.movePosition(operation, mode)
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
 
     def _sync_cursor(self):
         cursor = self._cursor
@@ -275,14 +276,14 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         if state[0] != previous[0]:
             if _Accessible._active:
                 _Accessible.updateAccessibility(QAccessibleTextCursorEvent(self, state[0]))
-            self.cursorPositionChanged.emit()
+            _signal(self, "cursorPositionChanged").emit()
         selected, old_selected = state[1] != state[2], previous[1] != previous[2]
         if selected != old_selected or selected and state[1:] != previous[1:]:
             if _Accessible._active:
                 _Accessible.updateAccessibility(QAccessibleTextSelectionEvent(self, *(state[1:] if selected else (-1, -1))))
-            self.selectionChanged.emit()
+            _signal(self, "selectionChanged").emit()
         if selected != old_selected:
-            self.copyAvailable.emit(selected)
+            _signal(self, "copyAvailable").emit(selected)
         self._sync_format()
 
     def _sync_format(self):
@@ -302,7 +303,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
                 cursor.endEditBlock()
         self._editing_group = group if self._doc._revision is not before else None
         self._sync_cursor()
-        self.ensureCursorVisible()
+        type(self).ensureCursorVisible(self)
         self._refresh()
 
     def lineWrapMode(self):
@@ -318,7 +319,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             self._layout_changed()
 
     def _set_document_wrap(self):
-        option = self._doc.defaultTextOption()
+        option = type(self._doc).defaultTextOption(self._doc)
         mode = QTextOption.NoWrap if self._wrap_mode == self.NoWrap else self._word_wrap
         if option.wrapMode() != mode:
             option.setWrapMode(mode)
@@ -352,7 +353,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         type(self).setReadOnly(self, not bool(flags & Qt.TextEditable))
         self._interaction_flags = flags
         self._interaction_explicit = True
-        self.setFocusPolicy(Qt.StrongFocus if flags & (Qt.TextEditable | Qt.TextSelectableByKeyboard)
+        type(self).setFocusPolicy(self, Qt.StrongFocus if flags & (Qt.TextEditable | Qt.TextSelectableByKeyboard)
                             else Qt.ClickFocus if flags & Qt.TextSelectableByMouse else Qt.NoFocus)
 
     def isReadOnly(self):
@@ -368,7 +369,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             else:
                 self._interaction_flags |= Qt.TextEditable
             self._preedit = ""
-            self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
+            type(self).setAttribute(self, Qt.WA_InputMethodEnabled, not self._read_only)
             self._refresh()
             self._request_update()
             if _Accessible._active:
@@ -412,7 +413,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def setPlaceholderText(self, text):
         """Set the empty-editor hint."""
         self._placeholder = str(text)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def blockCount(self):
         """Return the document's paragraph count."""
@@ -425,7 +426,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def setCursorWidth(self, width):
         """Set the width of the insertion caret. Zero hides it."""
         self._cursor_width = max(0, int(width))
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def maximumBlockCount(self):
         """Return the maximum retained paragraph count."""
@@ -442,7 +443,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def setBackgroundVisible(self, visible):
         """Control whether the viewport is filled below the last paragraph."""
         self._background_visible = bool(visible)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def centerOnScroll(self):
         """Return whether cursor scrolling centers the caret."""
@@ -464,14 +465,14 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         from .textedit import QTextEdit
 
         self._extra = [QTextEdit.ExtraSelection(item.cursor, item.format) for item in selections]
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def find(self, expression, options=QTextDocument.FindFlags(0)):
         """Select the next matching range and return whether a match was found."""
         cursor = self._doc.find(expression, self._cursor, options)
         if cursor.isNull():
             return False
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
         return True
 
     def undo(self):
@@ -490,27 +491,27 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
 
     def setUndoRedoEnabled(self, enabled):
         """Enable or disable the document's undo history."""
-        self._doc.setUndoRedoEnabled(enabled)
+        type(self._doc).setUndoRedoEnabled(self._doc, enabled)
 
     def cut(self):
         """Copy and remove the selection in an editable document."""
         if not self._read_only and self._cursor.hasSelection():
-            self.copy()
+            type(self).copy(self)
             self._execute(self._cursor.removeSelectedText)
 
     def copy(self):
         """Copy selected text to the application clipboard."""
         if self._cursor.hasSelection():
-            self._kestrel_app.clipboard().setMimeData(self.createMimeDataFromSelection())
+            self._kestrel_app.clipboard().setMimeData(type(self).createMimeDataFromSelection(self))
 
     def canPaste(self):
         """Return whether clipboard text can be inserted."""
-        return not self._read_only and self.canInsertFromMimeData(self._kestrel_app.clipboard().mimeData())
+        return not self._read_only and type(self).canInsertFromMimeData(self, self._kestrel_app.clipboard().mimeData())
 
     def paste(self):
         """Insert clipboard content in an editable document."""
         if not self._read_only:
-            self.insertFromMimeData(self._kestrel_app.clipboard().mimeData())
+            type(self).insertFromMimeData(self, self._kestrel_app.clipboard().mimeData())
 
     def createMimeDataFromSelection(self):
         """Return the selected plain text as a MIME payload."""
@@ -526,23 +527,23 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def insertFromMimeData(self, source):
         """Insert the plain-text portion of a MIME payload."""
         if source.hasText():
-            self.insertPlainText(source.text())
+            type(self).insertPlainText(self, source.text())
 
     def selectAll(self):
         """Select the full document."""
-        cursor = self.textCursor()
+        cursor = type(self).textCursor(self)
         cursor.select(cursor.Document)
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
 
     def deselect(self):
         """Clear the editor selection while preserving the caret."""
-        cursor = self.textCursor()
+        cursor = type(self).textCursor(self)
         cursor.clearSelection()
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
 
     def clear(self):
         """Clear the text, selection and undo history."""
-        self.setPlainText("")
+        type(self).setPlainText(self, "")
 
     def _zoom(self, amount):
         font = self._doc.defaultFont()
@@ -551,7 +552,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         else:
             font.setPointSizeF(max(1., font.pointSizeF() + amount))
         self._doc.setDefaultFont(font)
-        self.ensureCursorVisible()
+        type(self).ensureCursorVisible(self)
 
     def zoomIn(self, range=1):
         """Increase the displayed font size by the given point increment."""
@@ -569,16 +570,16 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         menu._is_context_menu = True
         selected = self._cursor.hasSelection()
         if not self._read_only:
-            menu.addAction("&Undo", self.undo).setEnabled(self._doc.isUndoAvailable())
-            menu.addAction("&Redo", self.redo).setEnabled(self._doc.isRedoAvailable())
+            menu.addAction("&Undo", _class_method(self, "undo")).setEnabled(self._doc.isUndoAvailable())
+            menu.addAction("&Redo", _class_method(self, "redo")).setEnabled(self._doc.isRedoAvailable())
             menu.addSeparator()
-            menu.addAction("Cu&t", self.cut).setEnabled(selected)
-        menu.addAction("&Copy", self.copy).setEnabled(selected)
+            menu.addAction("Cu&t", _class_method(self, "cut")).setEnabled(selected)
+        menu.addAction("&Copy", _class_method(self, "copy")).setEnabled(selected)
         if not self._read_only:
-            menu.addAction("&Paste", self.paste).setEnabled(self.canPaste())
+            menu.addAction("&Paste", _class_method(self, "paste")).setEnabled(type(self).canPaste(self))
             menu.addAction("&Delete", self._delete_selection).setEnabled(selected)
             menu.addSeparator()
-        menu.addAction("Select &All", self.selectAll).setEnabled(not self._doc.isEmpty())
+        menu.addAction("Select &All", _class_method(self, "selectAll")).setEnabled(not self._doc.isEmpty())
         return menu
 
     def _delete_selection(self):
@@ -587,30 +588,30 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
 
     def contextMenuEvent(self, event):
         """Open the standard menu at the event's global position."""
-        menu = self.createStandardContextMenu(self.viewport().mapFrom(self, event.pos()))
+        menu = type(self).createStandardContextMenu(self, _class_method(type(self).viewport(self), "mapFrom")(self, event.pos()))
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(event.globalPos())
         event.accept()
 
     def _refresh(self):
-        self._caret_on = self.hasFocus()
+        self._caret_on = type(self).hasFocus(self)
         if self._caret_on:
-            self._blink.start(530)
+            type(self._blink).start(self._blink, 530)
             if not self._read_only and not self._ime_pending:
                 self._ime_pending = True
                 QTimer.singleShot(0, self._update_ime)
         else:
-            self._blink.stop()
-        self.viewport().update()
+            type(self._blink).stop(self._blink)
+        _class_method(type(self).viewport(self), "update")()
 
     def _update_ime(self):
         self._ime_pending = False
-        if not self._destroying and self.hasFocus():
-            self._kestrel_app.inputMethod().update(Qt.ImCursorRectangle)
+        if not self._destroying and type(self).hasFocus(self):
+            _class_method(type(self._kestrel_app).inputMethod(), "update")(Qt.ImCursorRectangle)
 
     def _blink_caret(self):
         self._caret_on = not self._caret_on
-        self.viewport().update(self.cursorRect())
+        _class_method(type(self).viewport(self), "update")(type(self).cursorRect(self))
 
     def focusInEvent(self, event):
         """Activate the caret and focused border."""
@@ -619,8 +620,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
 
     def focusOutEvent(self, event):
         """End composition and stop blink and drag scrolling."""
-        self._blink.stop()
-        self._drag_timer.stop()
+        type(self._blink).stop(self._blink)
+        type(self._drag_timer).stop(self._drag_timer)
         self._drag_point = None
         self._preedit = ""
         self._editing_group = None
@@ -636,13 +637,13 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
                 return True
             if (kind == QEvent.KeyPress and event.key() == Qt.Key_Tab and not self._tab_focus
                     and not self._read_only and not event.modifiers()):
-                self.keyPressEvent(event)
+                _virtual(self, "keyPressEvent")(event)
                 return event.isAccepted()
             if kind == QEvent.FontChange:
-                self._doc.setDefaultFont(self.font())
+                self._doc.setDefaultFont(type(self).font(self))
             if kind == QEvent.PaletteChange:
-                self._palette_link = self.palette().color(QPalette.Link).rgba()
-                self.viewport().update()
+                self._palette_link = type(self).palette(self).color(QPalette.Link).rgba()
+                _class_method(type(self).viewport(self), "update")()
             if kind == QEvent.DynamicPropertyChange:
                 self._request_update()
         return super().event(event)
@@ -658,7 +659,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End, Qt.Key_Insert))
 
     def _move_key(self, operation, mark=False, steps=1):
-        cursor = self.textCursor()
+        cursor = type(self).textCursor(self)
         if not mark and cursor.hasSelection() and operation in (cursor.Left, cursor.Right):
             block = cursor.block()
             geom = cursor._paragraph_geometry(block)
@@ -667,7 +668,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             cursor.setPosition(cursor.selectionStart() if low else cursor.selectionEnd())
         else:
             cursor.movePosition(operation, cursor.KeepAnchor if mark else cursor.MoveAnchor, steps)
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
 
     def _delete_to(self, operation):
         if not self._cursor.hasSelection() and operation in (self._cursor.PreviousCharacter, self._cursor.NextCharacter):
@@ -700,7 +701,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             forward = key in (Qt.Key_Down, Qt.Key_PageDown)
             if ctrl and not shift and key in (Qt.Key_Up, Qt.Key_Down):
                 self._editing_group = None
-                self._set_top(self.verticalScrollBar().value() + (1 if forward else -1))
+                self._set_top(type(self).verticalScrollBar(self).value() + (1 if forward else -1))
             else:
                 steps = max(1, self._scroll_page - 1) if key in (Qt.Key_PageUp, Qt.Key_PageDown) else 1
                 self._move_key(cursor.Down if forward else cursor.Up, shift, steps)
@@ -708,7 +709,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             self._move_key((cursor.End if ctrl else cursor.EndOfLine) if key == Qt.Key_End
                            else (cursor.Start if ctrl else cursor.StartOfLine), shift)
         elif key == Qt.Key_Insert and not mods and not self._read_only:
-            self.setOverwriteMode(not self._overwrite)
+            type(self).setOverwriteMode(self, not self._overwrite)
         elif action:
             method, args = action
             moves = {
@@ -723,7 +724,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             if method in moves:
                 self._move_key(moves[method], *args)
             elif method in ("copy", "selectAll", "deselect", "cut", "paste", "undo", "redo"):
-                getattr(self, method)()
+                getattr(type(self), method)(self)
             elif not self._read_only:
                 if method == "backspace":
                     self._execute(cursor.deletePreviousChar, group="backspace")
@@ -756,21 +757,21 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         if kind == QEvent.Paint:
             option = QStyleOption()
             option.initFrom(self)
-            option.rect = self.viewport().rect()
+            option.rect = _class_method(type(self).viewport(self), "rect")()
             context = None
             if isinstance(self, QPlainTextEdit) and type(self).getPaintContext is not QPlainTextEdit.getPaintContext:
                 context = type(self).getPaintContext(self)
                 option.palette = context.palette
                 option._editor_paint_context = context
-            with QPainter(self.viewport()) as painter:
+            with QPainter(type(self).viewport(self)) as painter:
                 if context is not None and not context.clip.isEmpty():
                     painter.setClipRect(context.clip, Qt.IntersectClip)
-                self.style().drawPrimitive(TEXT_EDIT_CONTENTS, option, painter, self)
+                _virtual(type(self).style(self), "drawPrimitive")(TEXT_EDIT_CONTENTS, option, painter, self)
                 if self._drop_cursor is not None:
-                    caret = self.cursorRect(self._drop_cursor)
+                    caret = type(self).cursorRect(self, self._drop_cursor)
                     caret.setWidth(1)
                     option.rect = caret
-                    self.style().drawPrimitive(DROP_CARET, option, painter, self)
+                    type(self).style(self).drawPrimitive(DROP_CARET, option, painter, self)
             return True
         if kind == QEvent.MouseButtonPress:
             self._mouse_press(event)
@@ -797,7 +798,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             event.setAccepted(bool(self._interaction_flags & Qt.LinksAccessibleByMouse))
             return
         point = event.pos()
-        cursor = self.cursorForPosition(point)
+        cursor = type(self).cursorForPosition(self, point)
         previous, self._double_click = self._double_click, None
         if (previous is not None and self._kestrel_app._clock() - previous[0] <= self._kestrel_app.doubleClickInterval() / 1000
                 and (point - previous[1]).manhattanLength() <= self._kestrel_app._double_click_distance):
@@ -811,9 +812,9 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             return
         elif event.modifiers() & Qt.ShiftModifier:
             position = cursor.position()
-            cursor = self.textCursor()
+            cursor = type(self).textCursor(self)
             cursor.setPosition(position, cursor.KeepAnchor)
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
         self._drag_point = point
         event.accept()
 
@@ -822,9 +823,9 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
                 not self._interaction_flags & (Qt.TextEditable | Qt.TextSelectableByMouse)):
             event.ignore()
             return
-        cursor = self.cursorForPosition(event.pos())
+        cursor = type(self).cursorForPosition(self, event.pos())
         cursor.select(cursor.WordUnderCursor)
-        self.setTextCursor(cursor)
+        type(self).setTextCursor(self, cursor)
         self._double_click = self._kestrel_app._clock(), event.pos()
         self._dragged = True
         self._drag_point = None
@@ -841,11 +842,11 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             self._drag_point = event.pos()
             self._dragged = True
             self._drag_scroll()
-            if not self.viewport().rect().contains(event.pos()):
+            if not _class_method(type(self).viewport(self), "rect")().contains(event.pos()):
                 if not self._drag_timer.isActive():
                     self._drag_timer.start(40)
             else:
-                self._drag_timer.stop()
+                type(self._drag_timer).stop(self._drag_timer)
             event.accept()
         else:
             self._pointer_moved(self._link_at(event.pos()))
@@ -855,16 +856,16 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         point = self._drag_point
         if point is None:
             return
-        view = self.viewport().rect()
+        view = _class_method(type(self).viewport(self), "rect")()
         if point.y() < 0 or point.y() > view.bottom():
             direction = -1 if point.y() < 0 else 1
-            self._set_top(self.verticalScrollBar().value() + direction)
+            self._set_top(type(self).verticalScrollBar(self).value() + direction)
         if point.x() < 0 or point.x() > view.right():
-            bar = self.horizontalScrollBar()
+            bar = type(self).horizontalScrollBar(self)
             bar.setValue(bar.value() + (-1 if point.x() < 0 else 1) * max(1, bar.singleStep()))
         point = QPoint(max(0, min(view.right(), point.x())), max(0, min(view.bottom(), point.y())))
-        cursor = self.textCursor()
-        cursor.setPosition(self.cursorForPosition(point).position(), cursor.KeepAnchor)
+        cursor = type(self).textCursor(self)
+        cursor.setPosition(type(self).cursorForPosition(self, point).position(), cursor.KeepAnchor)
         self._cursor = cursor
         self._sync_cursor()
         self._refresh()
@@ -873,10 +874,10 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         if event.button() != Qt.LeftButton:
             event.ignore()
             return
-        self._drag_timer.stop()
+        type(self._drag_timer).stop(self._drag_timer)
         if self._text_drag_press is not None:
             self._text_drag_press = None
-            self.setTextCursor(self.cursorForPosition(event.pos()))
+            type(self).setTextCursor(self, type(self).cursorForPosition(self, event.pos()))
         if self._drag_point is not None and not self._dragged and hasattr(self, "_press_point"):
             href = self._link_at(event.pos())
             if href and self._link_at(self._press_point) == href:
@@ -885,17 +886,17 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         event.accept()
 
     def _start_text_drag(self):
-        cursor = self.textCursor()
+        cursor = type(self).textCursor(self)
         document = self._doc
         fragment = cursor.selectedText()
         drag = QDrag(self)
-        drag.setMimeData(self.createMimeDataFromSelection())
+        drag.setMimeData(type(self).createMimeDataFromSelection(self))
         actions = Qt.CopyAction if self._read_only else Qt.CopyAction | Qt.MoveAction
         try:
             result = drag.exec(actions, Qt.MoveAction)
-            if (result == Qt.MoveAction and drag.target() not in (self, self.viewport()) and self._doc is document
+            if (result == Qt.MoveAction and drag.target() not in (self, type(self).viewport(self)) and self._doc is document
                     and cursor.selectedText() == fragment and not self._read_only):
-                self.setTextCursor(cursor)
+                type(self).setTextCursor(self, cursor)
                 self._execute(self._cursor.removeSelectedText)
         finally:
             drag.deleteLater()
@@ -903,47 +904,47 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def setAcceptDrops(self, enabled):
         """Set drag and drop acceptance on the editor and its viewport."""
         super().setAcceptDrops(enabled)
-        self.viewport().setAcceptDrops(enabled)
+        _class_method(type(self).viewport(self), "setAcceptDrops")(enabled)
 
     def setupViewport(self, viewport):
         """Set drop acceptance on a replacement viewport."""
         super().setupViewport(viewport)
-        viewport.setAcceptDrops(self.acceptDrops())
+        viewport.setAcceptDrops(type(self).acceptDrops(self))
 
     def _drop_point(self, event):
-        if getattr(event, "_receiver", None) is self.viewport():
+        if getattr(event, "_receiver", None) is type(self).viewport(self):
             return event.pos()
-        return self.viewport().mapFrom(self, event.pos())
+        return _class_method(type(self).viewport(self), "mapFrom")(self, event.pos())
 
     def dragEnterEvent(self, event):
         """Accept MIME data supported by this writable editor."""
-        self.dragMoveEvent(event)
+        _virtual(self, "dragMoveEvent")(event)
 
     def dragMoveEvent(self, event):
         """Place the drop caret at the hovered text position."""
-        if self._read_only or not self.canInsertFromMimeData(event.mimeData()):
-            self.dragLeaveEvent(event)
+        if self._read_only or not type(self).canInsertFromMimeData(self, event.mimeData()):
+            _virtual(self, "dragLeaveEvent")(event)
             event.ignore()
             return
-        self._drop_cursor = self.cursorForPosition(self._drop_point(event))
-        self.viewport().update()
+        self._drop_cursor = type(self).cursorForPosition(self, self._drop_point(event))
+        _class_method(type(self).viewport(self), "update")()
         event.acceptProposedAction()
 
     def dragLeaveEvent(self, event):
         """Clear the drop caret from the viewport."""
         self._drop_cursor = None
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def dropEvent(self, event):
         """Insert data at the pointer, grouping a local move as one edit."""
-        self.dragLeaveEvent(event)
+        _virtual(self, "dragLeaveEvent")(event)
         mime = event.mimeData()
-        if self._read_only or not self.canInsertFromMimeData(mime):
+        if self._read_only or not type(self).canInsertFromMimeData(self, mime):
             event.ignore()
             return
         point = self._drop_point(event)
-        position = self.cursorForPosition(point).position()
-        cursor = self.textCursor()
+        position = type(self).cursorForPosition(self, point).position()
+        cursor = type(self).textCursor(self)
         moving = event.source() is self and event.dropAction() == Qt.MoveAction and cursor.hasSelection()
         if moving and cursor.selectionStart() <= position <= cursor.selectionEnd():
             event.acceptProposedAction()
@@ -955,8 +956,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
                     position -= cursor.selectionEnd() - cursor.selectionStart()
                 cursor.removeSelectedText()
             cursor.setPosition(position)
-            self.setTextCursor(cursor)
-            self.insertFromMimeData(mime)
+            type(self).setTextCursor(self, cursor)
+            type(self).insertFromMimeData(self, mime)
         finally:
             cursor.endEditBlock()
         event.accept()
@@ -998,18 +999,18 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             if attribute.type == event.Cursor:
                 self._preedit_pos = max(0, min(len(self._preedit), attribute.start))
                 self._preedit_caret = bool(attribute.length)
-        self.ensureCursorVisible()
+        type(self).ensureCursorVisible(self)
         self._refresh()
         event.accept()
 
     def inputMethodQuery(self, query):
         """Return caret geometry and the current paragraph's IME context."""
         if query == Qt.ImCursorRectangle:
-            cursor = self.cursorRect()
-            bounds = self.viewport().rect()
+            cursor = type(self).cursorRect(self)
+            bounds = _class_method(type(self).viewport(self), "rect")()
             point = QPoint(max(0, min(bounds.right(), cursor.x())),
                            max(0, min(bounds.bottom(), cursor.y())))
-            return QRect(self.viewport().mapTo(self, point),
+            return QRect(_class_method(type(self).viewport(self), "mapTo")(self, point),
                          QSize(1, min(cursor.height(), max(1, bounds.height() - point.y()))))
         cursor = self._cursor
         block = cursor.block()
@@ -1026,7 +1027,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(TEXT_EDIT_PANEL, option, painter, self)
+            _virtual(type(self).style(self), "drawPrimitive")(TEXT_EDIT_PANEL, option, painter, self)
 
     def sizeHint(self):
         """Return a preferred size for a multiline editor."""
@@ -1034,7 +1035,7 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
 
     def minimumSizeHint(self):
         """Return a compact usable editor size."""
-        return self._qss_size(QSize(48, max(CONTROL_HEIGHT, self.fontMetrics().height() + 10)), add=True)
+        return self._qss_size(QSize(48, max(CONTROL_HEIGHT, type(self).fontMetrics(self).height() + 10)), add=True)
 
 
 class QPlainTextEdit(_TextEditor):
@@ -1070,9 +1071,9 @@ class QPlainTextEdit(_TextEditor):
     def getPaintContext(self):
         """Return the document painting context for the visible editor."""
         layout = self._doc.documentLayout()
-        caret = self._cursor.position() if self.hasFocus() and not self.isReadOnly() else -1
+        caret = self._cursor.position() if type(self).hasFocus(self) and not type(self).isReadOnly(self) else -1
         context = layout.PaintContext(palette=type(self).palette(self), cursorPosition=caret,
-                                      clip=_QRectF(self.viewport().rect()))
+                                      clip=_QRectF(_class_method(type(self).viewport(self), "rect")()))
         context.selections = list(self._extra)
         return context
 

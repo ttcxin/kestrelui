@@ -28,10 +28,10 @@ class _WindowRouting:
         return app._modal_windows[-1] if app and app._modal_windows else None
 
     def _keyboard_window(self):
-        return self.activePopupWidget() or self._active_window
+        return type(self).activePopupWidget() or self._active_window
 
     def _window_did_show(self, window):
-        if window.windowType() == Qt.Popup:
+        if type(window).windowType(window) == Qt.Popup:
             window._set_attr(Qt.WA_NoMouseReplay, False)
             self._popup_focus[window] = self._focus
             self._popups.append(window)
@@ -42,12 +42,12 @@ class _WindowRouting:
             if self._keyboard_grabber is not None:
                 self._keyboard_grabber.releaseKeyboard()
             self._restore_window_focus(window, Qt.PopupFocusReason)
-        if window.isModal():
+        if type(window).isModal(window):
             self._modality_changed(window)
 
     def _window_did_hide(self, window):
         if window in self._popups:
-            top = self.activePopupWidget() is window
+            top = type(self).activePopupWidget() is window
             self._popups.remove(window)
             remembered = self._popup_focus.pop(window, None)
             for popup, target in tuple(self._popup_focus.items()):
@@ -56,7 +56,7 @@ class _WindowRouting:
             if top:
                 self._cancel_shortcut_sequence()
                 keyboard_window = self._keyboard_window()
-                if remembered is not None and not remembered._deleted and remembered.window() is keyboard_window:
+                if remembered is not None and not remembered._deleted and type(remembered).window(remembered) is keyboard_window:
                     keyboard_window._window_focus = remembered
                 self._restore_window_focus(keyboard_window, Qt.PopupFocusReason)
         if window in self._modal_windows:
@@ -67,7 +67,7 @@ class _WindowRouting:
                 self._set_active_window(previous)
 
     def _modality_changed(self, window):
-        if window.isModal() and window._visible and window.isWindow():
+        if type(window).isModal(window) and window._visible and type(window).isWindow(window):
             if window not in self._modal_windows:
                 current = self._active_window
                 self._modal_previous[window] = current if current is not window else None
@@ -83,7 +83,7 @@ class _WindowRouting:
             self._modal_previous.pop(window, None)
 
     def _blocking_window(self, window):
-        modal = self.activeModalWidget()
+        modal = type(self).activeModalWidget()
         if modal is None or modal is window or modal in window._ancestors():
             return None
         if modal.windowModality() == Qt.ApplicationModal:
@@ -97,12 +97,12 @@ class _WindowRouting:
         return None
 
     def _mouse_target_window(self, window, global_pos, press):
-        popup = self.activePopupWidget()
+        popup = type(self).activePopupWidget()
         if popup is not None:
-            if press and not any(_contains(item, item.mapFromGlobal(global_pos)) for item in self._popups):
+            if press and not any(_contains(item, type(item).mapFromGlobal(item, global_pos)) for item in self._popups):
                 # Explicit menu replay policy opts in to targeting another widget.
                 policy = getattr(popup, "_no_replay_for", None)
-                target = self.widgetAt(global_pos.toPoint()) if policy is not None else None
+                target = type(self).widgetAt(global_pos.toPoint()) if policy is not None else None
                 replay = target is not None and all(item is not policy() for item in target._ancestors())
                 for item in reversed(self._popups.copy()):
                     if not item._deleted and item._visible:
@@ -124,7 +124,7 @@ class _WindowRouting:
         blocked = self._blocking_window(window)
         if blocked is not None:
             if press:
-                self.beep()
+                type(self).beep()
                 blocked.activateWindow()
             return None
         return window

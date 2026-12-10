@@ -9,7 +9,7 @@ from kestrelui.core import animation as _animation
 class _Transitions(QObject):
     def __init__(self, widget, repaint):
         super().__init__(widget)
-        self._hover = float(widget.underMouse())
+        self._hover = float(type(widget).underMouse(widget))
         self._press = 0.0
         self._animations = {}
         self._repaint = repaint
@@ -22,7 +22,7 @@ class _Transitions(QObject):
     def hover(self, amount):
         self._hover = amount
         if self._repaint:
-            self.parent()._request_update()
+            type(self).parent(self)._request_update()
 
     @Property(float)
     def press(self):
@@ -32,11 +32,11 @@ class _Transitions(QObject):
     def press(self, amount):
         self._press = amount
         if self._repaint:
-            self.parent()._request_update()
+            type(self).parent(self)._request_update()
 
     def _change(self, name, end):
         if (not self._repaint or not _animation._animations_enabled
-                or not self.parent()._kestrel_app.isEffectEnabled(Qt.UI_General)):
+                or not type(self).parent(self)._kestrel_app.isEffectEnabled(Qt.UI_General)):
             if getattr(self, name) != end:
                 setattr(self, name, end)
             return
@@ -65,7 +65,7 @@ class _Transitions(QObject):
             self._change("press", 1.0)
         elif kind in (QEvent.MouseButtonRelease, QEvent.UngrabMouse):
             self._change("press", 0.0)
-        elif kind == QEvent.Hide or (kind == QEvent.EnabledChange and not widget.isEnabled()):
+        elif kind == QEvent.Hide or (kind == QEvent.EnabledChange and not type(widget).isEnabled(widget)):
             self._change("press", 0.0)
             self._change("hover", 0.0)
         return False
@@ -81,7 +81,7 @@ def polish(style, target):
             states = style._motion_states = WeakKeyDictionary()
         if target not in states:
             state = _Transitions(target, repaint=type(target) is not QWidget or type(style) is not KestrelStyle)
-            target.installEventFilter(state)
+            type(target).installEventFilter(target, state)
             states[target] = state
 
 
@@ -90,7 +90,7 @@ def unpolish(style, target):
     states = getattr(style, "_motion_states", None)
     state = states.pop(target, None) if isinstance(target, QObject) and states is not None else None
     if state is not None and not state._deleted:
-        target.removeEventFilter(state)
+        type(target).removeEventFilter(target, state)
         delete(state)
 
 

@@ -6,6 +6,7 @@ import re
 from threading import local
 from weakref import WeakSet, finalize, ref
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, QSize, Signal
 from kestrelui.platform._glcontext import ContextSpec, create_context
 
@@ -112,7 +113,7 @@ class QOpenGLContext(QObject):
     def setFormat(self, format):
         """Copy the requested format for the next create call."""
         self._requested = QSurfaceFormat(format)
-        if not self.isValid():
+        if not type(self).isValid(self):
             self._format = QSurfaceFormat(format)
 
     def format(self):
@@ -159,10 +160,10 @@ class QOpenGLContext(QObject):
         if self._closing or self._deleted:
             return False
         self._release()
-        previous = self.currentContext()
+        previous = type(self).currentContext()
         previous_surface = previous.surface() if previous is not None else None
         try:
-            share = self.shareContext()
+            share = type(self).shareContext(self)
             if share is not None and not share.isValid():
                 raise RuntimeError("share context has not been created")
             self._native = create_context(self._spec(), share._native if share is not None else None)
@@ -176,8 +177,8 @@ class QOpenGLContext(QObject):
             _unavailable(error)
             return False
         finally:
-            if self.currentContext() is self:
-                self.doneCurrent()
+            if type(self).currentContext() is self:
+                type(self).doneCurrent(self)
             if previous is not None:
                 previous._make_current(previous_surface)
         self._group = share._group if share is not None else QOpenGLContextGroup()
@@ -226,10 +227,10 @@ class QOpenGLContext(QObject):
         return self._format.renderableType() == QSurfaceFormat.OpenGLES
 
     def _make_current(self, surface):
-        previous = self.currentContext()
+        previous = type(self).currentContext()
         if self._native is None:
             return False
-        previous_surface = previous.surface() if previous is not None else None
+        previous_surface = type(previous).surface(previous) if previous is not None else None
         if previous is not None and type(previous._native) is not type(self._native):
             previous.doneCurrent()
         if not self._native.make_current():
@@ -246,19 +247,19 @@ class QOpenGLContext(QObject):
 
     def makeCurrent(self, surface):
         """Make this context current on a valid OpenGL surface."""
-        if surface is None or not surface.supportsOpenGL():
+        if surface is None or not type(surface).supportsOpenGL(surface):
             return False
-        if isinstance(surface, QOffscreenSurface) and not surface.isValid():
+        if isinstance(surface, QOffscreenSurface) and not type(surface).isValid(surface):
             return False
         if not self._make_current(surface):
             return False
         if isinstance(surface, QOffscreenSurface):
-            surface._actual = self.format()
+            surface._actual = type(self).format(self)
         return True
 
     def doneCurrent(self):
         """Release a current binding on this thread."""
-        if self.currentContext() is self:
+        if type(self).currentContext() is self:
             self._native.done_current()
             _tls.current = None
             self._surface = None
@@ -283,16 +284,16 @@ class QOpenGLContext(QObject):
 
     def surface(self):
         """Return the surface last made current on this context."""
-        return self._surface if self.currentContext() is self else None
+        return self._surface if type(self).currentContext() is self else None
 
     def swapBuffers(self, surface):
         """Swap the native offscreen drawable if it is current."""
-        if surface is not None and self.surface() is surface:
+        if surface is not None and type(self).surface(self) is surface:
             self._native.swap()
 
     def defaultFramebufferObject(self):
         """Return the widget FBO when painting a widget, otherwise zero."""
-        return self._default_fbo if self.currentContext() is self else 0
+        return self._default_fbo if type(self).currentContext() is self else 0
 
     def functions(self):
         """Return the context's ctypes-backed GL function table."""
@@ -300,7 +301,7 @@ class QOpenGLContext(QObject):
 
     def versionFunctions(self, versionProfile=None):
         """Return the common function subset for a compatible desktop profile."""
-        if not self.isValid() or self.isOpenGLES():
+        if not type(self).isValid(self) or type(self).isOpenGLES(self):
             return None
         if isinstance(versionProfile, QSurfaceFormat):
             versionProfile = QOpenGLVersionProfile(versionProfile)
@@ -342,7 +343,7 @@ class QOpenGLContext(QObject):
             return
         self._closing = True
         try:
-            self.aboutToBeDestroyed.emit()
+            _signal(self, "aboutToBeDestroyed").emit()
         finally:
             try:
                 if cleanup is not None:
@@ -351,7 +352,7 @@ class QOpenGLContext(QObject):
                 self._close_native()
 
     def _close_native(self):
-        self.doneCurrent()
+        type(self).doneCurrent(self)
         if self._group is not None:
             self._group._contexts.discard(self)
         self._finalizer()
@@ -375,13 +376,13 @@ def current_scope(context, surface):
     """Temporarily bind a context and restore the previous KestrelUI context."""
     previous = QOpenGLContext.currentContext()
     previous_surface = previous.surface() if previous is not None else None
-    if not context.makeCurrent(surface):
+    if not type(context).makeCurrent(context, surface):
         raise RuntimeError("could not bind the OpenGL drawable")
     try:
-        yield context.functions()
+        yield type(context).functions(context)
     finally:
         if previous is not context:
-            context.doneCurrent()
+            type(context).doneCurrent(context)
         if previous is not None and previous.isValid():
             previous._make_current(previous_surface)
 
@@ -415,18 +416,18 @@ class QOffscreenSurface(QObject, QSurface):
         screen = screen or _primary_screen()
         if screen is not self._screen:
             self._screen = screen
-            self.screenChanged.emit(screen)
+            _signal(self, "screenChanged").emit(screen)
 
     def screen(self):
         """Return the associated screen."""
         return self._screen
 
     def _use_context(self, context):
-        self._actual = context.format()
+        self._actual = type(context).format(context)
 
     def create(self):
         """Validate that an offscreen drawable can be created for this format."""
-        if self.isValid():
+        if type(self).isValid(self):
             return
         probe = QOpenGLContext()
         probe.setFormat(self._requested)
@@ -454,5 +455,5 @@ class QOffscreenSurface(QObject, QSurface):
         return self.OpenGLSurface
 
     def _destroy(self):
-        self.destroy()
+        type(self).destroy(self)
         super()._destroy()

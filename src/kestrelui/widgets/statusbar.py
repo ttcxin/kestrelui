@@ -1,5 +1,6 @@
 """Transient messages and persistent indicators at the foot of a window."""
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QRect, QSize, Qt, QTimer, Signal
 from kestrelui.gui import QPainter
 
@@ -20,8 +21,8 @@ class QStatusBar(QWidget):
         super().__init__(parent)
         self._message = ""
         self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self.clearMessage)
+        type(self._timer).setSingleShot(self._timer, True)
+        _signal(self._timer, "timeout").connect(_class_method(self, "clearMessage"))
         self._items = []
         self._grip = QSizeGrip(self)
         self._message_rect = QRect()
@@ -36,11 +37,11 @@ class QStatusBar(QWidget):
             self._message = text
             self._arrange()
             self._request_update()
-            self.messageChanged.emit(text)
+            _signal(self, "messageChanged").emit(text)
 
     def clearMessage(self):
         """Clear the temporary message and reveal the normal items."""
-        self.showMessage("")
+        type(self).showMessage(self, "")
 
     def currentMessage(self):
         """Return the currently displayed temporary message."""
@@ -48,11 +49,11 @@ class QStatusBar(QWidget):
 
     def addWidget(self, widget, stretch=0):
         """Append a normal indicator before permanent indicators."""
-        self.insertWidget(self._normal_count(), widget, stretch)
+        type(self).insertWidget(self, self._normal_count(), widget, stretch)
 
     def addPermanentWidget(self, widget, stretch=0):
         """Append an indicator that remains visible during messages."""
-        self.insertPermanentWidget(len(self._items), widget, stretch)
+        type(self).insertPermanentWidget(self, len(self._items), widget, stretch)
 
     def _normal_count(self):
         return sum(not item[2] for item in self._items)
@@ -73,7 +74,7 @@ class QStatusBar(QWidget):
         self._items.insert(index, (widget, max(0, int(stretch)), permanent))
         widget.setParent(self)
         self._arrange()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         return index
 
     def removeWidget(self, widget):
@@ -82,17 +83,17 @@ class QStatusBar(QWidget):
             self._items = [item for item in self._items if item[0] is not widget]
             widget.hide()
             self._arrange()
-            self.updateGeometry()
+            type(self).updateGeometry(self)
 
     def isSizeGripEnabled(self):
         """Return whether the lower-corner resize grip is enabled."""
-        return not self._grip.isHidden()
+        return not type(self._grip).isHidden(self._grip)
 
     def setSizeGripEnabled(self, enabled):
         """Show or hide the lower-corner resize grip."""
         self._grip.setVisible(enabled)
         self._arrange()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def sizeHint(self):
         """Return the preferred status strip dimensions."""
@@ -101,11 +102,11 @@ class QStatusBar(QWidget):
 
     def minimumSizeHint(self):
         """Return the minimum strip height."""
-        return self._qss_size(QSize(0, self.sizeHint().height()))
+        return self._qss_size(QSize(0, _virtual(self, "sizeHint")().height()))
 
     def _arrange(self):
-        grip = 24 if self.isSizeGripEnabled() else 0
-        area = self.contentsRect() if self._qss_context is not None else self.rect()
+        grip = 24 if type(self).isSizeGripEnabled(self) else 0
+        area = type(self).contentsRect(self) if self._qss_context is not None else type(self).rect(self)
         width, height = area.width(), area.height()
         limit = max(0, width - grip - 4)
         self._put(self._grip, QRect(max(0, width - grip), height - 24, grip, 24), area)
@@ -135,10 +136,10 @@ class QStatusBar(QWidget):
                 self._put(widget, QRect(x, max(1, (height - child_height) // 2), length, child_height), area)
                 x += length + 4
         message = QRect(8, 1, max(0, trailing - 8), max(0, height - 1)).translated(area.topLeft())
-        self._message_rect = QStyle.visualRect(self.layoutDirection(), area, message)
+        self._message_rect = QStyle.visualRect(type(self).layoutDirection(self), area, message)
 
     def _put(self, widget, rect, area):
-        widget.setGeometry(QStyle.visualRect(self.layoutDirection(), area, rect.translated(area.topLeft())))
+        type(widget).setGeometry(widget, QStyle.visualRect(type(self).layoutDirection(self), area, rect.translated(area.topLeft())))
 
     def resizeEvent(self, event):
         """Fit the grip, indicators, and message to the new width."""
@@ -147,7 +148,7 @@ class QStatusBar(QWidget):
     def event(self, event):
         """Display status-tip events delivered directly to this bar."""
         if event.type() == QEvent.StatusTip:
-            self.showMessage(event.tip())
+            type(self).showMessage(self, event.tip())
             event.accept()
             return True
         result = super().event(event)
@@ -160,4 +161,4 @@ class QStatusBar(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(STATUS_PANEL, option, painter, self)
+            _virtual(type(self).style(self), "drawPrimitive")(STATUS_PANEL, option, painter, self)

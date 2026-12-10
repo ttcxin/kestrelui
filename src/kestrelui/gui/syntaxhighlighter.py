@@ -2,6 +2,7 @@
 
 from weakref import ref
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject
 
 from ._textdoc_blocks import Run, coalesce
@@ -33,7 +34,7 @@ class QSyntaxHighlighter(QObject):
 
     def _initial(self, document):
         if self._document is document and self._pending:
-            self.rehighlight()
+            type(self).rehighlight(self)
 
     def _attach(self, document):
         self._document = document
@@ -58,11 +59,11 @@ class QSyntaxHighlighter(QObject):
             old.documentLayout()._invalidate()
         self._attach(document)
         if document is not None:
-            self.rehighlight()
+            type(self).rehighlight(self)
 
     def _destroy(self):
         if self._document is not None and not self._document._destroying:
-            self.setDocument(None)
+            type(self).setDocument(self, None)
         super()._destroy()
 
     def highlightBlock(self, text):
@@ -73,13 +74,13 @@ class QSyntaxHighlighter(QObject):
         if self._document is not None:
             self._pending = False
             self._changed(0, self._document.blockCount())
-            self._document.documentLayout().update.emit()
+            _signal(self._document.documentLayout(), "update").emit()
 
     def rehighlightBlock(self, block):
         """Rehighlight a paragraph and propagate any outgoing state change."""
         if block.isValid() and block.document() is self._document:
             self._changed(block.blockNumber(), 1)
-            self._document.documentLayout().update.emit()
+            _signal(self._document.documentLayout(), "update").emit()
 
     def _changed(self, first, count, old_boundary_state=None):
         if self._record is not None or self._document is None:
@@ -99,7 +100,7 @@ class QSyntaxHighlighter(QObject):
             record.state = -1
             self.__block_formats = [None] * len(record.data.text)
             try:
-                self.highlightBlock(record.data.text)
+                type(self).highlightBlock(self, record.data.text)
                 ranges = []
                 start = 0
                 active = None

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, Qt
 
 from .._layoutengine import ItemSpec, _weighted_sizes
@@ -82,7 +83,7 @@ class QGridLayout(_AxisSpacedLayout):
         corner = Qt.Corner(corner)
         if corner != self._origin_corner:
             self._origin_corner = corner
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def setDefaultPositioning(self, n, orient):
         """Wrap automatically positioned items after n columns or rows."""
@@ -91,13 +92,13 @@ class QGridLayout(_AxisSpacedLayout):
     def _next_default_cell(self):
         count, orientation = self._default_positioning
         if not count:
-            return self.rowCount(), 0
+            return type(self).rowCount(self), 0
         while True:
             row, col = divmod(self._default_cell, count)
             self._default_cell += 1
             if orientation == Qt.Vertical:
                 row, col = col, row
-            if self.itemAtPosition(row, col) is None:
+            if type(self).itemAtPosition(self, row, col) is None:
                 return row, col
 
     def addItem(self, item, row=None, column=None, rowSpan=1, columnSpan=1, alignment=0):
@@ -110,24 +111,24 @@ class QGridLayout(_AxisSpacedLayout):
             alignment, rowSpan = rowSpan, 1
         if rowSpan == 0 or rowSpan < -1 or columnSpan == 0 or columnSpan < -1:
             raise ValueError("grid spans must be positive or -1")
-        if alignment and item.layout() is None:
-            item.setAlignment(alignment)
-        self._insert_entry(self.count(), item, (row, column, rowSpan, columnSpan))
-        if alignment and item.layout() is not None:
-            item.setAlignment(alignment)
+        if alignment and _virtual(item, "layout")() is None:
+            type(item).setAlignment(item, alignment)
+        self._insert_entry(_virtual(self, "count")(), item, (row, column, rowSpan, columnSpan))
+        if alignment and _virtual(item, "layout")() is not None:
+            type(item).setAlignment(item, alignment)
 
     def addWidget(self, widget, row=None, column=None, rowSpan=1, columnSpan=1, alignment=0):
         """Place a widget at a cell with an optional span and alignment."""
-        self.addItem(QWidgetItem(widget), row, column, rowSpan, columnSpan, alignment)
+        _virtual(self, "addItem")(QWidgetItem(widget), row, column, rowSpan, columnSpan, alignment)
 
     def addLayout(self, layout, row=None, column=None, rowSpan=1, columnSpan=1, alignment=0):
         """Place a child layout at a cell with an optional span and alignment."""
-        self.addItem(layout, row, column, rowSpan, columnSpan, alignment)
+        _virtual(self, "addItem")(layout, row, column, rowSpan, columnSpan, alignment)
 
     def _set_track_value(self, maps, axis, index, value):
         if index >= 0:
             maps[axis][index] = max(0, value)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def setRowStretch(self, row, stretch):
         """Set a row's vertical stretch factor."""
@@ -182,13 +183,13 @@ class QGridLayout(_AxisSpacedLayout):
 
     def getItemPosition(self, index):
         """Return the row, column, row span, and column span of an item."""
-        if self.itemAt(index) is None:
+        if _virtual(self, "itemAt")(index) is None:
             return -1, -1, 0, 0
-        return self._placement(self._entries[index].data, (self.columnCount(), self.rowCount()))
+        return self._placement(self._entries[index].data, (type(self).columnCount(self), type(self).rowCount(self)))
 
     def itemAtPosition(self, row, column):
         """Return the first item covering a cell, if there is one."""
-        counts = self.columnCount(), self.rowCount()
+        counts = type(self).columnCount(self), type(self).rowCount(self)
         for entry in self._entries:
             top, left, rows, columns = self._placement(entry.data, counts)
             if top <= row < top + rows and left <= column < left + columns:
@@ -217,9 +218,9 @@ class QGridLayout(_AxisSpacedLayout):
         return origin, max(first + first_size, last + last_size) - origin
 
     def _placed_items(self):
-        counts = self.columnCount(), self.rowCount()
+        counts = type(self).columnCount(self), type(self).rowCount(self)
         return [(entry.item, self._placement(entry.data, counts))
-                for entry in self._entries if not entry.item.isEmpty()]
+                for entry in self._entries if not _virtual(entry.item, "isEmpty")()]
 
     def _tracks(self, items, axis, columns=None):
         tracks = {}
@@ -235,7 +236,7 @@ class QGridLayout(_AxisSpacedLayout):
         for item, placement in items:
             start, span = placement[component], placement[component + 2]
             width = None
-            if columns is not None and item.hasHeightForWidth():
+            if columns is not None and _virtual(item, "hasHeightForWidth")():
                 _, allotted = self._extent(columns, placement[1], placement[3])
                 width = _content_width(item, allotted)
             spec = _axis_spec(item, axis, width=width)
@@ -268,7 +269,7 @@ class QGridLayout(_AxisSpacedLayout):
 
         # Installed widgets invalidate their layout when size hints or
         # visibility change. Standalone layouts also accept duck-typed items.
-        cacheable = isinstance(self.parentWidget(), QWidget)
+        cacheable = isinstance(type(self).parentWidget(self), QWidget)
         gaps = self._gap(0), self._gap(1)
         if self._measurement_tracks is not None and cacheable and self._measurement_tracks[0] == gaps:
             tracks = self._measurement_tracks[1]
@@ -307,14 +308,14 @@ class QGridLayout(_AxisSpacedLayout):
         return directions
 
     def _track_positions(self, tracks, axis, space, origin=0):
-        positions = _positions(list(tracks.values()), space, self._gap(axis), self.alignment(), axis)
+        positions = _positions(list(tracks.values()), space, self._gap(axis), type(self).alignment(self), axis)
         return {index: (pos + origin, size) for index, (pos, size) in zip(tracks, positions)}
 
     def _height_for_width(self, width, attribute):
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
         items = self._placed_items()
-        left, top, right, bottom = self.getContentsMargins()
+        left, top, right, bottom = type(self).getContentsMargins(self)
         width = max(0, self._aligned_width(width) - left - right)
         columns = self._track_positions(self._tracks(items, 0), 0, width)
         rows = self._tracks(items, 1, columns)
@@ -340,4 +341,4 @@ class QGridLayout(_AxisSpacedLayout):
         for item, (row, column, rows_spanned, columns_spanned) in items:
             x, width = self._extent(columns, column, columns_spanned)
             y, height = self._extent(rows, row, rows_spanned)
-            item.setGeometry(QRect(x, y, width, height))
+            _virtual(item, "setGeometry")(QRect(x, y, width, height))

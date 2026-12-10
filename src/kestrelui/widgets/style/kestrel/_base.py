@@ -1,5 +1,6 @@
 """Base Kestrel constants, window backgrounds, and focus outlines."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEvent, QRectF, Qt
 from kestrelui.gui import QPainterPath, QPalette
 from kestrelui.gui.fontmetrics import _plain_display
@@ -90,7 +91,7 @@ def _underline_shortcut(style, option, widget, return_data):
 
 
 def mnemonic_flags(style, option, widget, text):
-    if "&" in text and style.proxy().styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+    if "&" in text and _virtual(type(style).proxy(style), "styleHint")(QStyle.SH_UnderlineShortcut, option, widget):
         return Qt.TextShowMnemonic
     return Qt.TextHideMnemonic
 

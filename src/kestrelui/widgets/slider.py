@@ -42,7 +42,7 @@ class QSlider(_LinearSlider):
     def setTickPosition(self, position):
         """Show ticks on the indicated sides of the groove."""
         self._tick_position = self.TickPosition(position)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def tickInterval(self):
@@ -62,7 +62,7 @@ class QSlider(_LinearSlider):
         option.subControls = QStyle.SC_SliderGroove | QStyle.SC_SliderHandle
         if self._tick_position != self.NoTicks:
             option.subControls |= QStyle.SC_SliderTickmarks
-        if self._handle_hover or self.isSliderDown():
+        if self._handle_hover or type(self).isSliderDown(self):
             option.activeSubControls = QStyle.SC_SliderHandle
 
     def sizeHint(self):

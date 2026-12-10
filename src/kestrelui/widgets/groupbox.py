@@ -1,5 +1,6 @@
 """Titled grouping with an optional check indicator."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QMargins, QRect, QSize, Qt, Signal
 from kestrelui.gui import QFont, QFontMetrics, QKeySequence
 from kestrelui.gui.accessible import QAccessible as _Accessible
@@ -33,7 +34,7 @@ class QGroupBox(QWidget):
         self._title_hovered = False
         self._disabled_children = set()
         super().__init__(parent)
-        self.setAttribute(Qt.WA_Hover)
+        type(self).setAttribute(self, Qt.WA_Hover)
         self._mnemonic = QShortcut(QKeySequence.mnemonic(self._group_title), self, self._activate_mnemonic)
 
     def title(self):
@@ -46,7 +47,7 @@ class QGroupBox(QWidget):
         self._group_title = str(title)
         self._mnemonic.setKey(QKeySequence.mnemonic(self._group_title))
         self._update_title_geometry()
-        if _Accessible._active and old != self._group_title and not self.accessibleName():
+        if _Accessible._active and old != self._group_title and not type(self).accessibleName(self):
             _a11y.event(self, _Accessible.NameChanged)
 
     def alignment(self):
@@ -78,7 +79,7 @@ class QGroupBox(QWidget):
             return
         self._checkable = self._checked = checkable
         self._pressed = False
-        self.setFocusPolicy(Qt.StrongFocus if checkable else Qt.NoFocus)
+        type(self).setFocusPolicy(self, Qt.StrongFocus if checkable else Qt.NoFocus)
         self._sync_children()
         self._update_title_geometry()
 
@@ -96,7 +97,7 @@ class QGroupBox(QWidget):
         self._request_update()
         if _Accessible._active:
             _a11y.state(self, checked=True)
-        self.toggled.emit(checked)
+        _signal(self, "toggled").emit(checked)
 
     def _sync_children(self):
         if self._checkable and not self._checked:
@@ -125,20 +126,20 @@ class QGroupBox(QWidget):
         super().childEvent(event)
 
     def _activate_mnemonic(self):
-        if not self.isEnabled():
+        if not type(self).isEnabled(self):
             return
-        child = self.nextInFocusChain()
+        child = type(self).nextInFocusChain(self)
         while child is not self and child is not None:
-            if (self.isAncestorOf(child) and child.focusPolicy() != Qt.NoFocus
+            if (type(self).isAncestorOf(self, child) and child.focusPolicy() != Qt.NoFocus
                     and child.isVisible() and child.isEnabled()):
                 child.setFocus(Qt.ShortcutFocusReason)
                 return
             child = child.nextInFocusChain()
         if self._checkable:
-            self.setFocus(Qt.ShortcutFocusReason)
+            type(self).setFocus(self, Qt.ShortcutFocusReason)
 
     def _title_font(self):
-        font = QFont(self.font())
+        font = QFont(type(self).font(self))
         rule = self._qss_rule() if self._qss_context is not None else None
         if rule is None or rule.get("font-weight") is None:
             font.setWeight(QFont.DemiBold)
@@ -166,9 +167,9 @@ class QGroupBox(QWidget):
 
     def _title_rect(self):
         size = self._title_size()
-        room = QRect(12, 0, max(0, self.width() - 24), size.height())
+        room = QRect(12, 0, max(0, type(self).width(self) - 24), size.height())
         size.setWidth(min(size.width(), room.width()))
-        rect = self.style().alignedRect(self.layoutDirection(), self._alignment | Qt.AlignTop, size, room)
+        rect = type(type(self).style(self)).alignedRect(type(self).layoutDirection(self), self._alignment | Qt.AlignTop, size, room)
         if self._qss_context is not None:
             from ._qss.render import part_rect
 
@@ -179,7 +180,7 @@ class QGroupBox(QWidget):
         return rect
 
     def _update_title_geometry(self):
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._activate_layout()
         self._request_update()
 
@@ -198,11 +199,11 @@ class QGroupBox(QWidget):
 
     def sizeHint(self):
         """Return the preferred size including the title and frame."""
-        return super().sizeHint().expandedTo(self.minimumSizeHint())
+        return super().sizeHint().expandedTo(_virtual(self, "minimumSizeHint")())
 
     def _activate(self):
-        self.setChecked(not self._checked)
-        self.clicked.emit(self._checked)
+        type(self).setChecked(self, not self._checked)
+        _signal(self, "clicked").emit(self._checked)
 
     def _update_title_hover(self, pos):
         hovered = pos is not None and self._title_rect().contains(pos)
@@ -221,7 +222,7 @@ class QGroupBox(QWidget):
 
     def mouseDoubleClickEvent(self, event):
         """Accept the second press of a double click on the indicator."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseReleaseEvent(self, event):
         """Toggle after a completed click within the title area."""
@@ -260,7 +261,7 @@ class QGroupBox(QWidget):
         elif kind in (QEvent.HoverLeave, QEvent.Hide):
             self._update_title_hover(None)
         if kind in (QEvent.Hide, QEvent.UngrabMouse, QEvent.FocusOut) or (
-                kind == QEvent.EnabledChange and not self.isEnabled()):
+                kind == QEvent.EnabledChange and not type(self).isEnabled(self)):
             self._pressed = False
             self._request_update()
         return super().event(event)
@@ -285,12 +286,12 @@ class QGroupBox(QWidget):
             option.state |= QStyle.State_Sunken
         option.titleRect = self._title_rect()
         option.frameTop = self._frame_top()
-        option.contentRect = self.contentsRect()
+        option.contentRect = type(self).contentsRect(self)
 
     def paintEvent(self, event):
         """Draw the styled frame, title and optional indicator."""
         option = QStyleOptionGroupBox()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.setFont(self._title_font())
             painter.drawComplexControl(QStyle.CC_GroupBox, option)

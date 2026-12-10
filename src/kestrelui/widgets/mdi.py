@@ -3,6 +3,7 @@
 from enum import IntEnum, IntFlag
 from math import ceil, sqrt
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
 from kestrelui.gui import QBrush, QPainter
 
@@ -35,16 +36,16 @@ def _draw(widget, primitive, **fields):
     option.initFrom(widget)
     vars(option).update(fields)
     with QPainter(widget) as painter:
-        widget.style().drawPrimitive(primitive, option, painter, widget)
+        _virtual(type(widget).style(widget), "drawPrimitive")(primitive, option, painter, widget)
 
 
 class _DocumentButton(QAbstractButton):
     def __init__(self, parent, glyph, label, callback):
         super().__init__(parent)
         self.glyph = glyph
-        self.setToolTip(label)
-        self.setFocusPolicy(Qt.NoFocus)
-        self.clicked.connect(lambda *_: callback())
+        type(self).setToolTip(self, label)
+        type(self).setFocusPolicy(self, Qt.NoFocus)
+        _signal(self, "clicked").connect(lambda *_: callback())
 
     def paintEvent(self, event):
         _draw(self, MDI_BUTTON, glyph=self.glyph)
@@ -55,7 +56,7 @@ class _Edge(QWidget):
         super().__init__(owner)
         self.owner = owner
         self.edge = edge
-        self.setCursor(_CURSOR[edge])
+        type(self).setCursor(self, _CURSOR[edge])
 
     def mousePressEvent(self, event):
         self.owner._start_pointer(event, self.edge)
@@ -107,13 +108,13 @@ class QMdiSubWindow(QWidget):
         self._positioning = False
         self._buttons = (
             _DocumentButton(self, "window-menu", "Window menu", self._open_menu),
-            _DocumentButton(self, "window-minimize", "Minimize", self.showMinimized),
+            _DocumentButton(self, "window-minimize", "Minimize", _class_method(self, "showMinimized")),
             _DocumentButton(self, "window-maximize", "Maximize", self._toggle_maximize),
-            _DocumentButton(self, "close", "Close", self.close),
+            _DocumentButton(self, "close", "Close", _class_method(self, "close")),
         )
         self._edges = {edge: _Edge(self, edge) for edge in _CURSOR}
-        self.setFocusPolicy(Qt.ClickFocus)
-        self.resize(self._normal.size())
+        type(self).setFocusPolicy(self, Qt.ClickFocus)
+        type(self).resize(self, self._normal.size())
 
     def mdiArea(self):
         """Return the area that manages this internal window."""
@@ -129,7 +130,7 @@ class QMdiSubWindow(QWidget):
         if old is widget:
             return
         if old is not None:
-            old.windowTitleChanged.disconnect(self.setWindowTitle)
+            old.windowTitleChanged.disconnect(_class_method(self, "setWindowTitle"))
             old.destroyed.disconnect(self._widget_destroyed)
             old.hide()
             old.setParent(None)
@@ -137,9 +138,9 @@ class QMdiSubWindow(QWidget):
         if widget is not None:
             widget.setParent(self, Qt.Widget)
             widget.destroyed.connect(self._widget_destroyed)
-            widget.windowTitleChanged.connect(self.setWindowTitle)
+            widget.windowTitleChanged.connect(_class_method(self, "setWindowTitle"))
             if widget.windowTitle():
-                self.setWindowTitle(widget.windowTitle())
+                type(self).setWindowTitle(self, widget.windowTitle())
         self._arrange()
 
     def _widget_destroyed(self, widget):
@@ -186,7 +187,7 @@ class QMdiSubWindow(QWidget):
         self._shaded = False
         self._set_state(mode | (self._state & Qt.WindowActive))
         if state & Qt.WindowActive:
-            self.activateWindow()
+            type(self).activateWindow(self)
 
     def _set_state(self, state):
         old, self._state = self._state, state
@@ -194,7 +195,7 @@ class QMdiSubWindow(QWidget):
         if self._area is not None:
             self._area._layout_viewport()
         if old != state:
-            self.windowStateChanged.emit(old, state)
+            _signal(self, "windowStateChanged").emit(old, state)
 
     def isActiveWindow(self):
         """Return whether this is the active document."""
@@ -216,10 +217,10 @@ class QMdiSubWindow(QWidget):
         type(self).show(self)
 
     def _toggle_maximize(self):
-        if self.isMaximized() or self.isMinimized() or self.isShaded():
-            self.showNormal()
+        if type(self).isMaximized(self) or type(self).isMinimized(self) or type(self).isShaded(self):
+            type(self).showNormal(self)
         else:
-            self.showMaximized()
+            type(self).showMaximized(self)
 
     def _is_tabbed(self):
         return self._area is not None and self._area.viewMode() == self._area.TabbedView
@@ -227,49 +228,49 @@ class QMdiSubWindow(QWidget):
     def _title_height(self):
         if self._is_tabbed():
             return 0
-        return _SLIM if self.isMaximized() else _TITLE
+        return _SLIM if type(self).isMaximized(self) else _TITLE
 
     def _arrange(self):
         if not hasattr(self, "_edges"):
             return
-        w, h = self.width(), self.height()
+        w, h = type(self).width(self), type(self).height(self)
         title = self._title_height()
-        rtl = self.layoutDirection() == Qt.RightToLeft
+        rtl = type(self).layoutDirection(self) == Qt.RightToLeft
 
         def place(rect):
             return QRect(w - rect.right() - 1, rect.y(), rect.width(), rect.height()) if rtl else rect
 
         system, minimize, maximize, close = self._buttons
-        minimize.setVisible(title > 0 and not self.isMinimized())
+        _virtual(minimize, "setVisible")(title > 0 and not type(self).isMinimized(self))
         for button in (system, maximize, close):
-            button.setVisible(title > 0)
-        maximize.glyph = "window-restore" if self.isMaximized() or self.isMinimized() or self.isShaded() else "window-maximize"
-        system.setGeometry(place(QRect(4, (title - _BUTTON) // 2, _BUTTON, _BUTTON)))
-        right_buttons = (close, maximize) if self.isMinimized() else (close, maximize, minimize)
+            _virtual(button, "setVisible")(title > 0)
+        maximize.glyph = "window-restore" if type(self).isMaximized(self) or type(self).isMinimized(self) or type(self).isShaded(self) else "window-maximize"
+        type(system).setGeometry(system, place(QRect(4, (title - _BUTTON) // 2, _BUTTON, _BUTTON)))
+        right_buttons = (close, maximize) if type(self).isMinimized(self) else (close, maximize, minimize)
         for i, button in enumerate(right_buttons, 1):
-            button.setGeometry(place(QRect(w - 4 - i * _BUTTON, (title - _BUTTON) // 2, _BUTTON, _BUTTON)))
+            type(button).setGeometry(button, place(QRect(w - 4 - i * _BUTTON, (title - _BUTTON) // 2, _BUTTON, _BUTTON)))
         self._title_rect = place(QRect(32, 0, max(0, w - 40 - len(right_buttons) * _BUTTON), title))
         if self._widget is not None:
             self._widget.setGeometry(1, title, max(0, w - 2), max(0, h - title - 1))
-            self._widget.setVisible(not (self.isMinimized() or self._shaded) or self._is_tabbed())
+            self._widget.setVisible(not (type(self).isMinimized(self) or self._shaded) or self._is_tabbed())
         for (x, y), edge in self._edges.items():
             corner = bool(x and y)
             extent = 2 * _EDGE if corner else _EDGE
-            edge.setGeometry(0 if x < 0 else max(0, w - extent) if x else extent,
+            type(edge).setGeometry(edge, 0 if x < 0 else max(0, w - extent) if x else extent,
                              0 if y < 0 else max(0, h - extent) if y else extent,
                              extent if x else max(0, w - 2 * extent),
                              extent if y else max(0, h - 2 * extent))
-            edge.setVisible(not (self.isMaximized() or self.isMinimized() or self._shaded or self._is_tabbed()))
-            edge.raise_()
+            _virtual(edge, "setVisible")(not (type(self).isMaximized(self) or type(self).isMinimized(self) or self._shaded or self._is_tabbed()))
+            type(edge).raise_(edge)
         # Keep the title controls clickable where they meet the top resize strip.
         for button in self._buttons:
-            button.raise_()
+            type(button).raise_(button)
         self._request_update()
 
     def _remember_geometry(self):
-        if not (self._positioning or self._is_tabbed() or self.isMaximized() or self.isMinimized() or self.isShaded()):
+        if not (self._positioning or self._is_tabbed() or type(self).isMaximized(self) or type(self).isMinimized(self) or type(self).isShaded(self)):
             offset = self._area._scroll_offset() if self._area is not None else QPoint()
-            self._normal = self.geometry().translated(offset)
+            self._normal = type(self).geometry(self).translated(offset)
             if self._area is not None:
                 self._area._layout_viewport()
 
@@ -313,17 +314,17 @@ class QMdiSubWindow(QWidget):
 
     def paintEvent(self, event):
         """Draw the internal window surface, border and title."""
-        _draw(self, MDI_FRAME, active=self.isActiveWindow(), maximized=self.isMaximized() or self._is_tabbed(),
-              title=self.windowTitle(), title_rect=self._title_rect)
+        _draw(self, MDI_FRAME, active=type(self).isActiveWindow(self), maximized=type(self).isMaximized(self) or self._is_tabbed(),
+              title=type(self).windowTitle(self), title_rect=self._title_rect)
 
     def _child_clip_path(self):
-        if not (self.isMaximized() or self._is_tabbed()):
-            return mdi_inner_path(self.rect())
+        if not (type(self).isMaximized(self) or self._is_tabbed()):
+            return mdi_inner_path(type(self).rect(self))
 
     def mouseDoubleClickEvent(self, event):
         """Maximize or restore on a double click in the title."""
         if event.button() == Qt.LeftButton and 0 <= event.pos().y() < self._title_height():
-            self.activateWindow()
+            type(self).activateWindow(self)
             self._toggle_maximize()
             event.accept()
         else:
@@ -331,8 +332,8 @@ class QMdiSubWindow(QWidget):
 
     def mousePressEvent(self, event):
         """Begin dragging a title bar or activate an empty document."""
-        self.activateWindow()
-        if not (self.isMaximized() or self.isMinimized()) and 0 <= event.pos().y() < self._title_height():
+        type(self).activateWindow(self)
+        if not (type(self).isMaximized(self) or type(self).isMinimized(self)) and 0 <= event.pos().y() < self._title_height():
             self._start_pointer(event, (0, 0))
         else:
             event.ignore()
@@ -349,7 +350,7 @@ class QMdiSubWindow(QWidget):
         if event.button() != Qt.LeftButton:
             event.ignore()
             return
-        self.activateWindow()
+        type(self).activateWindow(self)
         self._start_drag(edge, event.globalPos())
         event.accept()
 
@@ -358,16 +359,16 @@ class QMdiSubWindow(QWidget):
             return
         self._drag = (edge, point, QRect(self._normal), QRect(self._normal), keyboard)
         option = self.RubberBandResize if edge != (0, 0) else self.RubberBandMove
-        if self.testOption(option):
+        if type(self).testOption(self, option):
             try:
                 from .rubberband import QRubberBand
             except ImportError:
-                self._outline = _Outline(self.parentWidget())
+                self._outline = _Outline(type(self).parentWidget(self))
                 self._outline.setAttribute(Qt.WA_TransparentForMouseEvents)
             else:
-                self._outline = QRubberBand(QRubberBand.Rectangle, self.parentWidget())
+                self._outline = QRubberBand(QRubberBand.Rectangle, type(self).parentWidget(self))
                 self._outline.setAttribute(Qt.WA_TransparentForMouseEvents)
-            self._outline.setGeometry(self.geometry())
+            self._outline.setGeometry(type(self).geometry(self))
             self._outline.show()
             self._outline.raise_()
 
@@ -385,8 +386,8 @@ class QMdiSubWindow(QWidget):
         if edge == (0, 0):
             proposed = original.translated(delta)
         else:
-            min_w = max(_MIN_WIDTH, self.minimumWidth())
-            min_h = max(_MIN_HEIGHT, self.minimumHeight())
+            min_w = max(_MIN_WIDTH, type(self).minimumWidth(self))
+            min_h = max(_MIN_HEIGHT, type(self).minimumHeight(self))
             dx = min(delta.x(), original.width() - min_w) if x < 0 else max(delta.x(), min_w - original.width())
             dy = min(delta.y(), original.height() - min_h) if y < 0 else max(delta.y(), min_h - original.height())
             proposed = original.adjusted(dx if x < 0 else 0, dy if y < 0 else 0,
@@ -439,24 +440,24 @@ class QMdiSubWindow(QWidget):
             event.ignore()
 
     def _menu_drag(self, edge):
-        self.setFocus(Qt.MenuBarFocusReason)
+        type(self).setFocus(self, Qt.MenuBarFocusReason)
         self._start_drag(edge, QPoint(), keyboard=True)
 
     def systemMenu(self):
         """Return the menu of internal window operations."""
         if self._menu is None:
             menu = self._menu = QMenu(self)
-            menu.addAction("&Restore", self.showNormal)
-            menu.addAction("&Move", lambda: self._menu_drag((0, 0)))
-            menu.addAction("&Size", lambda: self._menu_drag((1, 1)))
-            menu.addAction("Mi&nimize", self.showMinimized)
-            menu.addAction("Ma&ximize", self.showMaximized)
-            menu.addSeparator()
-            menu.addAction("&Close", self.close)
-            stay = menu.addAction("Stay on &Top")
-            stay.setCheckable(True)
-            stay.toggled.connect(self._set_on_top)
-            stay.setChecked(bool(self._document_flags & Qt.WindowStaysOnTopHint))
+            type(menu).addAction(menu, "&Restore", _class_method(self, "showNormal"))
+            type(menu).addAction(menu, "&Move", lambda: self._menu_drag((0, 0)))
+            type(menu).addAction(menu, "&Size", lambda: self._menu_drag((1, 1)))
+            type(menu).addAction(menu, "Mi&nimize", _class_method(self, "showMinimized"))
+            type(menu).addAction(menu, "Ma&ximize", _class_method(self, "showMaximized"))
+            type(menu).addSeparator(menu)
+            type(menu).addAction(menu, "&Close", _class_method(self, "close"))
+            stay = type(menu).addAction(menu, "Stay on &Top")
+            type(stay).setCheckable(stay, True)
+            _signal(stay, "toggled").connect(self._set_on_top)
+            type(stay).setChecked(stay, bool(self._document_flags & Qt.WindowStaysOnTopHint))
         return self._menu
 
     def setSystemMenu(self, menu):
@@ -466,9 +467,9 @@ class QMdiSubWindow(QWidget):
             menu.setParent(self, Qt.Popup)
 
     def _open_menu(self):
-        self.activateWindow()
+        type(self).activateWindow(self)
         button = self._buttons[0]
-        self.systemMenu().popup(button.mapToGlobal(QPoint(0, button.height())))
+        _class_method(type(self).systemMenu(self), "popup")(type(button).mapToGlobal(button, QPoint(0, type(button).height(button))))
 
     def _set_on_top(self, enabled):
         if enabled:
@@ -519,18 +520,18 @@ class QMdiArea(QAbstractScrollArea):
         self._changing = False
         self._tabs = None
         super().__init__(parent)
-        self.setFrameShape(self.NoFrame)
+        type(self).setFrameShape(self, self.NoFrame)
         self._tabs = QTabBar(self)
-        self._tabs.setDocumentMode(True)
-        self._tabs.setExpanding(False)
-        self._tabs.hide()
-        self._tabs.currentChanged.connect(self._tab_selected)
-        self._tabs.tabCloseRequested.connect(self._tab_close)
-        self._kestrel_app.focusChanged.connect(self._focus_changed)
-        for sequence, callback in (("Ctrl+F6", self.activateNextSubWindow),
-                                   ("Ctrl+Shift+F6", self.activatePreviousSubWindow)):
+        type(self._tabs).setDocumentMode(self._tabs, True)
+        type(self._tabs).setExpanding(self._tabs, False)
+        type(self._tabs).hide(self._tabs)
+        _signal(self._tabs, "currentChanged").connect(self._tab_selected)
+        _signal(self._tabs, "tabCloseRequested").connect(self._tab_close)
+        _signal(self._kestrel_app, "focusChanged").connect(self._focus_changed)
+        for sequence, callback in (("Ctrl+F6", _class_method(self, "activateNextSubWindow")),
+                                   ("Ctrl+Shift+F6", _class_method(self, "activatePreviousSubWindow"))):
             shortcut = QShortcut(sequence, self, context=Qt.WidgetWithChildrenShortcut)
-            shortcut.activated.connect(callback)
+            _signal(shortcut, "activated").connect(callback)
 
     def sizeHint(self):
         """Return the preferred initial workspace size."""
@@ -538,12 +539,12 @@ class QMdiArea(QAbstractScrollArea):
 
     def addSubWindow(self, widget, flags=Qt.WindowFlags(0)):
         """Manage an existing subwindow or wrap a document widget."""
-        sub = widget if isinstance(widget, QMdiSubWindow) else QMdiSubWindow(self.viewport(), flags)
+        sub = widget if isinstance(widget, QMdiSubWindow) else QMdiSubWindow(type(self).viewport(self), flags)
         if sub in self._windows:
             return sub
         if sub._area is not None:
             sub._area.removeSubWindow(sub)
-        sub.setParent(self.viewport(), Qt.Widget)
+        sub.setParent(type(self).viewport(self), Qt.Widget)
         if widget is not sub:
             sub.setWidget(widget)
             sub.setAttribute(Qt.WA_DeleteOnClose)
@@ -588,7 +589,7 @@ class QMdiArea(QAbstractScrollArea):
             self._shown.append(sub)
             self._sync_tabs()
         if not sub.testAttribute(Qt.WA_ShowWithoutActivating):
-            self.setActiveSubWindow(sub)
+            type(self).setActiveSubWindow(self, sub)
         self._position_content()
         self._layout_viewport()
 
@@ -597,7 +598,7 @@ class QMdiArea(QAbstractScrollArea):
             self._shown.remove(sub)
         if self._active is sub and not self._destroying:
             successor = next((window for window in reversed(self._history) if window in self._shown), None)
-            self.setActiveSubWindow(successor or next(iter(self._shown), None))
+            type(self).setActiveSubWindow(self, successor or next(iter(self._shown), None))
         QWidget.setVisible(sub, False)
         if not self._destroying:
             self._sync_tabs()
@@ -607,7 +608,7 @@ class QMdiArea(QAbstractScrollArea):
         """Return managed subwindows in the requested order."""
         order = self.WindowOrder(order)
         if order == self.StackingOrder:
-            return [child for child in self.viewport().children() if child in self._windows]
+            return [child for child in _class_method(type(self).viewport(self), "children")() if child in self._windows]
         if order == self.ActivationHistoryOrder:
             return [sub for sub in self._windows if sub not in self._history] + list(self._history)
         return list(self._windows)
@@ -628,9 +629,9 @@ class QMdiArea(QAbstractScrollArea):
         try:
             old = self._active
             transfer_max = (old is not None and old.isMaximized() and self._mode == self.SubWindowView
-                            and not self.testOption(self.DontMaximizeSubWindowOnActivation))
+                            and not type(self).testOption(self, self.DontMaximizeSubWindowOnActivation))
             if window is not None:
-                window.aboutToActivate.emit()
+                _signal(window, "aboutToActivate").emit()
             self._active = window
             if old is not None:
                 state = old.windowState() & ~Qt.WindowActive
@@ -652,12 +653,12 @@ class QMdiArea(QAbstractScrollArea):
                 target.setFocus()
         finally:
             self._changing = False
-        self.subWindowActivated.emit(window)
+        _signal(self, "subWindowActivated").emit(window)
 
     def _focus_changed(self, old, focus):
         while focus is not None and focus is not self:
             if isinstance(focus, QMdiSubWindow) and focus in self._shown:
-                self.setActiveSubWindow(focus)
+                type(self).setActiveSubWindow(self, focus)
                 break
             focus = focus.parentWidget()
 
@@ -677,10 +678,10 @@ class QMdiArea(QAbstractScrollArea):
         self._order = self.WindowOrder(order)
 
     def _cycle(self, offset):
-        windows = [sub for sub in self.subWindowList(self._order) if sub in self._shown]
+        windows = [sub for sub in type(self).subWindowList(self, self._order) if sub in self._shown]
         if windows:
             start = windows.index(self._active) if self._active in windows else (-1 if offset > 0 else 0)
-            self.setActiveSubWindow(windows[(start + offset) % len(windows)])
+            type(self).setActiveSubWindow(self, windows[(start + offset) % len(windows)])
 
     def activateNextSubWindow(self):
         """Activate the next document in the configured order."""
@@ -705,8 +706,8 @@ class QMdiArea(QAbstractScrollArea):
             sub._shaded = False
             sub._set_state(sub.windowState() & Qt.WindowActive)
             sub._normal = rect
-        self.horizontalScrollBar().setValue(0)
-        self.verticalScrollBar().setValue(0)
+        type(self).horizontalScrollBar(self).setValue(0)
+        type(self).verticalScrollBar(self).setValue(0)
         self._layout_viewport()
 
     def tileSubWindows(self):
@@ -714,8 +715,8 @@ class QMdiArea(QAbstractScrollArea):
         if not self._shown:
             return
         if self._mode == self.TabbedView:
-            self.setViewMode(self.SubWindowView)
-        size = self.maximumViewportSize()
+            type(self).setViewMode(self, self.SubWindowView)
+        size = type(self).maximumViewportSize(self)
         count = len(self._shown)
         columns = ceil(sqrt(count))
         rows = ceil(count / columns)
@@ -731,8 +732,8 @@ class QMdiArea(QAbstractScrollArea):
     def cascadeSubWindows(self):
         """Stagger visible windows by one title-bar height."""
         if self._mode == self.TabbedView:
-            self.setViewMode(self.SubWindowView)
-        size = self.maximumViewportSize()
+            type(self).setViewMode(self, self.SubWindowView)
+        size = type(self).maximumViewportSize(self)
         width, height = max(_MIN_WIDTH, size.width() * 3 // 4), max(_MIN_HEIGHT, size.height() * 3 // 4)
         self._arrange_windows(QRect(i * _TITLE, i * _TITLE, width, height) for i in range(len(self._shown)))
 
@@ -746,12 +747,12 @@ class QMdiArea(QAbstractScrollArea):
 
     def background(self):
         """Return the workspace brush resolved against the current palette."""
-        return QBrush(self._background) if self._background is not None else mdi_background(self.palette())
+        return QBrush(self._background) if self._background is not None else mdi_background(type(self).palette(self))
 
     def setBackground(self, background):
         """Set the workspace brush."""
         self._background = QBrush(background)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def viewMode(self):
         """Return whether the area shows internal windows or tabs."""
@@ -816,22 +817,22 @@ class QMdiArea(QAbstractScrollArea):
         if self._tabs is None:
             return
         if self._mode == self.SubWindowView:
-            self.setViewportMargins(0, 0, 0, 0)
+            type(self).setViewportMargins(self, 0, 0, 0, 0)
             return
         pos = self._tab_position
         self._tabs.setShape(QTabBar.Shape(int(pos) + 4 * int(self._tab_shape)))
         hint = self._tabs.sizeHint()
-        w, h = self.width(), self.height()
+        w, h = type(self).width(self), type(self).height(self)
         if pos in (QTabWidget.East, QTabWidget.West):
             thickness = hint.width()
             x = 0 if pos == QTabWidget.West else max(0, w - thickness)
             self._tabs.setGeometry(x, 0, thickness, h)
-            self.setViewportMargins(thickness if x == 0 else 0, 0, thickness if x else 0, 0)
+            type(self).setViewportMargins(self, thickness if x == 0 else 0, 0, thickness if x else 0, 0)
         else:
             thickness = hint.height()
             y = 0 if pos == QTabWidget.North else max(0, h - thickness)
             self._tabs.setGeometry(0, y, w, thickness)
-            self.setViewportMargins(0, thickness if y == 0 else 0, 0, thickness if y else 0)
+            type(self).setViewportMargins(self, 0, thickness if y == 0 else 0, 0, thickness if y else 0)
 
     def _sync_tabs(self):
         if self._tabs is None or self._mode != self.TabbedView:
@@ -854,14 +855,14 @@ class QMdiArea(QAbstractScrollArea):
 
     def _title_changed(self, title):
         for i in range(self._tabs.count()):
-            if self._tabs.tabData(i) is self.sender():
+            if self._tabs.tabData(i) is type(self).sender(self):
                 self._tabs.setTabText(i, title)
                 break
-        if self.sender() is not None:
-            self.sender().update()
+        if type(self).sender(self) is not None:
+            type(self).sender(self).update()
 
     def _tab_selected(self, index):
-        self.setActiveSubWindow(self._tabs.tabData(index))
+        type(self).setActiveSubWindow(self, self._tabs.tabData(index))
 
     def _tab_close(self, index):
         sub = self._tabs.tabData(index)
@@ -882,17 +883,17 @@ class QMdiArea(QAbstractScrollArea):
             min(0, extent.top()), max(0, extent.bottom() + 1 - size.height()))
 
     def _scroll_offset(self):
-        return QPoint(self.horizontalScrollBar().value(), self.verticalScrollBar().value())
+        return QPoint(type(self).horizontalScrollBar(self).value(), type(self).verticalScrollBar(self).value())
 
     def _apply_viewport_size(self, size):
-        self.horizontalScrollBar().setPageStep(size.width())
-        self.verticalScrollBar().setPageStep(size.height())
+        _class_method(type(self).horizontalScrollBar(self), "setPageStep")(size.width())
+        _class_method(type(self).verticalScrollBar(self), "setPageStep")(size.height())
 
     def _position_content(self):
-        viewport = self.viewport()
+        viewport = type(self).viewport(self)
         minimized = 0
-        shelf_width = min(200, max(_MIN_WIDTH, viewport.width()))
-        across = max(1, viewport.width() // shelf_width)
+        shelf_width = min(200, max(_MIN_WIDTH, type(viewport).width(viewport)))
+        across = max(1, type(viewport).width(viewport) // shelf_width)
         for sub in self._shown:
             if self._mode == self.TabbedView or sub.isMaximized():
                 rect = viewport.rect()
@@ -921,7 +922,7 @@ class QMdiArea(QAbstractScrollArea):
     def viewportEvent(self, event):
         """Paint the workspace background and route scroll events."""
         if event.type() == QEvent.Paint:
-            _draw(self.viewport(), MDI_AREA, background=self.background())
+            _draw(type(self).viewport(self), MDI_AREA, background=type(self).background(self))
             return True
         return super().viewportEvent(event)
 

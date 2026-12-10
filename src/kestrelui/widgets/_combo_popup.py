@@ -1,5 +1,6 @@
 """Virtualized, keyboard-accessible combo popup."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEasingCurve, QEvent, QRect, Qt, QVariantAnimation
 from kestrelui.gui import QPainter
 
@@ -30,8 +31,8 @@ class ComboPopup(QWidget):
         self._fade.setEndValue(1.0)
         self._fade.setEasingCurve(QEasingCurve.OutCubic)
         self._fade.valueChanged.connect(self._animate)
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setMouseTracking(True)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
+        type(self).setMouseTracking(self, True)
 
     def open(self):
         """Position the popup near the current row and show it."""
@@ -72,7 +73,7 @@ class ComboPopup(QWidget):
                 ideal_y = row_origin - (row - self._top) * row_height
                 y = min(max(ideal_y, screen.top()), max_y)
         self._final_y = y
-        self.setGeometry(x, y, width, height)
+        type(self).setGeometry(self, x, y, width, height)
         animate = self._kestrel_app.isEffectEnabled(Qt.UI_General)
         if animate:
             self._animate(0.0)
@@ -81,19 +82,19 @@ class ComboPopup(QWidget):
             self._fade.start()
 
     def _animate(self, fraction):
-        self.setWindowOpacity(fraction)
-        self.move(self.x(), max(self.screen().availableGeometry().top(),
+        type(self).setWindowOpacity(self, fraction)
+        type(self).move(self, type(self).x(self), max(type(self).screen(self).availableGeometry().top(),
                                 self._final_y - round(4 * (1 - fraction))))
 
     def hideEvent(self, event):
         """Restore normal opacity and clear the owner's popup state."""
         self._fade.stop()
-        self.setWindowOpacity(1.0)
+        type(self).setWindowOpacity(self, 1.0)
         self._combo._popup_closed()
 
     def _index_at(self, point):
         top, right, bottom, left = self._popup_insets()
-        if not self.rect().adjusted(left, top, -right, -bottom).contains(point):
+        if not type(self).rect(self).adjusted(left, top, -right, -bottom).contains(point):
             return -1
         row = self._top + (point.y() - top) // self._row_height()
         return row if row < self._top + self._rows and self._combo._selectable(row) else -1
@@ -110,7 +111,7 @@ class ComboPopup(QWidget):
             self._combo.highlighted[int].emit(row)
             text = self._combo.itemText(row)
             self._combo.highlighted[str].emit(text)
-            self._combo.textHighlighted.emit(text)
+            _signal(self._combo, "textHighlighted").emit(text)
         self._request_update()
 
     def event(self, event):
@@ -124,10 +125,10 @@ class ComboPopup(QWidget):
         """Move the highlight, commit a row, close, or search by typing."""
         key = event.key()
         if key == Qt.Key_Escape:
-            self.hide()
+            type(self).hide(self)
         elif key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             row = self._highlight
-            self.hide()
+            type(self).hide(self)
             if self._combo._selectable(row):
                 self._combo._activate(row)
         elif key in _STEPS:
@@ -167,7 +168,7 @@ class ComboPopup(QWidget):
 
     def mouseDoubleClickEvent(self, event):
         """Apply the same selection rule to each press."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def mouseReleaseEvent(self, event):
         """Activate a row when the left press ends on the same item."""
@@ -176,7 +177,7 @@ class ComboPopup(QWidget):
             return
         row = self._index_at(event.pos())
         if row >= 0 and row == self._pressed:
-            self.hide()
+            type(self).hide(self)
             self._combo._activate(row)
         self._pressed = -1
         event.accept()
@@ -196,7 +197,7 @@ class ComboPopup(QWidget):
         option = QStyleOption()
         option.initFrom(self)
         with QPainter(self) as painter:
-            self.style().drawPrimitive(POPUP_PANEL, option, painter, self)
+            type(self).style(self).drawPrimitive(POPUP_PANEL, option, painter, self)
 
     def _paint_item_delegate(self, painter, row_rect, row, selected):
         combo = self._combo
@@ -236,7 +237,7 @@ class ComboPopup(QWidget):
         top, right, _, left = self._popup_insets()
         height = self._row_height()
         return QRect(left, top + (row - self._top) * height,
-                     max(0, self.width() - left - right), height)
+                     max(0, type(self).width(self) - left - right), height)
 
 
 _STEPS = {Qt.Key_Up: -1, Qt.Key_Down: 1, Qt.Key_PageUp: -2, Qt.Key_PageDown: 2}

@@ -3,6 +3,7 @@
 from enum import IntEnum, IntFlag
 from math import ceil, floor
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QPointF, QRect, QRectF, Qt, Signal
 from kestrelui.gui.events import QFocusEvent as _QFocusEvent
 from kestrelui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QPrinter, QRegion, QTransform
@@ -140,7 +141,7 @@ class QGraphicsView(QAbstractScrollArea):
         self._drop_item = None
         self._last_drop = None
         super().__init__(parent)
-        self.setupViewport(self.viewport())
+        _virtual(self, "setupViewport")(type(self).viewport(self))
         QGraphicsView.setScene(self, scene)
 
     def _destroy(self):
@@ -151,8 +152,8 @@ class QGraphicsView(QAbstractScrollArea):
 
     def setupViewport(self, viewport):
         """Enable pointer tracking on each installed graphics viewport."""
-        viewport.setMouseTracking(True)
-        viewport.setAcceptDrops(True)
+        type(viewport).setMouseTracking(viewport, True)
+        type(viewport).setAcceptDrops(viewport, True)
 
     def scene(self):
         """Return the scene displayed by this view."""
@@ -168,37 +169,37 @@ class QGraphicsView(QAbstractScrollArea):
             self._leave_item_drag()
             old._views.discard(self)
             old._active_views.discard(self)
-            if self.hasFocus() and not old._active_views:
+            if type(self).hasFocus(self) and not old._active_views:
                 old.clearFocus()
-            old.changed.disconnect(self.updateScene)
-            old.sceneRectChanged.disconnect(self.updateSceneRect)
+            _signal(old, "changed").disconnect(_class_method(self, "updateScene"))
+            _signal(old, "sceneRectChanged").disconnect(_class_method(self, "updateSceneRect"))
         self._graphics_scene = scene
         if scene is not None:
             scene._views.add(self)
-            if self.hasFocus():
+            if type(self).hasFocus(self):
                 scene._active_views.add(self)
                 scene.setFocus()
-            scene.changed.connect(self.updateScene)
-            scene.sceneRectChanged.connect(self.updateSceneRect)
+            _signal(scene, "changed").connect(_class_method(self, "updateScene"))
+            _signal(scene, "sceneRectChanged").connect(_class_method(self, "updateSceneRect"))
         self._refresh_ranges()
-        self.centerOn(self.sceneRect().center())
+        type(self).centerOn(self, type(self).sceneRect(self).center())
         self._sync_input_method()
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def sceneRect(self):
         """Return the view override or the underlying scene rectangle."""
         if not self._scene_rect.isNull():
             return QRectF(self._scene_rect)
-        return self._graphics_scene.sceneRect() if self._graphics_scene is not None else QRectF()
+        return type(self._graphics_scene).sceneRect(self._graphics_scene) if self._graphics_scene is not None else QRectF()
 
     def setSceneRect(self, *args):
         """Set scrollable scene bounds for this view independently of the scene."""
         self._scene_rect = QRectF(*args)
         self._refresh_ranges()
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def _refresh_ranges(self):
-        self._projected = self._transform.mapRect(self.sceneRect())
+        self._projected = self._transform.mapRect(type(self).sceneRect(self))
         self._layout_viewport()
 
     def _content_ranges(self, size):
@@ -208,14 +209,14 @@ class QGraphicsView(QAbstractScrollArea):
                 (y0, max(y0, ceil(y + h) - size.height())))
 
     def _apply_viewport_size(self, size):
-        self._horizontal.setPageStep(size.width())
-        self._vertical.setPageStep(size.height())
-        self._horizontal.setSingleStep(max(1, size.width() // 20))
-        self._vertical.setSingleStep(max(1, size.height() // 20))
+        type(self._horizontal).setPageStep(self._horizontal, size.width())
+        type(self._vertical).setPageStep(self._vertical, size.height())
+        type(self._horizontal).setSingleStep(self._horizontal, max(1, size.width() // 20))
+        type(self._vertical).setSingleStep(self._vertical, max(1, size.height() // 20))
 
     def _offset(self):
         x, y, w, h = self._projected.getRect()
-        vw, vh = self.viewport().width(), self.viewport().height()
+        vw, vh = _class_method(type(self).viewport(self), "width")(), _class_method(type(self).viewport(self), "height")()
         if w >= vw:
             dx = -self._horizontal.value()
         elif self._alignment & Qt.AlignLeft:
@@ -245,7 +246,7 @@ class QGraphicsView(QAbstractScrollArea):
     def setAlignment(self, alignment):
         """Align the scene when it fits within the viewport."""
         self._alignment = Qt.Alignment(alignment)
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def transform(self):
         """Return the view's scene transform before scroll offsets."""
@@ -254,48 +255,48 @@ class QGraphicsView(QAbstractScrollArea):
     def setTransform(self, matrix, combine=False):
         """Replace or prepend to the view transform while preserving its anchor."""
         anchor = self._anchor_point(self._transformation_anchor)
-        position = self.mapToScene(anchor) if anchor is not None else None
+        position = type(self).mapToScene(self, anchor) if anchor is not None else None
         self._transform = matrix * self._transform if combine else QTransform(matrix)
         self._refresh_ranges()
         if position is not None:
             self._anchor_at(position, self._anchor_point(self._transformation_anchor))
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def _anchor_point(self, mode):
         if mode == self.NoAnchor:
             return None
         if mode == self.AnchorUnderMouse and self._last_pointer is not None:
             return self._last_pointer
-        return QPointF(self.viewport().width() / 2, self.viewport().height() / 2)
+        return QPointF(_class_method(type(self).viewport(self), "width")() / 2, _class_method(type(self).viewport(self), "height")() / 2)
 
     def _anchor_at(self, scene_point, viewport_point):
         projected = self._transform.map(scene_point)
-        self._horizontal.setValue(round(projected.x() - viewport_point.x()))
-        self._vertical.setValue(round(projected.y() - viewport_point.y()))
+        type(self._horizontal).setValue(self._horizontal, round(projected.x() - viewport_point.x()))
+        type(self._vertical).setValue(self._vertical, round(projected.y() - viewport_point.y()))
 
     def resetTransform(self):
         """Restore an identity view transform."""
-        self.setTransform(QTransform())
+        type(self).setTransform(self, QTransform())
 
     def scale(self, sx, sy):
         """Prepend horizontal and vertical scale factors."""
-        self.setTransform(QTransform.fromScale(sx, sy), True)
+        type(self).setTransform(self, QTransform.fromScale(sx, sy), True)
 
     def rotate(self, angle):
         """Prepend a clockwise rotation in degrees."""
-        self.setTransform(QTransform().rotate(angle), True)
+        type(self).setTransform(self, QTransform().rotate(angle), True)
 
     def translate(self, dx, dy):
         """Prepend a scene translation."""
-        self.setTransform(QTransform.fromTranslate(dx, dy), True)
+        type(self).setTransform(self, QTransform.fromTranslate(dx, dy), True)
 
     def shear(self, sh, sv):
         """Prepend horizontal and vertical shear."""
-        self.setTransform(QTransform().shear(sh, sv), True)
+        type(self).setTransform(self, QTransform().shear(sh, sv), True)
 
     def isTransformed(self):
         """Return whether scene and viewport coordinates differ."""
-        return not self.viewportTransform().isIdentity()
+        return not type(self).viewportTransform(self).isIdentity()
 
     def centerOn(self, *args):
         """Scroll toward a scene position or the center of a graphics item."""
@@ -317,8 +318,8 @@ class QGraphicsView(QAbstractScrollArea):
             ymargin = rest[1]
         projected = self._transform.mapRect(rect)
         for bar, start, end, margin, extent in (
-            (self._horizontal, projected.left(), projected.right(), xmargin, self.viewport().width()),
-            (self._vertical, projected.top(), projected.bottom(), ymargin, self.viewport().height()),
+            (self._horizontal, projected.left(), projected.right(), xmargin, _class_method(type(self).viewport(self), "width")()),
+            (self._vertical, projected.top(), projected.bottom(), ymargin, _class_method(type(self).viewport(self), "height")()),
         ):
             current = bar.value()
             margin = min(margin, extent / 2)
@@ -338,20 +339,20 @@ class QGraphicsView(QAbstractScrollArea):
             rect = first.sceneBoundingRect() if hasattr(first, "sceneBoundingRect") else QRectF(first)
             rest = args[1:]
         mode = rest[0] if rest else mode
-        size = self.maximumViewportSize()
+        size = type(self).maximumViewportSize(self)
         target = QRectF(2, 2, size.width() - 4, size.height() - 4)
         bounds = self._transform.mapRect(rect)
         if bounds.isEmpty() or target.isEmpty():
             return
         fitted = _fit_transform(bounds, target, mode)
-        self.setTransform(self._transform * QTransform.fromScale(fitted.m11(), fitted.m22()))
-        self.centerOn(rect.center())
+        type(self).setTransform(self, self._transform * QTransform.fromScale(fitted.m11(), fitted.m22()))
+        type(self).centerOn(self, rect.center())
 
     def mapToScene(self, value, *args):
         """Map viewport points, rectangles, polygons, or paths to the scene."""
         if args:
             value = QRect(*((value,) + args)) if len(args) == 3 else QPointF(value, *args)
-        inverse = self.viewportTransform().inverted()[0]
+        inverse = type(self).viewportTransform(self).inverted()[0]
         if isinstance(value, (QRect, QRectF)):
             return QPolygonF(inverse.map(point) for point in _corners(QRectF(value)))
         if isinstance(value, QPolygon):
@@ -364,7 +365,7 @@ class QGraphicsView(QAbstractScrollArea):
         """Map scene geometry to the viewport, preserving precision for floating points."""
         if args:
             value = QRectF(value, *args) if len(args) == 3 else QPointF(value, *args)
-        transform = self.viewportTransform()
+        transform = type(self).viewportTransform(self)
         if isinstance(value, (QRect, QRectF)):
             return QPolygon(transform.map(point).toPoint() for point in _corners(QRectF(value)))
         if isinstance(value, QPolygonF):
@@ -385,15 +386,15 @@ class QGraphicsView(QAbstractScrollArea):
         else:
             geometry, *rest = args
         mode = rest[0] if rest else mode
-        mapping = self.viewportTransform()
-        return scene.items(self.mapToScene(geometry), mode, Qt.DescendingOrder, mapping)
+        mapping = type(self).viewportTransform(self)
+        return scene.items(type(self).mapToScene(self, geometry), mode, Qt.DescendingOrder, mapping)
 
     def itemAt(self, *args):
         """Find the topmost item at a point in the viewport."""
         scene = self._graphics_scene
         if scene is None:
             return None
-        transform = self.viewportTransform()
+        transform = type(self).viewportTransform(self)
         return scene.itemAt(transform.inverted()[0].map(QPointF(*args)), transform)
 
     def renderHints(self):
@@ -403,11 +404,11 @@ class QGraphicsView(QAbstractScrollArea):
     def setRenderHints(self, hints):
         """Replace the scene painter's render hints."""
         self._hints = QPainter.RenderHints(hints)
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def setRenderHint(self, hint, enabled=True):
         """Enable or disable one painter render hint."""
-        self.setRenderHints(self._hints | hint if enabled else self._hints & ~hint)
+        type(self).setRenderHints(self, self._hints | hint if enabled else self._hints & ~hint)
 
     def dragMode(self):
         """Return the interaction used for dragging empty viewport space."""
@@ -417,9 +418,9 @@ class QGraphicsView(QAbstractScrollArea):
         """Choose default, hand scrolling, or rubber-band dragging."""
         self._drag_mode = self.DragMode(mode)
         if self._drag_mode == self.ScrollHandDrag:
-            self.viewport().setCursor(Qt.OpenHandCursor)
+            _class_method(type(self).viewport(self), "setCursor")(Qt.OpenHandCursor)
         else:
-            self.viewport().unsetCursor()
+            _class_method(type(self).viewport(self), "unsetCursor")()
 
     def rubberBandSelectionMode(self):
         """Return the scene query used while moving the marquee."""
@@ -452,7 +453,7 @@ class QGraphicsView(QAbstractScrollArea):
     def resizeEvent(self, event):
         """Lay out the viewport and restore the selected resize anchor."""
         anchor = self._anchor_point(self._resize_anchor)
-        position = self.mapToScene(anchor) if anchor is not None else None
+        position = type(self).mapToScene(self, anchor) if anchor is not None else None
         super().resizeEvent(event)
         if position is not None:
             self._anchor_at(position, self._anchor_point(self._resize_anchor))
@@ -486,7 +487,7 @@ class QGraphicsView(QAbstractScrollArea):
 
     def setOptimizationFlag(self, flag, enabled=True):
         """Enable or disable a stored optimization flag."""
-        self.setOptimizationFlags(self._optimization | flag if enabled else self._optimization & ~flag)
+        type(self).setOptimizationFlags(self, self._optimization | flag if enabled else self._optimization & ~flag)
 
     def cacheMode(self):
         """Return which parts of the view are cached."""
@@ -495,17 +496,17 @@ class QGraphicsView(QAbstractScrollArea):
     def setCacheMode(self, mode):
         """Enable or disable a raster cache for the background."""
         self._cache_mode = self.CacheMode(mode)
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def resetCachedContent(self):
         """Discard the background image and schedule a viewport repaint."""
         self._background_cache = None
         if self._update_mode != self.NoViewportUpdate:
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
 
     def scrollContentsBy(self, dx, dy):
         """Repaint the scene at its new scroll offset."""
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def isInteractive(self):
         """Return whether pointer and keyboard input is sent to scene items."""
@@ -528,7 +529,7 @@ class QGraphicsView(QAbstractScrollArea):
     def setBackgroundBrush(self, brush):
         """Override the scene background with a view-specific brush."""
         self._background = QBrush(brush)
-        self.resetCachedContent()
+        type(self).resetCachedContent(self)
 
     def foregroundBrush(self):
         """Return the brush overriding the scene foreground."""
@@ -537,21 +538,21 @@ class QGraphicsView(QAbstractScrollArea):
     def setForegroundBrush(self, brush):
         """Override the scene foreground with a view-specific brush."""
         self._foreground = QBrush(brush)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def drawBackground(self, painter, rect):
         """Draw the view background or defer to the scene."""
         if self._background.style() != Qt.NoBrush:
             painter.fillRect(rect, self._background)
         elif self._graphics_scene is not None:
-            self._graphics_scene.drawBackground(painter, rect)
+            _virtual(self._graphics_scene, "drawBackground")(painter, rect)
 
     def drawForeground(self, painter, rect):
         """Draw the view foreground or defer to the scene."""
         if self._foreground.style() != Qt.NoBrush:
             painter.fillRect(rect, self._foreground)
         elif self._graphics_scene is not None:
-            self._graphics_scene.drawForeground(painter, rect)
+            _virtual(self._graphics_scene, "drawForeground")(painter, rect)
 
     def invalidateScene(self, rect=None, layers=QGraphicsScene.AllLayers):
         """Invalidate the specified cached scene layers and repaint them."""
@@ -560,7 +561,7 @@ class QGraphicsView(QAbstractScrollArea):
     def _scene_invalidated(self, rect, layers):
         if layers & QGraphicsScene.BackgroundLayer:
             self._background_cache = None
-        self.updateScene([rect] if not rect.isNull() else [])
+        type(self).updateScene(self, [rect] if not rect.isNull() else [])
 
     def updateSceneRect(self, rect):
         """Recalculate the scroll ranges after the scene extents change."""
@@ -569,7 +570,7 @@ class QGraphicsView(QAbstractScrollArea):
             if projected != self._projected:
                 self._projected = projected
                 self._layout_viewport()
-                self.resetCachedContent()
+                type(self).resetCachedContent(self)
 
     def updateScene(self, rects):
         """Map changed scene rectangles to the viewport damage region."""
@@ -577,10 +578,10 @@ class QGraphicsView(QAbstractScrollArea):
         if mode == self.NoViewportUpdate:
             return
         if mode == self.FullViewportUpdate or not rects:
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
             return
-        transform = self.viewportTransform()
-        visible = self.viewport().rect()
+        transform = type(self).viewportTransform(self)
+        visible = _class_method(type(self).viewport(self), "rect")()
         pad = 3
         if self._optimization & self.DontAdjustForAntialiasing:
             pad = 0
@@ -591,13 +592,13 @@ class QGraphicsView(QAbstractScrollArea):
                 region = region.united(damage.intersected(visible))
         if region:
             if mode == self.BoundingRectViewportUpdate or mode == self.SmartViewportUpdate and region.rectCount() > 16:
-                self.viewport().update(region.boundingRect())
+                _class_method(type(self).viewport(self), "update")(region.boundingRect())
             else:
-                self.viewport().update(region)
+                _class_method(type(self).viewport(self), "update")(region)
 
     def _ensure_background_cache(self, painter, mapping):
-        dpr = self.viewport().devicePixelRatio()
-        w, h = self.viewport().width(), self.viewport().height()
+        dpr = _class_method(type(self).viewport(self), "devicePixelRatio")()
+        w, h = _class_method(type(self).viewport(self), "width")(), _class_method(type(self).viewport(self), "height")()
         key = mapping, w, h, dpr
         if self._background_cache is None or self._background_cache[0] != key:
             pixmap = QPixmap(ceil(w * dpr), ceil(h * dpr))
@@ -606,24 +607,24 @@ class QGraphicsView(QAbstractScrollArea):
             with QPainter(pixmap) as cached:
                 _set_hints(cached, self._hints)
                 cached.setWorldTransform(mapping)
-                self.drawBackground(cached, mapping.inverted()[0].mapRect(QRectF(0, 0, w, h)))
+                _virtual(self, "drawBackground")(cached, mapping.inverted()[0].mapRect(QRectF(0, 0, w, h)))
             self._background_cache = key, pixmap
         painter.drawPixmap(QPoint(), self._background_cache[1])
 
     def paintEvent(self, event):
         """Paint only scene items intersecting the viewport's exposed region."""
-        viewport = self.viewport()
+        viewport = type(self).viewport(self)
         # The frame also receives a paint event from QWidget.
         if viewport._paint_canvas is None:
             return super().paintEvent(event)
         scene = self._graphics_scene
         with QPainter(viewport) as painter:
-            mapping = self.viewportTransform()
+            mapping = type(self).viewportTransform(self)
             inverse, ok = mapping.inverted()
             if not ok:
                 return
             _set_hints(painter, self._hints)
-            background = self.drawBackground
+            background = _virtual(self, 'drawBackground')
             if self._cache_mode & self.CacheBackground:
                 self._ensure_background_cache(painter, mapping)
                 background = _empty_background
@@ -637,32 +638,32 @@ class QGraphicsView(QAbstractScrollArea):
                     if scene is None:
                         painter.setWorldTransform(mapping)
                         background(painter, exposed)
-                        self.drawForeground(painter, exposed)
+                        _virtual(self, "drawForeground")(painter, exposed)
                     else:
-                        scene._draw(painter, mapping, exposed, viewport, background, self.drawForeground,
+                        scene._draw(painter, mapping, exposed, viewport, background, _virtual(self, "drawForeground"),
                                     QRectF(rect), frame_style_widget=self)
                 finally:
                     painter.restore()
             if self._rubber.isValid():
                 option = QStyleOptionRubberBand()
-                option.rect, option.palette = self.rubberBandRect(), self.palette()
-                self.style().drawControl(QStyle.CE_RubberBand, option, painter, self)
+                option.rect, option.palette = type(self).rubberBandRect(self), type(self).palette(self)
+                type(self).style(self).drawControl(QStyle.CE_RubberBand, option, painter, self)
 
     def render(self, painter, target=None, source=None, mode=Qt.KeepAspectRatio):
         """Render view content to a painter or printer without scroll bars or marquee."""
         if isinstance(painter, QPrinter) and not isinstance(target, QPoint):
             with QPainter(painter) as output:
                 if output.isActive():
-                    self.render(output, target, source, mode)
+                    type(self).render(self, output, target, source, mode)
             return
         if not isinstance(painter, QPainter) or isinstance(target, QPoint):
             return super().render(painter, target, source, mode if isinstance(mode, self.RenderFlag)
                                   else self.DrawWindowBackground | self.DrawChildren)
-        source = QRectF(self.viewport().rect() if source is None or source.isNull() else source)
+        source = QRectF(_class_method(type(self).viewport(self), "rect")() if source is None or source.isNull() else source)
         target = _target_rect(painter) if target is None or target.isNull() else QRectF(target)
         if source.isEmpty() or target.isEmpty():
             return
-        projection = self.viewportTransform()
+        projection = type(self).viewportTransform(self)
         mapping = projection * _fit_transform(source, target, mode)
         exposed = projection.inverted()[0].mapRect(source)
         painter.save()
@@ -670,12 +671,12 @@ class QGraphicsView(QAbstractScrollArea):
             painter.setClipRect(target.intersected(mapping.mapRect(exposed)), Qt.IntersectClip)
             _set_hints(painter, self._hints)
             if self._graphics_scene is not None:
-                self._graphics_scene._draw(painter, mapping, exposed, None, self.drawBackground, self.drawForeground,
+                self._graphics_scene._draw(painter, mapping, exposed, None, _virtual(self, "drawBackground"), _virtual(self, "drawForeground"),
                                            frame_style_widget=self)
             else:
                 painter.setWorldTransform(mapping, True)
-                self.drawBackground(painter, exposed)
-                self.drawForeground(painter, exposed)
+                _virtual(self, "drawBackground")(painter, exposed)
+                _virtual(self, "drawForeground")(painter, exposed)
         finally:
             painter.restore()
 
@@ -683,25 +684,25 @@ class QGraphicsView(QAbstractScrollArea):
         """Translate viewport events into graphics view handlers."""
         kind = event.type()
         if kind == QEvent.Paint:
-            self.paintEvent(event)
+            _virtual(self, "paintEvent")(event)
             return True
         if kind in _MOUSE_TYPES:
             handler = {
-                QEvent.MouseButtonPress: self.mousePressEvent,
-                QEvent.MouseButtonRelease: self.mouseReleaseEvent,
-                QEvent.MouseButtonDblClick: self.mouseDoubleClickEvent,
-                QEvent.MouseMove: self.mouseMoveEvent,
+                QEvent.MouseButtonPress: _virtual(self, "mousePressEvent"),
+                QEvent.MouseButtonRelease: _virtual(self, "mouseReleaseEvent"),
+                QEvent.MouseButtonDblClick: _virtual(self, "mouseDoubleClickEvent"),
+                QEvent.MouseMove: _virtual(self, "mouseMoveEvent"),
             }[kind]
             handler(event)
             return True
         if kind == QEvent.ContextMenu:
-            self.contextMenuEvent(event)
+            _virtual(self, "contextMenuEvent")(event)
             return True
         if kind == QEvent.ToolTip and self._graphics_scene is not None:
             event_help = QGraphicsSceneHelpEvent()
-            event_help.setWidget(self.viewport())
+            event_help.setWidget(type(self).viewport(self))
             event_help.setScreenPos(event.globalPos())
-            event_help.setScenePos(self.mapToScene(QPointF(event.pos())))
+            event_help.setScenePos(type(self).mapToScene(self, QPointF(event.pos())))
             event_help.ignore()
             self._kestrel_app.sendEvent(self._graphics_scene, event_help)
             if event_help.isAccepted():
@@ -712,10 +713,10 @@ class QGraphicsView(QAbstractScrollArea):
         return super().viewportEvent(event)
 
     def _item_gesture_targets(self, viewport, point):
-        if viewport is not self.viewport() or not self._interactive:
+        if viewport is not self.__class__.viewport(self) or not self._interactive:
             return
         seen = set()
-        for hit in self.items(viewport.mapFromGlobal(point)):
+        for hit in self.__class__.items(self, viewport.mapFromGlobal(point)):
             item = hit
             while item is not None and item not in seen:
                 seen.add(item)
@@ -727,9 +728,9 @@ class QGraphicsView(QAbstractScrollArea):
                 item = item.parentItem()
 
     def _position_event(self, event, point, screen, modifiers, item=None):
-        mapping = self.viewportTransform()
+        mapping = type(self).viewportTransform(self)
         scene_pos = mapping.inverted()[0].map(point)
-        event.setWidget(self.viewport())
+        event.setWidget(type(self).viewport(self))
         event.setScenePos(scene_pos)
         event.setScreenPos(screen)
         event.setModifiers(modifiers)
@@ -739,13 +740,13 @@ class QGraphicsView(QAbstractScrollArea):
         point = raw.localPos()
         event = QGraphicsSceneMouseEvent(_MOUSE_TYPES[raw.type()])
         self._position_event(event, point, raw.globalPos(), raw.modifiers(), item)
-        transform = self.viewportTransform()
+        transform = type(self).viewportTransform(self)
         if item is not None:
             transform = item.deviceTransform(transform)
         inverse = transform.inverted()[0]
         previous = self._last_pointer if self._last_pointer is not None else point
         event.setLastPos(inverse.map(previous))
-        event.setLastScenePos(self.mapToScene(previous))
+        event.setLastScenePos(type(self).mapToScene(self, previous))
         event.setLastScreenPos(self._last_screen if self._last_screen is not None else raw.globalPos())
         event.setButton(raw.button())
         event.setButtons(raw.buttons())
@@ -794,7 +795,7 @@ class QGraphicsView(QAbstractScrollArea):
 
     def _press_items(self, event):
         point = event.localPos()
-        scene_pos = self.mapToScene(point)
+        scene_pos = type(self).mapToScene(self, point)
         self._downs[event.button()] = point, scene_pos, event.globalPos()
         scene = self._graphics_scene
         if scene is not None and self._interactive:
@@ -804,7 +805,7 @@ class QGraphicsView(QAbstractScrollArea):
                 event.accept()
                 self._remember_pointer(event)
                 return
-            items = [item for item in self.items(point) if scene._blocking_panel(item) is None]
+            items = [item for item in type(self).items(self, point) if scene._blocking_panel(item) is None]
             if items and items[0].panel() is not None:
                 scene.setActivePanel(items[0].panel())
             focus = next((item for item in items if item.isEnabled() and item._flags & item.ItemIsFocusable), None)
@@ -827,7 +828,7 @@ class QGraphicsView(QAbstractScrollArea):
             self._gesture = self._drag_mode
             self._gesture_origin, self._gesture_scene = point, scene_pos
             if self._gesture == self.ScrollHandDrag:
-                self.viewport().setCursor(Qt.ClosedHandCursor)
+                _class_method(type(self).viewport(self), "setCursor")(Qt.ClosedHandCursor)
             elif scene is not None and event.modifiers() & Qt.ControlModifier:
                 self._rubber_selection = tuple(scene.selectedItems())
             event.accept()
@@ -856,13 +857,13 @@ class QGraphicsView(QAbstractScrollArea):
         elif self._gesture == self.RubberBandDrag:
             previous = self._rubber
             self._rubber = QRect(self._gesture_origin.toPoint(), point.toPoint()).normalized()
-            self.viewport().update(previous.united(self._rubber).adjusted(-2, -2, 2, 2))
+            _class_method(type(self).viewport(self), "update")(previous.united(self._rubber).adjusted(-2, -2, 2, 2))
             if scene is not None:
-                path = self.mapToScene(_rect_path(QRectF(self._rubber)))
-                scene._select_area(path, Qt.ReplaceSelection, self._rubber_mode, self.viewportTransform(),
+                path = type(self).mapToScene(self, _rect_path(QRectF(self._rubber)))
+                scene._select_area(path, Qt.ReplaceSelection, self._rubber_mode, type(self).viewportTransform(self),
                                    self._rubber_selection)
             if previous != self._rubber:
-                self.rubberBandChanged.emit(self.rubberBandRect(), self._gesture_scene, self.mapToScene(point))
+                _signal(self, "rubberBandChanged").emit(type(self).rubberBandRect(self), self._gesture_scene, type(self).mapToScene(self, point))
         elif scene is not None and self._interactive:
             self._hover_at(point, event.globalPos(), event.modifiers())
         self._remember_pointer(event)
@@ -883,15 +884,15 @@ class QGraphicsView(QAbstractScrollArea):
         if event.button() == Qt.LeftButton and self._gesture is not None:
             if self._gesture == self.RubberBandDrag and self._rubber.isValid():
                 dirty, self._rubber = self._rubber, QRect()
-                self.viewport().update(dirty.adjusted(-2, -2, 2, 2))
-                self.rubberBandChanged.emit(QRect(), QPointF(), QPointF())
+                _class_method(type(self).viewport(self), "update")(dirty.adjusted(-2, -2, 2, 2))
+                _signal(self, "rubberBandChanged").emit(QRect(), QPointF(), QPointF())
             self._gesture = None
             self._rubber_selection = ()
         self._downs.pop(event.button(), None)
         if not event.buttons() and scene is not None and self._interactive:
             self._hover_at(event.localPos(), event.globalPos(), event.modifiers())
         elif self._drag_mode == self.ScrollHandDrag:
-            self.viewport().setCursor(Qt.OpenHandCursor)
+            _class_method(type(self).viewport(self), "setCursor")(Qt.OpenHandCursor)
         self._remember_pointer(event)
         event.setAccepted(grabber is not None or event.button() == Qt.LeftButton)
 
@@ -899,14 +900,14 @@ class QGraphicsView(QAbstractScrollArea):
         event = QGraphicsSceneHoverEvent(kind)
         self._position_event(event, point, screen, modifiers, item)
         previous = self._last_pointer if self._last_pointer is not None else point
-        event.setLastScenePos(self.mapToScene(previous))
-        event.setLastPos(item.deviceTransform(self.viewportTransform()).inverted()[0].map(previous))
+        event.setLastScenePos(type(self).mapToScene(self, previous))
+        event.setLastPos(item.deviceTransform(type(self).viewportTransform(self)).inverted()[0].map(previous))
         event.setLastScreenPos(self._last_screen if self._last_screen is not None else screen)
         self._graphics_scene.sendEvent(item, event)
 
     def _hover_at(self, point, screen, modifiers):
         scene = self._graphics_scene
-        hits = self.items(point)
+        hits = type(self).items(self, point)
         hovered = next((item for item in hits if item.acceptHoverEvents() and item.isEnabled()), None)
         old, scene._hover_item = scene._hover_item, hovered
         if old is not hovered:
@@ -918,11 +919,11 @@ class QGraphicsView(QAbstractScrollArea):
             self._hover_event(QEvent.GraphicsSceneHoverMove, hovered, point, screen, modifiers)
         cursor = next((item.cursor() for item in hits if item.hasCursor()), None)
         if cursor is not None:
-            self.viewport().setCursor(cursor)
+            _class_method(type(self).viewport(self), "setCursor")(cursor)
         elif self._drag_mode == self.ScrollHandDrag:
-            self.viewport().setCursor(Qt.OpenHandCursor)
-        elif self.viewport().testAttribute(Qt.WA_SetCursor):
-            self.viewport().unsetCursor()
+            _class_method(type(self).viewport(self), "setCursor")(Qt.OpenHandCursor)
+        elif _class_method(type(self).viewport(self), "testAttribute")(Qt.WA_SetCursor):
+            _class_method(type(self).viewport(self), "unsetCursor")()
 
     def _leave_scene(self):
         scene = self._graphics_scene
@@ -934,7 +935,7 @@ class QGraphicsView(QAbstractScrollArea):
     def _item_drag_event(self, type, event, item):
         scene_event = QGraphicsSceneDragDropEvent(type)
         point = event.posF()
-        screen = self.viewport().mapToGlobal(point).toPoint()
+        screen = _class_method(self.__class__.viewport(self), "mapToGlobal")(point).toPoint()
         self._position_event(scene_event, point, screen, event.keyboardModifiers(), item)
         scene_event.setButtons(event.mouseButtons())
         scene_event.setMimeData(event.mimeData())
@@ -956,7 +957,7 @@ class QGraphicsView(QAbstractScrollArea):
         if scene is None or not self._interactive:
             event.ignore()
             return
-        hits = [item for item in self.items(event.pos())
+        hits = [item for item in type(self).items(self, event.pos())
                 if item.isEnabled() and item.acceptDrops() and scene._blocking_panel(item) is None]
         if not hits or self._drop_item is not hits[0]:
             old = self._drop_item
@@ -1074,7 +1075,7 @@ class QGraphicsView(QAbstractScrollArea):
 
     def _key_target(self):
         scene = self._graphics_scene
-        return (scene._grabber("keyboard") or scene.focusItem()) if self._interactive and scene is not None else None
+        return (scene._grabber("keyboard") or type(scene).focusItem(scene)) if self._interactive and scene is not None else None
 
     def _send_key(self, event):
         scene = self._graphics_scene
@@ -1104,9 +1105,9 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is None or not self._interactive:
             return super().inputMethodQuery(query)
-        result = type(scene).inputMethodQuery(scene, query)
+        result = _virtual(scene, "inputMethodQuery")(query)
         if isinstance(result, (QRect, QRectF)):
-            return self.viewportTransform().mapRect(QRectF(result))
+            return type(self).viewportTransform(self).mapRect(QRectF(result))
         return result if result is not None else super().inputMethodQuery(query)
 
 
@@ -1123,7 +1124,7 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.add(self)
-            self._kestrel_app.sendEvent(scene, _QFocusEvent(QEvent.FocusIn, event.reason()))
+            type(self._kestrel_app).sendEvent(scene, _QFocusEvent(QEvent.FocusIn, event.reason()))
 
     def focusOutEvent(self, event):
         """Dispatch scene focus exit when the view loses keyboard focus."""
@@ -1131,12 +1132,12 @@ class QGraphicsView(QAbstractScrollArea):
         scene = self._graphics_scene
         if scene is not None:
             scene._active_views.discard(self)
-            self._kestrel_app.sendEvent(scene, _QFocusEvent(QEvent.FocusOut, event.reason()))
+            type(self._kestrel_app).sendEvent(scene, _QFocusEvent(QEvent.FocusOut, event.reason()))
 
     def _sync_input_method(self):
         item = self._key_target()
-        self.setAttribute(Qt.WA_InputMethodEnabled, bool(item is not None and item._flags & item.ItemAcceptsInputMethod))
-        if self.hasFocus():
+        type(self).setAttribute(self, Qt.WA_InputMethodEnabled, bool(item is not None and item._flags & item.ItemAcceptsInputMethod))
+        if type(self).hasFocus(self):
             self._kestrel_app.inputMethod().update(Qt.ImEnabled)
 
 

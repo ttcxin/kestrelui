@@ -132,7 +132,7 @@ def standard_pixmap(style, pixmap, option, widget):
     if glyph is None:
         return None
     name, size, palette = glyph
-    dpr = widget.devicePixelRatio() if widget is not None else 1.0
+    dpr = type(widget).devicePixelRatio(widget) if widget is not None else 1.0
     image = QPixmap(ceil(size * dpr), ceil(size * dpr))
     image.setDevicePixelRatio(dpr)
     image.fill(Qt.transparent)

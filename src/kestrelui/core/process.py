@@ -12,6 +12,8 @@ from time import monotonic
 import warnings
 import weakref
 
+from kestrelui.core._dispatch import _signal
+
 from ._compat_bytes import _bytearray
 from ._posted_call import _post_call
 from .eventloop import _current_data
@@ -438,18 +440,18 @@ class QProcess(QIODevice):
         if program is None:
             return [self._program, *self._arguments]
         if arguments is None and split:
-            return self.splitCommand(os.fsdecode(program))
+            return type(self).splitCommand(os.fsdecode(program))
         return [os.fsdecode(program), *(arguments or ())]
 
     def _set_state(self, state):
         if self._state != state:
             self._state = state
-            self.stateChanged.emit(state)
+            _signal(self, "stateChanged").emit(state)
 
     def _set_error(self, code, error):
         self._error = code
-        self.setErrorString(error)
-        self.errorOccurred.emit(code)
+        type(self).setErrorString(self, error)
+        _signal(self, "errorOccurred").emit(code)
 
     def _spawn(self, command, detached=False):
         from contextlib import ExitStack
@@ -511,7 +513,7 @@ class QProcess(QIODevice):
         run.start()
         self._set_state(self.Running)
         if self._run is run and not self._deleted:
-            self.started.emit()
+            _signal(self, "started").emit()
 
     def startDetached(self=None, arguments=None, workingDirectory="", *, program=None):
         """Launch independently and return a success flag and process ID."""
@@ -546,26 +548,26 @@ class QProcess(QIODevice):
             if event == "read":
                 channel, = args
                 if channel == self._channel:
-                    self.readyRead.emit()
+                    _signal(self, "readyRead").emit()
                 if self._run is run and not self._deleted:
-                    (self.readyReadStandardOutput if channel == 0 else self.readyReadStandardError).emit()
+                    (_signal(self, 'readyReadStandardOutput') if channel == 0 else _signal(self, "readyReadStandardError")).emit()
             elif event == "written":
-                self.bytesWritten.emit(*args)
+                _signal(self, "bytesWritten").emit(*args)
             elif event == "error":
                 self._set_error(*args)
             else:
                 self._set_state(self.NotRunning)
                 if self._run is not run or self._deleted:
                     return
-                code, status = self.exitCode(), self.exitStatus()
+                code, status = type(self).exitCode(self), type(self).exitStatus(self)
                 if status == self.CrashExit:
                     self._set_error(self.Crashed, "Process crashed")
                 if not self._deleted:
-                    self.readChannelFinished.emit()
+                    _signal(self, "readChannelFinished").emit()
                 if not self._deleted:
-                    self.finished.emit(code, status)
+                    _signal(self, "finished").emit(code, status)
                 if not self._deleted:
-                    self.finished[int].emit(code)
+                    _signal(self, 'finished')[int].emit(code)
 
     def _wait(self, msecs, predicate):
         run = self._run
@@ -577,7 +579,7 @@ class QProcess(QIODevice):
                 remaining = None if deadline is None else deadline - monotonic()
                 if remaining is not None and remaining <= 0:
                     self._error = self.Timedout
-                    self.setErrorString("Process operation timed out")
+                    type(self).setErrorString(self, "Process operation timed out")
                     break
                 run.condition.wait(remaining)
             ok = bool(predicate(run))
@@ -627,11 +629,11 @@ class QProcess(QIODevice):
 
     def _read_channel(self, channel):
         previous = self._channel
-        self.setReadChannel(channel)
+        type(self).setReadChannel(self, channel)
         try:
-            return self.readAll()
+            return type(self).readAll(self)
         finally:
-            self.setReadChannel(previous)
+            type(self).setReadChannel(self, previous)
 
     def readAllStandardOutput(self):
         """Consume all available stdout bytes."""
@@ -655,11 +657,11 @@ class QProcess(QIODevice):
 
     def write(self, data):
         """Queue bytes to the managed input channel."""
-        if not self.isWritable():
+        if not type(self).isWritable(self):
             return -1
         data = bytes(data)
-        raw = data.replace(b"\n", b"\r\n") if self.isTextModeEnabled() and _WINDOWS_NEWLINES else data
-        return len(data) if self.writeData(raw) >= 0 else -1
+        raw = data.replace(b"\n", b"\r\n") if type(self).isTextModeEnabled(self) and _WINDOWS_NEWLINES else data
+        return len(data) if type(self).writeData(self, raw) >= 0 else -1
 
     def writeData(self, data):
         """Queue raw bytes for the input writer thread."""
@@ -696,8 +698,8 @@ class QProcess(QIODevice):
             if self._state == self.Starting:
                 self._set_state(self.NotRunning)
             if self._run is not None:
-                self.kill()
-                self.waitForFinished(-1)
+                type(self).kill(self)
+                type(self).waitForFinished(self, -1)
             super().close()
         finally:
             self._closing = False

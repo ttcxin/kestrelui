@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QSignalBlocker, Qt, Signal
 
 from .abstractspinbox import QAbstractSpinBox
@@ -35,16 +36,16 @@ class QInputDialog(QDialog):
         super().__init__(parent, flags)
         self._root = QVBoxLayout(self)
         self._label = QLabel(self)
-        self._root.addWidget(self._label)
+        type(self._root).addWidget(self._root, self._label)
         self._editor = None
         self._mode = self.TextInput
         self._mode_editors = {}
         self._combo = None
         self._buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, self)
-        self._buttons.accepted.connect(self.accept)
-        self._buttons.rejected.connect(self.reject)
-        self._buttons.button(QDialogButtonBox.Ok).setDefault(True)
-        self._root.addWidget(self._buttons)
+        _signal(self._buttons, "accepted").connect(_virtual(self, "accept"))
+        _signal(self._buttons, "rejected").connect(_virtual(self, "reject"))
+        _class_method(type(self._buttons).button(self._buttons, QDialogButtonBox.Ok), "setDefault")(True)
+        type(self._root).addWidget(self._root, self._buttons)
 
     def setLabelText(self, text):
         """Set the prompt shown above the editor."""
@@ -73,12 +74,12 @@ class QInputDialog(QDialog):
             return self._combo
         if mode not in self._mode_editors:
             editor_type, signal, changed = {
-                self.TextInput: (QLineEdit, "textChanged", self.textValueChanged),
-                self.IntInput: (QSpinBox, "valueChanged", self.intValueChanged),
-                self.DoubleInput: (QDoubleSpinBox, "valueChanged", self.doubleValueChanged),
+                self.TextInput: (QLineEdit, "textChanged", _signal(self, "textValueChanged")),
+                self.IntInput: (QSpinBox, "valueChanged", _signal(self, "intValueChanged")),
+                self.DoubleInput: (QDoubleSpinBox, "valueChanged", _signal(self, "doubleValueChanged")),
             }[mode]
             editor = self._mode_editors[mode] = editor_type(self)
-            editor.hide()
+            type(editor).hide(editor)
             getattr(editor, signal).connect(changed)
         return self._mode_editors[mode]
 
@@ -106,7 +107,7 @@ class QInputDialog(QDialog):
         if self._combo is None:
             self._combo = QComboBox(self)
             self._combo.hide()
-            self._combo.currentTextChanged.connect(self.textValueChanged)
+            self._combo.currentTextChanged.connect(_signal(self, "textValueChanged"))
         combo = self._combo
         with QSignalBlocker(combo):
             combo.clear()
@@ -117,7 +118,7 @@ class QInputDialog(QDialog):
             with QSignalBlocker(editor):
                 editor.setText(previous_text)
         elif combo.currentText() != previous_text:
-            self.textValueChanged.emit(combo.currentText())
+            _signal(self, "textValueChanged").emit(combo.currentText())
 
     def intValue(self):
         """Return the retained integer entry."""
@@ -179,10 +180,10 @@ class QInputDialog(QDialog):
             self._root.removeWidget(self._editor)
             self._editor.hide()
         self._editor = editor
-        editor.setMinimumWidth(220)
-        self._label.setBuddy(editor)
-        self._root.insertWidget(1, editor)
-        editor.show()
+        type(editor).setMinimumWidth(editor, 220)
+        type(self._label).setBuddy(self._label, editor)
+        type(self._root).insertWidget(self._root, 1, editor)
+        type(editor).show(editor)
         if isinstance(editor, QPlainTextEdit):
             editor.installEventFilter(self)
         if isinstance(editor, QAbstractSpinBox):
@@ -195,12 +196,12 @@ class QInputDialog(QDialog):
     def showEvent(self, event):
         """Focus the editor and select an initial text or numeric value."""
         if self._editor is None:
-            self.setInputMode(self._mode)
+            type(self).setInputMode(self, self._mode)
         editor = self._editor
         if editor is not None:
-            editor.setFocus()
+            type(editor).setFocus(editor)
             if hasattr(editor, "selectAll"):
-                editor.selectAll()
+                type(editor).selectAll(editor)
             elif isinstance(editor, QComboBox) and editor.isEditable():
                 editor.lineEdit().selectAll()
 
@@ -209,20 +210,20 @@ class QInputDialog(QDialog):
         if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Enter, Qt.Key_Return):
             if isinstance(watched, QPlainTextEdit) and not event.modifiers() & Qt.ControlModifier:
                 return False
-            self.accept()
+            _virtual(self, "accept")()
             event.accept()
             return True
         return False
 
     def _run(self, title, label, editor, getter, original):
-        self.setWindowTitle(title)
-        self.setLabelText(label)
+        type(self).setWindowTitle(self, title)
+        type(self).setLabelText(self, label)
         self._set_editor(editor)
         try:
-            ok = self.exec_() == self.Accepted
+            ok = type(self).exec_(self) == self.Accepted
             return (getter() if ok else original), ok
         finally:
-            self.deleteLater()
+            type(self).deleteLater(self)
 
     @staticmethod
     def getText(parent, title, label, echo=QLineEdit.Normal, text="", flags=Qt.WindowType(0),
@@ -287,9 +288,9 @@ class QInputDialog(QDialog):
             self._editor is self._combo or self._editor is self._mode_editors.get(self._mode)
         ):
             getter, selected = {
-                self.TextInput: (QInputDialog.textValue, self.textValueSelected),
-                self.IntInput: (QInputDialog.intValue, self.intValueSelected),
-                self.DoubleInput: (QInputDialog.doubleValue, self.doubleValueSelected),
+                self.TextInput: (QInputDialog.textValue, _signal(self, "textValueSelected")),
+                self.IntInput: (QInputDialog.intValue, _signal(self, "intValueSelected")),
+                self.DoubleInput: (QInputDialog.doubleValue, _signal(self, "doubleValueSelected")),
             }[self._mode]
             selected.emit(getter(self))
         super().accept()

@@ -2,6 +2,7 @@
 
 from collections import deque
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import Qt, Signal
 
 from .application import QApplication
@@ -24,17 +25,17 @@ class QErrorMessage(QDialog):
         self._current = None
         column = QVBoxLayout(self)
         self._label = QLabel("", self)
-        self._label.setWordWrap(True)
-        self._label.setMinimumWidth(280)
-        column.addWidget(self._label, 1)
+        type(self._label).setWordWrap(self._label, True)
+        type(self._label).setMinimumWidth(self._label, 280)
+        type(column).addWidget(column, self._label, 1)
         self._again = QCheckBox("Show this message again", self)
-        self._again.setChecked(True)
-        column.addWidget(self._again)
+        type(self._again).setChecked(self._again, True)
+        type(column).addWidget(column, self._again)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok, parent=self)
-        buttons.button(QDialogButtonBox.Ok).setDefault(True)
-        buttons.accepted.connect(self.accept)
-        column.addWidget(buttons)
-        self._logged.connect(self.showMessage)
+        _class_method(type(buttons).button(buttons, QDialogButtonBox.Ok), "setDefault")(True)
+        _signal(buttons, "accepted").connect(_virtual(self, "accept"))
+        type(column).addWidget(column, buttons)
+        self._logged.connect(_class_method(self, "showMessage"))
 
     def showMessage(self, message, type=None):
         """Show or queue a message unless its text or supplied category is suppressed."""

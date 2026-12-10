@@ -108,7 +108,7 @@ def dock_draw(option, painter, widget):
             painter.fillRect(option.rect.left(), option.rect.bottom(), option.rect.width(), 1,
                              tokenColor("divider", _dark_palette(option.palette)))
     area = dock_title_rect(option, widget)
-    font = widget.font()
+    font = type(widget).font(widget)
     font.setWeight(QFont.DemiBold)
     if part.font:
         font = part.apply_font(font)
@@ -122,12 +122,12 @@ def dock_draw(option, painter, widget):
 
 def dock_button_draw(base, option, painter, widget):
     """Draw the button using its dock owner's rule and local button state."""
-    owner = widget.parentWidget()
+    owner = type(widget).parentWidget(widget)
     name = getattr(widget, "_dock_qss_part", "")
     if not name or owner is None:
         return False
-    part = rule(owner, name, {"hover": widget.underMouse(), "pressed": widget.isDown(),
-                              "disabled": not widget.isEnabled(), "enabled": widget.isEnabled()})
+    part = rule(owner, name, {"hover": type(widget).underMouse(widget), "pressed": type(widget).isDown(widget),
+                              "disabled": not type(widget).isEnabled(widget), "enabled": type(widget).isEnabled(widget)})
     source = dock_icon(owner, name)
     if not part.values and not source:
         return False
@@ -166,9 +166,9 @@ def date_popup_rect(option, widget):
 
 def date_button_draw(base, option, painter, widget):
     """Paint the popup arrow from the date editor's rules."""
-    owner = widget.parentWidget()
+    owner = type(widget).parentWidget(widget)
     button, _ = date_popup_rect(owner._style_option(), owner)
-    arrow = rule(owner, "down-arrow", {"hover": widget.underMouse(), "pressed": widget.isDown(),
+    arrow = rule(owner, "down-arrow", {"hover": type(widget).underMouse(widget), "pressed": widget.isDown(),
                                       "on": owner._calendar_popup_window is not None
                                       and owner._calendar_popup_window.isVisible()})
     if not (button.values or arrow.values):

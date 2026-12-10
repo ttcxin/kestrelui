@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QObject, Signal
 
 from .base import QLayout
@@ -29,22 +30,22 @@ class QStackedLayout(QLayout):
         """Append an item wrapping a widget."""
         if item.widget() is None:
             raise TypeError("QStackedLayout accepts widget items only")
-        self._insert_entry(self.count(), item)
+        self._insert_entry(_virtual(self, "count")(), item)
 
     def addWidget(self, widget):
         """Append a page and return its index."""
-        return self.insertWidget(self.count(), widget)
+        return type(self).insertWidget(self, _virtual(self, "count")(), widget)
 
     def insertWidget(self, index, widget):
         """Insert a page and return its final index."""
         if index < 0:
-            index = self.count()
+            index = _virtual(self, "count")()
         return self._insert_entry(index, QWidgetItem(widget))
 
     def widget(self, index):
         """Return the page at index, if there is one."""
-        item = self.itemAt(index)
-        return item.widget() if item is not None else None
+        item = _virtual(self, "itemAt")(index)
+        return _virtual(item, "widget")() if item is not None else None
 
     def currentIndex(self):
         """Return the current page index, or -1 for an empty stack."""
@@ -52,20 +53,20 @@ class QStackedLayout(QLayout):
 
     def currentWidget(self):
         """Return the current page, if there is one."""
-        return self.widget(self._current)
+        return _virtual(self, "widget")(self._current)
 
     def setCurrentIndex(self, index):
         """Select an existing page and emit currentChanged when it changes."""
-        if index == self._current or not 0 <= index < self.count():
+        if index == self._current or not 0 <= index < _virtual(self, "count")():
             return
         self._current = index
         self._sync_visibility()
-        self.invalidate()
-        self.currentChanged.emit(index)
+        _virtual(self, "invalidate")()
+        _signal(self, "currentChanged").emit(index)
 
     def setCurrentWidget(self, widget):
         """Select the given page if it belongs to this stack."""
-        self.setCurrentIndex(self.indexOf(widget))
+        type(self).setCurrentIndex(self, _virtual(self, "indexOf")(widget))
 
     def stackingMode(self):
         """Return the current stacking mode."""
@@ -77,18 +78,18 @@ class QStackedLayout(QLayout):
         if mode != self._mode:
             self._mode = mode
             self._sync_visibility()
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def _set_visible(self, widget, visible):
         # Showing a real unparented page would create a window. Its visibility
         # is synchronized again when the stack is attached to a host.
-        if not visible or not isinstance(widget, QObject) or not widget.isWindow():
-            widget.setVisible(visible)
+        if not visible or not isinstance(widget, QObject) or not type(widget).isWindow(widget):
+            _virtual(widget, "setVisible")(visible)
 
     def _sync_visibility(self):
-        current = self.currentWidget()
+        current = type(self).currentWidget(self)
         for entry in self._entries:
-            widget = entry.item.widget()
+            widget = _virtual(entry.item, "widget")()
             self._set_visible(widget, self._mode == self.StackAll or widget is current)
         if self._mode == self.StackAll and current is not None:
             raise_page = getattr(current, "raise_", None)
@@ -103,25 +104,25 @@ class QStackedLayout(QLayout):
             self._current += 1
         self._sync_visibility()
         if first:
-            self.currentChanged.emit(self._current)
+            _signal(self, "currentChanged").emit(self._current)
 
     def _entry_removed(self, index, entry):
         changed = index == self._current
         if changed:
-            self._current = min(index, self.count() - 1)
+            self._current = min(index, _virtual(self, "count")() - 1)
         elif index < self._current:
             self._current -= 1
         self._set_visible(entry.item.widget(), False)
         self._sync_visibility()
         if changed:
-            self.currentChanged.emit(self._current)
-        self.widgetRemoved.emit(index)
+            _signal(self, "currentChanged").emit(self._current)
+        _signal(self, "widgetRemoved").emit(index)
 
     def _item_replaced(self, old, replacement):
         self._set_visible(old.widget(), False)
         self._sync_visibility()
-        if self.currentWidget() is replacement.widget():
-            self.currentChanged.emit(self._current)
+        if type(self).currentWidget(self) is replacement.widget():
+            _signal(self, "currentChanged").emit(self._current)
 
     def _reparentChildWidgets(self, widget):
         super()._reparentChildWidgets(widget)
@@ -129,7 +130,7 @@ class QStackedLayout(QLayout):
 
     def isEmpty(self):
         """Return whether the stack has zero pages."""
-        return not self.count()
+        return not _virtual(self, "count")()
 
     @staticmethod
     def _page_item(item):
@@ -155,12 +156,12 @@ class QStackedLayout(QLayout):
 
     def hasHeightForWidth(self):
         """Return whether any page provides width-dependent heights."""
-        return any(entry.item.widget().hasHeightForWidth() for entry in self._entries)
+        return any(_virtual(_virtual(entry.item, "widget")(), "hasHeightForWidth")() for entry in self._entries)
 
     def _height_for_width(self, width, attribute):
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
-        left, top, right, bottom = self.getContentsMargins()
+        left, top, right, bottom = type(self).getContentsMargins(self)
         width = max(0, self._aligned_width(width) - left - right)
         heights = []
         for entry in self._entries:
@@ -182,9 +183,9 @@ class QStackedLayout(QLayout):
         if self._mode == self.StackAll:
             super()._arrange(rect)
         else:
-            item = self.itemAt(self._current)
+            item = _virtual(self, "itemAt")(self._current)
             if item is not None:
-                item.setGeometry(rect)
+                _virtual(item, "setGeometry")(rect)
 
 
 for _name, _value in QStackedLayout.StackingMode.__members__.items():

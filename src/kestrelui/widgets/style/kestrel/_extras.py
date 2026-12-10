@@ -55,8 +55,8 @@ def file_glyph_icon(name, palette):
         for size in (16, 24, 32):
             for dpr in (1, 2):
                 image = QPixmap(size * dpr, size * dpr)
-                image.setDevicePixelRatio(dpr)
-                image.fill(Qt.transparent)
+                type(image).setDevicePixelRatio(image, dpr)
+                type(image).fill(image, Qt.transparent)
                 with QPainter(image) as painter:
                     draw_glyph(name, painter, QRectF(0, 0, size, size), palette, foreground)
                 icon.addPixmap(image, mode)

@@ -1,5 +1,7 @@
 """Radio indicators for mutually exclusive choices."""
 
+from kestrelui.core._dispatch import _virtual
+
 from .abstractbutton import QAbstractButton
 from .checkbox import _choice_hit, _choice_size, _paint_choice
 from .sizepolicy import QSizePolicy
@@ -17,10 +19,10 @@ class QRadioButton(QAbstractButton):
         if not isinstance(text, str):
             parent, text = text, ""
         super().__init__(parent)
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.RadioButton)
-        self.setCheckable(True)
-        self.setAutoExclusive(True)
-        self.setText(text)
+        type(self).setSizePolicy(self, QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.RadioButton)
+        type(self).setCheckable(self, True)
+        type(self).setAutoExclusive(self, True)
+        type(self).setText(self, text)
 
     def initStyleOption(self, option):
         """Fill a style option with the radio's indicator and label state."""
@@ -32,7 +34,7 @@ class QRadioButton(QAbstractButton):
 
     def minimumSizeHint(self):
         """Return the preferred indicator and label size."""
-        return self.sizeHint()
+        return _virtual(self, "sizeHint")()
 
     def hitButton(self, pos):
         """Hit-test the indicator and its content together."""

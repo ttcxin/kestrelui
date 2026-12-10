@@ -235,7 +235,7 @@ class QNetworkCookieJar(QObject):
 
     def insertCookie(self, cookie):
         """Insert or replace a cookie, applying expiry as deletion."""
-        self.deleteCookie(cookie)
+        type(self).deleteCookie(self, cookie)
         if _expired(cookie):
             return False
         self._cookies.append(QNetworkCookie(cookie))
@@ -243,7 +243,7 @@ class QNetworkCookieJar(QObject):
 
     def updateCookie(self, cookie):
         """Update a cookie if it already exists."""
-        return any(stored.hasSameIdentifier(cookie) for stored in self._cookies) and self.insertCookie(cookie)
+        return any(stored.hasSameIdentifier(cookie) for stored in self._cookies) and type(self).insertCookie(self, cookie)
 
     def deleteCookie(self, cookie):
         """Delete the stored cookie with the same identifier."""

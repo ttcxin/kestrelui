@@ -2,6 +2,7 @@
 
 from enum import IntFlag
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import Qt, Signal
 from kestrelui.gui import QFont, QFontDatabase
 
@@ -34,15 +35,15 @@ class QFontComboBox(_WidgetProperties, QComboBox):
         self._writing_system = QFontDatabase.Any
         self._filters = self.AllFonts
         self._current_font = QFont()
-        self.setEditable(True)
-        self.setInsertPolicy(self.NoInsert)
-        self.setSizeAdjustPolicy(self.AdjustToMinimumContentsLengthWithIcon)
-        self.setMinimumContentsLength(20)
-        self.currentTextChanged.connect(self._family_changed)
+        type(self).setEditable(self, True)
+        type(self).setInsertPolicy(self, self.NoInsert)
+        type(self).setSizeAdjustPolicy(self, self.AdjustToMinimumContentsLengthWithIcon)
+        type(self).setMinimumContentsLength(self, 20)
+        _signal(self, "currentTextChanged").connect(self._family_changed)
         self._populate()
 
     def _populate(self):
-        previous = self.currentFont()
+        previous = type(self).currentFont(self)
         families = QFontDatabase.families() if self._writing_system == QFontDatabase.Any else (
             QFontDatabase.families(self._writing_system))
         scaling = self._filters & (self.ScalableFonts | self.NonScalableFonts)
@@ -53,24 +54,24 @@ class QFontComboBox(_WidgetProperties, QComboBox):
         if spacing in (self.MonospacedFonts, self.ProportionalFonts):
             families = [name for name in families
                         if QFontDatabase.isFixedPitch(name) == (spacing == self.MonospacedFonts)]
-        blocked = self.blockSignals(True)
+        blocked = type(self).blockSignals(self, True)
         try:
-            self.clear()
-            self.addItems(families)
-            index = self.findText(previous.family())
+            type(self).clear(self)
+            type(self).addItems(self, families)
+            index = type(self).findText(self, previous.family())
             if index >= 0:
-                self.setCurrentIndex(index)
+                type(self).setCurrentIndex(self, index)
             self._current_font = previous
         finally:
-            self.blockSignals(blocked)
-        self._family_changed(self.currentText())
+            type(self).blockSignals(self, blocked)
+        self._family_changed(type(self).currentText(self))
 
     def itemData(self, index, role=Qt.UserRole):
         """Return the requested role, using a lazy preview font for the font role."""
         data = super().itemData(index, role)
-        if role == Qt.FontRole and data is None and 0 <= index < self.count():
-            font = self.font()
-            font.setFamily(self.itemText(index))
+        if role == Qt.FontRole and data is None and 0 <= index < type(self).count(self):
+            font = type(self).font(self)
+            font.setFamily(type(self).itemText(self, index))
             return font
         return data
 
@@ -103,18 +104,18 @@ class QFontComboBox(_WidgetProperties, QComboBox):
     def setCurrentFont(self, font):
         """Select the nearest available family and store the font's other attributes."""
         font = QFont(font)
-        index = self.findText(font.family())
-        if index < 0 and self.count():
-            index = max(0, self.currentIndex())
+        index = type(self).findText(self, font.family())
+        if index < 0 and type(self).count(self):
+            index = max(0, type(self).currentIndex(self))
         if index >= 0:
-            font.setFamily(self.itemText(index))
+            font.setFamily(type(self).itemText(self, index))
         old = self._current_font
         self._current_font = font
-        self.setCurrentIndex(index)
+        type(self).setCurrentIndex(self, index)
         if self._current_font != old:
-            self.currentFontChanged.emit(self.currentFont())
+            _signal(self, "currentFontChanged").emit(type(self).currentFont(self))
 
     def _family_changed(self, family):
         if family != self._current_font.family():
             self._current_font.setFamily(family)
-            self.currentFontChanged.emit(self.currentFont())
+            _signal(self, "currentFontChanged").emit(type(self).currentFont(self))

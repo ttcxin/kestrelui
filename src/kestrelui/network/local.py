@@ -9,6 +9,8 @@ import stat
 import tempfile
 from weakref import finalize
 
+from kestrelui.core._dispatch import _class_method
+
 from ..core import QIODevice, Signal
 from .socket import _Listener, _StreamDevice, _SocketError, _in_progress, _socket_error, _wait_until
 
@@ -146,7 +148,7 @@ class QLocalServer(_Listener):
 
     def listen(self, name):
         """Listen on a local socket name or adopt a listening descriptor."""
-        if self.isListening():
+        if type(self).isListening(self):
             return False
         if os.name == "nt" or not hasattr(socket, "AF_UNIX"):
             self._error, self._message = _SocketError.UnsupportedSocketOperationError, "Local sockets require POSIX AF_UNIX"
@@ -224,5 +226,5 @@ class QLocalServer(_Listener):
 
     def waitForNewConnection(self, msec=0):
         """Return (connection available, timed out) after a blocking wait."""
-        received = _wait_until(self.hasPendingConnections, self.isListening, msec)
-        return received, not received and self.isListening()
+        received = _wait_until(_class_method(self, "hasPendingConnections"), _class_method(self, "isListening"), msec)
+        return received, not received and type(self).isListening(self)

@@ -4,6 +4,7 @@ from bisect import bisect_left, bisect_right
 from enum import IntEnum
 import json
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QPoint, QRect, QSize, Qt, Signal
 from kestrelui.gui import QIcon, QPainter
 
@@ -121,10 +122,10 @@ class QHeaderView(QAbstractItemView):
         self._header_links = []
         self._pending_structure = []
         super().__init__(parent)
-        self.setFrameStyle(self.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setFocusPolicy(Qt.NoFocus)
+        type(self).setFrameStyle(self, self.NoFrame)
+        type(self).setHorizontalScrollBarPolicy(self, Qt.ScrollBarAlwaysOff)
+        type(self).setVerticalScrollBarPolicy(self, Qt.ScrollBarAlwaysOff)
+        type(self).setFocusPolicy(self, Qt.NoFocus)
 
 
     def maximumSectionSize(self):
@@ -169,17 +170,17 @@ class QHeaderView(QAbstractItemView):
         self._section_cache.clear()
         try:
             geometry = self._section_geometry()
-            sizes = {section: geometry.size(self.visualIndex(section)) for section in range(self.count())
-                     if not self.isSectionHidden(section)}
+            sizes = {section: geometry.size(type(self).visualIndex(self, section)) for section in range(type(self).count(self))
+                     if not type(self).isSectionHidden(self, section)}
         finally:
             self._mode, self._modes = prior, modes
             self._section_cache.clear()
         for section, size in sizes.items():
-            self.resizeSection(section, size)
+            type(self).resizeSection(self, section, size)
 
     def initialize(self):
         """Initialize section state from the active model."""
-        self.initializeSections()
+        type(self).initializeSections(self)
 
     def initializeSections(self, *args):
         """Initialize model section counts and invalidate cached geometry."""
@@ -213,12 +214,12 @@ class QHeaderView(QAbstractItemView):
         """Return the number of logical sections."""
         if self._model is None:
             return 0
-        count = self._model.columnCount if self._orientation == Qt.Horizontal else self._model.rowCount
-        return count(self.rootIndex())
+        count = _virtual(self._model, 'columnCount') if self._orientation == Qt.Horizontal else _virtual(self._model, 'rowCount')
+        return count(type(self).rootIndex(self))
 
     def setModel(self, model):
         """Set the source of section labels and counts."""
-        if model is self.model():
+        if model is type(self).model(self):
             return
         for signal, connection in self._header_links:
             if connection:
@@ -228,9 +229,9 @@ class QHeaderView(QAbstractItemView):
         super().setModel(model)
         if model is not None:
             axis = "columns" if self._orientation == Qt.Horizontal else "rows"
-            for signal, slot in ((model.headerDataChanged, self.headerDataChanged),
+            for signal, slot in ((_signal(model, "headerDataChanged"), _class_method(self, "headerDataChanged")),
                                  (getattr(model, axis + "AboutToBeInserted"), self._sections_inserting),
-                                 (getattr(model, axis + "AboutToBeRemoved"), self.sectionsAboutToBeRemoved)):
+                                 (getattr(model, axis + "AboutToBeRemoved"), _class_method(self, "sectionsAboutToBeRemoved"))):
                 self._header_links.append((signal, signal.connect(slot)))
 
     def _sections_inserting(self, parent, first, last):
@@ -263,11 +264,11 @@ class QHeaderView(QAbstractItemView):
             self._sections_changed()
 
     def _model_structure(self, *args):
-        count = self.count()
+        count = type(self).count(self)
         adjusted = False
         if len(args) == 3 and self._pending_structure and self._pending_structure[-1][:3] == args:
             parent, first, last, direction = self._pending_structure.pop()
-            if parent == self.rootIndex():
+            if parent == type(self).rootIndex(self):
                 self._shift_sections(first, last, (last - first + 1) * direction)
                 adjusted = True
         if count != self._known_count:
@@ -278,22 +279,22 @@ class QHeaderView(QAbstractItemView):
             if self._order is not None and not adjusted:
                 self._order = [i for i in self._order if i < count] + list(range(old, count))
                 self._number()
-            self.sectionCountChanged.emit(old, count)
+            _signal(self, "sectionCountChanged").emit(old, count)
         self._sections_changed()
 
     def _view_length(self):
-        return self.viewport().width() if self._orientation == Qt.Horizontal else self.viewport().height()
+        return _class_method(type(self).viewport(self), "width")() if self._orientation == Qt.Horizontal else _class_method(type(self).viewport(self), "height")()
 
     def _section_geometry(self, length=None):
         if length is None:
             length = self._view_length()
-        count = self.count()
+        count = type(self).count(self)
         key = count, length
         if key in self._section_cache:
             return self._section_cache[key]
         default = min(self._maximum_size, max(self._minimum_size, self._default_size))
-        overrides = {self.visualIndex(i): min(self._maximum_size, max(self._minimum_size, size)) for i, size in self._sizes.items()}
-        overrides.update((self.visualIndex(i), 0) for i in self._hidden_sections)
+        overrides = {type(self).visualIndex(self, i): min(self._maximum_size, max(self._minimum_size, size)) for i, size in self._sizes.items()}
+        overrides.update((type(self).visualIndex(self, i), 0) for i in self._hidden_sections)
         overrides.pop(-1, None)
         stretch = []
         if self._mode in (self.Stretch, self.ResizeToContents):
@@ -303,16 +304,16 @@ class QHeaderView(QAbstractItemView):
         for logical in special:
             if logical in self._hidden_sections or not 0 <= logical < count:
                 continue
-            mode = self.sectionResizeMode(logical)
-            slot = self.visualIndex(logical)
+            mode = type(self).sectionResizeMode(self, logical)
+            slot = type(self).visualIndex(self, logical)
             if mode == self.Stretch:
                 stretch.append(slot)
             elif mode == self.ResizeToContents:
-                overrides[slot] = max(self._minimum_size, self.sectionSizeFromContents(logical).width()
+                overrides[slot] = max(self._minimum_size, _virtual(self, "sectionSizeFromContents")(logical).width()
                                       if self._orientation == Qt.Horizontal else
-                                      self.sectionSizeFromContents(logical).height())
+                                      _virtual(self, "sectionSizeFromContents")(logical).height())
         last = count - 1
-        while last >= 0 and self.logicalIndex(last) in self._hidden_sections:
+        while last >= 0 and type(self).logicalIndex(self, last) in self._hidden_sections:
             last -= 1
         if self._stretch_last and last >= 0 and last not in stretch:
             total = count * default + sum(size - default for size in overrides.values())
@@ -333,8 +334,8 @@ class QHeaderView(QAbstractItemView):
         if self._destroying:
             return
         self._section_cache.clear()
-        self.viewport().update()
-        self.geometriesChanged.emit()
+        _class_method(type(self).viewport(self), "update")()
+        _signal(self, "geometriesChanged").emit()
 
     def _content_ranges(self, size):
         return (0, 0), (0, 0)
@@ -347,17 +348,17 @@ class QHeaderView(QAbstractItemView):
         super().resizeEvent(event)
         if hasattr(self, "_viewport"):
             self._section_cache.clear()
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
 
     def showEvent(self, event):
         """Notify the owning view when the header reserves space."""
         super().showEvent(event)
-        self.geometriesChanged.emit()
+        _signal(self, "geometriesChanged").emit()
 
     def hideEvent(self, event):
         """Notify the owning view when the header no longer reserves space."""
         super().hideEvent(event)
-        self.geometriesChanged.emit()
+        _signal(self, "geometriesChanged").emit()
 
     def sizeHint(self):
         """Return the standard header height and a compact vertical width."""
@@ -386,7 +387,7 @@ class QHeaderView(QAbstractItemView):
 
     def resetDefaultSectionSize(self):
         """Restore the orientation's default section size."""
-        self.setDefaultSectionSize(100 if self._orientation == Qt.Horizontal else 28)
+        type(self).setDefaultSectionSize(self, 100 if self._orientation == Qt.Horizontal else 28)
 
     def minimumSectionSize(self):
         """Return the minimum non-hidden section size."""
@@ -402,21 +403,21 @@ class QHeaderView(QAbstractItemView):
 
     def sectionSize(self, logicalIndex):
         """Return the current size of a logical section."""
-        return self._section_geometry().size(self.visualIndex(logicalIndex))
+        return self._section_geometry().size(type(self).visualIndex(self, logicalIndex))
 
     def resizeSection(self, logicalIndex, size):
         """Resize a logical section and report the new effective size."""
-        if self.visualIndex(logicalIndex) < 0:
+        if type(self).visualIndex(self, logicalIndex) < 0:
             return
-        old = self.sectionSize(logicalIndex)
+        old = type(self).sectionSize(self, logicalIndex)
         size = min(self._maximum_size, max(self._minimum_size, int(size)))
         if self._sizes.get(logicalIndex) == size:
             return
         self._sizes[logicalIndex] = size
         self._sections_changed()
-        new = self.sectionSize(logicalIndex)
+        new = type(self).sectionSize(self, logicalIndex)
         if old != new:
-            self.sectionResized.emit(logicalIndex, old, new)
+            _signal(self, "sectionResized").emit(logicalIndex, old, new)
 
     def setSectionResizeMode(self, *args):
         """Set the resize mode for all sections or for a logical section."""
@@ -439,9 +440,9 @@ class QHeaderView(QAbstractItemView):
     def sectionSizeFromContents(self, logicalIndex):
         """Measure the header label and any available cell size hints."""
         model = self._model
-        text = model.headerData(logicalIndex, self._orientation) if model is not None else None
-        label = self.fontMetrics().horizontalAdvance("" if text is None else str(text)) + 24
-        view = self.parentWidget()
+        text = _virtual(model, "headerData")(logicalIndex, self._orientation) if model is not None else None
+        label = type(self).fontMetrics(self).horizontalAdvance("" if text is None else str(text)) + 24
+        view = type(self).parentWidget(self)
         content = getattr(view, "_header_content_size", None)
         measured = content(self._orientation, logicalIndex) if content else 0
         natural = (QSize(max(label, measured), 30) if self._orientation == Qt.Horizontal else
@@ -466,40 +467,40 @@ class QHeaderView(QAbstractItemView):
 
     def visualIndex(self, logicalIndex):
         """Return the current visual position of a logical section."""
-        if 0 <= logicalIndex < self.count():
+        if 0 <= logicalIndex < type(self).count(self):
             return logicalIndex if self._inverse is None else self._inverse.get(logicalIndex, -1)
         return -1
 
     def logicalIndex(self, visualIndex):
         """Return the logical section at a visual position."""
-        if 0 <= visualIndex < self.count():
+        if 0 <= visualIndex < type(self).count(self):
             return visualIndex if self._order is None else self._order[visualIndex]
         return -1
 
     def moveSection(self, from_, to):
         """Move a section between visual positions without changing logical indexes."""
-        if not (0 <= from_ < self.count() and 0 <= to < self.count()) or from_ == to:
+        if not (0 <= from_ < type(self).count(self) and 0 <= to < type(self).count(self)) or from_ == to:
             return
         if self._order is None:
-            self._order = list(range(self.count()))
+            self._order = list(range(type(self).count(self)))
         logical = self._order.pop(from_)
         self._order.insert(to, logical)
         self._number()
         self._sections_changed()
-        self.sectionMoved.emit(logical, from_, to)
+        _signal(self, "sectionMoved").emit(logical, from_, to)
 
     def swapSections(self, first, second):
         """Exchange the sections at two visual positions."""
-        if first == second or not (0 <= first < self.count() and 0 <= second < self.count()):
+        if first == second or not (0 <= first < type(self).count(self) and 0 <= second < type(self).count(self)):
             return
         if self._order is None:
-            self._order = list(range(self.count()))
+            self._order = list(range(type(self).count(self)))
         a, b = self._order[first], self._order[second]
         self._order[first], self._order[second] = b, a
         self._number()
         self._sections_changed()
-        self.sectionMoved.emit(a, first, second)
-        self.sectionMoved.emit(b, second, first)
+        _signal(self, "sectionMoved").emit(a, first, second)
+        _signal(self, "sectionMoved").emit(b, second, first)
 
     def defaultAlignment(self):
         """Return the alignment used for header labels without a model role."""
@@ -508,28 +509,28 @@ class QHeaderView(QAbstractItemView):
     def setDefaultAlignment(self, alignment):
         """Set the default header label alignment and repaint the viewport."""
         self._default_alignment = Qt.AlignmentFlag(alignment)
-        self.viewport().update()
+        _class_method(type(self).viewport(self), "update")()
 
     def stretchSectionCount(self):
         """Return the number of sections configured for stretch resizing."""
-        return sum(self.sectionResizeMode(section) == self.Stretch for section in range(self.count()))
+        return sum(type(self).sectionResizeMode(self, section) == self.Stretch for section in range(type(self).count(self)))
 
     def sectionSizeHint(self, section):
         """Return the preferred extent of a visible section."""
-        if not 0 <= section < self.count() or self.isSectionHidden(section):
-            return 0 if 0 <= section < self.count() else -1
+        if not 0 <= section < type(self).count(self) or type(self).isSectionHidden(self, section):
+            return 0 if 0 <= section < type(self).count(self) else -1
         size = type(self).sectionSizeFromContents(self, section)
         extent = size.width() if self._orientation == Qt.Horizontal else size.height()
         return max(self._minimum_size, extent)
 
     def updateSection(self, logicalIndex):
         """Schedule a repaint of an individual header section."""
-        pos, extent = self.sectionViewportPosition(logicalIndex), self.sectionSize(logicalIndex)
+        pos, extent = type(self).sectionViewportPosition(self, logicalIndex), type(self).sectionSize(self, logicalIndex)
         if extent:
-            viewport = self.viewport()
-            rect = (QRect(pos, 0, extent, viewport.height()) if self._orientation == Qt.Horizontal
-                    else QRect(0, pos, viewport.width(), extent))
-            viewport.update(rect)
+            viewport = type(self).viewport(self)
+            rect = (QRect(pos, 0, extent, type(viewport).height(viewport)) if self._orientation == Qt.Horizontal
+                    else QRect(0, pos, type(viewport).width(viewport), extent))
+            type(viewport).update(viewport, rect)
 
     def sectionsMoved(self):
         """Return whether any section is in a different visual position."""
@@ -537,7 +538,7 @@ class QHeaderView(QAbstractItemView):
 
     def setSectionHidden(self, logicalIndex, hide):
         """Show or hide a logical section."""
-        if 0 <= logicalIndex < self.count() and bool(hide) != (logicalIndex in self._hidden_sections):
+        if 0 <= logicalIndex < type(self).count(self) and bool(hide) != (logicalIndex in self._hidden_sections):
             if hide:
                 self._hidden_sections.add(logicalIndex)
             else:
@@ -546,11 +547,11 @@ class QHeaderView(QAbstractItemView):
 
     def hideSection(self, logicalIndex):
         """Hide the given logical section."""
-        self.setSectionHidden(logicalIndex, True)
+        type(self).setSectionHidden(self, logicalIndex, True)
 
     def showSection(self, logicalIndex):
         """Show the given logical section."""
-        self.setSectionHidden(logicalIndex, False)
+        type(self).setSectionHidden(self, logicalIndex, False)
 
     def isSectionHidden(self, logicalIndex):
         """Return whether the section is explicitly hidden."""
@@ -566,17 +567,17 @@ class QHeaderView(QAbstractItemView):
 
     def sectionPosition(self, logicalIndex):
         """Return the section's position in the header contents."""
-        slot = self.visualIndex(logicalIndex)
+        slot = type(self).visualIndex(self, logicalIndex)
         return self._section_geometry().pos(slot) if slot >= 0 and logicalIndex not in self._hidden_sections else -1
 
     def sectionViewportPosition(self, logicalIndex):
         """Return the visible coordinate of a section after scrolling."""
-        position = self.sectionPosition(logicalIndex)
+        position = type(self).sectionPosition(self, logicalIndex)
         if position < 0:
             return -1
         position -= self._offset
-        if self._orientation == Qt.Horizontal and self.layoutDirection() == Qt.RightToLeft:
-            return self._view_length() - position - self.sectionSize(logicalIndex)
+        if self._orientation == Qt.Horizontal and type(self).layoutDirection(self) == Qt.RightToLeft:
+            return self._view_length() - position - type(self).sectionSize(self, logicalIndex)
         return position
 
     def _point(self, args):
@@ -585,8 +586,8 @@ class QHeaderView(QAbstractItemView):
         value = args[0]
         if isinstance(value, QPoint):
             value = value.x() if self._orientation == Qt.Horizontal else value.y()
-        if self._orientation == Qt.Horizontal and self.layoutDirection() == Qt.RightToLeft:
-            value = self.viewport().width() - value - 1
+        if self._orientation == Qt.Horizontal and type(self).layoutDirection(self) == Qt.RightToLeft:
+            value = _class_method(type(self).viewport(self), "width")() - value - 1
         return value
 
     def visualIndexAt(self, *position):
@@ -595,7 +596,7 @@ class QHeaderView(QAbstractItemView):
 
     def logicalIndexAt(self, *position):
         """Find the logical section at the given viewport coordinate."""
-        return self.logicalIndex(self.visualIndexAt(*position))
+        return type(self).logicalIndex(self, type(self).visualIndexAt(self, *position))
 
     def offset(self):
         """Return the pixel offset from the first section."""
@@ -609,15 +610,15 @@ class QHeaderView(QAbstractItemView):
         if self._offset != offset:
             self._offset = offset
             if repaint:
-                self.viewport().update()
+                _class_method(type(self).viewport(self), "update")()
 
     def setOffsetToSectionPosition(self, visualSectionNumber):
         """Align a section's start to the header viewport."""
-        self.setOffset(self._section_geometry().pos(visualSectionNumber))
+        type(self).setOffset(self, self._section_geometry().pos(visualSectionNumber))
 
     def setOffsetToLastSection(self):
         """Align the end of the last section with the viewport."""
-        self.setOffset(max(0, self.length() - self._view_length()))
+        type(self).setOffset(self, max(0, type(self).length(self) - self._view_length()))
 
     def sortIndicatorSection(self):
         """Return the logical section receiving the sort indicator."""
@@ -632,12 +633,12 @@ class QHeaderView(QAbstractItemView):
         order = Qt.SortOrder(order)
         if (self._sort_section, self._sort_order) != (logicalIndex, order):
             self._sort_section, self._sort_order = logicalIndex, order
-            self.viewport().update()
-            self.sortIndicatorChanged.emit(logicalIndex, order)
+            _class_method(type(self).viewport(self), "update")()
+            _signal(self, "sortIndicatorChanged").emit(logicalIndex, order)
 
     def saveState(self):
         """Serialize the section order, sizes, modes, visibility and sort state."""
-        state = [1, int(self._orientation), self.count(), self._default_size, self._minimum_size,
+        state = [1, int(self._orientation), type(self).count(self), self._default_size, self._minimum_size,
                  self._sizes, self._modes, int(self._mode), self._order, sorted(self._hidden_sections),
                  self._stretch_last, self._sort_section, int(self._sort_order), self._indicator_shown,
                  self._movable, self._clickable, self._highlight]
@@ -651,7 +652,7 @@ class QHeaderView(QAbstractItemView):
                 return False
             (version, orientation, count, default, minimum, sizes, modes, mode, order,
              hidden, stretch, section, sort, shown, movable, clickable, highlight) = json.loads(state[3:])
-            if version != 1 or orientation != self._orientation or count != self.count():
+            if version != 1 or orientation != self._orientation or count != type(self).count(self):
                 return False
             if order is not None and sorted(order) != list(range(count)):
                 return False
@@ -671,7 +672,7 @@ class QHeaderView(QAbstractItemView):
         self._movable, self._clickable, self._highlight = bool(movable), bool(clickable), bool(highlight)
         self._number()
         self._sections_changed()
-        self.setSortIndicator(section, sort)
+        type(self).setSortIndicator(self, section, sort)
         return True
 
     def _edge(self, point):
@@ -679,8 +680,8 @@ class QHeaderView(QAbstractItemView):
         coordinate = self._point((point,)) + self._offset
         slot = geometry.at(coordinate - 3)
         if slot >= 0 and abs(geometry.pos(slot + 1) - coordinate) <= 3:
-            logical = self.logicalIndex(slot)
-            if self.sectionResizeMode(logical) == self.Interactive:
+            logical = type(self).logicalIndex(self, slot)
+            if type(self).sectionResizeMode(self, logical) == self.Interactive:
                 return logical
         return -1
 
@@ -691,65 +692,65 @@ class QHeaderView(QAbstractItemView):
             self._paint_header(event)
             return True
         if kind == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
-            self._down = self.logicalIndexAt(event.pos())
+            self._down = type(self).logicalIndexAt(self, event.pos())
             self._drag_section = self._edge(event.pos())
             self._drag_start = self._point((event.pos(),))
-            self._drag_size = self.sectionSize(self._drag_section)
+            self._drag_size = type(self).sectionSize(self, self._drag_section)
             self._dragged = False
             if self._clickable and self._down >= 0 and self._drag_section < 0:
-                self.sectionPressed.emit(self._down)
-            self.viewport().update()
+                _signal(self, "sectionPressed").emit(self._down)
+            _class_method(type(self).viewport(self), "update")()
             return True
         if kind == QEvent.MouseMove:
-            index = self.logicalIndexAt(event.pos())
+            index = type(self).logicalIndexAt(self, event.pos())
             if index != self._hot:
                 self._hot = index
                 if index >= 0:
-                    self.sectionEntered.emit(index)
+                    _signal(self, "sectionEntered").emit(index)
             delta = self._point((event.pos(),)) - self._drag_start
             if event.buttons() & Qt.LeftButton:
                 if self._drag_section >= 0:
                     size = self._drag_size + delta
-                    self.resizeSection(self._drag_section, size)
+                    type(self).resizeSection(self, self._drag_section, size)
                     if self._cascade_resize and size < self._minimum_size:
-                        slot = self.visualIndex(self._drag_section) + 1
-                        if slot < self.count():
-                            section = self.logicalIndex(slot)
-                            self.resizeSection(section, self.sectionSize(section) + size - self._minimum_size)
+                        slot = type(self).visualIndex(self, self._drag_section) + 1
+                        if slot < type(self).count(self):
+                            section = type(self).logicalIndex(self, slot)
+                            type(self).resizeSection(self, section, type(self).sectionSize(self, section) + size - self._minimum_size)
                     self._dragged |= delta != 0
                 elif (self._movable and self._down >= 0 and index >= 0 and abs(delta) >= 8
                       and (self._first_movable or self._down and index)):
-                    self.moveSection(self.visualIndex(self._down), self.visualIndex(index))
+                    type(self).moveSection(self, type(self).visualIndex(self, self._down), type(self).visualIndex(self, index))
                     self._dragged = True
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
             return True
         if kind == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
-            index = self.logicalIndexAt(event.pos())
+            index = type(self).logicalIndexAt(self, event.pos())
             if self._clickable and index >= 0 and index == self._down and not self._dragged and self._drag_section < 0:
                 if self._indicator_shown:
                     if index == self._sort_section:
                         order = Qt.AscendingOrder if self._sort_order == Qt.DescendingOrder else Qt.DescendingOrder
                     else:
-                        order = self._model.headerData(index, self._orientation, Qt.InitialSortOrderRole)
+                        order = _virtual(self._model, "headerData")(index, self._orientation, Qt.InitialSortOrderRole)
                         order = Qt.AscendingOrder if order is None else order
-                    self.setSortIndicator(index, order)
-                self.sectionClicked.emit(index)
+                    type(self).setSortIndicator(self, index, order)
+                _signal(self, "sectionClicked").emit(index)
             self._down = self._drag_section = -1
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
             return True
         if kind == QEvent.MouseButtonDblClick and event.button() == Qt.LeftButton:
             edge = self._edge(event.pos())
-            index = self.logicalIndexAt(event.pos())
+            index = type(self).logicalIndexAt(self, event.pos())
             if edge >= 0:
-                self.sectionHandleDoubleClicked.emit(edge)
-                hint = self.sectionSizeFromContents(edge)
-                self.resizeSection(edge, hint.width() if self._orientation == Qt.Horizontal else hint.height())
+                _signal(self, "sectionHandleDoubleClicked").emit(edge)
+                hint = _virtual(self, "sectionSizeFromContents")(edge)
+                type(self).resizeSection(self, edge, hint.width() if self._orientation == Qt.Horizontal else hint.height())
             elif index >= 0 and self._clickable:
-                self.sectionDoubleClicked.emit(index)
+                _signal(self, "sectionDoubleClicked").emit(index)
             return True
         if kind == QEvent.Leave:
             self._hot = -1
-            self.viewport().update()
+            _class_method(type(self).viewport(self), "update")()
         return QAbstractItemView.viewportEvent(self, event)
 
     def initStyleOption(self, option):
@@ -762,24 +763,24 @@ class QHeaderView(QAbstractItemView):
         self._paint_section(painter, rect, logicalIndex)
 
     def _paint_section(self, painter, rect, logicalIndex, option=None):
-        if not rect.isValid() or not 0 <= logicalIndex < self.count():
+        if not rect.isValid() or not 0 <= logicalIndex < type(self).count(self):
             return
         if option is None:
             option = QStyleOptionHeader()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         option.rect = rect
         logical = logicalIndex
-        slot = self.visualIndex(logical)
+        slot = type(self).visualIndex(self, logical)
         geometry = self._section_geometry()
         straight = self._orientation == Qt.Horizontal
         first_visible = geometry.slot(0)
         last_visible = geometry.slot(geometry.visible(geometry.count) - 1)
         option.section = logical
-        text = self._model.headerData(logical, self._orientation)
+        text = _virtual(self._model, "headerData")(logical, self._orientation)
         option.text = "" if text is None else str(text)
-        icon = self._model.headerData(logical, self._orientation, Qt.DecorationRole)
+        icon = _virtual(self._model, "headerData")(logical, self._orientation, Qt.DecorationRole)
         option.icon = icon if isinstance(icon, QIcon) else QIcon()
-        align = self._model.headerData(logical, self._orientation, Qt.TextAlignmentRole)
+        align = _virtual(self._model, "headerData")(logical, self._orientation, Qt.TextAlignmentRole)
         option.textAlignment = (Qt.AlignLeft if self._default_alignment is None else self._default_alignment
                                 ) if align is None else Qt.AlignmentFlag(align)
         option.sortIndicator = option.SortIndicator.None_
@@ -792,35 +793,35 @@ class QHeaderView(QAbstractItemView):
                            option.SectionPosition.Middle)
         option.selectedPosition = option.SelectedPosition.NotAdjacent
         option.state &= QStyle.State_Enabled
-        if self._model.headerData(logical, self._orientation, Qt.CheckStateRole) == Qt.Checked:
+        if _virtual(self._model, "headerData")(logical, self._orientation, Qt.CheckStateRole) == Qt.Checked:
             option.state |= QStyle.State_On
         if self._hot == logical:
             option.state |= QStyle.State_MouseOver
         if self._down == logical:
             option.state |= QStyle.State_Sunken
-        view = self.parentWidget()
-        selection = view.selectionModel() if isinstance(view, QAbstractItemView) else None
+        view = type(self).parentWidget(self)
+        selection = type(view).selectionModel(view) if isinstance(view, QAbstractItemView) else None
         if self._highlight and selection is not None:
-            intersects = selection.columnIntersectsSelection if straight else selection.rowIntersectsSelection
-            if intersects(logical, self.rootIndex()):
+            intersects = _class_method(selection, 'columnIntersectsSelection') if straight else _class_method(selection, 'rowIntersectsSelection')
+            if intersects(logical, type(self).rootIndex(self)):
                 option.state |= QStyle.State_Selected
             visible = geometry.visible(slot)
             previous = (slot != first_visible and
-                        intersects(self.logicalIndex(geometry.slot(visible - 1)), self.rootIndex()))
+                        intersects(type(self).logicalIndex(self, geometry.slot(visible - 1)), type(self).rootIndex(self)))
             following = (slot != last_visible and
-                         intersects(self.logicalIndex(geometry.slot(visible + 1)), self.rootIndex()))
+                         intersects(type(self).logicalIndex(self, geometry.slot(visible + 1)), type(self).rootIndex(self)))
             option.selectedPosition = option.SelectedPosition(int(following) + 2 * int(previous))
-        self.style().drawControl(QStyle.CE_Header, option, painter, self)
+        _virtual(type(self).style(self), "drawControl")(QStyle.CE_Header, option, painter, self)
 
     def _paint_header(self, event):
         option = QStyleOptionHeader()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         straight = self._orientation == Qt.Horizontal
-        viewport = self.viewport()
-        rect = viewport.rect()
+        viewport = type(self).viewport(self)
+        rect = type(viewport).rect(viewport)
         geometry = self._section_geometry()
         # A custom style or paintSection override may retain the supplied values.
-        style = self.style()
+        style = type(self).style(self)
         attributes = vars(self)
         reuse_section = (type(self) is QHeaderView and "paintSection" not in attributes
                          and "initStyleOption" not in attributes and type(style) is _KestrelStyle
@@ -828,9 +829,9 @@ class QHeaderView(QAbstractItemView):
         section_option = QStyleOptionHeader() if reuse_section else None
         with QPainter(viewport) as painter:
             option.rect = event.rect()
-            self.style().drawControl(QStyle.CE_HeaderEmptyArea, option, painter, self)
+            _virtual(type(self).style(self), "drawControl")(QStyle.CE_HeaderEmptyArea, option, painter, self)
             damage = option.rect
-            if straight and self.layoutDirection() == Qt.RightToLeft:
+            if straight and type(self).layoutDirection(self) == Qt.RightToLeft:
                 damage = self._rtl_rect(damage, rect.width())
             first = damage.left() if straight else damage.top()
             slot = geometry.at(max(0, first + self._offset))
@@ -840,14 +841,14 @@ class QHeaderView(QAbstractItemView):
                     if start >= (rect.width() if straight else rect.height()):
                         break
                     if size:
-                        logical = self.logicalIndex(slot)
+                        logical = type(self).logicalIndex(self, slot)
                         option.rect = (self._rtl_rect(QRect(start, 0, size, rect.height()), rect.width())
                                        if straight else QRect(0, start, rect.width(), size))
                         if section_option is None:
-                            self.paintSection(painter, option.rect, logical)
+                            _virtual(self, "paintSection")(painter, option.rect, logical)
                         else:
                             self._paint_section(painter, option.rect, logical, section_option)
                     slot += 1
             if straight:
                 option.rect = rect
-                self.style().drawPrimitive(HEADER_BASELINE, option, painter, self)
+                _virtual(type(self).style(self), "drawPrimitive")(HEADER_BASELINE, option, painter, self)

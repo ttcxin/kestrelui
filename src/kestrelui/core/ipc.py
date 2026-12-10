@@ -118,21 +118,21 @@ class QSharedMemory(QObject, _IpcErrors):
 
     def setKey(self, key):
         """Detach from the previous segment and set a new logical key."""
-        if (self._key != key or self._native_key) and (not self.isAttached() or self.detach()):
+        if (self._key != key or self._native_key) and (not type(self).isAttached(self) or type(self).detach(self)):
             self._key, self._native_key = key, False
 
     def setNativeKey(self, key):
         """Select a literal POSIX segment name using Kestrel locking."""
-        if (self._key != key or not self._native_key) and (not self.isAttached() or self.detach()):
+        if (self._key != key or not self._native_key) and (not type(self).isAttached(self) or type(self).detach(self)):
             self._key, self._native_key = key, True
 
     def _connect(self, size, mode):
-        if self.isAttached():
+        if type(self).isAttached(self):
             return self._set_error(self.AlreadyExists, "Already attached to a shared segment")
         if not self._key or self._native_key and ("/" in self._key.strip("/") or not self._key.strip("/")):
             return self._set_error(self.KeyError, "Invalid shared memory key")
         try:
-            name = self.nativeKey().strip("/")
+            name = type(self).nativeKey(self).strip("/")
             mode = self.AccessMode(mode)
             base, _ = _ipc_location(name, "memory")
             with _exclusive(base.with_suffix(".gate")):
@@ -168,11 +168,11 @@ class QSharedMemory(QObject, _IpcErrors):
 
     def size(self):
         """Return the size in bytes of the attached segment, or zero."""
-        return self._memory.size if self.isAttached() else 0
+        return self._memory.size if type(self).isAttached(self) else 0
 
     def data(self):
         """Return a view of the shared bytes, or None when detached."""
-        if not self.isAttached():
+        if not type(self).isAttached(self):
             return None
         if self._memory.buf is None:
             return None
@@ -183,12 +183,12 @@ class QSharedMemory(QObject, _IpcErrors):
 
     def constData(self):
         """Return a read-only view of the shared bytes."""
-        view = self.data()
+        view = type(self).data(self)
         return None if view is None else view.toreadonly()
 
     def lock(self):
         """Acquire the cross-process exclusive data lock."""
-        if not self.isAttached():
+        if not type(self).isAttached(self):
             return self._set_error(self.LockError, "No shared segment is attached")
         if self._locked is not None:
             return True
@@ -214,10 +214,10 @@ class QSharedMemory(QObject, _IpcErrors):
 
     def detach(self):
         """Close this attachment and unlink a segment after its final detach."""
-        if not self.isAttached():
+        if not type(self).isAttached(self):
             return self._set_error(self.NotFound, "No shared segment is attached")
         if self._locked is not None:
-            self.unlock()
+            type(self).unlock(self)
         try:
             with _exclusive(self._base.with_suffix(".gate")):
                 memory = self._memory
@@ -245,13 +245,13 @@ class QSharedMemory(QObject, _IpcErrors):
         return self._set_error(self.NoError)
 
     def _destroy(self):
-        if self.isAttached():
-            self.detach()
+        if type(self).isAttached(self):
+            type(self).detach(self)
         super()._destroy()
 
     def __del__(self):
         if getattr(self, "_memory", None) is not None:
-            self.detach()
+            type(self).detach(self)
 
 
 class QSystemSemaphore(_IpcErrors):

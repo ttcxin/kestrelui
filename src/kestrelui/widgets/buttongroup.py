@@ -1,5 +1,6 @@
 """Exclusive and independent groups of abstract buttons."""
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, Signal
 
 from ._buttons_properties import _ButtonProperties
@@ -30,17 +31,17 @@ class QButtonGroup(_ButtonProperties, QObject):
         """Associate a button, assigning a negative ID when omitted."""
         if not isinstance(button, QAbstractButton):
             raise TypeError("button must be a QAbstractButton")
-        if button.group() is not None:
+        if type(button).group(button) is not None:
             button.group().removeButton(button)
         identifier = int(id)
         if identifier == -1:
             identifier = min(-1, *self._buttons.values()) - 1 if self._buttons else -2
         self._buttons[button] = identifier
         button._group = self
-        if button.isChecked():
+        if type(button).isChecked(button):
             self._record_checked(button)
             if self._exclusive:
-                for other in self.buttons():
+                for other in type(self).buttons(self):
                     if other is not button and other.isChecked():
                         other._set_checked(False, call_hook=True, force=True)
 
@@ -75,7 +76,7 @@ class QButtonGroup(_ButtonProperties, QObject):
 
     def checkedId(self):
         """Return the current checked button's identifier, or -1."""
-        return self.id(self._checked_button)
+        return type(self).id(self, self._checked_button)
 
     def exclusive(self):
         """Return whether subsequent selections are exclusive."""
@@ -86,28 +87,28 @@ class QButtonGroup(_ButtonProperties, QObject):
         self._exclusive = bool(exclusive)
 
     def _find_checked(self):
-        self._checked_button = next((button for button in self._buttons if button.isChecked()), None)
+        self._checked_button = next((button for button in self._buttons if type(button).isChecked(button)), None)
 
     def _record_checked(self, button):
-        if button.isChecked():
+        if type(button).isChecked(button):
             self._checked_button = button
         elif self._checked_button is button:
             self._find_checked()
 
     def _emit_button_signal(self, name, button, *args):
         suffix = name.capitalize()
-        identifier = self.id(button)
+        identifier = type(self).id(self, button)
         if name != "toggled":
             args = ()
-        getattr(self, "id" + suffix).emit(identifier, *args)
+        _signal(self, "id" + suffix).emit(identifier, *args)
         if not self._deleted and not button._deleted:
-            signal = getattr(self, "button" + suffix)
+            signal = _signal(self, "button" + suffix)
             overload = (int, bool) if name == "toggled" else int
             signal[overload].emit(identifier, *args)
             if not self._deleted and not button._deleted:
                 signal.emit(button, *args)
 
     def _destroy(self):
-        for button in self.buttons():
-            self.removeButton(button)
+        for button in type(self).buttons(self):
+            type(self).removeButton(self, button)
         super()._destroy()

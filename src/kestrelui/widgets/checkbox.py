@@ -1,5 +1,6 @@
 """Checkable indicators with an optional third state."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QSize, Qt, Signal
 from kestrelui.gui.accessible import QAccessible as _Accessible
 
@@ -26,9 +27,9 @@ class QCheckBox(QAbstractButton):
         super().__init__(parent)
         self._tristate = self._partial = False
         self._published_state = Qt.Unchecked
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.CheckBox)
-        self.setCheckable(True)
-        self.setText(text)
+        type(self).setSizePolicy(self, QSizePolicy.Minimum, QSizePolicy.Fixed, QSizePolicy.CheckBox)
+        type(self).setCheckable(self, True)
+        type(self).setText(self, text)
 
     def isTristate(self):
         """Return whether clicks include a partially checked state."""
@@ -38,18 +39,18 @@ class QCheckBox(QAbstractButton):
         """Choose whether clicks cycle through three states."""
         self._tristate = bool(enabled)
         if not self._tristate:
-            self.checkStateSet()
+            _virtual(self, "checkStateSet")()
 
     def checkState(self):
         """Return the full check state."""
         if self._partial:
             return Qt.PartiallyChecked
-        return Qt.Checked if self.isChecked() else Qt.Unchecked
+        return Qt.Checked if type(self).isChecked(self) else Qt.Unchecked
 
     def setCheckState(self, state):
         """Assign a full check state without emitting clicked."""
         state = Qt.CheckState(state)
-        if not self.isCheckable() or (state == Qt.Unchecked and self.isChecked() and self._is_exclusive()):
+        if not type(self).isCheckable(self) or (state == Qt.Unchecked and type(self).isChecked(self) and self._is_exclusive()):
             return
         if state == Qt.PartiallyChecked:
             self._tristate = True
@@ -59,14 +60,14 @@ class QCheckBox(QAbstractButton):
             self._publish_state()
 
     def _publish_state(self):
-        state = self.checkState()
+        state = type(self).checkState(self)
         self._request_update()
         if state != self._published_state:
             if _Accessible._active and Qt.PartiallyChecked in (state, self._published_state):
                 self._published_state = state
                 _a11y.state(self, checkStateMixed=True)
             self._published_state = state
-            self.stateChanged.emit(int(state))
+            _signal(self, "stateChanged").emit(int(state))
 
     def checkStateSet(self):
         """Synchronize the full state with a boolean assignment."""
@@ -75,11 +76,11 @@ class QCheckBox(QAbstractButton):
 
     def nextCheckState(self):
         """Advance the full state when a click completes."""
-        state = self.checkState()
+        state = type(self).checkState(self)
         if self._tristate:
-            self.setCheckState((int(state) + 1) % 3)
+            type(self).setCheckState(self, (int(state) + 1) % 3)
         else:
-            self.setCheckState(Qt.Unchecked if state == Qt.Checked else Qt.Checked)
+            type(self).setCheckState(self, Qt.Unchecked if state == Qt.Checked else Qt.Checked)
 
     def initStyleOption(self, option):
         """Fill a style option with the checkbox's indicator and label state."""
@@ -94,7 +95,7 @@ class QCheckBox(QAbstractButton):
 
     def minimumSizeHint(self):
         """Return the preferred indicator and label size."""
-        return self.sizeHint()
+        return _virtual(self, "sizeHint")()
 
     def hitButton(self, pos):
         """Hit-test the indicator and its content together."""
@@ -107,18 +108,18 @@ class QCheckBox(QAbstractButton):
 
 def _choice_hit(widget, element, pos):
     option = QStyleOptionButton()
-    widget.initStyleOption(option)
-    return widget.style().subElementRect(element, option, widget).contains(pos)
+    type(widget).initStyleOption(widget, option)
+    return _virtual(type(widget).style(widget), "subElementRect")(element, option, widget).contains(pos)
 
 
 def _choice_size(widget, kind):
     option = QStyleOptionButton()
-    widget.initStyleOption(option)
-    return widget.style().sizeFromContents(kind, option, QSize(24, 32), widget)
+    type(widget).initStyleOption(widget, option)
+    return _virtual(type(widget).style(widget), "sizeFromContents")(kind, option, QSize(24, 32), widget)
 
 
 def _paint_choice(widget, element):
     option = QStyleOptionButton()
-    widget.initStyleOption(option)
+    type(widget).initStyleOption(widget, option)
     with QStylePainter(widget) as painter:
         painter.drawControl(element, option)

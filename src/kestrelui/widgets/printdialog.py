@@ -3,6 +3,7 @@
 from enum import IntFlag
 from pathlib import Path
 
+from kestrelui.core._dispatch import _class_method, _signal
 from kestrelui.core import QObject, QMarginsF, QRectF, QSize, Signal
 from kestrelui.gui import QKeySequence, QPageLayout, QPageSize, QPainter, QPrinter, QPrinterInfo
 from kestrelui.gui.pagedpaint import _publish
@@ -92,16 +93,16 @@ class _PageControls(QObject):
         margin_grid.setContentsMargins(0, 0, 0, 0)
         form.addRow("Margins", self._margin_box)
         self._margin_label = form.labelForField(self._margin_box)
-        self.load(page_layout)
+        type(self).load(self, page_layout)
         self.size_combo.currentIndexChanged.connect(self._notify_change)
         self.orientation.currentIndexChanged.connect(self._notify_change)
 
     def _notify_change(self):
-        self.changed.emit()
+        _signal(self, "changed").emit()
 
     def load(self, layout):
         self._original = QPageLayout(layout)
-        old = self.blockSignals(True)
+        old = type(self).blockSignals(self, True)
         try:
             current = layout.pageSize()
             formats = [QPageSize(identifier) for identifier in QPageSize.PageSizeId
@@ -120,8 +121,8 @@ class _PageControls(QObject):
             self._original_mm = values
             self._initial_margins = tuple(spin.value() for spin in self.edges)
         finally:
-            self.blockSignals(old)
-        self.changed.emit()
+            type(self).blockSignals(self, old)
+        _signal(self, "changed").emit()
 
     def show_paper_settings(self, visible):
         for control in (self.size_combo, self._paper_label, self._margin_box, self._margin_label):
@@ -192,7 +193,7 @@ class QAbstractPrintDialog(QDialog):
 
     def setOption(self, option, on=True):
         """Enable or disable one print option."""
-        self.setOptions(self._options | option if on else self._options & ~option)
+        type(self).setOptions(self, self._options | option if on else self._options & ~option)
 
     def testOption(self, option):
         """Return whether all the supplied option flags are enabled."""
@@ -210,20 +211,20 @@ class QAbstractPrintDialog(QDialog):
         """Constrain selectable page numbers and enable the page range option."""
         self._min_page = max(1, int(minimum))
         self._max_page = max(self._min_page, int(maximum))
-        self.setOption(self.PrintPageRange)
+        type(self).setOption(self, self.PrintPageRange)
 
     def setFromTo(self, first, last):
         """Set initial one-based page bounds without committing to the printer."""
         self._first, self._last = max(0, int(first)), max(0, int(last))
-        self.setPrintRange(self.PageRange if self._first or self._last else self.AllPages)
+        type(self).setPrintRange(self, self.PageRange if self._first or self._last else self.AllPages)
 
     def fromPage(self):
         """Return the first page bound or zero."""
-        return self._first if self.printRange() == self.PageRange else 0
+        return self._first if type(self).printRange(self) == self.PageRange else 0
 
     def toPage(self):
         """Return the last page bound or zero."""
-        return self._last if self.printRange() == self.PageRange else 0
+        return self._last if type(self).printRange(self) == self.PageRange else 0
 
     def setPrintRange(self, range):
         """Select the print range in the dialog."""
@@ -246,8 +247,8 @@ class QPrintDialog(QAbstractPrintDialog):
 
     def __init__(self, printer=None, parent=None):
         super().__init__(printer, parent)
-        self.setWindowTitle("Print")
-        printer = self.printer()
+        type(self).setWindowTitle(self, "Print")
+        printer = type(self).printer(self)
         self._accept_connection = None
         self._picking_file = False
 
@@ -317,14 +318,14 @@ class QPrintDialog(QAbstractPrintDialog):
         self._sync_options()
 
     def _load_printer(self):
-        printer = self.printer()
+        printer = type(self).printer(self)
         self._copies.setValue(printer.copyCount())
         self._collate.setChecked(printer.collateCopies())
         _select(self._color, printer.colorMode())
         _select(self._duplex, printer.duplex())
 
     def _sync_options(self):
-        printer = self.printer()
+        printer = type(self).printer(self)
         chosen = self._destination.currentData()
         if chosen is None:
             chosen = self._PDF if printer.outputFormat() == QPrinter.PdfFormat else printer.printerName()
@@ -333,14 +334,14 @@ class QPrintDialog(QAbstractPrintDialog):
             combo.clear()
         for name in self._queues:
             self._destination.addItem(name or "System default printer", name)
-        if self.testOption(self.PrintToFile):
+        if type(self).testOption(self, self.PrintToFile):
             self._destination.addItem("Save as PDF", self._PDF)
         _select(self._destination, chosen)
         self._range_combo.addItem("All pages", self.AllPages)
         for label, value, flag in (("Pages", self.PageRange, self.PrintPageRange),
                                    ("Selection", self.Selection, self.PrintSelection),
                                    ("Current page", self.CurrentPage, self.PrintCurrentPage)):
-            if self.testOption(flag):
+            if type(self).testOption(self, flag):
                 self._range_combo.addItem(label, value)
         _select(self._range_combo, self._range)
         for combo in (self._destination, self._range_combo):
@@ -350,11 +351,11 @@ class QPrintDialog(QAbstractPrintDialog):
             spin.setRange(self._min_page, self._max_page)
             spin.setValue(value or self._min_page)
             spin.blockSignals(False)
-        self._collate.setVisible(self.testOption(self.PrintCollateCopies))
-        range_visible = self.testOption(self.PrintPageRange)
+        self._collate.setVisible(type(self).testOption(self, self.PrintCollateCopies))
+        range_visible = type(self).testOption(self, self.PrintPageRange)
         self._bounds.setVisible(range_visible)
         self._bounds_label.setVisible(range_visible)
-        self._page.show_paper_settings(self.testOption(self.PrintShowPageSize))
+        self._page.show_paper_settings(type(self).testOption(self, self.PrintShowPageSize))
         self._update_actions()
 
     def printRange(self):
@@ -362,7 +363,7 @@ class QPrintDialog(QAbstractPrintDialog):
         return self._range_combo.currentData()
 
     def _range_changed(self):
-        self._range = self.printRange()
+        self._range = type(self).printRange(self)
         self._update_actions()
 
     def _bounds_changed(self):
@@ -370,7 +371,7 @@ class QPrintDialog(QAbstractPrintDialog):
         self._update_actions()
 
     def _update_actions(self):
-        ranged = self.printRange() == self.PageRange
+        ranged = type(self).printRange(self) == self.PageRange
         self._bounds.setEnabled(ranged)
         self._collate.setEnabled(self._copies.value() > 1)
         self._duplex.setEnabled(self._destination.currentData() is not self._PDF)
@@ -387,10 +388,10 @@ class QPrintDialog(QAbstractPrintDialog):
 
     def open(self, slot=None):
         """Show asynchronously and optionally connect a one-use accepted handler."""
-        if slot is not None and not self.isVisible():
+        if slot is not None and not type(self).isVisible(self):
             if self._accept_connection is not None:
-                self.accepted.disconnect(self._accept_connection)
-            self._accept_connection = self.accepted.connect(slot)
+                _signal(self, "accepted").disconnect(self._accept_connection)
+            self._accept_connection = _signal(self, "accepted").connect(slot)
         super().open()
 
     def done(self, result):
@@ -399,7 +400,7 @@ class QPrintDialog(QAbstractPrintDialog):
             return
         if result == self.Accepted:
             self._update_actions()
-            if not self._accept_button.isEnabled() or self.printer().paintingActive():
+            if not self._accept_button.isEnabled() or type(self).printer(self).paintingActive():
                 return
             page_layout = self._page.page_layout()
             destination = self._destination.currentData()
@@ -407,12 +408,12 @@ class QPrintDialog(QAbstractPrintDialog):
             if destination is self._PDF:
                 self._picking_file = True
                 try:
-                    filename = _save_pdf(self, self.printer())
+                    filename = _save_pdf(self, type(self).printer(self))
                 finally:
                     self._picking_file = False
                 if not filename:
                     return
-            printer = self.printer()
+            printer = type(self).printer(self)
             printer.setOutputFileName(filename)
             if destination is self._PDF:
                 printer.setPrinterName("")
@@ -422,36 +423,36 @@ class QPrintDialog(QAbstractPrintDialog):
                 printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageLayout(page_layout)
             printer.setCopyCount(self._copies.value())
-            if self.testOption(self.PrintCollateCopies):
+            if type(self).testOption(self, self.PrintCollateCopies):
                 printer.setCollateCopies(self._collate.isChecked())
             printer.setColorMode(self._color.currentData())
             printer.setDuplex(self._duplex.currentData())
-            if self.printRange() == self.PageRange:
+            if type(self).printRange(self) == self.PageRange:
                 printer.setFromTo(self._from.value(), self._to.value())
             else:
                 printer.setFromTo(0, 0)
-            printer.setPrintRange(self.printRange())
+            printer.setPrintRange(type(self).printRange(self))
         try:
             super().done(result)
         finally:
             if self._accept_connection is not None and not self._deleted:
-                self.accepted.disconnect(self._accept_connection)
+                _signal(self, "accepted").disconnect(self._accept_connection)
                 self._accept_connection = None
 
     def _emit_accepted(self):
         QDialog.accepted.__get__(self).emit()
         if not self._deleted:
-            self.accepted[()].emit()
+            _signal(self, 'accepted')[()].emit()
         if not self._deleted:
-            self.accepted.emit(self.printer())
+            _signal(self, "accepted").emit(type(self).printer(self))
 
 
 class _SetupPreview(QWidget):
     def __init__(self, controls, parent):
         super().__init__(parent)
         self._controls = controls
-        self.setMinimumSize(148, 160)
-        controls.changed.connect(self.update)
+        type(self).setMinimumSize(self, 148, 160)
+        controls.changed.connect(_class_method(self, "update"))
 
     def sizeHint(self):
         return QSize(176, 204)
@@ -461,14 +462,14 @@ class _SetupPreview(QWidget):
         if layout is None:
             return
         full = layout.fullRect()
-        scale = min((self.width() - 16) / full.width(), (self.height() - 16) / full.height())
+        scale = min((type(self).width(self) - 16) / full.width(), (type(self).height(self) - 16) / full.height())
         width, height = round(full.width() * scale), round(full.height() * scale)
-        rect = QRectF((self.width() - width) // 2, (self.height() - height) // 2, width, height)
+        rect = QRectF((type(self).width(self) - width) // 2, (type(self).height(self) - height) // 2, width, height)
         option = QStyleOption()
         option.initFrom(self)
         option.rect = rect
         with QPainter(self) as painter:
-            self.style().drawControl(PRINT_SHEET, option, painter, self)
+            type(self).style(self).drawControl(PRINT_SHEET, option, painter, self)
             paint = layout.paintRect()
             if paint != full:
                 margins = QRectF(rect.x() + paint.x() * scale, rect.y() + paint.y() * scale,
@@ -482,7 +483,7 @@ class QPageSetupDialog(QDialog):
     def __init__(self, printer=None, parent=None):
         self._printer, parent = _printer_parent(printer, parent)
         super().__init__(parent)
-        self.setWindowTitle("Page Setup")
+        type(self).setWindowTitle(self, "Page Setup")
         fields = QWidget(self)
         form = QFormLayout(fields)
         form.setContentsMargins(0, 0, 0, 0)

@@ -5,6 +5,7 @@ import os
 from os import path as _path
 import sys
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QAbstractItemModel, QDir, QFileInfo, QFileSystemWatcher, QModelIndex, Qt, Signal
 from kestrelui.core.paths import _entries, _matches, _same_path
 
@@ -51,13 +52,13 @@ class QFileSystemModel(QAbstractItemModel):
         self._sort_order = Qt.AscendingOrder
         self._icon_provider = QFileIconProvider()
         self._watcher = QFileSystemWatcher(self)
-        self._watcher.directoryChanged.connect(self._refresh_directory)
+        _signal(self._watcher, "directoryChanged").connect(self._refresh_directory)
 
     def _entry(self, index):
         return index.internalPointer() if index.model() is self else None
 
     def _index(self, entry, column=0):
-        return self.createIndex(entry.row, column, entry) if entry is not None else QModelIndex()
+        return type(self).createIndex(self, entry.row, column, entry) if entry is not None else QModelIndex()
 
     def setRootPath(self, newPath):
         """Set a directory root, load its direct children, and return its index."""
@@ -67,24 +68,24 @@ class QFileSystemModel(QAbstractItemModel):
         if not _same_path(path, self._path, _path, sys.platform):
             self._path = path
             self._reset_tree()
-            self.rootPathChanged.emit(path)
-            self.fetchMore(self._index(self._root))
+            _signal(self, "rootPathChanged").emit(path)
+            _virtual(self, "fetchMore")(self._index(self._root))
         return self._index(self._root)
 
     def _reset_tree(self):
-        self._watcher.removePaths(self._watcher.directories())
-        self.beginResetModel()
+        type(self._watcher).removePaths(self._watcher, type(self._watcher).directories(self._watcher))
+        type(self).beginResetModel(self)
         if self._root is not None and self._root.info.filePath() == self._path:
             self._root.children = None
         else:
             self._root = _Entry(QFileInfo(self._path)) if self._path else None
         self._entries_by_path = {_path.normcase(self._path): self._root} if self._root is not None else {}
-        self.endResetModel()
+        type(self).endResetModel(self)
 
     def _refilter(self):
         self._reset_tree()
         if self._root:
-            self.fetchMore(self._index(self._root))
+            _virtual(self, "fetchMore")(self._index(self._root))
 
     def rootPath(self):
         """Return the current root directory path."""
@@ -98,7 +99,7 @@ class QFileSystemModel(QAbstractItemModel):
         """Return a loaded child cell, or resolve a path beneath the current root."""
         if isinstance(row, (str, os.PathLike)):
             return self._path_index(row, column)
-        if not self.hasIndex(row, column, parent):
+        if not type(self).hasIndex(self, row, column, parent):
             return QModelIndex()
         if not parent.isValid():
             return self._index(self._root, column)
@@ -128,7 +129,7 @@ class QFileSystemModel(QAbstractItemModel):
             return QModelIndex()
         current = self._root
         for part in parts:
-            self.fetchMore(self._index(current))
+            _virtual(self, "fetchMore")(self._index(current))
             siblings = current.children or ()
             child = QDir.cleanPath(_path.join(current.info.absoluteFilePath(), part))
             current = self._entries_by_path.get(_path.normcase(child))
@@ -174,23 +175,23 @@ class QFileSystemModel(QAbstractItemModel):
 
     def hasChildren(self, parent=QModelIndex()):
         """Report loaded rows or a directory whose listing can be fetched."""
-        return bool(self.rowCount(parent) or self.canFetchMore(parent))
+        return bool(_virtual(self, "rowCount")(parent) or _virtual(self, "canFetchMore")(parent))
 
     def fetchMore(self, parent):
         """List a directory once and emit directoryLoaded when it is ready."""
-        if not self.canFetchMore(parent):
+        if not _virtual(self, "canFetchMore")(parent):
             return
         entry = self._entry(parent)
         path = entry.info.absoluteFilePath()
-        self._watcher.addPath(path)
+        type(self._watcher).addPath(self._watcher, path)
         children = self._list_children(entry)
         if children:
-            self.beginInsertRows(parent, 0, len(children) - 1)
+            type(self).beginInsertRows(self, parent, 0, len(children) - 1)
         entry.children = children
         self._register_entries(children)
         if children:
-            self.endInsertRows()
-        self.directoryLoaded.emit(path)
+            type(self).endInsertRows(self)
+        _signal(self, "directoryLoaded").emit(path)
 
     def _list_children(self, entry):
         children = []
@@ -226,28 +227,28 @@ class QFileSystemModel(QAbstractItemModel):
             replacement = new.get(child.info.fileName())
             if (replacement is None or child.enabled != replacement.enabled
                     or child.directory != replacement.directory):
-                self.beginRemoveRows(parent, row, row)
+                type(self).beginRemoveRows(self, parent, row, row)
                 self._forget_entry(children.pop(row))
                 for index in range(row, len(children)):
                     children[index].row = index
-                self.endRemoveRows()
+                type(self).endRemoveRows(self)
             else:
                 new.pop(child.info.fileName())
         for child in new.values():
             row = len(children)
-            self.beginInsertRows(parent, row, row)
+            type(self).beginInsertRows(self, parent, row, row)
             child.row = row
             children.append(child)
             self._register_entries((child,))
-            self.endInsertRows()
-        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
-        indexes = self.persistentIndexList()
+            type(self).endInsertRows(self)
+        _signal(self, "layoutAboutToBeChanged").emit([], self.VerticalSortHint)
+        indexes = type(self).persistentIndexList(self)
         self._order(children)
-        self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
-        self.layoutChanged.emit([], self.VerticalSortHint)
+        type(self).changePersistentIndexList(self, indexes, [self._index(self._entry(i), i.column()) for i in indexes])
+        _signal(self, "layoutChanged").emit([], self.VerticalSortHint)
         if children:
-            self.dataChanged.emit(self.index(0, 0, parent),
-                                  self.index(len(children) - 1, self.columnCount() - 1, parent), [])
+            _signal(self, "dataChanged").emit(_virtual(self, "index")(0, 0, parent),
+                                  _virtual(self, "index")(len(children) - 1, _virtual(self, "columnCount")() - 1, parent), [])
 
     def _order(self, entries):
         def key(entry):
@@ -264,16 +265,16 @@ class QFileSystemModel(QAbstractItemModel):
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Sort loaded siblings by a detail column while keeping directories first."""
-        if not 0 <= column < self.columnCount() or (column, order) == (self._sort_column, self._sort_order):
+        if not 0 <= column < _virtual(self, "columnCount")() or (column, order) == (self._sort_column, self._sort_order):
             return
         self._sort_column, self._sort_order = column, order
-        self.layoutAboutToBeChanged.emit([], self.VerticalSortHint)
-        indexes = self.persistentIndexList()
+        _signal(self, "layoutAboutToBeChanged").emit([], self.VerticalSortHint)
+        indexes = type(self).persistentIndexList(self)
         for entry in self._entries_by_path.values():
             if entry.children:
                 self._order(entry.children)
-        self.changePersistentIndexList(indexes, [self._index(self._entry(i), i.column()) for i in indexes])
-        self.layoutChanged.emit([], self.VerticalSortHint)
+        type(self).changePersistentIndexList(self, indexes, [self._index(self._entry(i), i.column()) for i in indexes])
+        _signal(self, "layoutChanged").emit([], self.VerticalSortHint)
 
     def supportedDropActions(self):
         """Return no drop actions for this read-only filesystem model."""
@@ -293,29 +294,29 @@ class QFileSystemModel(QAbstractItemModel):
 
     def filePath(self, index):
         """Return the absolute entry path."""
-        return self.fileInfo(index).absoluteFilePath()
+        return type(self).fileInfo(self, index).absoluteFilePath()
 
     def fileName(self, index):
         """Return the entry's name, or the volume path at its root."""
-        info = self.fileInfo(index)
+        info = type(self).fileInfo(self, index)
         return info.fileName() or info.filePath()
 
     def isDir(self, index):
         """Test whether an entry is a directory."""
-        return self.fileInfo(index).isDir()
+        return type(self).fileInfo(self, index).isDir()
 
     def size(self, index):
         """Return file size in bytes, or zero for a directory."""
-        info = self.fileInfo(index)
+        info = type(self).fileInfo(self, index)
         return 0 if info.isDir() else info.size()
 
     def type(self, index):
         """Describe an entry using the icon provider."""
-        return self._icon_provider.type(self.fileInfo(index))
+        return self._icon_provider.type(type(self).fileInfo(self, index))
 
     def lastModified(self, index):
         """Return a local QDateTime for an entry's modification time."""
-        return self.fileInfo(index).lastModified()
+        return type(self).fileInfo(self, index).lastModified()
 
     def iconProvider(self):
         """Return the provider used for entry icons and descriptions."""
@@ -326,39 +327,39 @@ class QFileSystemModel(QAbstractItemModel):
         if provider is not self._icon_provider:
             self._icon_provider = provider if provider is not None else QFileIconProvider()
             for parent in (QModelIndex(), *(self._index(e) for e in self._entries_by_path.values())):
-                count = self.rowCount(parent)
+                count = _virtual(self, "rowCount")(parent)
                 if count:
-                    self.dataChanged.emit(self.index(0, 0, parent), self.index(count - 1, 3, parent),
+                    _signal(self, "dataChanged").emit(_virtual(self, "index")(0, 0, parent), _virtual(self, "index")(count - 1, 3, parent),
                                           [Qt.DecorationRole, Qt.DisplayRole])
 
     def fileIcon(self, index):
         """Return the icon provided for an entry."""
         if not index.isValid() or index.model() is not self:
             return None
-        return self._icon_provider.icon(self.fileInfo(index))
+        return self._icon_provider.icon(type(self).fileInfo(self, index))
 
     def data(self, index, role=Qt.DisplayRole):
         """Return display data or file metadata for a cell."""
         if self._entry(index) is None:
             return None
         if role == self.FilePathRole:
-            return self.filePath(index)
+            return type(self).filePath(self, index)
         if role == self.FileNameRole:
-            return self.fileName(index)
+            return type(self).fileName(self, index)
         if role == Qt.DecorationRole:
-            return self.fileIcon(index) if index.column() == 0 else None
+            return type(self).fileIcon(self, index) if index.column() == 0 else None
         if role == Qt.TextAlignmentRole and index.column() == 1:
             return Qt.AlignRight | Qt.AlignVCenter
         if role not in (Qt.DisplayRole, Qt.EditRole):
             return None
         column = index.column()
         if column == 0:
-            return self.fileName(index)
+            return type(self).fileName(self, index)
         if column == 1:
-            return "" if self.isDir(index) else f"{self.size(index):,} B"
+            return "" if type(self).isDir(self, index) else f"{type(self).size(self, index):,} B"
         if column == 2:
-            return self.type(index)
-        modified = self.lastModified(index)
+            return type(self).type(self, index)
+        modified = type(self).lastModified(self, index)
         return modified.toString("yyyy-MM-dd HH:mm")
 
     def setNameFilters(self, filters):

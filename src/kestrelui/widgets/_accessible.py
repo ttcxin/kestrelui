@@ -35,8 +35,8 @@ def _caption(text):
 
 def _screen_rect(widget, rect=None):
     if rect is None:
-        rect = widget.rect()
-    return QRect(widget.mapToGlobal(rect.topLeft()), rect.size())
+        rect = type(widget).rect(widget)
+    return QRect(type(widget).mapToGlobal(widget, rect.topLeft()), rect.size())
 
 
 def _buddy_labels(w):
@@ -59,7 +59,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
     def window(self):
         """Return the native window containing this widget, if created."""
         w = self.widget()
-        return w.window().windowHandle() if w is not None else None
+        return type(w).window(w).windowHandle() if w is not None else None
 
     def role(self):
         """Return the configured semantic role."""
@@ -74,8 +74,8 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
         if w is None:
             return ""
         if kind == A.Name:
-            if w.accessibleName():
-                return w.accessibleName()
+            if type(w).accessibleName(w):
+                return type(w).accessibleName(w)
             if self._name:
                 return self._name
             labels = _buddy_labels(w)
@@ -92,11 +92,11 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
                 value = getter() if callable(getter) else ""
                 if not isinstance(value, str):
                     value = ""
-            return value or w.toolTip() or w.windowTitle()
+            return value or type(w).toolTip(w) or type(w).windowTitle(w)
         if kind == A.Description:
-            return w.accessibleDescription()
+            return type(w).accessibleDescription(w)
         if kind == A.Help:
-            return w.whatsThis()
+            return type(w).whatsThis(w)
         if kind == A.Accelerator:
             shortcut = getattr(w, "shortcut", None)
             return shortcut().toString() if callable(shortcut) else ""
@@ -112,9 +112,9 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
         w = self.widget()
         if w is not None:
             if kind == A.Name:
-                w.setAccessibleName(text)
+                type(w).setAccessibleName(w, text)
             elif kind == A.Description:
-                w.setAccessibleDescription(text)
+                type(w).setAccessibleDescription(w, text)
 
     def rect(self):
         """Return the widget's bounds in logical screen coordinates."""
@@ -126,12 +126,12 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
         w = self.widget()
         if w is None:
             return A.State(invalid=True)
-        state = A.State(disabled=not w.isEnabled(), invisible=not w.isVisible(),
-                        focusable=w.focusPolicy() != Qt.NoFocus, focused=w._kestrel_app._focus is w)
-        if w.isWindow():
-            state.active = w.isActiveWindow()
-            state.modal = w.isModal()
-            state.sizeable = w.minimumSize() != w.maximumSize()
+        state = A.State(disabled=not type(w).isEnabled(w), invisible=not type(w).isVisible(w),
+                        focusable=type(w).focusPolicy(w) != Qt.NoFocus, focused=w._kestrel_app._focus is w)
+        if type(w).isWindow(w):
+            state.active = type(w).isActiveWindow(w)
+            state.modal = type(w).isModal(w)
+            state.sizeable = type(w).minimumSize(w) != type(w).maximumSize(w)
             state.movable = True
         if isinstance(w, (QAbstractButton, QGroupBox)):
             state.checkable = w.isCheckable()
@@ -176,7 +176,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
                     iface = A.queryAccessibleInterface(host)
                     if isinstance(iface, _Composite):
                         return iface._virtual_child(_MenuItem, w.menuAction())
-        return A.queryAccessibleInterface(w.parentWidget() or A._root_object())
+        return A.queryAccessibleInterface(type(w).parentWidget(w) or A._root_object())
 
     def _children(self):
         w = self.widget()
@@ -205,7 +205,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
         """Return the actual keyboard focus descendant if present."""
         w = self.widget()
         focus = w._kestrel_app._focus if w is not None else None
-        return A.queryAccessibleInterface(focus) if focus is not None and w.isAncestorOf(focus) else None
+        return A.queryAccessibleInterface(focus) if focus is not None and type(w).isAncestorOf(w, focus) else None
 
     def actionNames(self):
         """Return the actions appropriate to this kind of widget."""
@@ -219,14 +219,14 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
             actions.append(self.toggleAction())
         if isinstance(w, QComboBox) or callable(getattr(w, "showMenu", None)) and w.menu():
             actions.append(self.showMenuAction())
-        if w.focusPolicy() != Qt.NoFocus:
+        if type(w).focusPolicy(w) != Qt.NoFocus:
             actions.append(self.setFocusAction())
         return actions
 
     def doAction(self, name):
         """Perform an action through the widget's public methods."""
         w = self.widget()
-        if w is None or not w.isEnabled() or name not in self.actionNames():
+        if w is None or not type(w).isEnabled(w) or name not in self.actionNames():
             return
         if name == self.pressAction():
             w.click()
@@ -236,7 +236,7 @@ class QAccessibleWidget(QAccessibleObject, QAccessibleActionInterface):
             else:
                 w.setChecked(not w.isChecked())
         elif name == self.setFocusAction():
-            w.setFocus()
+            type(w).setFocus(w)
         elif name == self.showMenuAction():
             (w.showPopup if isinstance(w, QComboBox) else w.showMenu)()
 
@@ -264,7 +264,7 @@ class _Application(QAccessibleObject):
         app = self.object()
         if app is None:
             return []
-        return [w for w in app._shown_windows if w.parentWidget() is None
+        return [w for w in app._shown_windows if type(w).parentWidget(w) is None
                 and not (isinstance(w, QMenu) and w.menuAction().associatedWidgets())]
 
     def childCount(self):
@@ -284,7 +284,7 @@ class _ValueWidget(QAccessibleWidget, QAccessibleValueInterface):
 
     def setCurrentValue(self, value):
         w = self.widget()
-        if w.isEnabled() and self.role() != A.ProgressBar and not getattr(w, "isReadOnly", lambda: False)():
+        if type(w).isEnabled(w) and self.role() != A.ProgressBar and not getattr(w, "isReadOnly", lambda: False)():
             w.setValue(value)
 
     def maximumValue(self):
@@ -312,7 +312,7 @@ class _ValueWidget(QAccessibleWidget, QAccessibleValueInterface):
     def doAction(self, name):
         if name in (self.increaseAction(), self.decreaseAction()) and name in self.actionNames():
             w = self.widget()
-            if hasattr(w, "stepBy") and w.isEnabled() and not w.isReadOnly():
+            if hasattr(w, "stepBy") and type(w).isEnabled(w) and not w.isReadOnly():
                 w.stepBy(1 if name == self.increaseAction() else -1)
             else:
                 step = self.minimumStepSize() * (1 if name == self.increaseAction() else -1)
@@ -380,12 +380,12 @@ class _Choice(_Virtual):
         state.selectable = state.focusable = True
         if isinstance(w, ComboPopup):
             state.selected = self.key == w._combo.currentIndex()
-            state.focused = w.hasFocus() and self.key == w._highlight
+            state.focused = type(w).hasFocus(w) and self.key == w._highlight
             state.offscreen = not w._top <= self.key < w._top + w._rows
             state.disabled |= not w._combo._selectable(self.key)
         else:
             state.selected = self.key == w.currentIndex()
-            state.focused = state.selected and w.hasFocus()
+            state.focused = state.selected and type(w).hasFocus(w)
             state.disabled |= not w.isTabEnabled(self.key)
             state.invisible |= not w.isTabVisible(self.key)
         return state
@@ -393,7 +393,7 @@ class _Choice(_Virtual):
     def _activate(self):
         w = self._host()
         if isinstance(w, ComboPopup):
-            w.hide()
+            type(w).hide(w)
             w._combo._activate(self.key)
         else:
             w.setCurrentIndex(self.key)
@@ -402,7 +402,7 @@ class _Choice(_Virtual):
 class _MenuItem(_Virtual):
     def isValid(self):
         w = self.object()
-        return w is not None and not self.key._deleted and self.key in w.actions()
+        return w is not None and not self.key._deleted and self.key in type(w).actions(w)
 
     def role(self):
         return A.Separator if self.key.isSeparator() else A.MenuItem
@@ -533,7 +533,7 @@ class _Composite(QAccessibleWidget):
         if isinstance(w, ComboPopup):
             return _Choice, range(w._top, min(w._top + w._rows, w._combo.count()))
         if isinstance(w, (QMenu, QMenuBar)):
-            return _MenuItem, [action for action in w.actions() if action.isVisible()]
+            return _MenuItem, [action for action in type(w).actions(w) if action.isVisible()]
         if isinstance(w, QCalendarWidget):
             first = w._first_visible()
             return _CalendarDay, [first.addDays(i) for i in range(42)]

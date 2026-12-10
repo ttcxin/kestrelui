@@ -116,12 +116,12 @@ class QIcon:
         return self._engine.iconName() if self._engine is not None else self._name
 
     def _add(self, pixmap, size, mode, state):
-        if pixmap.isNull():
+        if type(pixmap).isNull(pixmap):
             return
-        dpr = pixmap.devicePixelRatio()
+        dpr = type(pixmap).devicePixelRatio(pixmap)
         if not size.isValid() or size.isEmpty():
-            size = QSize(max(1, _round(pixmap.width() / dpr)),
-                         max(1, _round(pixmap.height() / dpr)))
+            size = QSize(max(1, _round(type(pixmap).width(pixmap) / dpr)),
+                         max(1, _round(type(pixmap).height(pixmap) / dpr)))
         variants = self._entries.setdefault((self.Mode(mode), self.State(state)), {})
         variants[size.width(), size.height(), dpr] = QPixmap(pixmap)
         self._modified()
@@ -241,15 +241,15 @@ class QIcon:
             pixmap = QPixmap.fromImage(pixmap._rasterize(target, ratio or 1.))
         ratio = ratio or pixmap.devicePixelRatio()
         w, h = _round(size.width()*ratio), _round(size.height()*ratio)
-        if pixmap.width() > w or pixmap.height() > h:
+        if type(pixmap).width(pixmap) > w or type(pixmap).height(pixmap) > h:
             pixmap = pixmap.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         else:
             pixmap = QPixmap(pixmap)
         # A raster fallback may have fewer pixels than the requested rendition.
         # Preserve its natural logical size instead of relabeling it as smaller.
-        ratio = min(ratio, max(pixmap.devicePixelRatio(),
-                              pixmap.width() / size.width(), pixmap.height() / size.height()))
-        pixmap.setDevicePixelRatio(ratio)
+        ratio = min(ratio, max(type(pixmap).devicePixelRatio(pixmap),
+                              type(pixmap).width(pixmap) / size.width(), type(pixmap).height(pixmap) / size.height()))
+        type(pixmap).setDevicePixelRatio(pixmap, ratio)
         if mode == self.Disabled and actual_mode != self.Disabled and not pixmap.isNull():
             import numpy as np
 

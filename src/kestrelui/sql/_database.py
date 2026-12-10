@@ -148,7 +148,7 @@ class QSqlDriver(QObject):
 
     def hasFeature(self, feature):
         """Return whether this driver implements the feature."""
-        return self.dbmsType() == self.SQLite and feature in {
+        return type(self).dbmsType(self) == self.SQLite and feature in {
             self.Transactions, self.BLOB, self.Unicode, self.PreparedQueries,
             self.NamedPlaceholders, self.PositionalPlaceholders, self.LastInsertId,
             self.SimpleLocking, self.LowPrecisionNumbers, self.FinishQuery,
@@ -160,7 +160,7 @@ class QSqlDriver(QObject):
 
     def stripDelimiters(self, identifier, type):
         """Remove the outer double quotes of an identifier."""
-        return identifier[1:-1] if self.isIdentifierEscaped(identifier, type) else identifier
+        return identifier[1:-1] if self.__class__.isIdentifierEscaped(self, identifier, type) else identifier
 
     def escapeIdentifier(self, identifier, type):
         """Double-quote a field name or each component of a table name."""
@@ -189,17 +189,17 @@ class QSqlDriver(QObject):
 
     def sqlStatement(self, type, tableName, rec, preparedStatement):
         """Generate parameterized or literal SQL from generated fields."""
-        table = self.escapeIdentifier(tableName, self.TableName)
+        table = self.__class__.escapeIdentifier(self, tableName, self.TableName)
         if type == self.DeleteStatement:
             return f"DELETE FROM {table}"
-        fields = [(self.escapeIdentifier(f.name(), self.FieldName), f)
+        fields = [(self.__class__.escapeIdentifier(self, f.name(), self.FieldName), f)
                   for f in rec._fields if f.isGenerated()]
         if not fields:
             return ""
         names = ", ".join(name for name, _ in fields)
         if type == self.SelectStatement:
             return f"SELECT {names} FROM {table}"
-        values = ["?" if preparedStatement else self.formatValue(f) for _, f in fields]
+        values = ["?" if preparedStatement else self.__class__.formatValue(self, f) for _, f in fields]
         if type == self.InsertStatement:
             return f"INSERT INTO {table} ({names}) VALUES ({', '.join(values)})"
         if type == self.UpdateStatement:

@@ -19,13 +19,13 @@ class _ShortcutMap:
 
     def _shortcut_candidates(self, target, raw, chord):
         for shortcut in list(self._shortcuts):
-            if shortcut._deleted or not shortcut.isEnabled() or shortcut._key.isEmpty():
+            if shortcut._deleted or not type(shortcut).isEnabled(shortcut) or shortcut._key.isEmpty():
                 continue
             if raw.repeat and not shortcut.autoRepeat():
                 continue
             widgets = getattr(shortcut, "_shortcut_widgets", None)
-            parents = widgets() if widgets is not None else (shortcut.parent(),)
-            if not any(self._shortcut_context(parent, shortcut.context(), widgets is not None)
+            parents = widgets() if widgets is not None else (type(shortcut).parent(shortcut),)
+            if not any(self._shortcut_context(parent, type(shortcut).context(shortcut), widgets is not None)
                        for parent in parents):
                 continue
             sequence = tuple(shortcut._key)
@@ -33,18 +33,18 @@ class _ShortcutMap:
                 yield shortcut, len(sequence) == len(chord)
 
     def _shortcut_context(self, parent, context, action_owned):
-        if parent is None or not parent.isEnabled() or self._blocking_window(parent.window()):
+        if parent is None or not type(parent).isEnabled(parent) or self._blocking_window(type(parent).window(parent)):
             return False
         if context == Qt.ApplicationShortcut:
             return not action_owned or parent.isVisible()
-        if not parent.isVisible():
+        if not type(parent).isVisible(parent):
             return False
         if context == Qt.WindowShortcut:
-            window = parent.window()
+            window = type(parent).window(parent)
             return window is self._keyboard_window() or (action_owned and window is self._active_window)
         if context == Qt.WidgetShortcut:
             return self._focus is parent
-        return self._focus is parent or parent.isAncestorOf(self._focus)
+        return self._focus is parent or type(parent).isAncestorOf(parent, self._focus)
 
     def _shortcut_key(self, target, key, raw):
         if not self._shortcuts or key in (Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt,

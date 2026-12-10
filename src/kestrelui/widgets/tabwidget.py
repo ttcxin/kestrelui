@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QRect, QSize, Qt, Signal
 
 from .shortcut import QShortcut
@@ -15,15 +16,15 @@ class _TabWidgetBar(QTabBar):
     def updateGeometry(self):
         """Refresh the owning tab widget when the bar's size hint changes."""
         super().updateGeometry()
-        owner = self.parentWidget()
+        owner = type(self).parentWidget(self)
         if owner is not None and getattr(owner, "_bar", None) is self and hasattr(owner, "_stack"):
             owner._layout_pages()
-            owner.updateGeometry()
+            type(owner).updateGeometry(owner)
 
     def setDrawBase(self, drawTheBase):
         """Invalidate the page-wide baseline along with the strip's baseline."""
         super().setDrawBase(drawTheBase)
-        owner = self.parentWidget()
+        owner = type(self).parentWidget(self)
         if owner is not None:
             owner._request_update()
 
@@ -64,15 +65,15 @@ class QTabWidget(QWidget):
         self._bar = _TabWidgetBar(self)
         self._stack = QStackedWidget(self)
         self._stack._clips_focus_ring = True
-        self._stack.setContentsMargins(1, 0, 1, 1)
-        self._bar.currentChanged.connect(self._selection_changed)
-        self._bar.tabCloseRequested.connect(self.tabCloseRequested.emit)
-        self._bar.tabBarClicked.connect(self.tabBarClicked.emit)
-        self._bar.tabBarDoubleClicked.connect(self.tabBarDoubleClicked.emit)
-        self._bar.tabMoved.connect(self._move_page)
-        self._stack.widgetRemoved.connect(self._page_removed)
-        self.setFocusPolicy(Qt.TabFocus)
-        self.setFocusProxy(self._bar)
+        type(self._stack).setContentsMargins(self._stack, 1, 0, 1, 1)
+        _signal(self._bar, "currentChanged").connect(self._selection_changed)
+        _signal(self._bar, "tabCloseRequested").connect(_signal(self, "tabCloseRequested").emit)
+        _signal(self._bar, "tabBarClicked").connect(_signal(self, "tabBarClicked").emit)
+        _signal(self._bar, "tabBarDoubleClicked").connect(_signal(self, "tabBarDoubleClicked").emit)
+        _signal(self._bar, "tabMoved").connect(self._move_page)
+        _signal(self._stack, "widgetRemoved").connect(self._page_removed)
+        type(self).setFocusPolicy(self, Qt.TabFocus)
+        type(self).setFocusProxy(self, self._bar)
         self._back = QShortcut("Ctrl+Shift+Tab", self, lambda: self._bar._cycle(-1, True),
                                context=Qt.WidgetWithChildrenShortcut)
         self._next = QShortcut("Ctrl+Tab", self, lambda: self._bar._cycle(1, True),
@@ -85,27 +86,27 @@ class QTabWidget(QWidget):
 
     def addTab(self, widget, *args):
         """Append a page with text or icon and text."""
-        return self.insertTab(self.count(), widget, *args)
+        return type(self).insertTab(self, type(self).count(self), widget, *args)
 
     def insertTab(self, index, widget, *args):
         """Insert a page and its tab and return the resulting index."""
         if len(args) not in (1, 2):
             raise TypeError("expected a page and text or a page, icon, and text")
         if widget in self._pages:
-            self.removeTab(self.indexOf(widget))
-        if not 0 <= index <= self.count():
-            index = self.count()
+            type(self).removeTab(self, type(self).indexOf(self, widget))
+        if not 0 <= index <= type(self).count(self):
+            index = type(self).count(self)
         self._stack.addWidget(widget)
         self._pages.insert(index, widget)
         self._bar.insertTab(index, *args)
         self._sync_page()
         self._layout_pages()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         return index
 
     def removeTab(self, index):
         """Remove the tab and hide its page while retaining ownership."""
-        page = self.widget(index)
+        page = type(self).widget(self, index)
         if page is None:
             return
         self._pages.pop(index)
@@ -113,7 +114,7 @@ class QTabWidget(QWidget):
         self._bar.removeTab(index)
         self._sync_page()
         self._layout_pages()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def _page_removed(self, index):
         # External reparenting or deletion can also remove a stack entry.
@@ -123,13 +124,13 @@ class QTabWidget(QWidget):
                 self._bar.removeTab(i)
                 self._sync_page()
                 self._layout_pages()
-                self.updateGeometry()
+                type(self).updateGeometry(self)
                 break
 
     def clear(self):
         """Remove all tabs."""
         while self._pages:
-            self.removeTab(self.count() - 1)
+            type(self).removeTab(self, type(self).count(self) - 1)
 
     def count(self):
         """Return the number of tab pages."""
@@ -137,7 +138,7 @@ class QTabWidget(QWidget):
 
     def widget(self, index):
         """Return a page by index, or None if absent."""
-        return self._pages[index] if 0 <= index < self.count() else None
+        return self._pages[index] if 0 <= index < type(self).count(self) else None
 
     def indexOf(self, widget):
         """Return the index of a page or -1 if absent."""
@@ -145,7 +146,7 @@ class QTabWidget(QWidget):
 
     def currentIndex(self):
         """Return the active tab index."""
-        return self._bar.currentIndex()
+        return type(self._bar).currentIndex(self._bar)
 
     def setCurrentIndex(self, index):
         """Select the tab at index."""
@@ -153,14 +154,14 @@ class QTabWidget(QWidget):
 
     def currentWidget(self):
         """Return the active page."""
-        return self.widget(self.currentIndex())
+        return type(self).widget(self, type(self).currentIndex(self))
 
     def setCurrentWidget(self, widget):
         """Select the tab for an installed page."""
-        self.setCurrentIndex(self.indexOf(widget))
+        type(self).setCurrentIndex(self, type(self).indexOf(self, widget))
 
     def _sync_page(self):
-        widget = self.currentWidget()
+        widget = type(self).currentWidget(self)
         if widget is None:
             self._stack.hide()
         else:
@@ -170,12 +171,12 @@ class QTabWidget(QWidget):
 
     def _selection_changed(self, index):
         self._sync_page()
-        self.currentChanged.emit(index)
+        _signal(self, "currentChanged").emit(index)
 
     def _move_page(self, from_, to):
         self._pages.insert(to, self._pages.pop(from_))
         self._sync_page()
-        self.tabMoved.emit(from_, to)
+        _signal(self, "tabMoved").emit(from_, to)
 
     def tabPosition(self):
         """Return the requested edge of the strip."""
@@ -193,7 +194,7 @@ class QTabWidget(QWidget):
     def setTabShape(self, shape):
         """Store a rounded or triangular tab shape."""
         self._shape = self.TabShape(shape)
-        self.setTabPosition(self._position)
+        type(self).setTabPosition(self, self._position)
 
     def cornerWidget(self, corner=Qt.TopRightCorner):
         """Return the widget at the requested top corner."""
@@ -216,18 +217,18 @@ class QTabWidget(QWidget):
             self._corners[corner] = widget
             type(widget).show(widget)
         self._layout_pages()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def documentMode(self):
         """Return whether the content border is suppressed."""
-        return self._bar.documentMode()
+        return type(self._bar).documentMode(self._bar)
 
     def setDocumentMode(self, set):
         """Set document presentation on the strip and content frame."""
         self._bar.setDocumentMode(set)
         self._stack.setContentsMargins(*(0, 0, 0, 0) if set else (1, 0, 1, 1))
         self._layout_pages()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def tabText(self, index):
         """Return a page's tab label."""
@@ -236,7 +237,7 @@ class QTabWidget(QWidget):
     def setTabText(self, index, label):
         """Replace a page's tab label."""
         self._bar.setTabText(index, label)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def tabIcon(self, index):
         """Return a page's tab icon."""
@@ -245,7 +246,7 @@ class QTabWidget(QWidget):
     def setTabIcon(self, index, icon):
         """Replace a page's tab icon."""
         self._bar.setTabIcon(index, icon)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def tabToolTip(self, index):
         """Return a page's tab tooltip."""
@@ -261,7 +262,7 @@ class QTabWidget(QWidget):
 
     def setTabEnabled(self, index, enable):
         """Set a tab and page's enabled state."""
-        page = self.widget(index)
+        page = type(self).widget(self, index)
         if page is not None:
             page.setEnabled(enable)
             self._bar.setTabEnabled(index, enable)
@@ -274,7 +275,7 @@ class QTabWidget(QWidget):
         """Show or hide a page's tab."""
         self._bar.setTabVisible(index, visible)
         self._layout_pages()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def tabsClosable(self):
         """Return whether the strip displays close affordances."""
@@ -283,7 +284,7 @@ class QTabWidget(QWidget):
     def setTabsClosable(self, closeable):
         """Set whether the strip displays close affordances."""
         self._bar.setTabsClosable(closeable)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def isMovable(self):
         """Return whether the user can reorder the tabs."""
@@ -316,7 +317,7 @@ class QTabWidget(QWidget):
     def setIconSize(self, size):
         """Set the size reserved for tab icons."""
         self._bar.setIconSize(size)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def _corner_hint(self, side):
         widget = self._corners.get(side)
@@ -325,11 +326,11 @@ class QTabWidget(QWidget):
         return widget.sizeHint().expandedTo(widget.minimumSize()).boundedTo(widget.maximumSize())
 
     def _layout_pages(self):
-        area = self.contentsRect()
+        area = type(self).contentsRect(self)
         left = self._corner_hint(Qt.TopLeftCorner)
         right = self._corner_hint(Qt.TopRightCorner)
-        hint = self._bar.sizeHint()
-        height = max(hint.height() if self.count() else 0, left.height(), right.height())
+        hint = _virtual(self._bar, "sizeHint")()
+        height = max(hint.height() if type(self).count(self) else 0, left.height(), right.height())
         if Qt.TopLeftCorner in self._corners:
             self._corners[Qt.TopLeftCorner].setGeometry(area.x(), area.y(), left.width(), height)
         if Qt.TopRightCorner in self._corners:
@@ -338,12 +339,12 @@ class QTabWidget(QWidget):
         x = area.x() + left.width()
         available = max(0, area.width() - left.width() - right.width())
         width = available
-        if not self.documentMode():
+        if not type(self).documentMode(self):
             width = min(available, hint.width())
             option = QStyleOptionTabWidgetFrame()
             option.initFrom(self)
-            option.shape = self._bar.shape()
-            alignment = self.style().styleHint(QStyle.SH_TabBar_Alignment, option, self)
+            option.shape = type(self._bar).shape(self._bar)
+            alignment = _virtual(type(self).style(self), "styleHint")(QStyle.SH_TabBar_Alignment, option, self)
             alignment = QStyle.visualAlignment(option.direction, alignment)
             if alignment & Qt.AlignHCenter:
                 x += (available - width) // 2
@@ -355,7 +356,7 @@ class QTabWidget(QWidget):
         if context is not None and not context.suspended:
             from .style.kestrel._qss_parts import place
 
-            shape = int(self._bar.shape()) % 4
+            shape = int(type(self._bar).shape(self._bar)) % 4
             if shape == 1:
                 bar.moveBottom(area.bottom())
                 pane = area.adjusted(0, 0, 0, -height)
@@ -377,8 +378,8 @@ class QTabWidget(QWidget):
                 pane = self._pane_rect
         else:
             self._pane_rect = pane
-        self._bar.setGeometry(bar)
-        self._stack.setGeometry(pane)
+        type(self._bar).setGeometry(self._bar, bar)
+        type(self._stack).setGeometry(self._stack, pane)
         self._request_update()
 
     def _hint(self, minimum):
@@ -386,7 +387,7 @@ class QTabWidget(QWidget):
         right = self._corner_hint(Qt.TopRightCorner)
         bar = self._bar.minimumSizeHint() if minimum else self._bar.sizeHint()
         pages = self._stack.minimumSizeHint() if minimum else self._stack.sizeHint()
-        margins = self.contentsMargins()
+        margins = type(self).contentsMargins(self)
         return QSize(max(bar.width() + left.width() + right.width(), pages.width()) + margins.left() + margins.right(),
                      max(bar.height(), left.height(), right.height()) + pages.height() + margins.top() + margins.bottom())
 
@@ -437,20 +438,20 @@ class QTabWidget(QWidget):
     def initStyleOption(self, option):
         """Describe the strip and content positions for frame drawing."""
         option.initFrom(self)
-        option.shape = self._bar.shape()
-        option.tabBarSize = self._bar.size()
-        option.tabBarRect = self._bar.geometry()
-        option.drawTabBarBase = self._bar.drawBase()
+        option.shape = type(self._bar).shape(self._bar)
+        option.tabBarSize = type(self._bar).size(self._bar)
+        option.tabBarRect = type(self._bar).geometry(self._bar)
+        option.drawTabBarBase = type(self._bar).drawBase(self._bar)
         option.rightCornerWidgetSize = self._corner_hint(Qt.TopRightCorner)
         option.leftCornerWidgetSize = self._corner_hint(Qt.TopLeftCorner)
-        option.selectedTabRect = self._bar.tabRect(self.currentIndex()).translated(self._bar.pos())
-        option.lineWidth = 0 if self.documentMode() else 1
-        option.contentRect = self._stack.geometry()
+        option.selectedTabRect = type(self._bar).tabRect(self._bar, type(self).currentIndex(self)).translated(type(self._bar).pos(self._bar))
+        option.lineWidth = 0 if type(self).documentMode(self) else 1
+        option.contentRect = type(self._stack).geometry(self._stack)
         option.paneRect = getattr(self, "_pane_rect", option.contentRect)
 
     def paintEvent(self, event):
         """Draw the tab page surface and optional frame."""
         option = QStyleOptionTabWidgetFrame()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawPrimitive(QStyle.PE_FrameTabWidget, option)

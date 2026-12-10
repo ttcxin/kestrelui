@@ -38,7 +38,7 @@ class QMimeData(QObject):
 
     def hasFormat(self, mimeType):
         """Return whether this payload advertises the given format."""
-        return mimeType in self.formats()
+        return mimeType in type(self).formats(self)
 
     def retrieveData(self, mimeType, preferredType):
         """Return the stored value, or let subclasses supply it lazily."""
@@ -46,7 +46,7 @@ class QMimeData(QObject):
 
     def data(self, mimeType):
         """Return the requested MIME representation as bytes."""
-        value = self.retrieveData(mimeType, bytes)
+        value = type(self).retrieveData(self, mimeType, bytes)
         if value is None:
             result = b""
         elif isinstance(value, str):
@@ -69,14 +69,14 @@ class QMimeData(QObject):
         self._formats[str(mimeType)] = bytes(data)
 
     def _string(self, mimeType):
-        value = self.retrieveData(mimeType, str)
+        value = type(self).retrieveData(self, mimeType, str)
         return value if isinstance(value, str) else bytes(value or b"").decode(errors="replace")
 
     def text(self):
         """Return plain text, falling back to displayable URI-list text."""
-        if self.hasFormat(TEXT):
+        if type(self).hasFormat(self, TEXT):
             return self._string(TEXT)
-        return "\n".join(_url_text(url) for url in self.urls())
+        return "\n".join(_url_text(url) for url in type(self).urls(self))
 
     def setText(self, text):
         """Store plain text."""
@@ -84,7 +84,7 @@ class QMimeData(QObject):
 
     def hasText(self):
         """Return whether plain text or a URI-list text fallback is available."""
-        return self.hasFormat(TEXT) or self.hasUrls()
+        return type(self).hasFormat(self, TEXT) or type(self).hasUrls(self)
 
     def html(self):
         """Return the HTML representation."""
@@ -96,11 +96,11 @@ class QMimeData(QObject):
 
     def hasHtml(self):
         """Return whether HTML is available."""
-        return self.hasFormat(HTML)
+        return type(self).hasFormat(self, HTML)
 
     def urls(self):
         """Return the URLs as QUrl values."""
-        value = self.retrieveData(URLS, list)
+        value = type(self).retrieveData(self, URLS, list)
         if isinstance(value, (list, tuple)):
             return [_url(url) for url in value]
         if value is None:
@@ -114,13 +114,13 @@ class QMimeData(QObject):
 
     def hasUrls(self):
         """Return whether a URI list is available."""
-        return self.hasFormat(URLS)
+        return type(self).hasFormat(self, URLS)
 
     def imageData(self):
         """Return a copy of the image, or None when unavailable."""
         from kestrelui.gui import QImage
 
-        value = self.retrieveData(IMAGE, QImage)
+        value = type(self).retrieveData(self, IMAGE, QImage)
         if isinstance(value, QImage):
             return QImage(value)
         if value is not None:
@@ -136,13 +136,13 @@ class QMimeData(QObject):
 
     def hasImage(self):
         """Return whether an image is available."""
-        return self.hasFormat(IMAGE)
+        return type(self).hasFormat(self, IMAGE)
 
     def colorData(self):
         """Return a copy of the color, or None when unavailable."""
         from kestrelui.gui import QColor
 
-        value = self.retrieveData(COLOR, QColor)
+        value = type(self).retrieveData(self, COLOR, QColor)
         if isinstance(value, QColor):
             return QColor(value)
         if value is not None and len(value) == 8:
@@ -156,7 +156,7 @@ class QMimeData(QObject):
 
     def hasColor(self):
         """Return whether a color is available."""
-        return self.hasFormat(COLOR)
+        return type(self).hasFormat(self, COLOR)
 
     def removeFormat(self, mimeType):
         """Remove a MIME representation if present."""

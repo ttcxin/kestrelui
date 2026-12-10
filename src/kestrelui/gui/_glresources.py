@@ -13,7 +13,7 @@ def current_gl():
     context = QOpenGLContext.currentContext()
     if context is None:
         raise RuntimeError("A current QOpenGLContext is required")
-    return context.functions()
+    return type(context).functions(context)
 
 
 def buffer_data(data, size=None):
@@ -46,13 +46,13 @@ class _Resource:
     def _adopt(self, gl, name):
         owner = gl._context()
         self._owner = ref(owner)
-        self._group = ref(owner.shareGroup()) if owner.shareGroup() is not None else None
+        self._group = ref(type(owner).shareGroup(owner)) if type(owner).shareGroup(owner) is not None else None
         self._id = name
 
     def _live_owner(self):
         owner = self._owner() if self._owner is not None else None
         group = self._group() if self._group is not None else None
-        if owner is not None and owner.isValid() and owner.shareGroup() is group:
+        if owner is not None and type(owner).isValid(owner) and type(owner).shareGroup(owner) is group:
             return owner
         if self._shared and group is not None:
             return next(iter(group.shares()), None)
@@ -67,7 +67,7 @@ class _Resource:
         current = QOpenGLContext.currentContext()
         if not self._compatible(current):
             raise RuntimeError("The OpenGL object requires a current compatible context")
-        return current.functions()
+        return type(current).functions(current)
 
     def _dispose(self, delete):
         owner = self._live_owner()
@@ -75,7 +75,7 @@ class _Resource:
             return
         current = QOpenGLContext.currentContext()
         if self._compatible(current):
-            delete(current.functions())
+            delete(type(current).functions(current))
         else:
             self._defer(delete, owner)
 
@@ -219,7 +219,7 @@ class QOpenGLVertexArrayObject(QObject, _Resource):
 
     def objectId(self):
         """Return the native vertex array name."""
-        return self._id if self.isCreated() else 0
+        return self._id if type(self).isCreated(self) else 0
 
     def bind(self):
         """Bind this vertex array in its owning context."""
@@ -230,7 +230,7 @@ class QOpenGLVertexArrayObject(QObject, _Resource):
         self._gl().glBindVertexArray(0)
 
     def _destroy(self):
-        self.destroy()
+        type(self).destroy(self)
         super()._destroy()
 
     class Binder:

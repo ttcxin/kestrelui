@@ -76,18 +76,18 @@ class QStyleOption:
     def initFrom(self, widget):
         """Initialize shared fields from a widget's current state."""
         self.styleObject = widget
-        self.rect = widget.rect()
-        self.direction = widget.layoutDirection()
-        self.fontMetrics = widget.fontMetrics()
+        self.rect = type(widget).rect(widget)
+        self.direction = type(widget).layoutDirection(widget)
+        self.fontMetrics = type(widget).fontMetrics(widget)
         self.palette = type(widget).palette(widget)
         state = 0
         for flag, is_set in (
-            (QStyle.State_Enabled, widget.isEnabled()),
-            (QStyle.State_HasFocus, widget.hasFocus()),
-            (QStyle.State_KeyboardFocusChange, widget.window()._keyboard_focus_mode),
-            (QStyle.State_MouseOver, widget.underMouse()),
-            (QStyle.State_Active, widget.isActiveWindow()),
-            (QStyle.State_Window, widget.isWindow()),
+            (QStyle.State_Enabled, type(widget).isEnabled(widget)),
+            (QStyle.State_HasFocus, type(widget).hasFocus(widget)),
+            (QStyle.State_KeyboardFocusChange, type(widget).window(widget)._keyboard_focus_mode),
+            (QStyle.State_MouseOver, type(widget).underMouse(widget)),
+            (QStyle.State_Active, type(widget).isActiveWindow(widget)),
+            (QStyle.State_Window, type(widget).isWindow(widget)),
         ):
             if is_set:
                 state |= int(flag)

@@ -6,6 +6,7 @@ import os
 
 import skia
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QDir as _QDir
 from kestrelui.core import QPoint, QRect, QRectF, QResource, QSize, Qt
 from kestrelui.gui import QPainterPath, QPen, QPixmap
@@ -97,7 +98,7 @@ def _borders(painter, box, outer, inner, radii, palette):
     if not any(box.border):
         return
     ink = box.rule.get("color")
-    base = (palette.brush(box.widget.foregroundRole()) if ink is None
+    base = (palette.brush(_class_method(box.widget, "foregroundRole")()) if ink is None
             else resolve_brush(ink, palette))
     styles = [box.rule.get(f"border-{side}-style", "none") for side in SIDES]
     brushes = [resolve_brush(value, palette) if (value := box.rule.get(f"border-{side}-color"))
@@ -309,14 +310,14 @@ def part_rect(widget, parent_rule, rule, default, *, origin, position,
               frame=None, size=None, align_default=False):
     """Place a subcontrol inside its selected box using its dimensions and offsets."""
     box = rule.metrics(widget)
-    frame = widget.rect() if frame is None else frame
+    frame = type(widget).rect(widget) if frame is None else frame
     region = parent_rule.metrics(widget).rects(frame)[rule.get("subcontrol-origin", origin)]
     if size is None:
         size = QSize(box.length("width", default.width()), box.length("height", default.height()))
     absolute = rule.get("position") == "absolute"
     if align_default or rule.get("subcontrol-position") is not None or rule.get("subcontrol-origin") is not None or absolute:
         placement = rule.get("subcontrol-position", position)
-        rect = QStyle.alignedRect(widget.layoutDirection(), placement, size, region)
+        rect = QStyle.alignedRect(type(widget).layoutDirection(widget), placement, size, region)
         if absolute:
             if rule.get("left") is not None:
                 rect.moveLeft(region.left() + box.length("left"))

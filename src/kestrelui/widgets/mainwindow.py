@@ -3,6 +3,7 @@
 import json
 from enum import IntFlag as _IntFlag
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QByteArray as _QByteArray
 from kestrelui.core import QEvent, QRect, QSize, Qt, Signal
 
@@ -28,12 +29,12 @@ class _MainWindowLayout(_QLayout):
 
     def __init__(self, window):
         super().__init__()
-        self.setContentsMargins(0, 0, 0, 0)
-        self.setSizeConstraint(self.SetNoConstraint)
+        type(self).setContentsMargins(self, 0, 0, 0, 0)
+        type(self).setSizeConstraint(self, self.SetNoConstraint)
         QWidget.setLayout(window, self)
 
     def sizeHint(self):
-        return QMainWindow.sizeHint(self.parentWidget())
+        return QMainWindow.sizeHint(type(self).parentWidget(self))
 
 
 class QMainWindow(QWidget):
@@ -104,12 +105,12 @@ class QMainWindow(QWidget):
     def menuBar(self):
         """Return the menu bar, creating it on demand."""
         if not isinstance(self._menu_widget, QMenuBar):
-            self.setMenuBar(QMenuBar(self))
+            type(self).setMenuBar(self, QMenuBar(self))
         return self._menu_widget
 
     def setMenuBar(self, bar):
         """Install a menu bar along the window's upper edge."""
-        self.setMenuWidget(bar)
+        type(self).setMenuWidget(self, bar)
 
     def menuWidget(self):
         """Return the installed menu widget."""
@@ -122,7 +123,7 @@ class QMainWindow(QWidget):
     def statusBar(self):
         """Return the status bar, creating it on demand."""
         if self._status_bar is None:
-            self.setStatusBar(QStatusBar(self))
+            type(self).setStatusBar(self, QStatusBar(self))
         return self._status_bar
 
     def setStatusBar(self, bar):
@@ -160,7 +161,7 @@ class QMainWindow(QWidget):
         area = int(area)
         if area not in _EDGES or before is toolbar:
             return
-        first = self.toolBarArea(toolbar) == Qt.NoToolBarArea
+        first = type(self).toolBarArea(self, toolbar) == Qt.NoToolBarArea
         self._detach_toolbar(toolbar)
         strip = self._toolbars[area]
         strip.insert(strip.index(before) if before is not None and before in strip else len(strip), toolbar)
@@ -185,16 +186,16 @@ class QMainWindow(QWidget):
         self._arrange()
 
     def _toolbar_contents_changed(self, toolbar):
-        if self.isVisible() and self.toolBarArea(toolbar) != Qt.NoToolBarArea:
+        if type(self).isVisible(self) and type(self).toolBarArea(self, toolbar) != Qt.NoToolBarArea:
             self._arrange()
 
     def insertToolBar(self, before, toolbar):
         """Insert a toolbar immediately before another toolbar."""
-        self._place_toolbar(self.toolBarArea(before), toolbar, before)
+        self._place_toolbar(type(self).toolBarArea(self, before), toolbar, before)
 
     def removeToolBar(self, toolbar):
         """Hide a toolbar and cease managing its layout."""
-        if self.toolBarArea(toolbar) != Qt.NoToolBarArea:
+        if type(self).toolBarArea(self, toolbar) != Qt.NoToolBarArea:
             self._detach_toolbar(toolbar)
             toolbar.visibilityChanged.disconnect(self._toolbar_visibility_changed)
             toolbar.hide()
@@ -209,7 +210,7 @@ class QMainWindow(QWidget):
 
     def insertToolBarBreak(self, before):
         """Start a new strip before the given toolbar."""
-        strip = self._toolbars.get(int(self.toolBarArea(before)))
+        strip = self._toolbars.get(int(type(self).toolBarArea(self, before)))
         if strip is not None:
             index = strip.index(before)
             if index and strip[index - 1] is not None:
@@ -218,7 +219,7 @@ class QMainWindow(QWidget):
 
     def removeToolBarBreak(self, before):
         """Remove the strip break preceding the toolbar."""
-        strip = self._toolbars.get(int(self.toolBarArea(before)))
+        strip = self._toolbars.get(int(type(self).toolBarArea(self, before)))
         if strip is not None:
             index = strip.index(before)
             if index and strip[index - 1] is None:
@@ -227,7 +228,7 @@ class QMainWindow(QWidget):
 
     def toolBarBreak(self, toolbar):
         """Return whether a strip break precedes this toolbar."""
-        strip = self._toolbars.get(int(self.toolBarArea(toolbar)))
+        strip = self._toolbars.get(int(type(self).toolBarArea(self, toolbar)))
         if strip is None:
             return False
         index = strip.index(toolbar)
@@ -249,7 +250,7 @@ class QMainWindow(QWidget):
             orientation = Qt.Horizontal if area in _HORIZONTAL else Qt.Vertical
         self._docks[area] = DockSplit(Qt.Orientation(orientation), root, leaf) if root is not None else leaf
         if old_area != area:
-            dock.dockLocationChanged.emit(Qt.DockWidgetArea(area))
+            _signal(dock, "dockLocationChanged").emit(Qt.DockWidgetArea(area))
         self._arrange()
 
     def _adopt_dock(self, dock, area, existing):
@@ -263,7 +264,7 @@ class QMainWindow(QWidget):
             dock._requested_visible = True
             dock.toggleViewAction().setChecked(True)
         if was_floating:
-            dock.topLevelChanged.emit(False)
+            _signal(dock, "topLevelChanged").emit(False)
 
     def _take_dock(self, dock):
         area = self._dock_areas.pop(dock, 0)
@@ -281,7 +282,7 @@ class QMainWindow(QWidget):
         if self._take_dock(dock):
             dock._select_tab(False)
             dock.toggleViewAction().setChecked(False)
-            dock.dockLocationChanged.emit(Qt.NoDockWidgetArea)
+            _signal(dock, "dockLocationChanged").emit(Qt.NoDockWidgetArea)
             self._arrange()
 
     def splitDockWidget(self, first, second, orientation):
@@ -296,7 +297,7 @@ class QMainWindow(QWidget):
         self._docks[area] = _app_docks.replace(root, leaf, DockSplit(Qt.Orientation(orientation),
                                                                    leaf, DockTabs([second])))
         if old_area != area:
-            second.dockLocationChanged.emit(Qt.DockWidgetArea(area))
+            _signal(second, "dockLocationChanged").emit(Qt.DockWidgetArea(area))
         self._arrange()
 
     def tabifyDockWidget(self, first, second):
@@ -310,7 +311,7 @@ class QMainWindow(QWidget):
         leaf.docks.append(second)
         leaf.current = first
         if old_area != area:
-            second.dockLocationChanged.emit(Qt.DockWidgetArea(area))
+            _signal(second, "dockLocationChanged").emit(Qt.DockWidgetArea(area))
         self._arrange()
 
     def tabifiedDockWidgets(self, dock):
@@ -373,7 +374,7 @@ class QMainWindow(QWidget):
                 leaf.current = leaf.bar.tabData(index)
                 self._arrange()
                 if leaf.current is not None:
-                    self.tabifiedDockWidgetActivated.emit(leaf.current)
+                    _signal(self, "tabifiedDockWidgetActivated").emit(leaf.current)
 
             leaf.bar.currentChanged.connect(changed)
         bar = leaf.bar
@@ -403,7 +404,7 @@ class QMainWindow(QWidget):
             for toolbar in self._managed_toolbars():
                 if not toolbar._explicit_icon:
                     toolbar._set_icon_size(size)
-            self.iconSizeChanged.emit(self.iconSize())
+            _signal(self, "iconSizeChanged").emit(type(self).iconSize(self))
             self._arrange()
 
     def toolButtonStyle(self):
@@ -418,7 +419,7 @@ class QMainWindow(QWidget):
             for toolbar in self._managed_toolbars():
                 if not toolbar._explicit_style:
                     toolbar._set_button_style(style)
-            self.toolButtonStyleChanged.emit(style)
+            _signal(self, "toolButtonStyleChanged").emit(style)
             self._arrange()
 
     def setCorner(self, corner, area):
@@ -435,7 +436,7 @@ class QMainWindow(QWidget):
 
     def setAnimated(self, enabled):
         """Store the preference for animated dock movement."""
-        self.setDockOptions(self._dock_options | self.AnimatedDocks if enabled else self._dock_options & ~self.AnimatedDocks)
+        type(self).setDockOptions(self, self._dock_options | self.AnimatedDocks if enabled else self._dock_options & ~self.AnimatedDocks)
 
 
     def dockOptions(self):
@@ -456,7 +457,7 @@ class QMainWindow(QWidget):
     def setDockNestingEnabled(self, enabled):
         """Change the nested dock rearrangement option."""
         nested = self.AllowNestedDocks
-        self.setDockOptions(self._dock_options | nested if enabled else self._dock_options & ~nested)
+        type(self).setDockOptions(self, self._dock_options | nested if enabled else self._dock_options & ~nested)
 
     def documentMode(self):
         """Return whether dock tabs use document mode."""
@@ -502,7 +503,7 @@ class QMainWindow(QWidget):
         if dock.parentWidget() is not self:
             dock.setParent(self)
         self._key_for(dock, self._dock_keys)
-        return self.restoreState(raw, version) and dock in self._dock_areas
+        return type(self).restoreState(self, raw, version) and dock in self._dock_areas
 
     def _managed_toolbars(self):
         return [bar for strip in self._toolbars.values() for bar in strip if bar is not None]
@@ -523,7 +524,7 @@ class QMainWindow(QWidget):
 
     def contextMenuEvent(self, event):
         """Open visibility controls from the window's furniture."""
-        menu = self.createPopupMenu()
+        menu = _virtual(self, "createPopupMenu")()
         if menu is None:
             event.ignore()
             return
@@ -566,7 +567,7 @@ class QMainWindow(QWidget):
             if getattr(self, attribute) is child:
                 setattr(self, attribute, None)
                 changed = True
-        if isinstance(child, QToolBar) and self.toolBarArea(child) != Qt.NoToolBarArea:
+        if isinstance(child, QToolBar) and type(self).toolBarArea(self, child) != Qt.NoToolBarArea:
             self._detach_toolbar(child)
             if not child._deleted:
                 child.visibilityChanged.disconnect(self._toolbar_visibility_changed)
@@ -581,7 +582,7 @@ class QMainWindow(QWidget):
             return
         self._arranging = True
         try:
-            rect = self.contentsRect()
+            rect = type(self).contentsRect(self)
             for part, area in ((self._menu_widget, 4), (self._status_bar, 8)):
                 if part is not None and not part.isHidden():
                     used, rect = _take_edge(rect, area, max(0, part.sizeHint().height()))
@@ -762,7 +763,7 @@ class QMainWindow(QWidget):
                 dock.setParent(self)
                 dock.setVisible(dock_visibility.get(dock, dock._requested_visible))
                 if previous_docks.get(dock) != area:
-                    dock.dockLocationChanged.emit(Qt.DockWidgetArea(area))
+                    _signal(dock, "dockLocationChanged").emit(Qt.DockWidgetArea(area))
         finally:
             self._arranging = False
         self._arrange()

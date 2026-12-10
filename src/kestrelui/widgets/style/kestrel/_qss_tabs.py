@@ -69,7 +69,7 @@ def draw(base, option, painter, widget):
 
 def draw_scroller(base, option, painter, widget):
     """Apply scroller box and child tool-button styling to overflow arrows."""
-    bar = widget.parentWidget()
+    bar = type(widget).parentWidget(widget)
     part = rule(bar, "scroller") if bar is not None else rule(widget, "scroller")
     child = rule(widget)
     if not (part.values or child.values):

@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QSize, Qt
 
 from ..sizepolicy import QSizePolicy
@@ -34,10 +35,10 @@ class QBoxLayout(QLayout):
     def setDirection(self, direction):
         """Change the main axis and placement order."""
         self._direction = self.Direction(direction)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def _index(self, index):
-        return self.count() if index < 0 else index
+        return _virtual(self, "count")() if index < 0 else index
 
     def insertItem(self, index, item):
         """Insert an item, with a negative index appending it."""
@@ -45,17 +46,17 @@ class QBoxLayout(QLayout):
 
     def addItem(self, item):
         """Append a layout item."""
-        self.insertItem(-1, item)
+        type(self).insertItem(self, -1, item)
 
     def insertWidget(self, index, widget, stretch=0, alignment=Qt.AlignmentFlag(0)):
         """Insert a widget with an optional stretch and alignment."""
         item = QWidgetItem(widget)
-        item.setAlignment(alignment)
+        type(item).setAlignment(item, alignment)
         self._insert_entry(self._index(index), item, max(0, stretch))
 
     def addWidget(self, widget, stretch=0, alignment=Qt.AlignmentFlag(0)):
         """Append a widget with an optional stretch and alignment."""
-        self.insertWidget(-1, widget, stretch, alignment)
+        type(self).insertWidget(self, -1, widget, stretch, alignment)
 
     def insertLayout(self, index, layout, stretch=0):
         """Insert a child layout with an optional stretch."""
@@ -63,25 +64,25 @@ class QBoxLayout(QLayout):
 
     def addLayout(self, layout, stretch=0):
         """Append a child layout with an optional stretch."""
-        self.insertLayout(-1, layout, stretch)
+        type(self).insertLayout(self, -1, layout, stretch)
 
     def insertSpacerItem(self, index, spacerItem):
         """Insert an existing spacer item."""
-        self.insertItem(index, spacerItem)
+        type(self).insertItem(self, index, spacerItem)
 
     def addSpacerItem(self, spacerItem):
         """Append an existing spacer item."""
-        self.insertSpacerItem(-1, spacerItem)
+        type(self).insertSpacerItem(self, -1, spacerItem)
 
     def insertSpacing(self, index, size):
         """Insert fixed space on the main axis."""
         horizontal = self._axis() == 0
-        self.insertItem(index, QSpacerItem(size if horizontal else 0, 0 if horizontal else size,
+        type(self).insertItem(self, index, QSpacerItem(size if horizontal else 0, 0 if horizontal else size,
                                           QSizePolicy.Fixed, QSizePolicy.Fixed))
 
     def addSpacing(self, size):
         """Append fixed space on the main axis."""
-        self.insertSpacing(-1, size)
+        type(self).insertSpacing(self, -1, size)
 
     def insertStretch(self, index, stretch=0):
         """Insert an expanding spacer on the main axis."""
@@ -92,29 +93,29 @@ class QBoxLayout(QLayout):
 
     def addStretch(self, stretch=0):
         """Append an expanding spacer on the main axis."""
-        self.insertStretch(-1, stretch)
+        type(self).insertStretch(self, -1, stretch)
 
     def addStrut(self, size):
         """Increase the minimum dimension perpendicular to the main axis."""
         self._strut = max(self._strut, size)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def stretch(self, index):
         """Return the explicit stretch factor of the indexed item."""
-        return self._entries[index].data if 0 <= index < self.count() else 0
+        return self._entries[index].data if 0 <= index < _virtual(self, "count")() else 0
 
     def setStretch(self, index, stretch):
         """Set the explicit stretch factor of the indexed item."""
-        if 0 <= index < self.count():
+        if 0 <= index < _virtual(self, "count")():
             self._entries[index].data = max(0, stretch)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def setStretchFactor(self, target, stretch):
         """Set a contained widget or layout's stretch and report whether it exists."""
-        index = self.indexOf(target)
+        index = _virtual(self, "indexOf")(target)
         if index < 0:
             return False
-        self.setStretch(index, stretch)
+        type(self).setStretch(self, index, stretch)
         return True
 
     def _axis(self):
@@ -124,7 +125,7 @@ class QBoxLayout(QLayout):
         return _layout_measurement((id(self), "entries"), self._collect_entries)
 
     def _collect_entries(self):
-        return [entry for entry in self._entries if not entry.item.isEmpty()]
+        return [entry for entry in self._entries if not _virtual(entry.item, "isEmpty")()]
 
     def _measure(self, attribute):
         return QSize(*_layout_measurement((id(self), attribute), self._measure_size, attribute))
@@ -172,16 +173,16 @@ class QBoxLayout(QLayout):
     def _height_specs(self, entries, width, spacing):
         if self._axis() == 0:
             widths = _positions([_axis_spec(entry.item, 0, entry.data) for entry in entries],
-                                width, spacing, self.alignment(), 0)
+                                width, spacing, type(self).alignment(self), 0)
             return [_axis_spec(entry.item, 1, width=_content_width(entry.item, allocation[1]))
                     for entry, allocation in zip(entries, widths)]
         return [_axis_spec(entry.item, 1, entry.data, _content_width(entry.item, width))
                 for entry in entries]
 
     def _height_for_width(self, width, attribute):
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
-        left, top, right, bottom = self.getContentsMargins()
+        left, top, right, bottom = type(self).getContentsMargins(self)
         width = max(0, self._aligned_width(width) - left - right)
         spacing = self._gap(self._axis())
         specs = self._height_specs(self._active_entries(), width, spacing)
@@ -206,14 +207,14 @@ class QBoxLayout(QLayout):
         reverse = self._direction in (self.RightToLeft, self.BottomToTop)
         if axis == 0:
             specs = [_axis_spec(entry.item, 0, entry.data) for entry in entries]
-            positions = _positions(specs, rect.width(), spacing, self.alignment(), 0, reverse)
+            positions = _positions(specs, rect.width(), spacing, type(self).alignment(self), 0, reverse)
             for entry, (start, length) in zip(entries, positions):
-                entry.item.setGeometry(QRect(rect.x() + start, rect.y(), length, rect.height()))
+                _virtual(entry.item, "setGeometry")(QRect(rect.x() + start, rect.y(), length, rect.height()))
         else:
             specs = self._height_specs(entries, rect.width(), spacing)
-            positions = _positions(specs, rect.height(), spacing, self.alignment(), 1, reverse)
+            positions = _positions(specs, rect.height(), spacing, type(self).alignment(self), 1, reverse)
             for entry, (start, length) in zip(entries, positions):
-                entry.item.setGeometry(QRect(rect.x(), rect.y() + start, rect.width(), length))
+                _virtual(entry.item, "setGeometry")(QRect(rect.x(), rect.y() + start, rect.width(), length))
 
 
 for _name, _value in QBoxLayout.Direction.__members__.items():

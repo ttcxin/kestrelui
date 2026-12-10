@@ -1,5 +1,6 @@
 """A tracking overlay for the Kestrel focus-ring shape."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEvent, Qt
 from kestrelui.gui import QPainter
 
@@ -16,11 +17,11 @@ class QFocusFrame(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._target = None
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_QuitOnClose, False)
-        self.hide()
+        type(self).setAttribute(self, Qt.WA_TransparentForMouseEvents)
+        type(self).setAttribute(self, Qt.WA_TranslucentBackground)
+        type(self).setAttribute(self, Qt.WA_ShowWithoutActivating)
+        type(self).setAttribute(self, Qt.WA_QuitOnClose, False)
+        type(self).hide(self)
 
     def widget(self):
         """Return the tracked widget."""
@@ -28,7 +29,7 @@ class QFocusFrame(QWidget):
 
     def setWidget(self, widget):
         """Track a widget's geometry and visibility, or clear the frame."""
-        if widget is self or (widget is not None and self.isAncestorOf(widget)):
+        if widget is self or (widget is not None and type(self).isAncestorOf(self, widget)):
             raise ValueError("a focus frame cannot track itself or a descendant")
         if widget is self._target:
             return
@@ -43,20 +44,20 @@ class QFocusFrame(QWidget):
 
     def _target_destroyed(self):
         self._target = None
-        self.hide()
+        type(self).hide(self)
 
     def _sync_target(self):
         target = self._target
         if target is None:
-            self.hide()
+            type(self).hide(self)
             return
-        parent = target if target.isWindow() else target.parentWidget()
-        if parent is not self.parentWidget():
-            self.setParent(parent)
-        rect = target.rect() if target is parent else target.geometry()
-        self.setGeometry(rect.adjusted(-_MARGIN, -_MARGIN, _MARGIN, _MARGIN))
-        self.setVisible(not target.isHidden())
-        self.raise_()
+        parent = target if type(target).isWindow(target) else type(target).parentWidget(target)
+        if parent is not type(self).parentWidget(self):
+            type(self).setParent(self, parent)
+        rect = type(target).rect(target) if target is parent else type(target).geometry(target)
+        type(self).setGeometry(self, rect.adjusted(-_MARGIN, -_MARGIN, _MARGIN, _MARGIN))
+        _virtual(self, "setVisible")(not type(target).isHidden(target))
+        type(self).raise_(self)
         self._request_update()
 
     def eventFilter(self, watched, event):
@@ -64,7 +65,7 @@ class QFocusFrame(QWidget):
         if watched is self._target:
             kind = event.type()
             if kind == QEvent.Hide:
-                self.hide()
+                type(self).hide(self)
             elif kind in (QEvent.Show, QEvent.Move, QEvent.Resize, QEvent.ParentChange,
                           QEvent.ZOrderChange, QEvent.StyleChange, QEvent.PaletteChange):
                 self._sync_target()
@@ -75,12 +76,12 @@ class QFocusFrame(QWidget):
         target = self._target
         if target is None:
             return
-        window = target.window()
+        window = type(target).window(target)
         if window._focus_ring(target, onscreen=False) is not None:
             return
         option = target._focus_ring_option()
         option.state |= QStyle.State_HasFocus | QStyle.State_KeyboardFocusChange
-        style = target.style()
+        style = type(target).style(target)
         path = style.focusRingPath(option, target)
         if path.isEmpty():
             path = focus_ring_path(option.rect, CONTROL_RADIUS)

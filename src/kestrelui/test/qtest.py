@@ -28,9 +28,9 @@ def _inject(widget, make_events, delay=-1, *, key_target=None):
     if key_target is not None:
         app._test_keyboard_target = key_target
     try:
-        for event in make_events(widget.winId()):
+        for event in make_events(type(widget).winId(widget)):
             app._platform.inject(event)
-        app.processEvents()
+        type(app).processEvents()
     finally:
         if key_target is not None:
             app._test_keyboard_target = previous
@@ -39,13 +39,13 @@ def _inject(widget, make_events, delay=-1, *, key_target=None):
 def _mouse(widget, button, modifier, pos, delay, sequence):
     modifier |= getattr(widget._kestrel_app, "_test_held_modifiers", Qt.NoModifier)
     if hasattr(widget, "window"):
-        local = widget.rect().center() if pos is None else QPoint(pos)
-        point = widget.mapTo(widget.window(), local)
+        local = type(widget).rect(widget).center() if pos is None else QPoint(pos)
+        point = type(widget).mapTo(widget, type(widget).window(widget), local)
     else:
         point = QPoint(widget.width() // 2, widget.height() // 2) if pos is None else QPoint(pos)
 
     def make_events(window_id):
-        held = widget._kestrel_app.mouseButtons()
+        held = type(widget._kestrel_app).mouseButtons()
         for pressed in sequence:
             if pressed is None:
                 yield MouseMoveEvent(window_id, point.x(), point.y(), held, modifier)
@@ -110,7 +110,7 @@ class QTest:
     @staticmethod
     def mouseMove(widget, pos=None, delay=-1, *, modifier=None):
         """Move the pointer to the given local point."""
-        _mouse(widget, Qt.NoButton, widget._kestrel_app.keyboardModifiers() if modifier is None else modifier,
+        _mouse(widget, Qt.NoButton, type(widget._kestrel_app).keyboardModifiers() if modifier is None else modifier,
                pos, delay, (None,))
 
     @staticmethod

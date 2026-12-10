@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import skia
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QObject, QRect, QRectF, QSize, Signal
 from kestrelui.core.geometry import _round
 
@@ -76,7 +77,7 @@ class QSvgRenderer(QObject):
         self._element_bounds = {}
         self._fps = 30
         if source is not None:
-            self.load(source)
+            type(self).load(self, source)
 
     def load(self, source):
         """Replace the document with SVG bytes or the contents of a filename."""
@@ -119,7 +120,7 @@ class QSvgRenderer(QObject):
         except (ET.ParseError, OSError, ValueError, TypeError, RuntimeError, OverflowError):
             return False
         finally:
-            self.repaintNeeded.emit()
+            _signal(self, "repaintNeeded").emit()
         return True
 
     def isValid(self):
@@ -141,9 +142,9 @@ class QSvgRenderer(QObject):
     def setViewBox(self, rect):
         """Select the SVG coordinate rectangle mapped to the destination."""
         rect = QRectF(rect)
-        if self.isValid() and not rect.isEmpty() and rect != self._view:
+        if type(self).isValid(self) and not rect.isEmpty() and rect != self._view:
             self._view = rect
-            self.repaintNeeded.emit()
+            _signal(self, "repaintNeeded").emit()
 
     def elementExists(self, elementId):
         """Return whether the ID identifies a renderable element."""
@@ -190,7 +191,7 @@ class QSvgRenderer(QObject):
         """Draw the document or named element into the bounds or painter viewport."""
         if isinstance(bounds, str):
             bounds, elementId = elementId, bounds
-        if not self.isValid() or not painter.isActive():
+        if not type(self).isValid(self) or not painter.isActive():
             return
         target = QRectF(bounds) if bounds is not None else QRectF()
         if target.isEmpty():
@@ -198,7 +199,7 @@ class QSvgRenderer(QObject):
         if target.isEmpty():
             return
         if elementId is not None:
-            view = self.boundsOnElement(elementId)
+            view = type(self).boundsOnElement(self, elementId)
             original = self._node_view
             width, height = original.width(), original.height()
         else:
@@ -228,16 +229,16 @@ class QSvgRenderer(QObject):
             canvas.restoreToCount(save_count)
 
     def _rasterize(self, size=None, dpr=1.):
-        if not self.isValid():
+        if not type(self).isValid(self):
             return QImage()
         if size is None or size.isEmpty():
-            size = self.defaultSize()
+            size = type(self).defaultSize(self)
         image = QImage(_round(size.width() * dpr), _round(size.height() * dpr),
                        QImage.Format_ARGB32_Premultiplied)
         if not image.isNull():
             image.setDevicePixelRatio(dpr)
             with QPainter(image) as painter:
-                self.render(painter, QRectF(0, 0, image.width() / dpr, image.height() / dpr))
+                type(self).render(self, painter, QRectF(0, 0, image.width() / dpr, image.height() / dpr))
         return image
 
     def animated(self):
@@ -272,7 +273,7 @@ class QSvgGenerator(QPaintDevice):
 
     def setFileName(self, filename):
         """Select the file that receives the SVG document."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._filename, self._device = os.fsdecode(filename), None
 
     def outputDevice(self):
@@ -281,7 +282,7 @@ class QSvgGenerator(QPaintDevice):
 
     def setOutputDevice(self, device):
         """Select a binary device that receives the SVG document."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._filename, self._device = "", device
 
     def size(self):
@@ -290,7 +291,7 @@ class QSvgGenerator(QPaintDevice):
 
     def setSize(self, size):
         """Set the SVG's intrinsic pixel dimensions."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._size = QSize(size)
 
     def viewBox(self):
@@ -303,7 +304,7 @@ class QSvgGenerator(QPaintDevice):
 
     def setViewBox(self, viewBox):
         """Set the coordinate rectangle covered by the output."""
-        if not self.paintingActive():
+        if not type(self).paintingActive(self):
             self._view = QRectF(viewBox)
 
     def title(self):
@@ -328,7 +329,7 @@ class QSvgGenerator(QPaintDevice):
 
     def setResolution(self, dpi):
         """Set the logical resolution in dots per inch."""
-        if not self.paintingActive() and dpi > 0:
+        if not type(self).paintingActive(self) and dpi > 0:
             self._resolution = int(dpi)
 
     def width(self):
@@ -340,7 +341,7 @@ class QSvgGenerator(QPaintDevice):
         return self._size.height() if not self._size.isEmpty() else _round(self._view.height()) or 256
 
     def _output_view(self):
-        return QRectF(0, 0, self.width(), self.height()) if self._view.isEmpty() else self._view
+        return QRectF(0, 0, type(self).width(self), type(self).height(self)) if self._view.isEmpty() else self._view
 
     def _begin_paint(self):
         if not self._filename and self._device is None:
@@ -365,7 +366,7 @@ class QSvgGenerator(QPaintDevice):
         title = f"<title>{escape(self._title)}</title>" if self._title else ""
         description = f"<desc>{escape(self._description)}</desc>" if self._description else ""
         metadata = (title + description).encode()
-        attributes = f' width="{self.width()}" height="{self.height()}" viewBox="{_view_attribute(view)}"'.encode()
+        attributes = f' width="{type(self).width(self)}" height="{type(self).height(self)}" viewBox="{_view_attribute(view)}"'.encode()
 
         root = re.search(rb"(<svg\b[^>]*?)(/?)>", data)
         header = data[:root.start()] + re.sub(rb' (?:width|height)="[^"]*"', b"", root[1]) + attributes

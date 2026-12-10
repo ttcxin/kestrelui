@@ -1,5 +1,6 @@
 """An item-based tree supporting per-column data and branch ownership."""
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QModelIndex, QPoint, QSize, Qt, Signal
 from kestrelui.gui import QBrush, QFont, QIcon, QStandardItemModel
 
@@ -31,7 +32,7 @@ class QTreeWidgetItem(_WidgetItem):
         preceding = values.pop(0) if values and isinstance(values[0], QTreeWidgetItem) else None
         labels = values[0] if values else ()
         for column, label in enumerate(labels):
-            self.setText(column, label)
+            self.__class__.setText(self, column, label)
         if isinstance(parent, QTreeWidget):
             parent.insertTopLevelItem(parent.indexOfTopLevelItem(preceding) + 1 if preceding else parent.topLevelItemCount(), self)
         elif parent is not None:
@@ -59,7 +60,7 @@ class QTreeWidgetItem(_WidgetItem):
         """Set the text in a logical column."""
         cell = self._column_cell(column, True)
         if cell is not None:
-            cell.setText(text)
+            type(cell).setText(cell, text)
 
     def icon(self, column):
         """Return the icon from a column."""
@@ -74,52 +75,52 @@ class QTreeWidgetItem(_WidgetItem):
 
     def background(self, column):
         """Return the brush assigned to a column's background."""
-        return QBrush(self.data(column, Qt.BackgroundRole))
+        return QBrush(_virtual(self, "data")(column, Qt.BackgroundRole))
 
     def setBackground(self, column, brush):
         """Set the background brush of the column's cell."""
-        self.setData(column, Qt.BackgroundRole, QBrush(brush))
+        _virtual(self, "setData")(column, Qt.BackgroundRole, QBrush(brush))
 
     def foreground(self, column):
         """Return the brush assigned to a column's foreground."""
-        return QBrush(self.data(column, Qt.ForegroundRole))
+        return QBrush(_virtual(self, "data")(column, Qt.ForegroundRole))
 
     def setForeground(self, column, brush):
         """Set the foreground brush of the column's cell."""
-        self.setData(column, Qt.ForegroundRole, QBrush(brush))
+        _virtual(self, "setData")(column, Qt.ForegroundRole, QBrush(brush))
 
     def toolTip(self, column):
         """Return the tooltip of a cell in the row."""
-        return self.data(column, Qt.ToolTipRole) or ""
+        return _virtual(self, "data")(column, Qt.ToolTipRole) or ""
 
     def setToolTip(self, column, tip):
         """Set the tooltip of a cell in the row."""
-        self.setData(column, Qt.ToolTipRole, str(tip))
+        _virtual(self, "setData")(column, Qt.ToolTipRole, str(tip))
 
     def font(self, column):
         """Return a copy of the font assigned to this column."""
-        return QFont(self.data(column, Qt.FontRole) or QFont())
+        return QFont(_virtual(self, "data")(column, Qt.FontRole) or QFont())
 
     def setFont(self, column, font):
         """Set the font used to render this column."""
-        self.setData(column, Qt.FontRole, QFont(font))
+        _virtual(self, "setData")(column, Qt.FontRole, QFont(font))
 
     def sizeHint(self, column):
         """Return the explicit size hint for this column."""
-        return QSize(self.data(column, Qt.SizeHintRole) or QSize())
+        return QSize(_virtual(self, "data")(column, Qt.SizeHintRole) or QSize())
 
     def setSizeHint(self, column, size):
         """Set the preferred dimensions of this column's cell."""
-        self.setData(column, Qt.SizeHintRole, QSize(size))
+        _virtual(self, "setData")(column, Qt.SizeHintRole, QSize(size))
 
     def isFirstColumnSpanned(self):
         """Return whether the row's first column spans the whole row."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         return widget is not None and widget.isFirstColumnSpanned(self._cell.row(), self._cell.index().parent())
 
     def setFirstColumnSpanned(self, span):
         """Set whether the first column covers the row in the attached view."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         if widget is not None:
             widget.setFirstColumnSpanned(self._cell.row(), self._cell.index().parent(), span)
 
@@ -130,7 +131,7 @@ class QTreeWidgetItem(_WidgetItem):
 
     def setCheckState(self, column, state):
         """Set a column's check state."""
-        self.setData(column, Qt.CheckStateRole, Qt.CheckState(state))
+        _virtual(self, "setData")(column, Qt.CheckStateRole, Qt.CheckState(state))
 
     def data(self, column, role):
         """Return the stored role data for a column."""
@@ -150,16 +151,16 @@ class QTreeWidgetItem(_WidgetItem):
         model = self._cell.model()
         index = self._cell.index()
         if index.isValid():
-            model.dataChanged.emit(index, index.siblingAtColumn(len(self._cells) - 1), [])
+            _signal(model, "dataChanged").emit(index, index.siblingAtColumn(len(self._cells) - 1), [])
 
     def setDisabled(self, disabled):
         """Set the row's enabled flag."""
-        flags = self.flags()
-        self.setFlags(flags & ~Qt.ItemIsEnabled if disabled else flags | Qt.ItemIsEnabled)
+        flags = type(self).flags(self)
+        type(self).setFlags(self, flags & ~Qt.ItemIsEnabled if disabled else flags | Qt.ItemIsEnabled)
 
     def isDisabled(self):
         """Return whether this row is disabled."""
-        return not bool(self.flags() & Qt.ItemIsEnabled)
+        return not bool(type(self).flags(self) & Qt.ItemIsEnabled)
 
     def columnCount(self):
         """Return the number of populated column slots on the item."""
@@ -188,19 +189,19 @@ class QTreeWidgetItem(_WidgetItem):
 
     def addChild(self, child):
         """Append a child row."""
-        self.insertChild(self.childCount(), child)
+        type(self).insertChild(self, type(self).childCount(self), child)
 
     def addChildren(self, children):
         """Append each child row in order."""
-        self.insertChildren(self.childCount(), children)
+        type(self).insertChildren(self, type(self).childCount(self), children)
 
     def insertChild(self, index, child):
         """Insert a detached child item at a row."""
-        self.insertChildren(index, [child])
+        type(self).insertChildren(self, index, [child])
 
     def insertChildren(self, index, children):
         """Insert multiple detached child items."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         children = [child for child in children if child is not None and child._cell._parent_item is None]
         if widget is not None:
             pending = list(children)
@@ -221,12 +222,12 @@ class QTreeWidgetItem(_WidgetItem):
 
     def takeChildren(self):
         """Detach and return every child."""
-        rows = self._cell._take(0, self.childCount())
+        rows = self._cell._take(0, type(self).childCount(self))
         return [row[0].entry for row in rows if row and row[0] is not None]
 
     def removeChild(self, child):
         """Detach a child by reference."""
-        self.takeChild(self.indexOfChild(child))
+        type(self).takeChild(self, type(self).indexOfChild(self, child))
 
     def clone(self):
         """Copy the row, including its descendants."""
@@ -235,7 +236,7 @@ class QTreeWidgetItem(_WidgetItem):
         for source, cell in zip(self._cells, clone._cells):
             cell._roles = dict(source._roles)
         clone._cell = clone._cells[0]
-        clone.addChildren(self.child(i).clone() for i in range(self.childCount()))
+        clone.addChildren(type(self).child(self, i).clone() for i in range(type(self).childCount(self)))
         return clone
 
     def sortChildren(self, column, order):
@@ -244,23 +245,23 @@ class QTreeWidgetItem(_WidgetItem):
 
     def isExpanded(self):
         """Return whether the owning view has expanded this item."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         return widget is not None and widget.isExpanded(self._cell.index())
 
     def setExpanded(self, expanded):
         """Set expansion in the owning view."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         if widget is not None:
             widget.setExpanded(self._cell.index(), expanded)
 
     def isHidden(self):
         """Return whether the owning view has hidden this item."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         return widget is not None and widget.isRowHidden(self._cell.row(), self._cell.index().parent())
 
     def setHidden(self, hidden):
         """Set visibility in the owning view."""
-        widget = self.treeWidget()
+        widget = type(self).treeWidget(self)
         if widget is not None:
             widget.setRowHidden(self._cell.row(), self._cell.index().parent(), hidden)
 
@@ -282,23 +283,23 @@ class QTreeWidget(QTreeView):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._item_model = QStandardItemModel(0, 1, self)
-        self._item_model.setItemPrototype(QTreeWidgetItem()._cell)
+        type(self._item_model).setItemPrototype(self._item_model, QTreeWidgetItem()._cell)
         self._root_item = QTreeWidgetItem()
         self._root_item._is_root = True
-        self._root_item._cell = self._item_model.invisibleRootItem()
+        self._root_item._cell = type(self._item_model).invisibleRootItem(self._item_model)
         super().setModel(self._item_model)
-        self._item_model.itemChanged.connect(self._item_changed)
-        for origin, target in ((self.pressed, self.itemPressed), (self.clicked, self.itemClicked),
-                               (self.doubleClicked, self.itemDoubleClicked), (self.activated, self.itemActivated),
-                               (self.entered, self.itemEntered)):
+        _signal(self._item_model, "itemChanged").connect(self._item_changed)
+        for origin, target in ((_signal(self, "pressed"), _signal(self, "itemPressed")), (_signal(self, "clicked"), _signal(self, "itemClicked")),
+                               (_signal(self, "doubleClicked"), _signal(self, "itemDoubleClicked")), (_signal(self, "activated"), _signal(self, "itemActivated")),
+                               (_signal(self, "entered"), _signal(self, "itemEntered"))):
             origin.connect(lambda index, sig=target: self._forward_item(index, sig))
-        self.expanded.connect(lambda index: self.itemExpanded.emit(self.itemFromIndex(index)))
-        self.collapsed.connect(lambda index: self.itemCollapsed.emit(self.itemFromIndex(index)))
+        _signal(self, "expanded").connect(lambda index: _signal(self, "itemExpanded").emit(type(self).itemFromIndex(self, index)))
+        _signal(self, "collapsed").connect(lambda index: _signal(self, "itemCollapsed").emit(type(self).itemFromIndex(self, index)))
         self._header_item = QTreeWidgetItem(["1"])
-        self.setHeaderItem(self._header_item)
+        type(self).setHeaderItem(self, self._header_item)
 
     def _forward_item(self, index, signal):
-        item = self.itemFromIndex(index)
+        item = type(self).itemFromIndex(self, index)
         if item is not None:
             signal.emit(item, index.column())
 
@@ -308,19 +309,19 @@ class QTreeWidget(QTreeView):
             column = cell.column()
             if column < 0 and item is self._header_item:
                 column = item._cells.index(cell)
-            self.itemChanged.emit(item, column)
-            if self.isSortingEnabled() and column == self.sortColumn() and item is not self._header_item:
-                self._item_model.sort(column, self.header().sortIndicatorOrder())
+            _signal(self, "itemChanged").emit(item, column)
+            if type(self).isSortingEnabled(self) and column == type(self).sortColumn(self) and item is not self._header_item:
+                _virtual(self._item_model, "sort")(column, type(self).header(self).sortIndicatorOrder())
 
     def columnCount(self):
         """Return the tree's number of columns."""
-        return self._item_model.columnCount()
+        return _virtual(self._item_model, "columnCount")()
 
     def setColumnCount(self, count):
         """Set the width of the tree's child grids."""
         count = max(0, count)
-        if count == 0 and self.topLevelItemCount():
-            self.clear()
+        if count == 0 and type(self).topLevelItemCount(self):
+            type(self).clear(self)
         self._item_model.setColumnCount(count)
         pending = [self._root_item]
         while pending:
@@ -343,18 +344,18 @@ class QTreeWidget(QTreeView):
     def setHeaderItem(self, item):
         """Install an item supplying the header's role data."""
         self._header_item = item
-        if item.columnCount() > self.columnCount():
-            self.setColumnCount(item.columnCount())
-        for column, cell in enumerate(item._cells[:self.columnCount()]):
-            self._item_model.setHorizontalHeaderItem(column, cell)
+        if type(item).columnCount(item) > type(self).columnCount(self):
+            type(self).setColumnCount(self, item.columnCount())
+        for column, cell in enumerate(item._cells[:type(self).columnCount(self)]):
+            type(self._item_model).setHorizontalHeaderItem(self._item_model, column, cell)
 
     def setHeaderLabels(self, labels):
         """Set one header text per supplied column."""
-        self.setHeaderItem(QTreeWidgetItem(list(labels)))
+        type(self).setHeaderItem(self, QTreeWidgetItem(list(labels)))
 
     def setHeaderLabel(self, label):
         """Set the first header label."""
-        self.setHeaderLabels([label])
+        type(self).setHeaderLabels(self, [label])
 
     def invisibleRootItem(self):
         """Return the item whose children are the top-level rows."""
@@ -394,7 +395,7 @@ class QTreeWidget(QTreeView):
 
     def clear(self):
         """Remove all items while keeping the column headers."""
-        self._root_item._cell.removeRows(0, self.topLevelItemCount())
+        self._root_item._cell.removeRows(0, type(self).topLevelItemCount(self))
 
     def indexFromItem(self, item, column=0):
         """Return the index corresponding to a column of an owned item."""
@@ -410,79 +411,79 @@ class QTreeWidget(QTreeView):
 
     def currentItem(self):
         """Return the current tree item."""
-        return self.itemFromIndex(self.currentIndex())
+        return type(self).itemFromIndex(self, type(self).currentIndex(self))
 
     def currentColumn(self):
         """Return the tree's current column."""
-        return self.currentIndex().column()
+        return type(self).currentIndex(self).column()
 
     def setCurrentItem(self, item, column=0, command=None):
         """Make the given item and column current."""
-        index = self.indexFromItem(item, column)
+        index = type(self).indexFromItem(self, item, column)
         if command is None:
-            self.setCurrentIndex(index)
+            type(self).setCurrentIndex(self, index)
         else:
-            self.selectionModel().setCurrentIndex(index, command)
+            type(self).selectionModel(self).setCurrentIndex(index, command)
 
     def currentChanged(self, current, previous):
         """Notify when the current tree item changes."""
         super().currentChanged(current, previous)
-        new, old = self.itemFromIndex(current), self.itemFromIndex(previous)
+        new, old = type(self).itemFromIndex(self, current), type(self).itemFromIndex(self, previous)
         if new is not old:
-            self.currentItemChanged.emit(new, old)
+            _signal(self, "currentItemChanged").emit(new, old)
 
     def selectionChanged(self, selected, deselected):
         """Notify when selected tree items change."""
         super().selectionChanged(selected, deselected)
-        self.itemSelectionChanged.emit()
+        _signal(self, "itemSelectionChanged").emit()
 
     def selectedItems(self):
         """Return the selected tree items without duplicate columns."""
-        return list(dict.fromkeys(item for index in self.selectionModel().selectedIndexes()
-                                  if (item := self.itemFromIndex(index)) is not None))
+        return list(dict.fromkeys(item for index in type(self).selectionModel(self).selectedIndexes()
+                                  if (item := type(self).itemFromIndex(self, index)) is not None))
 
     def itemAt(self, *position):
         """Return the item beneath a viewport-local point."""
-        return self.itemFromIndex(self.indexAt(position[0] if len(position) == 1 else QPoint(*position)))
+        return type(self).itemFromIndex(self, _virtual(self, "indexAt")(position[0] if len(position) == 1 else QPoint(*position)))
 
     def visualItemRect(self, item):
         """Return the viewport rectangle occupied by the item row."""
-        rect = self.visualRect(self.indexFromItem(item))
+        rect = _virtual(self, "visualRect")(type(self).indexFromItem(self, item))
         if not rect.isEmpty():
-            if self.layoutDirection() == Qt.RightToLeft:
+            if type(self).layoutDirection(self) == Qt.RightToLeft:
                 rect.setLeft(0)
             else:
-                rect.setRight(self.viewport().width() - 1)
+                rect.setRight(_class_method(type(self).viewport(self), "width")() - 1)
         return rect
 
     def scrollToItem(self, item, hint=QTreeView.EnsureVisible):
         """Scroll a tree item into view."""
-        self.scrollTo(self.indexFromItem(item), hint)
+        _virtual(self, "scrollTo")(type(self).indexFromItem(self, item), hint)
 
     def expandItem(self, item):
         """Expand the supplied tree item."""
-        self.expand(self.indexFromItem(item))
+        type(self).expand(self, type(self).indexFromItem(self, item))
 
     def collapseItem(self, item):
         """Collapse the supplied tree item."""
-        self.collapse(self.indexFromItem(item))
+        type(self).collapse(self, type(self).indexFromItem(self, item))
 
     def sortItems(self, column, order):
         """Sort the tree by the requested column."""
-        self.sortByColumn(column, order)
+        type(self).sortByColumn(self, column, order)
 
     def sortColumn(self):
         """Return the column currently used to sort items."""
-        return self.header().sortIndicatorSection()
+        return type(self).header(self).sortIndicatorSection()
 
     def setItemWidget(self, item, column, widget):
         """Install a widget in a column of an item."""
-        self.setIndexWidget(self.indexFromItem(item, column), widget)
+        type(self).setIndexWidget(self, type(self).indexFromItem(self, item, column), widget)
 
     def itemWidget(self, item, column):
         """Return the widget in a column of an item."""
-        return self.indexWidget(self.indexFromItem(item, column))
+        return type(self).indexWidget(self, type(self).indexFromItem(self, item, column))
 
     def removeItemWidget(self, item, column):
         """Remove a widget assigned to an item column."""
-        self.setItemWidget(item, column, None)
+        type(self).setItemWidget(self, item, column, None)

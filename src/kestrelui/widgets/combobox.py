@@ -5,6 +5,7 @@ from enum import IntEnum
 from fnmatch import fnmatchcase
 import re
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex as _QPersistentModelIndex, QSize, Qt, Signal
 from kestrelui.gui import QIcon, QPainter, QStandardItem
 from kestrelui.gui.accessible import QAccessible as _Accessible
@@ -44,21 +45,21 @@ class _ComboStandardItem(QStandardItem):
 
     def index(self):
         model = self._combo_model_ref
-        combo = model.parent()
+        combo = _virtual(model, "parent")()
         if combo is not None:
             for row, item in enumerate(combo._combo_items):
                 if item is self._combo_item:
-                    return model.index(row, 0)
+                    return _virtual(model, "index")(row, 0)
         return QModelIndex()
 
     def data(self, role=Qt.UserRole + 1):
-        index = self.index()
+        index = type(self).index(self)
         return index.data(role) if index.isValid() else super().data(role)
 
     def setData(self, value, role=Qt.UserRole + 1):
-        index = self.index()
+        index = type(self).index(self)
         if index.isValid():
-            index.model().setData(index, value, role)
+            _virtual(index.model(), "setData")(index, value, role)
         else:
             super().setData(value, role)
 
@@ -68,11 +69,11 @@ class _ComboStandardItem(QStandardItem):
     def setFlags(self, flags):
         item = self._combo_item
         self._flags = item.flags = Qt.ItemFlag(flags)
-        index = self.index()
+        index = type(self).index(self)
         if index.isValid():
             model = index.model()
-            model.dataChanged.emit(index, index, [])
-            model.parent()._request_update()
+            _signal(model, "dataChanged").emit(index, index, [])
+            _virtual(model, "parent")()._request_update()
 
 
 class _ComboItemModel(QAbstractListModel):
@@ -80,7 +81,7 @@ class _ComboItemModel(QAbstractListModel):
 
     def item(self, row, column=0):
         """Return the standard-item interface for a row in the combo."""
-        entry = self.parent()._item(row) if column == 0 else None
+        entry = _virtual(self, "parent")()._item(row) if column == 0 else None
         if entry is None:
             return None
         if entry.model_item is None:
@@ -88,25 +89,25 @@ class _ComboItemModel(QAbstractListModel):
         return entry.model_item
 
     def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self.parent()._combo_items)
+        return 0 if parent.isValid() else len(_virtual(self, "parent")()._combo_items)
 
     def data(self, index, role=Qt.DisplayRole):
-        return self.parent().itemData(index.row(), role) if index.model() is self and index.isValid() else None
+        return _virtual(self, "parent")().itemData(index.row(), role) if index.model() is self and index.isValid() else None
 
     def setData(self, index, value, role=Qt.EditRole):
         if not index.isValid() or index.model() is not self:
             return False
-        self.parent().setItemData(index.row(), value, role)
+        _virtual(self, "parent")().setItemData(index.row(), value, role)
         return True
 
     def flags(self, index):
         if not index.isValid() or index.model() is not self:
             return Qt.NoItemFlags
-        entry = self.parent()._item(index.row())
+        entry = _virtual(self, "parent")()._item(index.row())
         return Qt.NoItemFlags if entry is None or entry.separator else entry.flags
 
     def removeRows(self, row, count, parent=QModelIndex()):
-        combo = self.parent()
+        combo = _virtual(self, "parent")()
         if parent.isValid() or count <= 0 or row < 0 or row + count > combo.count():
             return False
         combo._remove_items(row, count)
@@ -176,8 +177,8 @@ class QComboBox(QWidget):
         self._wheel_delta = 0
         self._search = ""
         self._search_time = float("-inf")
-        self.setFocusPolicy(Qt.WheelFocus)
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        type(self).setFocusPolicy(self, Qt.WheelFocus)
+        type(self).setSizePolicy(self, QSizePolicy.Preferred, QSizePolicy.Fixed)
 
     def model(self):
         """Return the owned, single-column item model used by this combo."""
@@ -201,7 +202,7 @@ class QComboBox(QWidget):
         self._external_current = _QPersistentModelIndex()
         for name in ("dataChanged", "layoutChanged", "modelReset", "rowsInserted", "rowsRemoved",
                      "rowsMoved", "columnsInserted", "columnsRemoved"):
-            signal = getattr(model, name)
+            signal = _signal(model, name)
             self._external_links.append((signal, signal.connect(self._external_model_changed)))
         if self._item_view is not None:
             self._item_view.setModel(model)
@@ -237,7 +238,7 @@ class QComboBox(QWidget):
         self._refresh_model_items(old, initial=True)
 
     def _model_index(self, row):
-        return type(self).model(self).index(row, self._model_column, self.rootModelIndex())
+        return _virtual(type(self).model(self), "index")(row, self._model_column, type(self).rootModelIndex(self))
 
     def _external_model_changed(self, *args):
         self._refresh_model_items(self._snapshot())
@@ -247,7 +248,7 @@ class QComboBox(QWidget):
         if model is None:
             return
         items = []
-        for row in range(min(self._max_count, model.rowCount(self.rootModelIndex()))):
+        for row in range(min(self._max_count, _virtual(model, "rowCount")(type(self).rootModelIndex(self)))):
             index = self._model_index(row)
             text, icon = index.data(), index.data(Qt.DecorationRole)
             items.append(_Item("" if text is None else str(text), QIcon(icon) if isinstance(icon, QIcon) else QIcon(),
@@ -276,7 +277,7 @@ class QComboBox(QWidget):
         itemView.setParent(self)
         itemView.hide()
         itemView.setModel(type(self).model(self))
-        itemView.setRootIndex(self.rootModelIndex())
+        itemView.setRootIndex(type(self).rootModelIndex(self))
         if hasattr(itemView, "setModelColumn"):
             itemView.setModelColumn(self._model_column)
         if self._popup is not None:
@@ -294,10 +295,10 @@ class QComboBox(QWidget):
         if self._editor is not None:
             self._editor.setPlaceholderText(text)
         elif previously_empty and text:
-            self.setCurrentIndex(-1)
+            type(self).setCurrentIndex(self, -1)
         elif not text and self._current < 0:
-            self.setCurrentIndex(self._neighbor(0, 1))
-        self.updateGeometry()
+            type(self).setCurrentIndex(self, self._neighbor(0, 1))
+        type(self).updateGeometry(self)
         self._request_update()
 
     def view(self):
@@ -308,7 +309,7 @@ class QComboBox(QWidget):
             view = QListView(self)
             view.hide()
             view.setModel(QComboBox.model(self))
-            view.setRootIndex(self.rootModelIndex())
+            view.setRootIndex(type(self).rootModelIndex(self))
             view.setModelColumn(self._model_column)
             self._item_view = view
             self._default_item_delegate = view.itemDelegate()
@@ -330,11 +331,11 @@ class QComboBox(QWidget):
 
     def addItem(self, *args, userData=None):
         """Append a text item, optionally with an icon and user data."""
-        QComboBox.insertItem(self, self.count(), *args, userData=userData)
+        QComboBox.insertItem(self, type(self).count(self), *args, userData=userData)
 
     def addItems(self, texts):
         """Append a sequence of text items."""
-        QComboBox.insertItems(self, self.count(), texts)
+        QComboBox.insertItems(self, type(self).count(self), texts)
 
     def insertItem(self, index, *args, userData=None):
         """Insert an item using the text or icon-and-text overload."""
@@ -358,49 +359,49 @@ class QComboBox(QWidget):
         self._insert(index, [_Item("", separator=True)])
 
     def _snapshot(self):
-        return self._current, self.currentText()
+        return self._current, type(self).currentText(self)
 
     def _insert(self, index, items):
-        index = max(0, min(index, self.count()))
+        index = max(0, min(index, type(self).count(self)))
         room = self._max_count - index
         items = items[:room]
         if not items:
             return
         if self._external_model is not None:
-            model, root = self._external_model, self.rootModelIndex()
-            if model.insertRows(index, len(items), root):
+            model, root = self._external_model, type(self).rootModelIndex(self)
+            if _virtual(model, "insertRows")(index, len(items), root):
                 for offset, item in enumerate(items):
                     target = self._model_index(index + offset)
                     roles = {Qt.EditRole: item.text, Qt.DecorationRole: item.icon, **item.roles}
                     if item.separator:
                         roles[Qt.AccessibleDescriptionRole] = "separator"
-                    model.setItemData(target, roles)
+                    _virtual(model, "setItemData")(target, roles)
                 self._external_model_changed()
             return
         old = self._snapshot()
         current_item = self._item(self._current)
         model = self._combo_model
-        overflow = max(0, self.count() + len(items) - self._max_count)
+        overflow = max(0, type(self).count(self) + len(items) - self._max_count)
         if overflow and model is not None:
-            start = self.count() - overflow
-            model.beginRemoveRows(QModelIndex(), start, self.count() - 1)
+            start = type(self).count(self) - overflow
+            type(model).beginRemoveRows(model, QModelIndex(), start, type(self).count(self) - 1)
             del self._combo_items[start:]
-            model.endRemoveRows()
+            type(model).endRemoveRows(model)
         if model is not None:
-            model.beginInsertRows(QModelIndex(), index, index + len(items) - 1)
+            type(model).beginInsertRows(model, QModelIndex(), index, index + len(items) - 1)
         self._combo_items[index:index] = items
         del self._combo_items[self._max_count:]
         if model is not None:
-            model.endInsertRows()
+            type(model).endInsertRows(model)
         if current_item is None and not self._placeholder_text:
             index = self._neighbor(0, 1)
             self._select(index)
         elif self._current >= index:
             target = self._current + len(items)
-            if target < self.count():
+            if target < type(self).count(self):
                 self._current = target
             else:
-                self._select(self._replacement(self.count() - 1))
+                self._select(self._replacement(type(self).count(self) - 1))
         self._items_changed(old)
 
     def clear(self):
@@ -408,8 +409,8 @@ class QComboBox(QWidget):
         if self._combo_items:
             self._remove_items(0, len(self._combo_items))
         else:
-            self.setCurrentIndex(-1)
-            self.clearEditText()
+            type(self).setCurrentIndex(self, -1)
+            type(self).clearEditText(self)
 
     def removeItem(self, index):
         """Remove a row and choose its nearest neighbor when needed."""
@@ -418,19 +419,19 @@ class QComboBox(QWidget):
 
     def _remove_items(self, index, count):
         if self._external_model is not None:
-            self._external_model.removeRows(index, count, self.rootModelIndex())
+            self._external_model.removeRows(index, count, type(self).rootModelIndex(self))
             return
         old = self._snapshot()
         model = self._combo_model
         if model is not None:
-            model.beginRemoveRows(QModelIndex(), index, index + count - 1)
+            type(model).beginRemoveRows(model, QModelIndex(), index, index + count - 1)
         del self._combo_items[index:index + count]
         if self._current >= index + count:
             self._current -= count
         elif self._current >= index or not self._combo_items:
-            self._select(self._replacement(min(index, self.count() - 1)))
+            self._select(self._replacement(min(index, type(self).count(self) - 1)))
         if model is not None:
-            model.endRemoveRows()
+            type(model).endRemoveRows(model)
         self._items_changed(old)
 
     def _replacement(self, index):
@@ -438,14 +439,14 @@ class QComboBox(QWidget):
         return row if row >= 0 else self._neighbor(index, -1)
 
     def _items_changed(self, old):
-        self.hidePopup()
+        _virtual(self, "hidePopup")()
         self._refresh_completions()
         if self._size_policy_combo != self.AdjustToContentsOnFirstShow or self._cached_width is None:
-            self.updateGeometry()
+            type(self).updateGeometry(self)
         self._notify(old)
 
     def _item(self, index):
-        return self._combo_items[index] if 0 <= index < self.count() else None
+        return self._combo_items[index] if 0 <= index < type(self).count(self) else None
 
     def _selectable(self, index):
         item = self._item(index)
@@ -459,7 +460,7 @@ class QComboBox(QWidget):
 
     def setItemText(self, index, text):
         """Set a row's display and edit text."""
-        self.setItemData(index, str(text), Qt.DisplayRole)
+        type(self).setItemData(self, index, str(text), Qt.DisplayRole)
 
     def itemIcon(self, index):
         """Return a copy of the row's icon."""
@@ -468,7 +469,7 @@ class QComboBox(QWidget):
 
     def setItemIcon(self, index, icon):
         """Set a row's icon."""
-        self.setItemData(index, icon, Qt.DecorationRole)
+        type(self).setItemData(self, index, icon, Qt.DecorationRole)
 
     def itemData(self, index, role=Qt.UserRole):
         """Return the data for the requested item role."""
@@ -502,9 +503,9 @@ class QComboBox(QWidget):
             item.roles[role] = value
         model = self._combo_model
         if model is not None:
-            changed = model.index(index, 0)
+            changed = _virtual(model, "index")(index, 0)
             roles = [Qt.DisplayRole, Qt.EditRole] if role in (Qt.DisplayRole, Qt.EditRole) else [role]
-            model.dataChanged.emit(changed, changed, roles)
+            _signal(model, "dataChanged").emit(changed, changed, roles)
         self._items_changed(old)
 
     def currentIndex(self):
@@ -513,7 +514,7 @@ class QComboBox(QWidget):
 
     def setCurrentIndex(self, index):
         """Select a row programmatically without activation signals."""
-        if not 0 <= index < self.count():
+        if not 0 <= index < type(self).count(self):
             index = -1
         if index == self._current:
             return
@@ -529,7 +530,7 @@ class QComboBox(QWidget):
         if self._editor is not None:
             self._editor_sync = True
             try:
-                self._editor.setText(self.itemText(index))
+                type(self._editor).setText(self._editor, type(self).itemText(self, index))
             finally:
                 self._editor_sync = False
 
@@ -537,42 +538,42 @@ class QComboBox(QWidget):
         index, text = self._snapshot()
         old_index, old_text = old
         if text != old_text and self._editor is not None:
-            self.editTextChanged.emit(text)
+            _signal(self, "editTextChanged").emit(text)
         if index != old_index:
-            self.currentIndexChanged[int].emit(index)
-            self.currentIndexChanged[str].emit(text)
+            _signal(self, 'currentIndexChanged')[int].emit(index)
+            _signal(self, 'currentIndexChanged')[str].emit(text)
         if text != old_text:
             if _Accessible._active:
                 _a11y.value(self, text)
-            self.currentTextChanged.emit(text)
+            _signal(self, "currentTextChanged").emit(text)
         self._position_editor()
         self._request_update()
 
     def currentText(self):
         """Return the inline text or the selected row's display text."""
-        return self._editor.text() if self._editor is not None else self.itemText(self._current)
+        return type(self._editor).text(self._editor) if self._editor is not None else type(self).itemText(self, self._current)
 
     def setCurrentText(self, text):
         """Set editable text or select an exact matching item."""
         if self._editor is not None:
-            self.setEditText(text)
+            type(self).setEditText(self, text)
         else:
-            index = self.findText(text)
+            index = type(self).findText(self, text)
             if index >= 0:
-                self.setCurrentIndex(index)
+                type(self).setCurrentIndex(self, index)
 
     def currentData(self, role=Qt.UserRole):
         """Return the current item's data for the given role."""
-        return self.itemData(self._current, role)
+        return type(self).itemData(self, self._current, role)
 
     def findText(self, text, flags=_EXACT):
         """Find the first item whose text matches the requested flags."""
-        return self.findData(str(text), Qt.DisplayRole, flags)
+        return type(self).findData(self, str(text), Qt.DisplayRole, flags)
 
     def findData(self, data, role=Qt.UserRole, flags=_EXACT):
         """Find the first item with matching data for the requested role."""
         if not isinstance(data, str):
-            return next((i for i in range(self.count()) if self.itemData(i, role) == data), -1)
+            return next((i for i in range(type(self).count(self)) if type(self).itemData(self, i, role) == data), -1)
         mode = int(flags) & 15
         case = bool(flags & Qt.MatchCaseSensitive)
         needle = data if case else data.casefold()
@@ -598,7 +599,7 @@ class QComboBox(QWidget):
                 return fnmatchcase(haystack, needle)
             return haystack == needle
 
-        return next((i for i in range(self.count()) if matches(self.itemData(i, role))), -1)
+        return next((i for i in range(type(self).count(self)) if matches(type(self).itemData(self, i, role))), -1)
 
     def maxVisibleItems(self):
         """Return the popup's maximum row count."""
@@ -607,7 +608,7 @@ class QComboBox(QWidget):
     def setMaxVisibleItems(self, maxItems):
         """Cap the number of visible popup rows."""
         self._visible_items = max(1, int(maxItems))
-        self.hidePopup()
+        _virtual(self, "hidePopup")()
 
     def maxCount(self):
         """Return the maximum number of stored rows."""
@@ -616,8 +617,8 @@ class QComboBox(QWidget):
     def setMaxCount(self, maxItems):
         """Limit the number of rows and trim any items past the bound."""
         self._max_count = max(0, int(maxItems))
-        if self.count() > self._max_count:
-            self._remove_items(self._max_count, self.count() - self._max_count)
+        if type(self).count(self) > self._max_count:
+            self._remove_items(self._max_count, type(self).count(self) - self._max_count)
 
     def insertPolicy(self):
         """Return the policy for committing newly typed text."""
@@ -643,7 +644,7 @@ class QComboBox(QWidget):
         """Choose when the preferred width is recalculated."""
         self._size_policy_combo = self.SizeAdjustPolicy(policy)
         self._cached_width = None
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def minimumContentsLength(self):
         """Return the minimum number of character advances reserved."""
@@ -653,13 +654,13 @@ class QComboBox(QWidget):
         """Set the minimum text content width in approximate characters."""
         self._minimum_contents = max(0, int(characters))
         self._cached_width = None
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def iconSize(self):
         """Return the requested icon size for items and the popup."""
         if self._icon_size is not None:
             return QSize(self._icon_size)
-        size = self.style().pixelMetric(QStyle.PM_SmallIconSize, widget=self)
+        size = _virtual(type(self).style(self), "pixelMetric")(QStyle.PM_SmallIconSize, widget=self)
         return QSize(size, size)
 
     def setIconSize(self, size):
@@ -667,7 +668,7 @@ class QComboBox(QWidget):
         self._icon_size = QSize(size) if size.isValid() else None
         self._cached_width = None
         self._position_editor()
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def hasFrame(self):
@@ -686,15 +687,15 @@ class QComboBox(QWidget):
     def setEditable(self, editable):
         """Create or remove the inline editor."""
         if editable and self._editor is None:
-            self.setLineEdit(QLineEdit(self))
+            type(self).setLineEdit(self, QLineEdit(self))
         elif not editable and self._editor is not None:
             old = self._snapshot()
-            refocus = self.hasFocus()
+            refocus = type(self).hasFocus(self)
             self._retire_editor()
             if refocus:
-                self.setFocus()
+                type(self).setFocus(self)
             self._notify(old)
-            self.updateGeometry()
+            type(self).updateGeometry(self)
 
     def lineEdit(self):
         """Return the inline editor when editable."""
@@ -702,7 +703,7 @@ class QComboBox(QWidget):
 
     def _retire_editor(self):
         editor = self._editor
-        self.setFocusProxy(None)
+        type(self).setFocusProxy(self, None)
         editor.removeEventFilter(self)
         editor.textChanged.disconnect(self._edit_changed)
         editor.setCompleter(None)
@@ -720,34 +721,34 @@ class QComboBox(QWidget):
         if editor is self._editor:
             return
         old = self._snapshot()
-        refocus = self.hasFocus()
+        refocus = type(self).hasFocus(self)
         if self._editor is not None:
             self._retire_editor()
         self._editor = editor
         editor._embedded = True
-        editor.setPlaceholderText(self._placeholder_text)
+        type(editor).setPlaceholderText(editor, self._placeholder_text)
         QLineEdit.setFrame(editor, False)
-        editor.setParent(self)
+        type(editor).setParent(editor, self)
         self._select(self._current)
-        editor.textChanged.connect(self._edit_changed)
-        editor.installEventFilter(self)
-        if editor.completer() is None:
+        _signal(editor, "textChanged").connect(self._edit_changed)
+        type(editor).installEventFilter(editor, self)
+        if type(editor).completer(editor) is None:
             from .completer import QCompleter
 
             self._default_completer = QCompleter([], editor)
-            self._default_completer.setCompletionMode(QCompleter.InlineCompletion)
-            self._default_completer.setCaseSensitivity(Qt.CaseInsensitive)
+            type(self._default_completer).setCompletionMode(self._default_completer, QCompleter.InlineCompletion)
+            type(self._default_completer).setCaseSensitivity(self._default_completer, Qt.CaseInsensitive)
             self._refresh_completions()
-            self.setCompleter(self._default_completer)
+            type(self).setCompleter(self, self._default_completer)
         else:
-            self.setCompleter(editor.completer())
-        self.setFocusProxy(editor)
+            type(self).setCompleter(self, editor.completer())
+        type(self).setFocusProxy(self, editor)
         self._position_editor()
-        editor.show()
+        type(editor).show(editor)
         if refocus:
             editor.setFocus()
         self._notify(old)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def completer(self):
         """Return the completer of an editable combo."""
@@ -757,22 +758,22 @@ class QComboBox(QWidget):
         """Set the completer used by the inline editor."""
         if self._editor is None:
             return
-        previous = self._editor.completer()
+        previous = type(self._editor).completer(self._editor)
         if previous is not None:
             try:
                 previous.activated[str].disconnect(self._completion_activated)
             except TypeError:
                 pass
-        self._editor.setCompleter(completer)
+        type(self._editor).setCompleter(self._editor, completer)
         if completer is not None:
-            completer.activated[str].connect(self._completion_activated)
+            _signal(completer, 'activated')[str].connect(self._completion_activated)
 
     def _refresh_completions(self):
         if self._default_completer is not None:
-            self._default_completer.model().setStringList(item.text for item in self._combo_items if not item.separator)
+            _class_method(type(self._default_completer).model(self._default_completer), "setStringList")(item.text for item in self._combo_items if not item.separator)
 
     def _completion_activated(self, text):
-        index = self.findText(text, Qt.MatchFixedString)
+        index = type(self).findText(self, text, Qt.MatchFixedString)
         if index >= 0:
             self._activate(index)
 
@@ -788,24 +789,24 @@ class QComboBox(QWidget):
     def setEditText(self, text):
         """Set the inline text without altering the selected row."""
         if self._editor is not None:
-            self._editor.setText(str(text))
+            type(self._editor).setText(self._editor, str(text))
 
     def clearEditText(self):
         """Clear the inline text without altering the selected row."""
-        self.setEditText("")
+        type(self).setEditText(self, "")
 
     def _edit_changed(self, text):
         if not self._editor_sync:
-            self.editTextChanged.emit(text)
-            self.currentTextChanged.emit(text)
+            _signal(self, "editTextChanged").emit(text)
+            _signal(self, "currentTextChanged").emit(text)
             self._request_update()
 
     def _commit_edit(self):
-        text = self.currentText()
+        text = type(self).currentText(self)
         if not text:
             return
         current = self._current
-        duplicate = self.findText(text)
+        duplicate = type(self).findText(self, text)
         if not self._duplicates and self._selectable(duplicate):
             self._activate(duplicate)
             return
@@ -813,24 +814,24 @@ class QComboBox(QWidget):
         if policy == self.NoInsert:
             return
         if policy == self.InsertAtCurrent and self._selectable(current):
-            self.setItemText(current, text)
+            type(self).setItemText(self, current, text)
             self._activate(current)
             return
         if policy == self.InsertAlphabetically:
             index = next((i for i, item in enumerate(self._combo_items)
-                          if not item.separator and item.text.casefold() > text.casefold()), self.count())
+                          if not item.separator and item.text.casefold() > text.casefold()), type(self).count(self))
         else:
             index = {
-                self.InsertAtTop: 0, self.InsertAtCurrent: 0, self.InsertAtBottom: self.count(),
+                self.InsertAtTop: 0, self.InsertAtCurrent: 0, self.InsertAtBottom: type(self).count(self),
                 self.InsertAfterCurrent: current + 1, self.InsertBeforeCurrent: max(0, current),
             }[policy]
         if index < self._max_count:
-            self.insertItem(index, text)
+            type(self).insertItem(self, index, text)
             self._activate(index)
 
     def _neighbor(self, index, direction):
         increment = 1 if direction > 0 else -1
-        while 0 <= index < self.count():
+        while 0 <= index < type(self).count(self):
             if self._selectable(index):
                 return index
             index += increment
@@ -838,13 +839,13 @@ class QComboBox(QWidget):
 
     def _activate(self, index):
         old = self._snapshot()
-        if index != self._current or self.currentText() != self.itemText(index):
+        if index != self._current or type(self).currentText(self) != type(self).itemText(self, index):
             self._select(index)
             self._notify(old)
-        text = self.itemText(index)
-        self.activated[int].emit(index)
-        self.activated[str].emit(text)
-        self.textActivated.emit(text)
+        text = type(self).itemText(self, index)
+        _signal(self, 'activated')[int].emit(index)
+        _signal(self, 'activated')[str].emit(text)
+        _signal(self, "textActivated").emit(text)
 
     def _reset_search(self):
         self._search = ""
@@ -860,9 +861,9 @@ class QComboBox(QWidget):
         if self._search == characters:
             search = characters
         start = index if len(search) > len(characters) else index + 1
-        for offset in range(self.count()):
-            row = (start + offset) % self.count()
-            if self._selectable(row) and self.itemText(row).casefold().startswith(search):
+        for offset in range(type(self).count(self)):
+            row = (start + offset) % type(self).count(self)
+            if self._selectable(row) and type(self).itemText(self, row).casefold().startswith(search):
                 self._search = search
                 return row
         self._search = search
@@ -870,7 +871,7 @@ class QComboBox(QWidget):
 
     def showPopup(self):
         """Show the drop-down positioned near the current item."""
-        if not self.count() or not self.isVisible() or not self.isEnabled():
+        if not type(self).count(self) or not type(self).isVisible(self) or not type(self).isEnabled(self):
             return
         if self._popup is None:
             self._popup = ComboPopup(self)
@@ -895,17 +896,17 @@ class QComboBox(QWidget):
 
     def _open_key(self, event):
         return (event.key() == Qt.Key_F4 or event.key() == Qt.Key_Down and event.modifiers() & Qt.AltModifier
-                or event.key() == Qt.Key_Space and not self.isEditable())
+                or event.key() == Qt.Key_Space and not type(self).isEditable(self))
 
     def _handle_key(self, event, *, override=False):
         if self._open_key(event):
             if not override:
-                self.showPopup()
+                _virtual(self, "showPopup")()
         elif event.key() in (Qt.Key_Up, Qt.Key_Down):
             if not override:
                 self._reset_search()
                 self._navigate(1 if event.key() == Qt.Key_Down else -1)
-        elif not self.isEditable() and printable(event):
+        elif not type(self).isEditable(self) and printable(event):
             if not override:
                 row = self._type_ahead(event.text(), self._current)
                 if row >= 0:
@@ -918,7 +919,7 @@ class QComboBox(QWidget):
     def _navigate(self, direction):
         start = self._current + direction
         if self._current < 0:
-            start = 0 if direction > 0 else self.count() - 1
+            start = 0 if direction > 0 else type(self).count(self) - 1
         row = self._neighbor(start, direction)
         if row >= 0:
             self._activate(row)
@@ -955,14 +956,14 @@ class QComboBox(QWidget):
     def mousePressEvent(self, event):
         """Open the drop-down on a left press in the combo chrome."""
         if event.button() == Qt.LeftButton:
-            self.showPopup()
+            _virtual(self, "showPopup")()
             event.accept()
         else:
             event.ignore()
 
     def mouseDoubleClickEvent(self, event):
         """Treat a double click on the chrome as a popup request."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def wheelEvent(self, event):
         """Select the adjacent item for each wheel notch."""
@@ -979,15 +980,15 @@ class QComboBox(QWidget):
 
     def _position_editor(self):
         if self._editor is not None:
-            field = self.style().subControlRect(QStyle.CC_ComboBox, self._style_option(),
+            field = _virtual(type(self).style(self), "subControlRect")(QStyle.CC_ComboBox, self._style_option(),
                                                 QStyle.SC_ComboBoxEditField, self)
-            self._editor.setGeometry(field)
+            type(self._editor).setGeometry(self._editor, field)
             # In an editable combo the selected item's icon sits beside the field.
-            margin = 0 if self.itemIcon(self._current).isNull() else self.iconSize().width() + 6
-            if self.layoutDirection() == Qt.RightToLeft:
+            margin = 0 if type(self).itemIcon(self, self._current).isNull() else type(self).iconSize(self).width() + 6
+            if type(self).layoutDirection(self) == Qt.RightToLeft:
                 self._editor.setContentsMargins(0, 0, margin, 0)
             else:
-                self._editor.setContentsMargins(margin, 0, 0, 0)
+                type(self._editor).setContentsMargins(self._editor, margin, 0, 0, 0)
 
     def resizeEvent(self, event):
         """Resize the inline editor with the control."""
@@ -996,78 +997,78 @@ class QComboBox(QWidget):
     def showEvent(self, event):
         """Cache the first-show width when requested."""
         if self._size_policy_combo == self.AdjustToContentsOnFirstShow and self._cached_width is None:
-            self._cached_width = self.sizeHint().width()
+            self._cached_width = _virtual(self, "sizeHint")().width()
 
     def hideEvent(self, event):
         """Hide an open drop-down when its combo hides."""
-        self.hidePopup()
+        _virtual(self, "hidePopup")()
 
     def changeEvent(self, event):
         """Refresh geometry and paint state after widget changes."""
         if event.type() in (QEvent.LayoutDirectionChange, QEvent.StyleChange, QEvent.FontChange):
             self._cached_width = None
             self._position_editor()
-            self.updateGeometry()
-        if not self.isEnabled():
-            self.hidePopup()
+            type(self).updateGeometry(self)
+        if not type(self).isEnabled(self):
+            _virtual(self, "hidePopup")()
         self._request_update()
 
     def initStyleOption(self, option):
         """Populate a combo style option from the current item and editor."""
         option.initFrom(self)
         option.frame = self._combo_frame
-        option.editable = self.isEditable()
-        option.currentText = self.currentText() if self._current >= 0 else self._placeholder_text
+        option.editable = type(self).isEditable(self)
+        option.currentText = type(self).currentText(self) if self._current >= 0 else self._placeholder_text
         if self._current < 0 and self._placeholder_text:
             from kestrelui.gui import QPalette
 
             option.palette.setBrush(QPalette.ButtonText, option.palette.brush(QPalette.PlaceholderText))
-        option.currentIcon = self.itemIcon(self._current)
-        option.iconSize = self.iconSize()
+        option.currentIcon = type(self).itemIcon(self, self._current)
+        option.iconSize = type(self).iconSize(self)
         option.popupOpen = self._popup is not None and self._popup.isVisible()
         if option.popupOpen:
             option.popupRect = self._popup.geometry()
-            option.popupRect.moveTopLeft(self.mapFromGlobal(option.popupRect.topLeft()))
-        option.invalid = bool(self.property("invalid"))
+            option.popupRect.moveTopLeft(type(self).mapFromGlobal(self, option.popupRect.topLeft()))
+        option.invalid = bool(type(self).property(self, "invalid"))
         if self._editor is not None:
-            option.invalid |= bool(self._editor.property("invalid") or self._editor._invalid)
-            if self._editor.isReadOnly():
+            option.invalid |= bool(type(self._editor).property(self._editor, "invalid") or self._editor._invalid)
+            if type(self._editor).isReadOnly(self._editor):
                 option.state |= QStyle.State_ReadOnly
 
     def _style_option(self):
         option = QStyleOptionComboBox()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         return option
 
     @property
     def _focus_ring_for_text_input(self):
-        return self.isEditable()
+        return type(self).isEditable(self)
 
     _focus_ring_option = _style_option
 
     def paintEvent(self, event):
         """Draw the current item and popup arrow using the combo style."""
         with QPainter(self) as painter:
-            self.style().drawComplexControl(QStyle.CC_ComboBox, self._style_option(), painter, self)
+            _virtual(type(self).style(self), "drawComplexControl")(QStyle.CC_ComboBox, self._style_option(), painter, self)
 
     def minimumSizeHint(self):
         """Return a compact size for the arrow and minimum text width."""
-        metrics = self.fontMetrics()
+        metrics = type(self).fontMetrics(self)
         minimum = metrics.horizontalAdvance("M" * self._minimum_contents)
         return QSize(max(54, minimum + ARROW_WIDTH + 16), max(CONTROL_HEIGHT, metrics.height() + 10))
 
     def sizeHint(self):
         """Return the preferred size following the configured width policy."""
-        hint = self.minimumSizeHint()
+        hint = _virtual(self, "minimumSizeHint")()
         if self._cached_width is not None:
             return QSize(max(hint.width(), self._cached_width), hint.height())
         width = max(90, hint.width())
         if self._size_policy_combo == self.AdjustToMinimumContentsLengthWithIcon:
-            width += self.iconSize().width() + 6
+            width += type(self).iconSize(self).width() + 6
         elif self._size_policy_combo != self.AdjustToMinimumContentsLength:
-            metrics = self.fontMetrics()
-            icon = self.iconSize().width() + 6
+            metrics = type(self).fontMetrics(self)
+            icon = type(self).iconSize(self).width() + 6
             content = max((metrics.horizontalAdvance(item.text) + (0 if item.icon.isNull() else icon)
                            for item in self._combo_items), default=0)
             width = max(width, content + ARROW_WIDTH + 16)
-        return QSize(width, max(hint.height(), self.iconSize().height() + 8))
+        return QSize(width, max(hint.height(), type(self).iconSize(self).height() + 8))

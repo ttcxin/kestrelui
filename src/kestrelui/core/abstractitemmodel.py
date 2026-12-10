@@ -5,6 +5,8 @@ import re
 from enum import IntEnum, IntFlag
 from weakref import WeakValueDictionary
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from ._model_mime import ITEM_DATA, make_mime, read_mime
 from .geometry import QSize
 from .object import QObject
@@ -59,15 +61,15 @@ class QModelIndex:
 
     def parent(self):
         """Return the parent cell, or an invalid index for a top-level cell."""
-        return self._model.parent(self) if self.isValid() else QModelIndex()
+        return _virtual(self._model, "parent")(self) if self.isValid() else QModelIndex()
 
     def child(self, row, column):
         """Return a cell directly below this index if it is valid."""
-        return self._model.index(row, column, self) if self.isValid() else QModelIndex()
+        return _virtual(self._model, "index")(row, column, self) if self.isValid() else QModelIndex()
 
     def sibling(self, row, column):
         """Return another cell under this cell's parent."""
-        return self._model.sibling(row, column, self) if self.isValid() else QModelIndex()
+        return _virtual(self._model, "sibling")(row, column, self) if self.isValid() else QModelIndex()
 
     def siblingAtRow(self, row):
         """Return a sibling at the same column."""
@@ -79,11 +81,11 @@ class QModelIndex:
 
     def data(self, role=Qt.DisplayRole):
         """Read a role from this cell."""
-        return _unwrap_variant(self._model.data(self, role)) if self.isValid() else None
+        return _unwrap_variant(_virtual(self._model, "data")(self, role)) if self.isValid() else None
 
     def flags(self):
         """Read the cell's item flags."""
-        return self._model.flags(self) if self.isValid() else Qt.NoItemFlags
+        return _virtual(self._model, "flags")(self) if self.isValid() else Qt.NoItemFlags
 
     def __eq__(self, other):
         if isinstance(other, QPersistentModelIndex):
@@ -289,10 +291,10 @@ class QAbstractItemModel(QObject):
             return False
         if options & option.DoNotUseParent:
             return True
-        parent = type(self).parent(self, index)
+        parent = _virtual(self, "parent")(index)
         return (not (options & option.ParentIsInvalid and parent.isValid())
-                and index.row() < type(self).rowCount(self, parent)
-                and index.column() < type(self).columnCount(self, parent))
+                and index.row() < _virtual(self, "rowCount")(parent)
+                and index.column() < _virtual(self, "columnCount")(parent))
 
     def index(self, row, column, parent=_ROOT):
         """Return the model index for a cell."""
@@ -304,7 +306,7 @@ class QAbstractItemModel(QObject):
 
     def sibling(self, row, column, index):
         """Return a cell sharing the given index's parent."""
-        return self.index(row, column, index.parent())
+        return _virtual(self, "index")(row, column, index.parent())
 
     def rowCount(self, parent=_ROOT):
         """Return the row count under a parent."""
@@ -317,11 +319,11 @@ class QAbstractItemModel(QObject):
     def hasIndex(self, row, column, parent=_ROOT):
         """Check whether the coordinates are within the parent."""
         return ((not parent.isValid() or parent.model() is self)
-                and 0 <= row < self.rowCount(parent) and 0 <= column < self.columnCount(parent))
+                and 0 <= row < _virtual(self, "rowCount")(parent) and 0 <= column < _virtual(self, "columnCount")(parent))
 
     def hasChildren(self, parent=_ROOT):
         """Return whether this parent contains any cells."""
-        return self.rowCount(parent) > 0 and self.columnCount(parent) > 0
+        return _virtual(self, "rowCount")(parent) > 0 and _virtual(self, "columnCount")(parent) > 0
 
     def data(self, index, role=Qt.DisplayRole):
         """Return the value of a cell's role."""
@@ -376,27 +378,27 @@ class QAbstractItemModel(QObject):
 
     def insertRow(self, row, parent=_ROOT):
         """Insert a single row."""
-        return self.insertRows(row, 1, parent)
+        return _virtual(self, "insertRows")(row, 1, parent)
 
     def insertColumn(self, column, parent=_ROOT):
         """Insert a single column."""
-        return self.insertColumns(column, 1, parent)
+        return _virtual(self, "insertColumns")(column, 1, parent)
 
     def removeRow(self, row, parent=_ROOT):
         """Remove a single row."""
-        return self.removeRows(row, 1, parent)
+        return _virtual(self, "removeRows")(row, 1, parent)
 
     def removeColumn(self, column, parent=_ROOT):
         """Remove a single column."""
-        return self.removeColumns(column, 1, parent)
+        return _virtual(self, "removeColumns")(column, 1, parent)
 
     def moveRow(self, sourceParent, sourceRow, destinationParent, destinationChild):
         """Move a single row."""
-        return self.moveRows(sourceParent, sourceRow, 1, destinationParent, destinationChild)
+        return _virtual(self, "moveRows")(sourceParent, sourceRow, 1, destinationParent, destinationChild)
 
     def moveColumn(self, sourceParent, sourceColumn, destinationParent, destinationChild):
         """Move a single column."""
-        return self.moveColumns(sourceParent, sourceColumn, 1, destinationParent, destinationChild)
+        return _virtual(self, "moveColumns")(sourceParent, sourceColumn, 1, destinationParent, destinationChild)
 
     def sort(self, column, order=Qt.AscendingOrder):
         """Sort by a model column, if supported."""
@@ -406,11 +408,11 @@ class QAbstractItemModel(QObject):
         if start.model() is not self or hits == 0:
             return []
         parent, column = start.parent(), start.column()
-        count = self.rowCount(parent)
+        count = _virtual(self, "rowCount")(parent)
         rows = list(range(start.row(), count))
         if flags & Qt.MatchWrap:
             rows.extend(range(start.row()))
-        pending = [iter(self.index(row, column, parent) for row in rows)]
+        pending = [iter(_virtual(self, "index")(row, column, parent) for row in rows)]
         result = []
         while pending:
             index = next(pending[-1], None)
@@ -423,8 +425,8 @@ class QAbstractItemModel(QObject):
                     break
             if flags & Qt.MatchRecursive:
                 child_parent = index.siblingAtColumn(0)
-                pending.append(iter([self.index(row, column, child_parent)
-                                     for row in range(self.rowCount(child_parent))]))
+                pending.append(iter([_virtual(self, "index")(row, column, child_parent)
+                                     for row in range(_virtual(self, "rowCount")(child_parent))]))
         return result
 
     def roleNames(self):
@@ -442,19 +444,19 @@ class QAbstractItemModel(QObject):
 
     def itemData(self, index):
         """Read the populated standard roles of an item."""
-        values = ((role, self.data(index, role)) for role in range(Qt.UserRole))
+        values = ((role, _virtual(self, "data")(index, role)) for role in range(Qt.UserRole))
         return {role: value for role, value in values if value is not None}
 
     def setItemData(self, index, roles):
         """Set each supplied role and report whether all were accepted."""
-        return all([self.setData(index, _unwrap_variant(value), role) for role, value in roles.items()])
+        return all([_virtual(self, "setData")(index, _unwrap_variant(value), role) for role, value in roles.items()])
 
 
     def encodeData(self, indexes, stream):
         """Write ordered index coordinates and role maps to a data stream."""
         for index in sorted(indexes, key=_path):
             if index.isValid() and index.model() is self:
-                roles = self.itemData(index)
+                roles = _virtual(self, "itemData")(index)
                 stream.writeInt32(index.row())
                 stream.writeInt32(index.column())
                 stream.writeUInt32(len(roles))
@@ -482,16 +484,16 @@ class QAbstractItemModel(QObject):
             records.setdefault(source_row, {})[source_col] = roles
         if not records:
             return False
-        row = self.rowCount(parent) if row < 0 else min(row, self.rowCount(parent))
+        row = _virtual(self, "rowCount")(parent) if row < 0 else min(row, _virtual(self, "rowCount")(parent))
         column = max(0, column)
         first_column = min(min(cells) for cells in records.values())
-        if not self.insertRows(row, len(records), parent):
+        if not _virtual(self, "insertRows")(row, len(records), parent):
             return False
         for offset, key in enumerate(sorted(records)):
             for source_col, roles in records[key].items():
-                index = self.index(row + offset, column + source_col - first_column, parent)
+                index = _virtual(self, "index")(row + offset, column + source_col - first_column, parent)
                 if index.isValid():
-                    self.setItemData(index, roles)
+                    _virtual(self, "setItemData")(index, roles)
         return True
 
     def submit(self):
@@ -519,10 +521,10 @@ class QAbstractItemModel(QObject):
         return make_mime(self, indexes)
 
     def _mime_drop_plan(self, data, action, row, column, parent):
-        if (ITEM_DATA not in self.mimeTypes() or action not in (Qt.CopyAction, Qt.MoveAction, Qt.LinkAction)
-                or not action & self.supportedDropActions()
+        if (ITEM_DATA not in _virtual(self, "mimeTypes")() or action not in (Qt.CopyAction, Qt.MoveAction, Qt.LinkAction)
+                or not action & _virtual(self, "supportedDropActions")()
                 or parent.isValid() and parent.model() is not self or row < -1 or column < -1
-                or row > self.rowCount(parent)):
+                or row > _virtual(self, "rowCount")(parent)):
             return None
         records = read_mime(data)
         if not records:
@@ -530,10 +532,10 @@ class QAbstractItemModel(QObject):
         overwrite = row == -1 and parent.isValid()
         if overwrite:
             row, column, parent = parent.row(), parent.column(), parent.parent()
-            if row + len(records) > self.rowCount(parent):
+            if row + len(records) > _virtual(self, "rowCount")(parent):
                 return None
         else:
-            row = self.rowCount(parent) if row < 0 else row
+            row = _virtual(self, "rowCount")(parent) if row < 0 else row
             column = max(0, column)
         first = min(min(cells) for cells in records)
         last = max(max(cells) for cells in records)
@@ -545,15 +547,15 @@ class QAbstractItemModel(QObject):
         if action == Qt.IgnoreAction:
             return True
         if (type(self).dropMimeData is not QAbstractItemModel.dropMimeData
-                and action & self.supportedDropActions()
-                and any(kind != ITEM_DATA and data.hasFormat(kind) for kind in self.mimeTypes())):
+                and action & _virtual(self, "supportedDropActions")()
+                and any(kind != ITEM_DATA and data.hasFormat(kind) for kind in _virtual(self, "mimeTypes")())):
             return True
         plan = self._mime_drop_plan(data, action, row, column, parent)
-        return plan is not None and plan[5] <= self.columnCount(plan[3])
+        return plan is not None and plan[5] <= _virtual(self, "columnCount")(plan[3])
 
     def dropMimeData(self, data, action, row, column, parent):
         """Insert incoming rows or write into the cells at an on-item drop."""
-        if not self.canDropMimeData(data, action, row, column, parent):
+        if not _virtual(self, "canDropMimeData")(data, action, row, column, parent):
             return False
         if action == Qt.IgnoreAction:
             return True
@@ -561,31 +563,31 @@ class QAbstractItemModel(QObject):
         first_column = min(min(cells) for cells in records)
         if row == -1 and parent.isValid():
             row, column, parent = parent.row(), parent.column(), parent.parent()
-            if row + len(records) > self.rowCount(parent):
+            if row + len(records) > _virtual(self, "rowCount")(parent):
                 return False
             inserted = False
         else:
-            row = self.rowCount(parent) if row < 0 else row
+            row = _virtual(self, "rowCount")(parent) if row < 0 else row
             column = max(0, column)
-            inserted = self.insertRows(row, len(records), parent)
+            inserted = _virtual(self, "insertRows")(row, len(records), parent)
             if not inserted:
                 return False
-        changes = [(self.index(row + i, column + source - first_column, parent), roles)
+        changes = [(_virtual(self, "index")(row + i, column + source - first_column, parent), roles)
                    for i, cells in enumerate(records) for source, roles in cells.items()]
-        previous = [(index, self.itemData(index), roles) for index, roles in changes] if not inserted else []
+        previous = [(index, _virtual(self, "itemData")(index), roles) for index, roles in changes] if not inserted else []
         for index, roles in changes:
-            if not self.setItemData(index, roles):
+            if not _virtual(self, "setItemData")(index, roles):
                 if inserted:
-                    self.removeRows(row, len(records), parent)
+                    _virtual(self, "removeRows")(row, len(records), parent)
                 else:
                     for cell, original, incoming in previous:
-                        self.setItemData(cell, {role: original.get(role) for role in incoming})
+                        _virtual(self, "setItemData")(cell, {role: original.get(role) for role in incoming})
                 return False
         return True
 
     def supportedDragActions(self):
         """Return the actions this model offers when it is dragged."""
-        return self.supportedDropActions()
+        return _virtual(self, "supportedDropActions")()
 
     def supportedDropActions(self):
         """Return the stored drop actions."""
@@ -601,7 +603,7 @@ class QAbstractItemModel(QObject):
 
     def changePersistentIndex(self, from_, to):
         """Remap each persistent index matching the old cell."""
-        self.changePersistentIndexList([from_], [to])
+        type(self).changePersistentIndexList(self, [from_], [to])
 
     def changePersistentIndexList(self, from_, to):
         """Remap persistent indexes simultaneously, including swaps."""
@@ -614,7 +616,7 @@ class QAbstractItemModel(QObject):
         index = _ROOT
         if path is not None:
             for row, column in path:
-                index = self.index(row, column, index)
+                index = _virtual(self, "index")(row, column, index)
                 if not index.isValid():
                     break
         return index
@@ -625,7 +627,7 @@ class QAbstractItemModel(QObject):
         suffix = {"Insert": "Inserted", "Remove": "Removed", "Move": "Moved"}[kind]
         source_path = _path(parent)
         destination_path = _path(move[0]) if move else None
-        getattr(self, axis_name + "AboutToBe" + suffix).emit(*args)
+        _signal(self, axis_name + "AboutToBe" + suffix).emit(*args)
         snapshot = [(persistent, _path(persistent)) for persistent in self._persistent.values()
                     if persistent.isValid()]
         self._transactions.append((axis, kind, source_path, destination_path, args, snapshot,
@@ -643,7 +645,7 @@ class QAbstractItemModel(QObject):
             src = self._at_path(_change_path(source, axis, kind, source, first, last, destination, child))
             dst = self._at_path(_change_path(destination, axis, kind, source, first, last, destination, child))
             args = src, first, last, dst, child
-        getattr(self, signal).emit(*args)
+        _signal(self, signal).emit(*args)
 
     def beginInsertRows(self, parent, first, last):
         """Announce a contiguous row insertion before changing storage."""
@@ -678,7 +680,7 @@ class QAbstractItemModel(QObject):
         self._end()
 
     def _begin_move(self, axis, source, first, last, destination, child):
-        count = self.rowCount if axis == 0 else self.columnCount
+        count = _virtual(self, 'rowCount') if axis == 0 else _virtual(self, 'columnCount')
         if any(index.isValid() and index.model() is not self for index in (source, destination)):
             return False
         if not (0 <= first <= last < count(source) and 0 <= child <= count(destination)):
@@ -709,7 +711,7 @@ class QAbstractItemModel(QObject):
 
     def beginResetModel(self):
         """Announce a replacement of model contents."""
-        self.modelAboutToBeReset.emit()
+        _signal(self, "modelAboutToBeReset").emit()
 
     def endResetModel(self):
         """Invalidate old persistent indexes and finish the reset."""
@@ -717,7 +719,7 @@ class QAbstractItemModel(QObject):
             persistent._index = QModelIndex()
         self._persistent.clear()
         type(self).resetInternalData(self)
-        self.modelReset.emit()
+        _signal(self, "modelReset").emit()
 
 
 class QAbstractTableModel(QAbstractItemModel):
@@ -725,8 +727,8 @@ class QAbstractTableModel(QAbstractItemModel):
 
     def index(self, row, column, parent=_ROOT):
         """Return a cell index at the root of the table."""
-        if not parent.isValid() and self.hasIndex(row, column, parent):
-            return self.createIndex(row, column)
+        if not parent.isValid() and type(self).hasIndex(self, row, column, parent):
+            return type(self).createIndex(self, row, column)
         return QModelIndex()
 
     def hasChildren(self, parent=_ROOT):

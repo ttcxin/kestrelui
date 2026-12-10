@@ -1,5 +1,6 @@
 """Accessible editor operations backed by the existing text layout and cursor."""
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QRect, QRectF
 from kestrelui.gui.accessible import QAccessible as A, QAccessibleEditableTextInterface, QAccessibleTextInterface
 
@@ -188,7 +189,7 @@ class _TextWidget(QAccessibleWidget, QAccessibleTextInterface, QAccessibleEditab
         w = self.widget()
         if isinstance(w, QLineEdit):
             return min(w._hit(w.mapFromGlobal(point)), self.characterCount())
-        return w.cursorForPosition(w.viewport().mapFromGlobal(point)).position()
+        return w.cursorForPosition(_class_method(w.viewport(), "mapFromGlobal")(point)).position()
 
     def scrollToSubstring(self, startIndex, endIndex):
         self.setCursorPosition(startIndex)

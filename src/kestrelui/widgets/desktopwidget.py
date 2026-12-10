@@ -1,5 +1,6 @@
 """Legacy widget API for querying desktop screens."""
 
+from kestrelui.core._dispatch import _signal
 from kestrelui.core import QPoint, QRect, Signal
 
 from .widget import QWidget
@@ -19,15 +20,15 @@ class QDesktopWidget(QWidget):
         self._screen_state = self._snapshot()
 
     def _snapshot(self):
-        return [(screen, screen.geometry(), screen.availableGeometry()) for screen in self._kestrel_app.screens()]
+        return [(screen, type(screen).geometry(screen), type(screen).availableGeometry(screen)) for screen in type(self._kestrel_app).screens()]
 
     def _screens_changed(self):
         old, new = self._screen_state, self._snapshot()
         self._screen_state = new
         if len(old) != len(new):
-            self.screenCountChanged.emit(len(new))
+            _signal(self, "screenCountChanged").emit(len(new))
         if (old[0][0] if old else None) is not (new[0][0] if new else None):
-            self.primaryScreenChanged.emit()
+            _signal(self, "primaryScreenChanged").emit()
         previous = {screen: (rect, work) for screen, rect, work in old}
         for index, (screen, rect, work) in enumerate(new):
             if screen in self._screen_widgets:
@@ -35,9 +36,9 @@ class QDesktopWidget(QWidget):
             prior = previous.pop(screen, None)
             if prior is not None:
                 if prior[0] != rect:
-                    self.resized.emit(index)
+                    _signal(self, "resized").emit(index)
                 if prior[1] != work:
-                    self.workAreaResized.emit(index)
+                    _signal(self, "workAreaResized").emit(index)
         for screen in previous:
             widget = self._screen_widgets.pop(screen, None)
             if widget is not None:
@@ -53,7 +54,7 @@ class QDesktopWidget(QWidget):
 
     def numScreens(self):
         """Return the number of connected screens."""
-        return self.screenCount()
+        return type(self).screenCount(self)
 
     def primaryScreen(self):
         """Return the primary screen index."""
@@ -64,18 +65,18 @@ class QDesktopWidget(QWidget):
         screens = self._kestrel_app.screens()
         if isinstance(widget, QWidget):
             screen = widget.screen()
-            return screens.index(screen) if screen in screens else self.primaryScreen()
+            return screens.index(screen) if screen in screens else type(self).primaryScreen(self)
         if isinstance(widget, QPoint):
             for i, screen in enumerate(screens):
                 if screen.geometry().contains(widget):
                     return i
-        return self.primaryScreen()
+        return type(self).primaryScreen(self)
 
     def _screen(self, target):
-        screens = self._kestrel_app.screens()
-        index = target if isinstance(target, int) else self.screenNumber(target)
+        screens = type(self._kestrel_app).screens()
+        index = target if isinstance(target, int) else type(self).screenNumber(self, target)
         if not 0 <= index < len(screens):
-            index = self.primaryScreen()
+            index = type(self).primaryScreen(self)
         return screens[index] if screens else None
 
     def screen(self, screen=-1):
@@ -85,7 +86,7 @@ class QDesktopWidget(QWidget):
             return None
         if target not in self._screen_widgets:
             widget = QWidget(self)
-            widget.setGeometry(target.geometry())
+            type(widget).setGeometry(widget, type(target).geometry(target))
             self._screen_widgets[target] = widget
         return self._screen_widgets[target]
 

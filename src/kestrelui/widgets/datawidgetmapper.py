@@ -3,6 +3,7 @@
 from enum import IntEnum
 from weakref import ref
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QModelIndex, QObject, QPersistentModelIndex, Qt, QTimer, Signal
 
 from .itemeditorfactory import _read_property, _user_property, _write_property
@@ -46,21 +47,21 @@ class QDataWidgetMapper(QObject):
         for signal, connection in self._connections:
             signal.disconnect(connection)
         self._connections.clear()
-        self.clearMapping()
+        type(self).clearMapping(self)
         self._model = model
         self._root = QPersistentModelIndex()
         self._current = QPersistentModelIndex()
         if model is not None:
-            signals = ((model.dataChanged, self._data_changed), (model.destroyed, self._model_destroyed))
+            signals = ((_signal(model, "dataChanged"), self._data_changed), (_signal(model, "destroyed"), self._model_destroyed))
             for signal, method in signals:
                 self._connections.append((signal, signal.connect(method)))
-            for signal in (model.modelReset, model.rowsInserted, model.rowsRemoved, model.rowsMoved,
-                           model.columnsInserted, model.columnsRemoved, model.columnsMoved, model.layoutChanged):
+            for signal in (_signal(model, "modelReset"), _signal(model, "rowsInserted"), _signal(model, "rowsRemoved"), _signal(model, "rowsMoved"),
+                           _signal(model, "columnsInserted"), _signal(model, "columnsRemoved"), _signal(model, "columnsMoved"), _signal(model, "layoutChanged")):
                 self._connections.append((signal, signal.connect(self._structure_changed)))
         self._announce_index()
 
     def _model_destroyed(self, *_):
-        self.setModel(None)
+        type(self).setModel(self, None)
 
     def rootIndex(self):
         """Return the parent of mapped records."""
@@ -82,7 +83,7 @@ class QDataWidgetMapper(QObject):
         """Choose rows or columns as records and clear the mappings."""
         orientation = Qt.Orientation(orientation)
         if orientation != self._orientation:
-            self.clearMapping()
+            type(self).clearMapping(self)
             self._orientation = orientation
             self._current = QPersistentModelIndex()
             self._announce_index()
@@ -96,7 +97,7 @@ class QDataWidgetMapper(QObject):
         policy = self.SubmitPolicy(policy)
         if policy != self._policy:
             self._policy = policy
-            self.revert()
+            type(self).revert(self)
 
     def itemDelegate(self):
         """Return the delegate responsible for implicit mappings."""
@@ -116,7 +117,7 @@ class QDataWidgetMapper(QObject):
             for widget in self._mappings:
                 if not widget._deleted:
                     widget.installEventFilter(self._delegate)
-        self.revert()
+        type(self).revert(self)
 
     def _delegate_commit(self, widget):
         if self._policy == self.AutoSubmit and widget in self._mappings:
@@ -125,8 +126,8 @@ class QDataWidgetMapper(QObject):
     def addMapping(self, widget, section, propertyName=b""):
         """Map a widget to a field, optionally naming the edited property."""
         section = int(section)
-        self.removeMapping(self.mappedWidgetAt(section))
-        self.removeMapping(widget)
+        type(self).removeMapping(self, type(self).mappedWidgetAt(self, section))
+        type(self).removeMapping(self, widget)
         name = propertyName.decode() if isinstance(propertyName, bytes) else str(propertyName)
         self._mappings[widget] = section, name
         receiver = widget.focusProxy() or widget
@@ -151,7 +152,7 @@ class QDataWidgetMapper(QObject):
     def clearMapping(self):
         """Remove all widget mappings."""
         for widget in list(self._mappings):
-            self.removeMapping(widget)
+            type(self).removeMapping(self, widget)
 
     def mappedWidgetAt(self, section):
         """Return the widget mapped to a section, if present."""
@@ -172,17 +173,17 @@ class QDataWidgetMapper(QObject):
         if self._model is None or position < 0:
             return QModelIndex()
         row, column = (position, section) if self._orientation == Qt.Horizontal else (section, position)
-        return self._model.index(row, column, self.rootIndex())
+        return _virtual(self._model, "index")(row, column, type(self).rootIndex(self))
 
     def currentIndex(self):
         """Return the number of the current record, or -1."""
         return self._current.row() if self._orientation == Qt.Horizontal else self._current.column()
 
     def _announce_index(self):
-        index = self.currentIndex()
+        index = type(self).currentIndex(self)
         if index != self._reported_index:
             self._reported_index = index
-            self.currentIndexChanged.emit(index)
+            _signal(self, "currentIndexChanged").emit(index)
 
     def setCurrentIndex(self, index):
         """Display a record, committing the preceding record in AutoSubmit mode."""
@@ -192,38 +193,38 @@ class QDataWidgetMapper(QObject):
         if self._policy == self.AutoSubmit and self._current.isValid() and not self._submit_fields():
             return
         self._current = QPersistentModelIndex(target)
-        self.revert()
+        type(self).revert(self)
         self._announce_index()
 
     def setCurrentModelIndex(self, index):
         """Display the record containing a cell under the mapper root."""
-        if index.model() is self._model and index.parent() == self.rootIndex():
-            self.setCurrentIndex(index.row() if self._orientation == Qt.Horizontal else index.column())
+        if index.model() is self._model and index.parent() == type(self).rootIndex(self):
+            type(self).setCurrentIndex(self, index.row() if self._orientation == Qt.Horizontal else index.column())
 
     def toFirst(self):
         """Display the first record."""
-        self.setCurrentIndex(0)
+        type(self).setCurrentIndex(self, 0)
 
     def toNext(self):
         """Display the following record."""
-        self.setCurrentIndex(self.currentIndex() + 1)
+        type(self).setCurrentIndex(self, type(self).currentIndex(self) + 1)
 
     def toPrevious(self):
         """Display the preceding record."""
-        self.setCurrentIndex(self.currentIndex() - 1)
+        type(self).setCurrentIndex(self, type(self).currentIndex(self) - 1)
 
     def toLast(self):
         """Display the final record."""
         if self._model is not None:
-            count = self._model.rowCount if self._orientation == Qt.Horizontal else self._model.columnCount
-            self.setCurrentIndex(count(self.rootIndex()) - 1)
+            count = _virtual(self._model, 'rowCount') if self._orientation == Qt.Horizontal else _virtual(self._model, 'columnCount')
+            type(self).setCurrentIndex(self, count(type(self).rootIndex(self)) - 1)
 
     def _populate(self, widget):
         if widget._deleted:
-            self.removeMapping(widget)
+            type(self).removeMapping(self, widget)
             return
         section, name = self._mappings[widget]
-        index = self._index(self.currentIndex(), section)
+        index = self._index(type(self).currentIndex(self), section)
         if not index.isValid():
             return
         if not name and self._delegate is not self._default_delegate:
@@ -242,10 +243,10 @@ class QDataWidgetMapper(QObject):
 
     def _commit(self, widget):
         if widget._deleted:
-            self.removeMapping(widget)
+            type(self).removeMapping(self, widget)
             return True
         section, name = self._mappings[widget]
-        index = self._index(self.currentIndex(), section)
+        index = self._index(type(self).currentIndex(self), section)
         if not index.isValid():
             return False
         prior = self._submitting
@@ -261,7 +262,7 @@ class QDataWidgetMapper(QObject):
             if interpret is not None:
                 interpret()
             value = _read_property(widget, name)
-            return value == index.data(Qt.EditRole) or self._model.setData(index, value, Qt.EditRole)
+            return value == index.data(Qt.EditRole) or _virtual(self._model, "setData")(index, value, Qt.EditRole)
         finally:
             self._submitting = prior
 
@@ -281,16 +282,16 @@ class QDataWidgetMapper(QObject):
             self._populate(widget)
 
     def _structure_changed(self, *_):
-        self.revert()
+        type(self).revert(self)
         self._announce_index()
 
     def _data_changed(self, first, last, roles=None):
-        if self._submitting or first.parent() != self.rootIndex():
+        if self._submitting or first.parent() != type(self).rootIndex(self):
             return
         if roles and Qt.EditRole not in roles and Qt.DisplayRole not in roles:
             return
         for widget, (section, _) in list(self._mappings.items()):
-            index = self._index(self.currentIndex(), section)
+            index = self._index(type(self).currentIndex(self), section)
             if (index.isValid() and first.row() <= index.row() <= last.row()
                     and first.column() <= index.column() <= last.column()):
                 self._populate(widget)

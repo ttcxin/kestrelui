@@ -5,6 +5,8 @@ import sys as _sys
 import re
 import weakref
 
+from kestrelui.core._dispatch import _signal, _virtual
+
 from .eventloop import ThreadData, _current_data, _report_exception, _routing_lock
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, _DeferredDeleteEvent
 from .qt import Qt
@@ -30,29 +32,33 @@ def _method_property(obj, name):
     suffix = name[:1].upper() + name[1:]
     aliases = obj._property_setter_aliases
     setter_name = aliases.get(name, "set" + suffix)
-    setter = getattr(obj, setter_name, None) if setter_name is not None else None
+    cls = type(obj)
+    setter = getattr(cls, setter_name, None) if setter_name is not None else None
+    setter = setter.__get__(obj, cls) if callable(setter) else None
     if setter_name is None or _accepts_arguments(setter, None):
         for getter_name in (name, "is" + suffix, "has" + suffix, "to" + suffix):
-            getter = getattr(obj, getter_name, None)
-            if _accepts_arguments(getter):
-                return getter, setter
+            getter = getattr(cls, getter_name, None)
+            if callable(getter):
+                getter = getter.__get__(obj, cls)
+                if _accepts_arguments(getter):
+                    return getter, setter
     return None, None
 
 
 def _read_named_property(obj, name):
     descriptor = getattr(type(obj), name, None)
     if isinstance(descriptor, Property):
-        return obj.property(name) if descriptor.fget is not None else None
+        return type(obj).property(obj, name) if descriptor.fget is not None else None
     if isinstance(descriptor, property):
         return getattr(obj, name) if descriptor.fget is not None else None
     getter, _ = _method_property(obj, name)
-    return getter() if getter is not None else obj.property(name)
+    return getter() if getter is not None else type(obj).property(obj, name)
 
 
 def _write_named_property(obj, name, value):
     descriptor = getattr(type(obj), name, None)
     if isinstance(descriptor, Property):
-        obj.setProperty(name, value)
+        type(obj).setProperty(obj, name, value)
     elif isinstance(descriptor, property):
         if descriptor.fset is not None:
             setattr(obj, name, value)
@@ -61,7 +67,7 @@ def _write_named_property(obj, name, value):
         if setter is not None:
             setter(value)
         elif getter is None:
-            obj.setProperty(name, value)
+            type(obj).setProperty(obj, name, value)
 
 
 class _QObjectType(type):
@@ -105,7 +111,7 @@ class QObject(metaclass=_QObjectType):
         self._thread_data = _current_data()
         self._parked = False
         if parent is not None:
-            self.setParent(parent)
+            type(self).setParent(self, parent)
 
     def metaObject(self):
         """Return the metadata for the object's Python class."""
@@ -347,7 +353,7 @@ class QObject(metaclass=_QObjectType):
         name = str(name)
         if name != self._object_name:
             self._object_name = name
-            self.objectNameChanged.emit(name)
+            _signal(self, "objectNameChanged").emit(name)
 
     def setProperty(self, name, value):
         """Write a declared property or update a dynamic property."""
@@ -357,7 +363,7 @@ class QObject(metaclass=_QObjectType):
         if isinstance(name, bytes):
             name = name.decode()
         if name == "objectName":
-            self.setObjectName(value)
+            type(self).setObjectName(self, value)
             return True
         descriptor = getattr(type(self), name, None)
         if isinstance(descriptor, Property):
@@ -390,7 +396,7 @@ class QObject(metaclass=_QObjectType):
         if isinstance(name, bytes):
             name = name.decode()
         if name == "objectName":
-            return self.objectName()
+            return type(self).objectName(self)
         if isinstance(getattr(type(self), name, None), Property):
             return getattr(self, name)
         return self._properties.get(name)
@@ -418,7 +424,7 @@ class QObject(metaclass=_QObjectType):
         filterObj._check_alive()
         if filterObj._thread_data is not self._thread_data:
             return
-        self.removeEventFilter(filterObj)
+        type(self).removeEventFilter(self, filterObj)
         self._event_filters.append(weakref.ref(filterObj))
 
     def removeEventFilter(self, obj):
@@ -440,7 +446,7 @@ class QObject(metaclass=_QObjectType):
             if position and not any(ref is item for item in filters):
                 continue
             affinity = self._thread_data if application else receiver._thread_data
-            if handler._thread_data is affinity and handler.eventFilter(receiver, event):
+            if handler._thread_data is affinity and _virtual(handler, "eventFilter")(receiver, event):
                 return True
             if receiver._deleted:
                 return True
@@ -451,15 +457,15 @@ class QObject(metaclass=_QObjectType):
         self._check_alive()
         kind = event.type()
         if kind == QEvent.Timer:
-            self.timerEvent(event)
+            _virtual(self, "timerEvent")(event)
         elif kind in (QEvent.ChildAdded, QEvent.ChildPolished, QEvent.ChildRemoved):
-            self.childEvent(event)
+            _virtual(self, "childEvent")(event)
         elif kind == QEvent.DeferredDelete:
             self._destroy()
         elif kind == QEvent.MetaCall:
             event.invoke(self)
         elif kind >= QEvent.User:
-            self.customEvent(event)
+            _virtual(self, "customEvent")(event)
         else:
             return False
         return True
@@ -586,7 +592,7 @@ class QObject(metaclass=_QObjectType):
                 return
             self._destroying = True
         try:
-            self.destroyed._emit(self, (self,), force=True)
+            _signal(self, "destroyed")._emit(self, (self,), force=True)
         except BaseException:
             _report_exception()
         for child in QObject.children(self):

@@ -28,7 +28,7 @@ class DockDivider(QWidget):
         self._axis = axis
         self._anchor = None
         self.extent = 0
-        self.setCursor(Qt.SplitHCursor if axis == Qt.Horizontal else Qt.SplitVCursor)
+        type(self).setCursor(self, Qt.SplitHCursor if axis == Qt.Horizontal else Qt.SplitVCursor)
 
     def _coordinate(self, event):
         point = event.globalPos()
@@ -49,7 +49,7 @@ class DockDivider(QWidget):
         delta = self._coordinate(event) - start
         if self._area in (Qt.RightDockWidgetArea, Qt.BottomDockWidgetArea):
             delta = -delta
-        owner = self.parentWidget()
+        owner = type(self).parentWidget(self)
         owner._dock_sizes[self._area] = max(1, extent + delta)
         owner._arrange()
         event.accept()
@@ -73,7 +73,7 @@ class DockDivider(QWidget):
         option.initFrom(self)
         option.orientation = self._axis
         with QPainter(self) as painter:
-            self.style().drawPrimitive(DOCK_DIVIDER, option, painter, self)
+            type(self).style(self).drawPrimitive(DOCK_DIVIDER, option, painter, self)
 
 
 @dataclass(eq=False)

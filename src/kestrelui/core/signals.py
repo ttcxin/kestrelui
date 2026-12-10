@@ -6,6 +6,8 @@ from threading import Event, local
 from types import FunctionType, MethodType
 import weakref
 
+from kestrelui.core._dispatch import _virtual
+
 from .eventloop import _current_data, _report_exception, _routing_lock
 from .events import _MetaCallEvent
 from .qt import Qt
@@ -47,14 +49,14 @@ def _meta_signal(source, key):
 def _notify_connection(source, hook, key):
     from .object import QObject
 
-    callback = getattr(type(source), hook)
-    if callback is getattr(QObject, hook):
+    callback = _virtual(source, hook)
+    if getattr(callback, "__func__", None) is getattr(QObject, hook):
         return
     from .metaobject import QMetaMethod
 
     method = QMetaMethod() if key is None else _meta_signal(source, key)[1]
     try:
-        callback(source, method)
+        callback(method)
     except BaseException:
         _report_exception()
 

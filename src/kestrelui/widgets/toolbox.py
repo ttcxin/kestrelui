@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import os
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QEasingCurve, QSize, Qt, Signal, QVariantAnimation
 from kestrelui.gui import QIcon
 
@@ -18,8 +19,8 @@ from .widget import QWidget
 class _Header(QPushButton):
     def __init__(self, parent, icon, text):
         super().__init__(icon, text, parent)
-        self.setFlat(True)
-        self.setFixedHeight(40)
+        type(self).setFlat(self, True)
+        type(self).setFixedHeight(self, 40)
         self.angle = 0.0
         self.divided = False
         self.motion = QVariantAnimation(self)
@@ -36,7 +37,7 @@ class _Header(QPushButton):
         self.motion.stop()
         if self.angle == target:
             return
-        if self.isVisible() and self._kestrel_app.isEffectEnabled(Qt.UI_General) and not os.getenv("KESTRELUI_NO_ANIMATIONS"):
+        if type(self).isVisible(self) and self._kestrel_app.isEffectEnabled(Qt.UI_General) and not os.getenv("KESTRELUI_NO_ANIMATIONS"):
             self.motion.setStartValue(self.angle)
             self.motion.setEndValue(target)
             self.motion.start()
@@ -46,21 +47,21 @@ class _Header(QPushButton):
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key_Return, Qt.Key_Enter):
             if not event.isAutoRepeat():
-                self.click()
+                type(self).click(self)
             event.accept()
         else:
             super().keyPressEvent(event)
 
     def _tab_rule(self):
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         pages = parent._pages
         return parent._qss_rule("tab", {"selected": parent._current_page is not None and
                                         self is parent._current_page.header,
                                         "first": bool(pages) and self is pages[0].header,
                                         "last": bool(pages) and self is pages[-1].header,
-                                        "only-one": len(pages) == 1, "hover": self.underMouse(),
-                                        "pressed": self.isDown(), "disabled": not self.isEnabled(),
-                                        "enabled": self.isEnabled()})
+                                        "only-one": len(pages) == 1, "hover": type(self).underMouse(self),
+                                        "pressed": type(self).isDown(self), "disabled": not type(self).isEnabled(self),
+                                        "enabled": type(self).isEnabled(self)})
 
     def changeEvent(self, event):
         """Apply a styled tab height to the accordion header."""
@@ -69,23 +70,23 @@ class _Header(QPushButton):
 
             part = self._tab_rule() if self._qss_context is not None else None
             height = dimensions(self, part, QSize(0, 40)).height() if part is not None and part.get("height") is not None else 40
-            self.setFixedHeight(height)
+            type(self).setFixedHeight(self, height)
         super().changeEvent(event)
 
     def sizeHint(self):
         size = super().sizeHint()
-        return QSize(size.width() + 20, self.minimumHeight())
+        return QSize(size.width() + 20, type(self).minimumHeight(self))
 
     def minimumSizeHint(self):
-        return QSize(64, self.minimumHeight())
+        return QSize(64, type(self).minimumHeight(self))
 
     def paintEvent(self, event):
         from .style import QStyleOptionButton
 
         button = QStyleOptionButton()
-        self.initStyleOption(button)
+        type(self).initStyleOption(self, button)
         option = QStyleOptionToolBox(button)
-        box = self.parentWidget()
+        box = type(self).parentWidget(self)
         index = next(i for i, page in enumerate(box._pages) if page.header is self)
         current = box.currentIndex()
         if box.count() == 1:
@@ -130,12 +131,12 @@ class QToolBox(_WidgetProperties, QFrame):
         self._pages = []
         self._current_page = None
         self._column = QVBoxLayout(self)
-        self._column.setContentsMargins(0, 0, 0, 0)
-        self._column.setSpacing(0)
+        type(self._column).setContentsMargins(self._column, 0, 0, 0, 0)
+        type(self._column).setSpacing(self._column, 0)
 
     def addItem(self, widget, *args):
         """Append a page with text or with an icon and text."""
-        return self.insertItem(-1, widget, *args)
+        return type(self).insertItem(self, -1, widget, *args)
 
     def insertItem(self, index, widget, *args):
         """Insert a page and return its final index."""
@@ -145,11 +146,11 @@ class QToolBox(_WidgetProperties, QFrame):
             icon, label = args
         else:
             raise TypeError("expected label or icon and label")
-        existing = self.indexOf(widget)
+        existing = type(self).indexOf(self, widget)
         if existing != -1:
             return existing
-        if not 0 <= index < self.count():
-            index = self.count()
+        if not 0 <= index < type(self).count(self):
+            index = type(self).count(self)
         header = _Header(self, icon, label)
         header.divided = index > 0
         if index == 0 and self._pages:
@@ -158,23 +159,23 @@ class QToolBox(_WidgetProperties, QFrame):
             previous.update()
         row = QHBoxLayout()
         page = _Page(widget, header, row)
-        page.align_content(self.layoutDirection())
+        page.align_content(type(self).layoutDirection(self))
         self._pages.insert(index, page)
         widget.hide()
         self._column.insertWidget(2 * index, header)
         self._column.insertLayout(2 * index + 1, row, 1)
         row.addWidget(widget)
-        header.clicked.connect(lambda: self.setCurrentWidget(widget))
+        header.clicked.connect(lambda: type(self).setCurrentWidget(self, widget))
         widget.destroyed.connect(self._page_destroyed)
         for first, second in zip(self._pages, self._pages[1:]):
-            self.setTabOrder(first.header, second.header)
+            type(self).setTabOrder(first.header, second.header)
         if self._current_page is None:
-            self.setCurrentIndex(index)
-        self.itemInserted(index)
+            type(self).setCurrentIndex(self, index)
+        type(self).itemInserted(self, index)
         return index
 
     def _page_destroyed(self, widget):
-        index = self.indexOf(widget)
+        index = type(self).indexOf(self, widget)
         if not self._destroying and not self._deleted and index >= 0:
             self._remove(index, destroying=True)
 
@@ -201,10 +202,10 @@ class QToolBox(_WidgetProperties, QFrame):
         if self._current_page is page:
             self._current_page = None
             if self._pages:
-                self.setCurrentIndex(min(index, self.count() - 1))
+                type(self).setCurrentIndex(self, min(index, type(self).count(self) - 1))
             else:
-                self.currentChanged.emit(-1)
-        self.itemRemoved(index)
+                _signal(self, "currentChanged").emit(-1)
+        type(self).itemRemoved(self, index)
 
     def itemInserted(self, index):
         """Run subclass logic after inserting a page."""
@@ -213,7 +214,7 @@ class QToolBox(_WidgetProperties, QFrame):
         """Run subclass logic after removing a page."""
 
     def _page(self, index):
-        return self._pages[index] if 0 <= index < self.count() else None
+        return self._pages[index] if 0 <= index < type(self).count(self) else None
 
     def count(self):
         """Return the number of pages."""
@@ -234,11 +235,11 @@ class QToolBox(_WidgetProperties, QFrame):
 
     def currentIndex(self):
         """Return the index of the open page, or -1."""
-        return self.indexOf(self.currentWidget())
+        return type(self).indexOf(self, type(self).currentWidget(self))
 
     def setCurrentWidget(self, widget):
         """Open an existing page."""
-        self.setCurrentIndex(self.indexOf(widget))
+        type(self).setCurrentIndex(self, type(self).indexOf(self, widget))
 
     def setCurrentIndex(self, index):
         """Open the page at index and close the previous page."""
@@ -252,7 +253,7 @@ class QToolBox(_WidgetProperties, QFrame):
             old.widget.hide()
         page.header.set_open(True)
         type(page.widget).show(page.widget)
-        self.currentChanged.emit(index)
+        _signal(self, "currentChanged").emit(index)
 
     def isItemEnabled(self, index):
         """Return whether the page header is enabled."""
@@ -266,9 +267,9 @@ class QToolBox(_WidgetProperties, QFrame):
             return
         page.header.setEnabled(enabled)
         if not enabled and page is self._current_page:
-            for i in (*range(index + 1, self.count()), *range(index - 1, -1, -1)):
-                if self.isItemEnabled(i):
-                    self.setCurrentIndex(i)
+            for i in (*range(index + 1, type(self).count(self)), *range(index - 1, -1, -1)):
+                if type(self).isItemEnabled(self, i):
+                    type(self).setCurrentIndex(self, i)
                     break
 
     def itemText(self, index):
@@ -292,13 +293,13 @@ class QToolBox(_WidgetProperties, QFrame):
         page = self._page(index)
         if page:
             page.header.setIcon(icon)
-            page.align_content(self.layoutDirection())
+            page.align_content(type(self).layoutDirection(self))
 
     def changeEvent(self, event):
         """Realign page insets when the reading direction changes."""
         if event.type() == QEvent.LayoutDirectionChange:
             for page in self._pages:
-                page.align_content(self.layoutDirection())
+                page.align_content(type(self).layoutDirection(self))
         super().changeEvent(event)
 
     def itemToolTip(self, index):

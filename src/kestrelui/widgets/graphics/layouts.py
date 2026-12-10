@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from itertools import count as _count
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
 from kestrelui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
 from kestrelui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
@@ -133,7 +134,7 @@ class QGraphicsLayoutItem:
     def setSizePolicy(self, *args):
         """Set this item's sizing policy on both axes."""
         self._layout_policy = QSizePolicy(*args)
-        self.updateGeometry()
+        _virtual(self, "updateGeometry")()
 
     def sizeHint(self, which, constraint=None):
         """Return an unmodified size hint for subclasses to specialize."""
@@ -146,13 +147,13 @@ class QGraphicsLayoutItem:
         constraint = QSizeF() if constraint is None else QSizeF(constraint)
 
         def resolve(hint, fallback):
-            raw = self.sizeHint(hint, constraint)
+            raw = _virtual(self, "sizeHint")(hint, constraint)
             explicit = self._layout_hints.get(hint, QSizeF())
             return tuple(value if value >= 0 else result if result >= 0 else fallback
                          for value, result in zip(_dimensions(explicit), _dimensions(raw)))
 
         if which not in _HINTS:
-            return QSizeF(self.sizeHint(which, constraint))
+            return QSizeF(_virtual(self, "sizeHint")(which, constraint))
         key = _dimensions(constraint)
         if key not in self._hint_cache:
             raw = [resolve(hint, fallback) for hint, fallback in zip(_HINTS, (0, 0, _MAX_SIZE))]
@@ -181,7 +182,7 @@ class QGraphicsLayoutItem:
         size = _size(args)
         if self._layout_hints.get(hint) != size:
             self._layout_hints[hint] = size
-            self.updateGeometry()
+            _virtual(self, "updateGeometry")()
 
     def setMinimumSize(self, *args):
         """Set the explicit minimum size."""
@@ -197,15 +198,15 @@ class QGraphicsLayoutItem:
 
     def minimumSize(self):
         """Return the resolved minimum size."""
-        return self.effectiveSizeHint(Qt.MinimumSize)
+        return type(self).effectiveSizeHint(self, Qt.MinimumSize)
 
     def preferredSize(self):
         """Return the resolved preferred size."""
-        return self.effectiveSizeHint(Qt.PreferredSize)
+        return type(self).effectiveSizeHint(self, Qt.PreferredSize)
 
     def maximumSize(self):
         """Return the resolved maximum size."""
-        return self.effectiveSizeHint(Qt.MaximumSize)
+        return type(self).effectiveSizeHint(self, Qt.MaximumSize)
 
     def updateGeometry(self):
         """Invalidate the parent layout after a size-hint change."""
@@ -217,7 +218,7 @@ class QGraphicsLayoutItem:
     def setGeometry(self, rect):
         """Record the rectangle allocated by the parent layout."""
         rect = QRectF(rect)
-        size = rect.size().expandedTo(self.minimumSize()).boundedTo(self.maximumSize())
+        size = rect.size().expandedTo(type(self).minimumSize(self)).boundedTo(type(self).maximumSize(self))
         self._layout_geometry = QRectF(rect.topLeft(), size)
 
     def geometry(self):
@@ -230,7 +231,7 @@ class QGraphicsLayoutItem:
 
     def contentsRect(self):
         """Return the allocated rectangle after excluding margins."""
-        return _margined(self.geometry(), self.getContentsMargins())
+        return _margined(type(self).geometry(self), type(self).getContentsMargins(self))
 
 
 def _size_components():
@@ -267,12 +268,12 @@ class QGraphicsLayout(QGraphicsLayoutItem):
         if parent is not None and not parent.isLayout():
             parent.setLayout(self)
         else:
-            self.setParentLayoutItem(parent)
+            type(self).setParentLayoutItem(self, parent)
 
     def setContentsMargins(self, left, top, right, bottom):
         """Reserve layout margins along each edge."""
         self._margins = tuple(max(0., float(value)) for value in (left, top, right, bottom))
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def getContentsMargins(self):
         """Return left, top, right, and bottom layout margins."""
@@ -293,7 +294,7 @@ class QGraphicsLayout(QGraphicsLayoutItem):
     def invalidate(self):
         """Mark this layout dirty and arrange it on the next activation."""
         self._activated = False
-        self.updateGeometry()
+        _virtual(self, "updateGeometry")()
 
     def isActivated(self):
         """Return whether geometry has been calculated since invalidation."""
@@ -302,21 +303,21 @@ class QGraphicsLayout(QGraphicsLayoutItem):
     def activate(self):
         """Recalculate geometry if it was invalidated."""
         if not self._activated:
-            parent = self.parentLayoutItem()
-            rect = parent.contentsRect() if parent is not None and not parent.isLayout() else self.geometry()
-            self.setGeometry(rect)
+            parent = type(self).parentLayoutItem(self)
+            rect = parent.contentsRect() if parent is not None and not parent.isLayout() else type(self).geometry(self)
+            _virtual(self, "setGeometry")(rect)
 
     def setGeometry(self, rect):
         """Apply the layout's allocated rectangle and arrange its contents."""
         super().setGeometry(rect)
         self._activated = True
-        self._arrange(self.contentsRect())
+        self._arrange(type(self).contentsRect(self))
 
     def _arrange(self, rect):
         pass
 
     def _owner_widget(self):
-        parent = self.parentLayoutItem()
+        parent = type(self).parentLayoutItem(self)
         while parent is not None and parent.isLayout():
             parent = parent.parentLayoutItem()
         return parent
@@ -325,8 +326,8 @@ class QGraphicsLayout(QGraphicsLayoutItem):
         owner = self._owner_widget()
         if owner is None:
             return
-        for index in range(self.count()):
-            item = self.itemAt(index)
+        for index in range(_virtual(self, "count")()):
+            item = _virtual(self, "itemAt")(index)
             if item.isLayout():
                 item._reparent_children()
             elif item.graphicsItem() is not None:
@@ -373,7 +374,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
     def setOrientation(self, orientation):
         """Change the layout's direction."""
         self._orientation = Qt.Orientation(orientation)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def count(self):
         """Return the number of managed items, excluding stretch gaps."""
@@ -389,27 +390,27 @@ class QGraphicsLinearLayout(QGraphicsLayout):
 
     def addItem(self, item):
         """Append a layout item."""
-        self.insertItem(-1, item)
+        type(self).insertItem(self, -1, item)
 
     def insertItem(self, index, item):
         """Insert a layout item before the indexed entry; a negative index appends."""
         if item is self:
             return
         if self._entry(item) is not None:
-            self.removeItem(item)
-        self.addChildLayoutItem(item)
+            type(self).removeItem(self, item)
+        type(self).addChildLayoutItem(self, item)
         self._entries.insert(len(self._entries) if index < 0 else index, _LinearEntry(item))
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def addStretch(self, stretch=1):
         """Append a flexible gap with the given stretch weight."""
-        self.insertStretch(-1, stretch)
+        type(self).insertStretch(self, -1, stretch)
 
     def insertStretch(self, index, stretch=1):
         """Insert a flexible gap at the given position."""
         self._entries.insert(len(self._entries) if index < 0 else index,
                              _LinearEntry(None, max(0, int(stretch))))
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def removeItem(self, item):
         """Remove the item without deleting it."""
@@ -417,13 +418,13 @@ class QGraphicsLinearLayout(QGraphicsLayout):
         if entry is not None:
             self._entries.remove(entry)
             item.setParentLayoutItem(None)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def removeAt(self, index):
         """Remove the managed item at the given index."""
-        item = self.itemAt(index)
+        item = _virtual(self, "itemAt")(index)
         if item is not None:
-            self.removeItem(item)
+            type(self).removeItem(self, item)
 
     def spacing(self):
         """Return the default gap between neighboring entries."""
@@ -432,7 +433,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
     def setSpacing(self, spacing):
         """Set the default gap in logical pixels."""
         self._spacing = 8. if spacing < 0 else float(spacing)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def itemSpacing(self, index):
         """Return the gap following an entry."""
@@ -443,7 +444,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
         """Override the gap following an entry."""
         if 0 <= index < len(self._entries):
             self._entries[index].spacing = None if spacing < 0 else float(spacing)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def stretchFactor(self, item):
         """Return the item's explicit stretch weight."""
@@ -455,7 +456,7 @@ class QGraphicsLinearLayout(QGraphicsLayout):
         entry = self._entry(item)
         if entry is not None:
             entry.stretch = max(0, int(stretch))
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def alignment(self, item):
         """Return the item's alignment in its allocated cell."""
@@ -467,10 +468,10 @@ class QGraphicsLinearLayout(QGraphicsLayout):
         entry = self._entry(item)
         if entry is not None:
             entry.alignment = Qt.Alignment(alignment)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def _gaps(self):
-        return [self.itemSpacing(index) if first.item is not None and second.item is not None else 0
+        return [type(self).itemSpacing(self, index) if first.item is not None and second.item is not None else 0
                 for index, (first, second) in enumerate(zip(self._entries, self._entries[1:]))]
 
     def sizeHint(self, which, constraint=None):
@@ -550,23 +551,23 @@ class QGraphicsGridLayout(QGraphicsLayout):
             alignment = args[-1]
         if item is self or row < 0 or column < 0 or rowSpan < 1 or columnSpan < 1:
             return
-        self.removeItem(item)
-        self.addChildLayoutItem(item)
+        type(self).removeItem(self, item)
+        type(self).addChildLayoutItem(self, item)
         self._entries.append(_GridEntry(item, row, column, rowSpan, columnSpan, Qt.Alignment(alignment)))
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def removeItem(self, item):
         """Remove an item without deleting it."""
         for index, entry in enumerate(self._entries):
             if item is entry.item:
-                self.removeAt(index)
+                _virtual(self, "removeAt")(index)
                 break
 
     def removeAt(self, index):
         """Remove an item using its insertion index."""
         if 0 <= index < len(self._entries):
             self._entries.pop(index).item.setParentLayoutItem(None)
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def _track_count(self, axis):
         indices = [entry.column + entry.columns if axis == 0 else entry.row + entry.rows
@@ -584,7 +585,7 @@ class QGraphicsGridLayout(QGraphicsLayout):
     def setSpacing(self, spacing):
         """Set both the horizontal and vertical gap."""
         self._spacing = [float(spacing) if spacing >= 0 else 8.] * 2
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def horizontalSpacing(self):
         """Return default column spacing."""
@@ -593,7 +594,7 @@ class QGraphicsGridLayout(QGraphicsLayout):
     def setHorizontalSpacing(self, spacing):
         """Set the default column spacing."""
         self._spacing[0] = float(spacing) if spacing >= 0 else 8.
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def verticalSpacing(self):
         """Return default row spacing."""
@@ -602,7 +603,7 @@ class QGraphicsGridLayout(QGraphicsLayout):
     def setVerticalSpacing(self, spacing):
         """Set the default row spacing."""
         self._spacing[1] = float(spacing) if spacing >= 0 else 8.
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def alignment(self, item):
         """Return an item's explicit alignment."""
@@ -613,7 +614,7 @@ class QGraphicsGridLayout(QGraphicsLayout):
         for entry in self._entries:
             if entry.item is item:
                 entry.alignment = Qt.Alignment(alignment)
-                self.invalidate()
+                _virtual(self, "invalidate")()
                 break
 
     def _sizes(self, axis):
@@ -803,22 +804,22 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
                 if item is first or item is second:
                     del self._anchors[anchor]
                     anchor._destroy()
-            self.invalidate()
+            _virtual(self, "invalidate")()
 
     def addAnchor(self, first, firstEdge, second, secondEdge):
         """Constrain a pair of edges or centers on the same axis."""
         if first is second or (firstEdge >= Qt.AnchorTop) != (secondEdge >= Qt.AnchorTop):
             return None
-        existing = self.anchor(first, firstEdge, second, secondEdge)
+        existing = type(self).anchor(self, first, firstEdge, second, secondEdge)
         if existing is not None:
             return existing
         for item in (first, second):
             if item is not self and item not in self._items:
-                self.addChildLayoutItem(item)
+                type(self).addChildLayoutItem(self, item)
                 self._items.append(item)
         anchor = QGraphicsAnchor(self)
         self._anchors[anchor] = first, firstEdge, second, secondEdge
-        self.invalidate()
+        _virtual(self, "invalidate")()
         return anchor
 
     def anchor(self, first, firstEdge, second, secondEdge):
@@ -831,22 +832,22 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
         """Constrain matching outside edges along the selected axes."""
         if orientations & Qt.Horizontal:
             for edge in (Qt.AnchorLeft, Qt.AnchorRight):
-                self.addAnchor(first, edge, second, edge)
+                type(self).addAnchor(self, first, edge, second, edge)
         if orientations & Qt.Vertical:
             for edge in (Qt.AnchorTop, Qt.AnchorBottom):
-                self.addAnchor(first, edge, second, edge)
+                type(self).addAnchor(self, first, edge, second, edge)
 
     def addCornerAnchors(self, first, firstCorner, second, secondCorner):
         """Constrain a pair of corners along both axes."""
         edges = ((Qt.AnchorLeft, Qt.AnchorTop), (Qt.AnchorRight, Qt.AnchorTop),
                  (Qt.AnchorLeft, Qt.AnchorBottom), (Qt.AnchorRight, Qt.AnchorBottom))
         for first_edge, second_edge in zip(edges[int(firstCorner)], edges[int(secondCorner)]):
-            self.addAnchor(first, first_edge, second, second_edge)
+            type(self).addAnchor(self, first, first_edge, second, second_edge)
 
     def setSpacing(self, spacing):
         """Set the default anchor spacing along both axes."""
         self._spacing = [float(spacing)] * 2
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def horizontalSpacing(self):
         """Return the default spacing of horizontal anchors."""
@@ -855,7 +856,7 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
     def setHorizontalSpacing(self, spacing):
         """Set the default spacing of horizontal anchors."""
         self._spacing[0] = float(spacing)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def verticalSpacing(self):
         """Return the default spacing of vertical anchors."""
@@ -864,7 +865,7 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
     def setVerticalSpacing(self, spacing):
         """Set the default spacing of vertical anchors."""
         self._spacing[1] = float(spacing)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def sizeHint(self, which, constraint=None):
         """Estimate layout size from anchored item sizes and layout margins."""
@@ -970,9 +971,9 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         self._polished_graphics = False
         QGraphicsLayoutItem.__init__(self)
         QGraphicsObject.__init__(self, parent)
-        self.setGraphicsItem(self)
+        type(self).setGraphicsItem(self, self)
         if self._window_flags & Qt.Window:
-            self.setFlag(self.ItemIsPanel)
+            type(self).setFlag(self, self.ItemIsPanel)
 
     @staticmethod
     def _normalized_window_flags(flags):
@@ -997,12 +998,12 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         """Update window flags, panel participation, and frame geometry."""
         flags = self._normalized_window_flags(flags)
         if self._window_flags != flags:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._window_flags = flags
-            self.setFlag(self.ItemIsPanel, bool(flags & Qt.Window))
-            if self._scene is not None and self._scene.activePanel() is self and not self.isPanel():
+            type(self).setFlag(self, self.ItemIsPanel, bool(flags & Qt.Window))
+            if self._scene is not None and self._scene.activePanel() is self and not type(self).isPanel(self):
                 self._scene.setActivePanel(None)
-            self.update()
+            type(self).update(self)
 
 
     def windowType(self):
@@ -1018,18 +1019,18 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         title = str(title)
         if title != self._window_title:
             self._window_title = title
-            self.sceneEvent(QEvent(QEvent.WindowTitleChange))
-            self.update()
+            _virtual(self, "sceneEvent")(QEvent(QEvent.WindowTitleChange))
+            type(self).update(self)
 
     def isActiveWindow(self):
         """Return whether this widget's window is the active scene window."""
-        return self._scene is not None and self.window() is not None and self.window() is self._scene.activeWindow()
+        return self._scene is not None and type(self).window(self) is not None and type(self).window(self) is self._scene.activeWindow()
 
     def getWindowFrameMargins(self):
         """Return left, top, right, and bottom frame margins."""
         if self._frame_margins is not None:
             return self._frame_margins
-        if (not self.isWindow() or self.windowType() in (Qt.Popup, Qt.ToolTip)
+        if (not type(self).isWindow(self) or type(self).windowType(self) in (Qt.Popup, Qt.ToolTip)
                 or self._window_flags & Qt.FramelessWindowHint):
             return (0., 0., 0., 0.)
         return (4., 25., 4., 4.)
@@ -1040,41 +1041,41 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             margins = args[0]
             args = margins.left(), margins.top(), margins.right(), margins.bottom()
         left, top, right, bottom = map(float, args)
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._frame_margins = left, top, right, bottom
-        self.update()
+        type(self).update(self)
 
     def unsetWindowFrameMargins(self):
         """Restore frame margins selected by the window flags."""
         if self._frame_margins is not None:
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             self._frame_margins = None
-            self.update()
+            type(self).update(self)
 
     def windowFrameRect(self):
         """Return the entire window frame in local coordinates."""
-        left, top, right, bottom = self.getWindowFrameMargins()
-        return self.rect().adjusted(-left, -top, right, bottom)
+        left, top, right, bottom = type(self).getWindowFrameMargins(self)
+        return type(self).rect(self).adjusted(-left, -top, right, bottom)
 
     def windowFrameGeometry(self):
         """Return frame geometry in the parent's coordinate system."""
-        return self.windowFrameRect().translated(self.pos())
+        return type(self).windowFrameRect(self).translated(self.pos())
 
     def windowFrameSectionAt(self, pos):
         """Identify the resize border or title area containing a local point."""
-        frame = self.windowFrameRect()
+        frame = type(self).windowFrameRect(self)
         if not frame.contains(pos):
             return Qt.NoSection
-        left, top, right, bottom = self.getWindowFrameMargins()
+        left, top, right, bottom = type(self).getWindowFrameMargins(self)
         border = max(left, right, bottom)
         x, y = pos.x(), pos.y()
-        if y >= self.rect().bottom():
-            return Qt.BottomLeftSection if x < 0 else Qt.BottomRightSection if x >= self.rect().right() else Qt.BottomSection
+        if y >= type(self).rect(self).bottom():
+            return Qt.BottomLeftSection if x < 0 else Qt.BottomRightSection if x >= type(self).rect(self).right() else Qt.BottomSection
         if y <= frame.top() + border:
-            return Qt.TopLeftSection if x < 0 else Qt.TopRightSection if x >= self.rect().right() else Qt.TopSection
+            return Qt.TopLeftSection if x < 0 else Qt.TopRightSection if x >= type(self).rect(self).right() else Qt.TopSection
         if x < 0:
             return Qt.LeftSection
-        if x >= self.rect().right():
+        if x >= type(self).rect(self).right():
             return Qt.RightSection
         return Qt.TitleBarArea if y < 0 and top else Qt.NoSection
 
@@ -1082,13 +1083,13 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         """Initialize a style option using the widget's palette, geometry and state."""
         from ..style import QStyle
 
-        option.rect = self.rect().toAlignedRect()
+        option.rect = type(self).rect(self).toAlignedRect()
         option.direction = type(self).layoutDirection(self)
         option.palette = type(self).palette(self)
-        option.state = QStyle.State_Enabled if self.isEnabled() else QStyle.State_None
-        if self.hasFocus():
+        option.state = QStyle.State_Enabled if type(self).isEnabled(self) else QStyle.State_None
+        if type(self).hasFocus(self):
             option.state |= QStyle.State_HasFocus
-        if self.isActiveWindow():
+        if type(self).isActiveWindow(self):
             option.state |= QStyle.State_Active
         from kestrelui.gui import QFontMetrics
         option.fontMetrics = QFontMetrics(type(self).font(self))
@@ -1100,7 +1101,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         _draw_window_frame(painter, option, self, getattr(option, "_frame_style_widget", None) or widget)
 
     def _frame_close_rect(self, direction):
-        frame = self.windowFrameRect()
+        frame = type(self).windowFrameRect(self)
         title_height = -frame.top()
         if not self._window_flags & Qt.WindowCloseButtonHint or title_height < 8 or frame.width() < 24:
             return QRectF()
@@ -1113,13 +1114,13 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         kind = event.type()
         if kind == QEvent.GraphicsSceneMousePress and event.button() == Qt.LeftButton:
             section = type(self).windowFrameSectionAt(self, event.pos())
-            if section == Qt.NoSection or self.rect().contains(event.pos()):
+            if section == Qt.NoSection or type(self).rect(self).contains(event.pos()):
                 return False
             if self._frame_close_rect(type(self).layoutDirection(self)).contains(event.pos()):
                 self._frame_close_pressed = True
-                self.update()
+                type(self).update(self)
             else:
-                self._frame_drag = section, event.scenePos(), self.geometry()
+                self._frame_drag = section, event.scenePos(), type(self).geometry(self)
             if self._scene is not None:
                 self._scene.setActiveWindow(self)
             event.accept()
@@ -1127,7 +1128,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         if self._frame_close_pressed:
             if kind == QEvent.GraphicsSceneMouseRelease and event.button() == Qt.LeftButton:
                 self._frame_close_pressed = False
-                self.update()
+                type(self).update(self)
                 if self._frame_close_rect(type(self).layoutDirection(self)).contains(event.pos()):
                     type(self).close(self)
             event.accept()
@@ -1145,7 +1146,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         delta = event.scenePos() - initial if parent is None else (
             parent.mapFromScene(event.scenePos()) - parent.mapFromScene(initial))
         if section == Qt.TitleBarArea:
-            self.setPos(geometry.topLeft() + delta)
+            type(self).setPos(self, geometry.topLeft() + delta)
         else:
             left = section in (Qt.LeftSection, Qt.TopLeftSection, Qt.BottomLeftSection)
             right = section in (Qt.RightSection, Qt.TopRightSection, Qt.BottomRightSection)
@@ -1153,10 +1154,10 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             bottom = section in (Qt.BottomSection, Qt.BottomLeftSection, Qt.BottomRightSection)
             size = QSizeF(geometry.width() + (right - left) * delta.x(),
                           geometry.height() + (bottom - top) * delta.y())
-            size = size.expandedTo(self.minimumSize()).boundedTo(self.maximumSize())
+            size = size.expandedTo(type(self).minimumSize(self)).boundedTo(type(self).maximumSize(self))
             origin = geometry.topLeft() + QPointF(geometry.width() - size.width() if left else 0,
                                                    geometry.height() - size.height() if top else 0)
-            self.setGeometry(QRectF(origin, size))
+            _virtual(self, "setGeometry")(QRectF(origin, size))
         event.accept()
         return True
 
@@ -1167,11 +1168,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def setFocusPolicy(self, policy):
         """Set the focus policy and synchronize the focusable item flag."""
         self._widget_focus_policy = Qt.FocusPolicy(policy)
-        self.setFlag(self.ItemIsFocusable, policy != Qt.NoFocus)
+        type(self).setFlag(self, self.ItemIsFocusable, policy != Qt.NoFocus)
 
     def focusWidget(self):
         """Return the focused graphics widget in this widget's subtree."""
-        item = self.focusItem()
+        item = type(self).focusItem(self)
         return item if item is not None and item.isWidget() else None
 
     def focusNextPrevChild(self, next):
@@ -1188,7 +1189,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         """Return the explicit or inherited graphics-widget font."""
         from ..application import QApplication
 
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         inherited = (type(parent).font(parent) if parent is not None else
                      self._scene.font() if self._scene is not None else QApplication.font())
         return _QFont(self._widget_font or inherited)
@@ -1202,7 +1203,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         """Return the explicit or inherited graphics-widget palette."""
         from ..application import QApplication
 
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         inherited = (type(parent).palette(parent) if parent is not None else
                      self._scene.palette() if self._scene is not None else QApplication.palette())
         return _QPalette(self._widget_palette or inherited)
@@ -1222,7 +1223,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         """Set the style used to paint this graphics widget."""
         if style is not self._widget_style:
             self._widget_style = style
-            self.sceneEvent(QEvent(QEvent.StyleChange))
+            _virtual(self, "sceneEvent")(QEvent(QEvent.StyleChange))
 
     def layoutDirection(self):
         """Return the explicit or inherited graphics layout direction."""
@@ -1230,14 +1231,14 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
         if self._widget_direction is not None:
             return self._widget_direction
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         return type(parent).layoutDirection(parent) if parent is not None else QApplication.layoutDirection()
 
     def setLayoutDirection(self, direction):
         """Set a local layout direction, or restore inheritance for Auto."""
         direction = Qt.LayoutDirection(direction)
         if direction == Qt.LayoutDirectionAuto:
-            self.unsetLayoutDirection()
+            type(self).unsetLayoutDirection(self)
         elif direction != self._widget_direction:
             self._widget_direction = direction
             self._widget_attributes.add(Qt.WA_SetLayoutDirection)
@@ -1262,7 +1263,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def setAutoFillBackground(self, enabled):
         """Enable automatic painting with the palette's Window brush."""
         self._auto_fill = bool(enabled)
-        self.update()
+        type(self).update(self)
 
     def testAttribute(self, attribute):
         """Return whether the graphics-widget attribute is set."""
@@ -1276,9 +1277,9 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         else:
             self._widget_attributes.discard(attribute)
         if attribute == Qt.WA_LayoutUsesWidgetRect:
-            self.updateGeometry()
+            _virtual(self, "updateGeometry")()
         else:
-            self.update()
+            type(self).update(self)
 
     def actions(self):
         """Return associated actions in insertion order."""
@@ -1286,29 +1287,29 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def addAction(self, action):
         """Associate an action at the end of the widget's action list."""
-        self.insertAction(None, action)
+        type(self).insertAction(self, None, action)
 
     def addActions(self, actions):
         """Associate a sequence of actions."""
-        self.insertActions(None, actions)
+        type(self).insertActions(self, None, actions)
 
     def insertAction(self, before, action):
         """Insert an action before another action or append it."""
         if action is None or before is action:
             return
         if action in self._graphics_actions:
-            self.removeAction(action)
+            type(self).removeAction(self, action)
         index = self._graphics_actions.index(before) if before in self._graphics_actions else len(self._graphics_actions)
         self._graphics_actions.insert(index, action)
         if self._scene is not None:
             self._scene._action_widgets[self] = None
         action._graphics_widgets[self] = None
-        type(self).event(self, _QActionEvent(QEvent.ActionAdded, action, before))
+        _virtual(self, "event")(_QActionEvent(QEvent.ActionAdded, action, before))
 
     def insertActions(self, before, actions):
         """Insert several actions in order at the given position."""
         for action in actions:
-            self.insertAction(before, action)
+            type(self).insertAction(self, before, action)
 
     def removeAction(self, action):
         """Remove the association between an action and this widget."""
@@ -1317,15 +1318,15 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             if not self._graphics_actions and self._scene is not None:
                 self._scene._action_widgets.pop(self, None)
             action._graphics_widgets.pop(self, None)
-            type(self).event(self, _QActionEvent(QEvent.ActionRemoved, action))
+            _virtual(self, "event")(_QActionEvent(QEvent.ActionRemoved, action))
 
     def _matches_shortcut_context(self, context):
         focus = self._scene.focusItem()
         if context == Qt.WidgetShortcut:
             return focus is self
         if context == Qt.WidgetWithChildrenShortcut:
-            return focus is self or focus is not None and self.isAncestorOf(focus)
-        return context == Qt.ApplicationShortcut or self.panel() is self._scene.activePanel()
+            return focus is self or focus is not None and type(self).isAncestorOf(self, focus)
+        return context == Qt.ApplicationShortcut or type(self).panel(self) is self._scene.activePanel()
 
     def _shortcuts(self):
         return self._pending_shortcuts if self._scene is None else self._scene._shortcut_items
@@ -1362,11 +1363,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def close(self):
         """Send a close event and hide or delete the widget if accepted."""
         event = _QCloseEvent()
-        self.sceneEvent(event)
+        _virtual(self, "sceneEvent")(event)
         if event.isAccepted():
-            self.hide()
-            if self.testAttribute(Qt.WA_DeleteOnClose):
-                self.deleteLater()
+            type(self).hide(self)
+            if type(self).testAttribute(self, Qt.WA_DeleteOnClose):
+                type(self).deleteLater(self)
         return event.isAccepted()
 
     def closeEvent(self, event):
@@ -1375,11 +1376,11 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def setVisible(self, visible):
         """Change visibility and send show or hide notifications."""
-        previous = self.isVisible()
+        previous = type(self).isVisible(self)
         super().setVisible(visible)
-        current = self.isVisible()
+        current = type(self).isVisible(self)
         if current != previous:
-            self.sceneEvent(QEvent(QEvent.Show if current else QEvent.Hide))
+            _virtual(self, "sceneEvent")(QEvent(QEvent.Show if current else QEvent.Hide))
             if self._scene is not None:
                 self._scene._enforce_modal_panel()
 
@@ -1403,7 +1404,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         self._frame_drag = None
         if self._frame_close_pressed:
             self._frame_close_pressed = False
-            self.update()
+            type(self).update(self)
         event.accept()
 
     def grabKeyboardEvent(self, event):
@@ -1417,18 +1418,18 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def _ensure_graphics_polished(self):
         if not self._polished_graphics:
             self._polished_graphics = True
-            self.sceneEvent(QEvent(QEvent.Polish))
+            _virtual(self, "sceneEvent")(QEvent(QEvent.Polish))
 
     def polishEvent(self):
         """Prepare geometry and schedule initial painting."""
-        self.updateGeometry()
+        _virtual(self, "updateGeometry")()
 
     def changeEvent(self, event):
         """Refresh layout for style changes and repaint inherited properties."""
         if event.type() in (QEvent.FontChange, QEvent.LayoutDirectionChange, QEvent.StyleChange):
-            self.updateGeometry()
+            _virtual(self, "updateGeometry")()
         else:
-            self.update()
+            type(self).update(self)
 
     def layout(self):
         """Return the graphics layout installed on this widget."""
@@ -1446,20 +1447,20 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             layout.setParentLayoutItem(self)
             layout._reparent_children()
             layout.invalidate()
-        self.updateGeometry()
-        self.layoutChanged.emit()
+        _virtual(self, "updateGeometry")()
+        _signal(self, "layoutChanged").emit()
 
     def updateGeometry(self):
         """Invalidate parent layouts and schedule internal layout activation."""
         super().updateGeometry()
         if self._graphics_layout is not None:
             self._graphics_layout._activated = False
-        self.update()
+        type(self).update(self)
 
     def setContentsMargins(self, left, top, right, bottom):
         """Reserve space between the widget edge and its contents."""
         self._widget_margins = tuple(map(float, (left, top, right, bottom)))
-        self.updateGeometry()
+        _virtual(self, "updateGeometry")()
 
     def getContentsMargins(self):
         """Return the four content margins."""
@@ -1467,7 +1468,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def contentsRect(self):
         """Return the widget-local rectangle available to its layout."""
-        return _margined(self.rect(), self._widget_margins)
+        return _margined(type(self).rect(self), self._widget_margins)
 
     def sizeHint(self, which, constraint=None):
         """Return a layout-derived size hint or the default empty-widget hint."""
@@ -1482,7 +1483,7 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def adjustSize(self):
         """Resize to this widget's preferred size."""
-        self.resize(self.preferredSize())
+        type(self).resize(self, type(self).preferredSize(self))
 
     def size(self):
         """Return this graphics widget's current size."""
@@ -1494,13 +1495,13 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
 
     def boundingRect(self):
         """Return the bounds of the widget and its window frame."""
-        return self.windowFrameRect()
+        return type(self).windowFrameRect(self)
 
     def shape(self):
         """Return the hit shape of the frame and client area."""
         from .item import _rect_path
 
-        return _rect_path(self.windowFrameRect())
+        return _rect_path(type(self).windowFrameRect(self))
 
     def geometry(self):
         """Return this widget's position and size in parent coordinates."""
@@ -1509,18 +1510,18 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     def setGeometry(self, *args):
         """Set position and size and activate the assigned layout."""
         rect = QRectF(*args)
-        self.setPos(rect.topLeft())
-        size = rect.size().expandedTo(self.minimumSize()).boundedTo(self.maximumSize())
+        type(self).setPos(self, rect.topLeft())
+        size = rect.size().expandedTo(type(self).minimumSize(self)).boundedTo(type(self).maximumSize(self))
         if self._widget_size != size:
             old, self._widget_size = self._widget_size, size
-            self.prepareGeometryChange()
+            type(self).prepareGeometryChange(self)
             event = QGraphicsSceneResizeEvent()
             event.setOldSize(old)
             event.setNewSize(size)
-            self.sceneEvent(event)
-            self.geometryChanged.emit()
+            _virtual(self, "sceneEvent")(event)
+            _signal(self, "geometryChanged").emit()
         if self._graphics_layout is not None:
-            self._graphics_layout.setGeometry(self.contentsRect())
+            self._graphics_layout.setGeometry(type(self).contentsRect(self))
 
     def setPos(self, *args):
         """Move the graphics widget and deliver a graphics move event."""
@@ -1530,20 +1531,20 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             event = QGraphicsSceneMoveEvent()
             event.setOldPos(old)
             event.setNewPos(self.pos())
-            self.sceneEvent(event)
-            self.geometryChanged.emit()
+            _virtual(self, "sceneEvent")(event)
+            _signal(self, "geometryChanged").emit()
 
     def resize(self, *args):
         """Set the widget size while keeping its local position."""
-        self.setGeometry(QRectF(self.pos(), QSizeF(*args)))
+        _virtual(self, "setGeometry")(QRectF(self.pos(), QSizeF(*args)))
 
     def paint(self, painter, option, widget=None):
         """Paint the optional background and activate a pending layout."""
         if not self._polished_graphics:
-            type(self).showEvent(self, QEvent(QEvent.Show))
+            _virtual(self, "showEvent")(QEvent(QEvent.Show))
             self._ensure_graphics_polished()
         if type(self).autoFillBackground(self):
-            painter.fillRect(self.rect(), type(self).palette(self).brush(_QPalette.Window))
+            painter.fillRect(type(self).rect(self), type(self).palette(self).brush(_QPalette.Window))
         if self._graphics_layout is not None:
             self._graphics_layout.activate()
 
@@ -1563,21 +1564,21 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
                 callback(self, event)
             return True
         if kind == QEvent.Shortcut:
-            return type(self).event(self, event)
-        if kind in _MOUSE and self.isWindow() and type(self).windowFrameEvent(self, event):
+            return _virtual(self, "event")(event)
+        if kind in _MOUSE and type(self).isWindow(self) and type(self).windowFrameEvent(self, event):
             return True
         if event.type() == QEvent.GraphicsSceneResize:
-            self.resizeEvent(event)
+            _virtual(self, "resizeEvent")(event)
             return True
         if event.type() == QEvent.GraphicsSceneMove:
-            self.moveEvent(event)
+            _virtual(self, "moveEvent")(event)
             return True
         return super().sceneEvent(event)
 
 
     def _destroy(self):
-        for action in self.actions():
-            self.removeAction(action)
+        for action in type(self).actions(self):
+            type(self).removeAction(self, action)
         super()._destroy()
         self._pending_shortcuts.clear()
 
@@ -1597,8 +1598,8 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         self._widget = self._widget_focus = self._widget_grab = self._widget_hover = None
         self._syncing_widget = False
         super().__init__(parent, wFlags)
-        self.setFlag(self.ItemIsFocusable)
-        self.setAcceptHoverEvents(True)
+        type(self).setFlag(self, self.ItemIsFocusable)
+        type(self).setAcceptHoverEvents(self, True)
 
 
     def createProxyForChildWidget(self, child):
@@ -1609,7 +1610,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         if existing is not None:
             return existing
         parent = child.parentWidget()
-        parent_proxy = self if parent is self._widget else self.createProxyForChildWidget(parent)
+        parent_proxy = self if parent is self._widget else type(self).createProxyForChildWidget(self, parent)
         proxy = type(parent_proxy).newProxyWidget(parent_proxy, child)
         if proxy is not None:
             proxy._set_embedded_widget(child, allow_child=True)
@@ -1623,7 +1624,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
     def focusNextPrevChild(self, next):
         """Traverse embedded QWidget focus before leaving the proxy."""
         target = self._widget_focus
-        if target is not None and type(target).focusNextPrevChild(target, next):
+        if target is not None and _virtual(target, "focusNextPrevChild")(next):
             return True
         return super().focusNextPrevChild(next)
 
@@ -1632,7 +1633,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         target = self._widget_focus or self._widget
         if target is None:
             return super().inputMethodQuery(query)
-        result = type(target).inputMethodQuery(target, query)
+        result = _virtual(target, "inputMethodQuery")(query)
         if isinstance(result, (_QRect, QRectF)) and target is not self._widget:
             return QRectF(result).translated(QPointF(target.mapTo(self._widget, QPoint())))
         return result
@@ -1681,7 +1682,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         if widget is self._widget:
             return
         if widget is not None and (not isinstance(widget, QWidget) or widget._graphics_proxy is not None
-                                   or not allow_child and (widget.parentWidget() is not None or widget.isVisible())):
+                                   or not allow_child and (type(widget).parentWidget(widget) is not None or type(widget).isVisible(widget))):
             raise ValueError("the embedded widget must be a hidden, unowned top-level QWidget")
         old = self._widget
         if old is not None:
@@ -1691,23 +1692,23 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         self._widget = widget
         self._widget_focus = self._widget_grab = self._widget_hover = None
         if widget is not None:
-            widget.ensurePolished()
+            type(widget).ensurePolished(widget)
             if not widget._explicit_size:
-                hint = widget.sizeHint().expandedTo(widget.minimumSize())
+                hint = _virtual(widget, "sizeHint")().expandedTo(type(widget).minimumSize(widget))
                 if hint.width() > 0 and hint.height() > 0:
-                    widget.resize(hint)
+                    type(widget).resize(widget, hint)
             widget._graphics_proxy = self
-            widget._hidden = not self.isVisible()
-            widget._set_tree_visible(self.isVisible())
-            widget.installEventFilter(self)
-            self.setEnabled(widget.isEnabled())
-            self.resize(QSizeF(widget.size()))
-        self.update()
+            widget._hidden = not type(self).isVisible(self)
+            widget._set_tree_visible(type(self).isVisible(self))
+            type(widget).installEventFilter(widget, self)
+            type(self).setEnabled(self, type(widget).isEnabled(widget))
+            type(self).resize(self, QSizeF(type(widget).size(widget)))
+        type(self).update(self)
 
     def _destroy(self):
         widget = self._widget
         if widget is not None and not widget._deleted and not widget._destroying:
-            self.setWidget(None)
+            type(self).setWidget(self, None)
             widget._destroy()
         super()._destroy()
 
@@ -1716,7 +1717,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         super().setVisible(visible)
         if self._widget is not None and not self._syncing_widget:
             self._widget._hidden = not bool(visible)
-            self._widget._set_tree_visible(self.isVisible())
+            self._widget._set_tree_visible(type(self).isVisible(self))
 
     def eventFilter(self, watched, event):
         """Synchronize embedded-widget changes to the proxy."""
@@ -1726,13 +1727,13 @@ class QGraphicsProxyWidget(QGraphicsWidget):
                 self._syncing_widget = True
                 try:
                     if kind == QEvent.Resize:
-                        self.resize(QSizeF(watched.size()))
+                        type(self).resize(self, QSizeF(watched.size()))
                     elif kind == QEvent.Move and isinstance(self._parent_item, QGraphicsProxyWidget):
-                        self.setPos(QPointF(watched.pos()))
+                        type(self).setPos(self, QPointF(watched.pos()))
                     elif kind in (QEvent.Show, QEvent.Hide):
                         super().setVisible(kind == QEvent.Show)
                     elif kind == QEvent.EnabledChange:
-                        self.setEnabled(watched.isEnabled())
+                        type(self).setEnabled(self, watched.isEnabled())
                     elif kind == QEvent.Destroy:
                         self._widget = self._widget_focus = self._widget_grab = self._widget_hover = None
                 finally:
@@ -1753,16 +1754,16 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         if self._widget is None:
             return super().sizeHint(which, constraint)
         if which == Qt.MinimumSize:
-            return QSizeF(self._widget.minimumSizeHint().expandedTo(self._widget.minimumSize()))
+            return QSizeF(_virtual(self._widget, "minimumSizeHint")().expandedTo(type(self._widget).minimumSize(self._widget)))
         if which == Qt.MaximumSize:
             return QSizeF(self._widget.maximumSize())
-        return QSizeF(self._widget.sizeHint().expandedTo(self._widget.minimumSize()))
+        return QSizeF(_virtual(self._widget, "sizeHint")().expandedTo(type(self._widget).minimumSize(self._widget)))
 
     def subWidgetRect(self, widget):
         """Return a contained widget's logical rectangle in proxy coordinates."""
         if self._widget is None or not (widget is self._widget or self._widget.isAncestorOf(widget)):
             return QRectF()
-        return QRectF(QPointF(widget.mapTo(self._widget, QPoint())), QSizeF(widget.size()))
+        return QRectF(QPointF(type(widget).mapTo(widget, self._widget, QPoint())), QSizeF(type(widget).size(widget)))
 
     def paint(self, painter, option, widget=None):
         """Render the embedded widget and its child controls."""
@@ -1782,12 +1783,12 @@ class QGraphicsProxyWidget(QGraphicsWidget):
             old._send(QFocusEvent(QEvent.FocusOut, reason))
         if target is not None:
             target._send(QFocusEvent(QEvent.FocusIn, reason))
-        self.setFlag(self.ItemAcceptsInputMethod,
+        type(self).setFlag(self, self.ItemAcceptsInputMethod,
                      bool(target is not None and target.testAttribute(Qt.WA_InputMethodEnabled)))
-        if self.scene() is not None:
-            for view in self.scene().views():
+        if type(self).scene(self) is not None:
+            for view in type(self).scene(self).views():
                 view._sync_input_method()
-        self.update()
+        type(self).update(self)
 
     def _mouse(self, event):
         if self._widget is None or not self._widget.isEnabled():
@@ -1797,7 +1798,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         root = self._widget
         target = self._widget_grab or self._target_at(event.pos())
         if kind in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
-            self.setFocus(Qt.MouseFocusReason)
+            type(self).setFocus(self, Qt.MouseFocusReason)
             focus = target
             while focus is not None and not focus.focusPolicy() & Qt.ClickFocus:
                 focus = focus.parentWidget()
@@ -1818,7 +1819,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
             target = target.parentWidget()
         if kind == QEvent.MouseButtonRelease and not event.buttons():
             self._widget_grab = None
-        self.update()
+        type(self).update(self)
 
     def mousePressEvent(self, event):
         """Forward a scene mouse press to the embedded widget."""
@@ -1838,7 +1839,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
 
     def hoverEnterEvent(self, event):
         """Deliver widget enter when the pointer reaches the proxy."""
-        self.hoverMoveEvent(event)
+        _virtual(self, "hoverMoveEvent")(event)
 
     def hoverMoveEvent(self, event):
         """Update hover state on the embedded widget under the pointer."""
@@ -1846,11 +1847,11 @@ class QGraphicsProxyWidget(QGraphicsWidget):
             return
         target = self._target_at(event.pos())
         if target is not self._widget_hover:
-            self.hoverLeaveEvent(event)
+            _virtual(self, "hoverLeaveEvent")(event)
             self._widget_hover = target
             target.setAttribute(Qt.WA_UnderMouse, True)
             target._send(QEnterEvent(target.mapFrom(self._widget, event.pos()), event.pos(), QPointF(event.screenPos())))
-            self.update()
+            type(self).update(self)
 
     def hoverLeaveEvent(self, event):
         """Deliver widget leave when the pointer exits its graphics proxy."""
@@ -1858,7 +1859,7 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         if previous is not None:
             previous.setAttribute(Qt.WA_UnderMouse, False)
             previous._send(QEvent(QEvent.Leave))
-            self.update()
+            type(self).update(self)
 
     def focusOutEvent(self, event):
         """Clear keyboard focus on the embedded widget."""
@@ -1881,6 +1882,6 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         target = self._widget_focus or self._widget
         if target is not None and target.isEnabled():
             target._send(event)
-            self.update()
+            type(self).update(self)
         else:
             event.ignore()

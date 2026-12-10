@@ -3,6 +3,7 @@
 from enum import IntEnum
 from math import trunc
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QEvent, QTimer, Qt, Signal
 from kestrelui.gui.accessible import QAccessible as _Accessible
 
@@ -47,10 +48,10 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         self._repeat_action = self.SliderNoAction
         self._repeat_interval = 50
         self._repeat_timer = QTimer(self)
-        self._repeat_timer.timeout.connect(self._repeat)
+        _signal(self._repeat_timer, "timeout").connect(self._repeat)
         self._wheel_remainder = 0.0
         self._wheel_mode = None
-        self.setFocusPolicy(Qt.StrongFocus)
+        type(self).setFocusPolicy(self, Qt.StrongFocus)
 
     def minimum(self):
         """Return the lowest legal value."""
@@ -58,7 +59,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
 
     def setMinimum(self, minimum):
         """Set the lower limit, raising the upper limit if needed."""
-        self.setRange(minimum, self._range_maximum)
+        type(self).setRange(self, minimum, self._range_maximum)
 
     def maximum(self):
         """Return the highest legal value."""
@@ -66,7 +67,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
 
     def setMaximum(self, maximum):
         """Set the upper limit, lowering the lower limit if needed."""
-        self.setRange(min(self._range_minimum, int(maximum)), maximum)
+        type(self).setRange(self, min(self._range_minimum, int(maximum)), maximum)
 
     def setRange(self, minimum, maximum):
         """Set both limits and clamp the current value to the resulting range."""
@@ -76,9 +77,9 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             return
         self._range_minimum, self._range_maximum = bounds
         self._wheel_remainder = 0.0
-        self.sliderChange(self.SliderRangeChange)
-        self.rangeChanged.emit(*bounds)
-        self.setValue(self._slider_value)
+        _virtual(self, "sliderChange")(self.SliderRangeChange)
+        _signal(self, "rangeChanged").emit(*bounds)
+        type(self).setValue(self, self._slider_value)
 
     def _bounded(self, value):
         return min(self._range_maximum, max(self._range_minimum, int(value)))
@@ -96,12 +97,12 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             return
         self._slider_value = self._slider_position = value
         if moved and self._down:
-            self.sliderMoved.emit(value)
-        self.sliderChange(self.SliderValueChange)
+            _signal(self, "sliderMoved").emit(value)
+        _virtual(self, "sliderChange")(self.SliderValueChange)
         if changed:
             if _Accessible._active:
                 _a11y.value(self, value)
-            self.valueChanged.emit(value)
+            _signal(self, "valueChanged").emit(value)
 
     def singleStep(self):
         """Return the arrow-key step."""
@@ -113,7 +114,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         if step != self._single_step:
             self._single_step = step
             self._wheel_remainder = 0.0
-            self.sliderChange(self.SliderStepsChange)
+            _virtual(self, "sliderChange")(self.SliderStepsChange)
 
     def pageStep(self):
         """Return the page-key step."""
@@ -125,7 +126,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         if step != self._page_step:
             self._page_step = step
             self._wheel_remainder = 0.0
-            self.sliderChange(self.SliderStepsChange)
+            _virtual(self, "sliderChange")(self.SliderStepsChange)
 
     def sliderPosition(self):
         """Return the current drag position."""
@@ -138,9 +139,9 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             return
         self._slider_position = position
         if self._down:
-            self.sliderMoved.emit(position)
+            _signal(self, "sliderMoved").emit(position)
         if self._slider_tracking and not self._action_depth:
-            self.triggerAction(self.SliderMove)
+            type(self).triggerAction(self, self.SliderMove)
         self._request_update()
 
     def setTracking(self, enable):
@@ -179,8 +180,8 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         if orientation != self._orientation:
             self._orientation = orientation
             self._wheel_remainder = 0.0
-            self.updateGeometry()
-            self.sliderChange(self.SliderOrientationChange)
+            type(self).updateGeometry(self)
+            _virtual(self, "sliderChange")(self.SliderOrientationChange)
 
     def isSliderDown(self):
         """Return whether the handle is being held."""
@@ -193,11 +194,11 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             return
         self._down = down
         if down:
-            self.sliderPressed.emit()
+            _signal(self, "sliderPressed").emit()
         else:
-            self.sliderReleased.emit()
+            _signal(self, "sliderReleased").emit()
             if self._slider_position != self._slider_value:
-                self.triggerAction(self.SliderMove)
+                type(self).triggerAction(self, self.SliderMove)
         self._request_update()
 
     def sliderChange(self, change):
@@ -216,15 +217,15 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         self._action_depth += 1
         try:
             if action in steps:
-                self.setSliderPosition(self._stepped_position(steps[action]))
+                type(self).setSliderPosition(self, self._stepped_position(steps[action]))
             elif action == self.SliderToMinimum:
-                self.setSliderPosition(self._range_minimum)
+                type(self).setSliderPosition(self, self._range_minimum)
             elif action == self.SliderToMaximum:
-                self.setSliderPosition(self._range_maximum)
-            self.actionTriggered.emit(int(action))
+                type(self).setSliderPosition(self, self._range_maximum)
+            _signal(self, "actionTriggered").emit(int(action))
         finally:
             self._action_depth -= 1
-        self.setValue(self._slider_position)
+        type(self).setValue(self, self._slider_position)
 
     def _stepped_position(self, delta):
         return self._slider_value + delta
@@ -236,10 +237,10 @@ class QAbstractSlider(_WidgetProperties, QWidget):
     def setRepeatAction(self, action, thresholdTime=500, repeatTime=50):
         """Schedule an action after the threshold, then repeat at the given interval."""
         self._repeat_action = self.SliderAction(action)
-        self._repeat_timer.stop()
+        type(self._repeat_timer).stop(self._repeat_timer)
         if self._repeat_action != self.SliderNoAction:
             self._repeat_interval = max(1, int(repeatTime))
-            self._repeat_timer.start(max(0, int(thresholdTime)))
+            type(self._repeat_timer).start(self._repeat_timer, max(0, int(thresholdTime)))
 
     def _repeat(self):
         action = self._repeat_action
@@ -249,20 +250,20 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             self._repeat_step(action)
 
     def _repeat_step(self, action):
-        self.triggerAction(action)
+        type(self).triggerAction(self, action)
 
     def event(self, event):
         """Cancel active pointer interactions when the widget loses its grab."""
         kind = event.type()
         if kind in (QEvent.Hide, QEvent.UngrabMouse) or (
-                kind == QEvent.EnabledChange and not self.isEnabled()):
-            self.setRepeatAction(self.SliderNoAction)
-            self.setSliderDown(False)
+                kind == QEvent.EnabledChange and not type(self).isEnabled(self)):
+            type(self).setRepeatAction(self, self.SliderNoAction)
+            type(self).setSliderDown(self, False)
         return super().event(event)
 
     def _arrow_adds(self, key):
         if key in (Qt.Key_Left, Qt.Key_Right):
-            return (key == Qt.Key_Right) ^ (self.layoutDirection() == Qt.RightToLeft)
+            return (key == Qt.Key_Right) ^ (type(self).layoutDirection(self) == Qt.RightToLeft)
         return key == Qt.Key_Up
 
     def keyPressEvent(self, event):
@@ -278,7 +279,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
             action = self.SliderToMinimum if key == Qt.Key_Home else self.SliderToMaximum
         else:
             return super().keyPressEvent(event)
-        self.triggerAction(action)
+        type(self).triggerAction(self, action)
         event.accept()
 
     def wheelEvent(self, event):
@@ -286,14 +287,14 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         delta = event.angleDelta()
         horizontal = bool(delta.x()) and (self._orientation == Qt.Horizontal or not delta.y())
         units = delta.x() if horizontal else delta.y()
-        if horizontal and self.layoutDirection() == Qt.RightToLeft:
+        if horizontal and type(self).layoutDirection(self) == Qt.RightToLeft:
             units = -units
         self._scroll_wheel(units, event)
 
     def _scroll_wheel(self, units, event, *, page=None):
         if page is None:
             page = bool(event.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier))
-        step = self._page_step if page else self._single_step * self._kestrel_app.wheelScrollLines()
+        step = self._page_step if page else self._single_step * type(self._kestrel_app).wheelScrollLines()
         signed = -units if self._inverted_controls else units
         if not signed or not step or self._bounded(self._stepped_position(1 if signed > 0 else -1)) == self._slider_value:
             self._wheel_remainder = 0.0
@@ -310,10 +311,10 @@ class QAbstractSlider(_WidgetProperties, QWidget):
         if change:
             self._action_depth += 1
             try:
-                self.setSliderPosition(self._stepped_position(change))
+                type(self).setSliderPosition(self, self._stepped_position(change))
             finally:
                 self._action_depth -= 1
-            self.triggerAction(self.SliderMove)
+            type(self).triggerAction(self, self.SliderMove)
         event.accept()
 
     def initStyleOption(self, option):
@@ -334,7 +335,7 @@ class QAbstractSlider(_WidgetProperties, QWidget):
 
     def _upside_down(self):
         return self._inverted_appearance ^ (
-            self._orientation == Qt.Vertical or self.layoutDirection() == Qt.RightToLeft)
+            self._orientation == Qt.Vertical or type(self).layoutDirection(self) == Qt.RightToLeft)
 
 
 for _enum in (QAbstractSlider.SliderAction, QAbstractSlider.SliderChange):

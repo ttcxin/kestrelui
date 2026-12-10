@@ -3,6 +3,7 @@
 from os.path import basename
 import sys as _sys
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui._lazy import exports as _exports
 from kestrelui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
 from kestrelui.core._locale_name import _system_locale_name
@@ -87,7 +88,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._pending_pos = _ZERO_POINT
         self._pending_size = _PENDING_SIZE
         self._visible = False
-        self._hidden = parent is None or bool(int(self._flags) & _WINDOW_BIT) or parent.isVisible()
+        self._hidden = parent is None or bool(int(self._flags) & _WINDOW_BIT) or type(parent).isVisible(parent)
         self._polished = self._closing = False
         self._platform_window = None
         self._window_handle = None
@@ -130,18 +131,21 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def isWindow(self):
         """Return whether the widget draws to a separate native window."""
-        return bool(int(self._flags) & _WINDOW_BIT) or type(self).parentWidget(self) is None
+        return bool(int(self._flags) & _WINDOW_BIT) or QObject.parent(self) is None
 
     def window(self):
         """Return the window that contains this widget."""
         widget = self
-        while not widget.isWindow():
-            widget = widget.parentWidget()
+        while not int(widget._flags) & _WINDOW_BIT:
+            parent = QObject.parent(widget)
+            if parent is None:
+                break
+            widget = parent
         return widget
 
     def _widget_children(self):
         return (child for child in tuple(self._children)
-                if isinstance(child, QWidget) and not child.isWindow())
+                if isinstance(child, QWidget) and not type(child).isWindow(child))
 
     def _subtree(self):
         yield self
@@ -150,8 +154,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def isAncestorOf(self, child):
         """Return whether the widget is an ancestor in the same window."""
-        while child is not None and not child.isWindow():
-            child = child.parentWidget()
+        while child is not None and not type(child).isWindow(child):
+            child = type(child).parentWidget(child)
             if child is self:
                 return True
         return False
@@ -163,7 +167,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if parent is self or (parent is not None and self in tuple(parent._ancestors())):
             raise ValueError("parenting would create a cycle")
         flags = Qt.WindowType(flags) | (Qt.Window if parent is None else Qt.Widget)
-        old = self.parentWidget()
+        old = type(self).parentWidget(self)
         if old is parent and self._flags == flags:
             return
         old_locales = self._locale_snapshot()
@@ -177,7 +181,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if layout is not None:
                 layout._remove_widget(self)
         self._flags = flags
-        self._hidden = self.isWindow() if parent is None else bool(flags & Qt.Window) or parent.isVisible()
+        self._hidden = type(self).isWindow(self) if parent is None else bool(flags & Qt.Window) or type(parent).isVisible(parent)
         self._attrs.discard(Qt.WA_WState_ExplicitShowHide)
         QObject.setParent(self, parent)
         self._add_focus_members(members)
@@ -193,13 +197,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         node = self
         while node is not None:
             yield node
-            node = node.parentWidget()
+            node = QObject.parent(node)
 
     def _send(self, event):
         if self._deleted:
             return False
         event = QEvent(event) if isinstance(event, int) else event
-        result = self._kestrel_app.sendEvent(self, event)
+        result = type(self._kestrel_app).sendEvent(self, event)
         if self._kestrel_app._qss_engine is not None and not self._deleted and event.type() in _QSS_STATE_EVENTS:
             self._qss_state_changed()
         if _Accessible._active and not self._deleted:
@@ -219,15 +223,15 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def rect(self):
         """Return the local client rectangle."""
-        return QRect(0, 0, self.width(), self.height())
+        return QRect(0, 0, type(self).width(self), type(self).height(self))
 
     def pos(self):
         """Return the upper-left position."""
-        return self.geometry().topLeft()
+        return type(self).geometry(self).topLeft()
 
     def size(self):
         """Return the widget dimensions in logical pixels."""
-        return self.geometry().size()
+        return type(self).geometry(self).size()
 
     def x(self):
         """Return the horizontal position."""
@@ -254,16 +258,16 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Move to a point in parent or global window coordinates."""
         point = QPoint(*args)
         self._explicit_position = True
-        self._apply_geometry(QRect(point, self.size()))
+        self._apply_geometry(QRect(point, type(self).size(self)))
 
     def resize(self, *args):
         """Set the widget size, clamped to its bounds."""
         self._explicit_size = True
-        self._apply_geometry(QRect(self.pos(), QSize(*args)))
+        self._apply_geometry(QRect(type(self).pos(self), QSize(*args)))
 
     def _apply_geometry(self, rect, *, native=False):
         layout = self._layout
-        if layout is not None and self.isWindow() and not self._laying_out:
+        if layout is not None and type(self).isWindow(self) and not self._laying_out:
             with layout._measure_for_host():
                 self._apply_layout_bounds(rect.width())
                 self._commit_geometry(rect, native)
@@ -341,19 +345,19 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setMinimumWidth(self, width):
         """Set the lower width bound."""
-        self.setMinimumSize(width, self._user_minimum.height())
+        type(self).setMinimumSize(self, width, self._user_minimum.height())
 
     def setMinimumHeight(self, height):
         """Set the lower height bound."""
-        self.setMinimumSize(self._user_minimum.width(), height)
+        type(self).setMinimumSize(self, self._user_minimum.width(), height)
 
     def setMaximumWidth(self, width):
         """Set the upper width bound."""
-        self.setMaximumSize(width, self._user_maximum.height())
+        type(self).setMaximumSize(self, width, self._user_maximum.height())
 
     def setMaximumHeight(self, height):
         """Set the upper height bound."""
-        self.setMaximumSize(self._user_maximum.width(), height)
+        type(self).setMaximumSize(self, self._user_maximum.width(), height)
 
     def setFixedSize(self, *args):
         """Set equal lower and upper size bounds."""
@@ -364,18 +368,18 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setFixedWidth(self, width):
         """Fix the width and leave the height resizable."""
-        self.setMinimumWidth(width)
-        self.setMaximumWidth(width)
+        type(self).setMinimumWidth(self, width)
+        type(self).setMaximumWidth(self, width)
 
     def setFixedHeight(self, height):
         """Fix the height and leave the width resizable."""
-        self.setMinimumHeight(height)
-        self.setMaximumHeight(height)
+        type(self).setMinimumHeight(self, height)
+        type(self).setMaximumHeight(self, height)
 
     def _size_bounds_changed(self):
-        self._apply_layout_bounds(self.width())
-        self._apply_geometry(self.geometry())
-        self.updateGeometry()
+        self._apply_layout_bounds(type(self).width(self))
+        self._apply_geometry(type(self).geometry(self))
+        type(self).updateGeometry(self)
 
     def _set_bounds(self, minimum, maximum):
         maximum = maximum.expandedTo(minimum)
@@ -390,8 +394,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _sync_native_bounds(self):
         native = self._platform_window
         if native is not None:
-            native.setMinimumSize(self.minimumWidth(), self.minimumHeight())
-            native.setMaximumSize(self.maximumWidth(), self.maximumHeight())
+            native.setMinimumSize(type(self).minimumWidth(self), type(self).minimumHeight(self))
+            native.setMaximumSize(type(self).maximumWidth(self), type(self).maximumHeight(self))
 
     def setSizeIncrement(self, *args):
         """Store the preferred resize step."""
@@ -420,21 +424,21 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _host_hint(self, getter):
         if self._layout is None:
             return self._qss_size(QSize()) if getter != "totalMaximumSize" else QSize()
-        size = getattr(self._layout, getter)()
-        left, top, right, bottom = self.getContentsMargins()
+        size = getattr(type(self._layout), getter)(self._layout)
+        left, top, right, bottom = type(self).getContentsMargins(self)
         size += QSize(left + right, top + bottom)
         return self._qss_size(size) if getter != "totalMaximumSize" else size
 
     def hasHeightForWidth(self):
         """Return whether the widget has a width-dependent preferred height."""
-        return self._layout.hasHeightForWidth() if self._layout else self._size_policy.hasHeightForWidth()
+        return _virtual(self._layout, "hasHeightForWidth")() if self._layout else self._size_policy.hasHeightForWidth()
 
     def heightForWidth(self, width):
         """Return the layout's height for the supplied widget width."""
         if not self._layout:
             return -1
-        left, top, right, bottom = self.getContentsMargins()
-        height = self._layout.totalHeightForWidth(max(0, width - left - right))
+        left, top, right, bottom = type(self).getContentsMargins(self)
+        height = type(self._layout).totalHeightForWidth(self._layout, max(0, width - left - right))
         return height + top + bottom if height >= 0 else -1
 
     def sizePolicy(self):
@@ -444,7 +448,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setSizePolicy(self, *args):
         """Set a size policy or a pair of horizontal and vertical policies."""
         self._size_policy = QSizePolicy(*args)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
 
     def contentsMargins(self):
         """Return the margins around the content area."""
@@ -455,13 +459,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def getContentsMargins(self):
         """Return the four content margins in left, top, right, bottom order."""
-        margins = self.contentsMargins()
+        margins = type(self).contentsMargins(self)
         return margins.left(), margins.top(), margins.right(), margins.bottom()
 
     def contentsRect(self):
         """Return the widget rectangle less its content margins."""
-        left, top, right, bottom = self.getContentsMargins()
-        return QRect(left, top, max(0, self.width() - left - right), max(0, self.height() - top - bottom))
+        left, top, right, bottom = type(self).getContentsMargins(self)
+        return QRect(left, top, max(0, type(self).width(self) - left - right), max(0, type(self).height(self) - top - bottom))
 
     def setContentsMargins(self, *args):
         """Set the margins around the content area."""
@@ -471,28 +475,28 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._contents_changed()
 
     def _contents_changed(self):
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._activate_layout()
         self._send(QEvent.ContentsRectChange)
         self._request_update()
 
     def adjustSize(self):
         """Resize to the preferred content size, within the desktop bounds."""
-        hint = self.sizeHint()
+        hint = _virtual(self, "sizeHint")()
         if not hint.isValid():
-            bounds = self.childrenRect()
+            bounds = type(self).childrenRect(self)
             if bounds.isEmpty():
                 return
             hint = QSize(bounds.right() + 1, bounds.bottom() + 1)
-        if self.hasHeightForWidth():
-            height = self.heightForWidth(hint.width())
+        if _virtual(self, "hasHeightForWidth")():
+            height = _virtual(self, "heightForWidth")(hint.width())
             if height >= 0:
                 hint.setHeight(height)
         screen = QWidget.screen(self)
-        if self.isWindow() and screen is not None:
-            available = screen.availableGeometry()
+        if type(self).isWindow(self) and screen is not None:
+            available = type(screen).availableGeometry(screen)
             hint = hint.boundedTo(QSize(available.width() * 2 // 3, available.height() * 2 // 3))
-        self._apply_geometry(QRect(self.pos(), hint))
+        self._apply_geometry(QRect(type(self).pos(self), hint))
 
     def childrenRect(self):
         """Return the bounds of visible non-window children in local coordinates."""
@@ -522,7 +526,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             raise TypeError("layout must be a QLayout")
         if self._layout is not None:
             raise ValueError("widget already has a layout")
-        old_host = layout.parent()
+        old_host = type(layout).parent(layout)
         if isinstance(old_host, QLayout):
             raise ValueError("cannot install a nested layout")
         self._layout = layout
@@ -531,12 +535,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._invalidate_parent_layout()
 
     def _layoutAddedChild(self, child):
-        explicitly_hidden = child.testAttribute(Qt.WA_WState_ExplicitShowHide) and child.isHidden()
-        if child.parentWidget() is not self or child.isWindow():
-            child.setParent(self)
+        explicitly_hidden = type(child).testAttribute(child, Qt.WA_WState_ExplicitShowHide) and type(child).isHidden(child)
+        if type(child).parentWidget(child) is not self or type(child).isWindow(child):
+            type(child).setParent(child, self)
         if explicitly_hidden:
-            child.hide()
-        elif self.isVisible():
+            type(child).hide(child)
+        elif type(self).isVisible(self):
             child._layout_show_pending = True
             QTimer.singleShot(0, child._finish_layout_show)
         else:
@@ -545,7 +549,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _finish_layout_show(self):
         if self._layout_show_pending and not self._deleted:
             self._layout_show_pending = False
-            parent = self.parentWidget()
+            parent = type(self).parentWidget(self)
             if parent is not None:
                 layout = parent._layout
                 if layout is not None and (layout._menu_bar is self or _layout_contains(layout, self)):
@@ -554,21 +558,21 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def _layoutChanged(self):
         if not self._layout_posted and not self._deleted and not self._destroying:
             self._layout_posted = True
-            self._kestrel_app.postEvent(self, QEvent(QEvent.LayoutRequest))
+            type(self._kestrel_app).postEvent(self, QEvent(QEvent.LayoutRequest))
         if not self._deleted and not self._destroying:
             self._invalidate_parent_layout()
 
     def _invalidate_parent_layout(self):
-        parent = self.parentWidget()
-        if parent is not None and not self.isWindow():
+        parent = type(self).parentWidget(self)
+        if parent is not None and not type(self).isWindow(self):
             layout = parent._layout
             if layout is not None:
-                layout.invalidate()
+                _virtual(layout, "invalidate")()
 
     def updateGeometry(self):
         """Invalidate layout measurements affected by this widget."""
         if self._layout is not None:
-            self._layout.invalidate()
+            _virtual(self._layout, "invalidate")()
         else:
             self._invalidate_parent_layout()
 
@@ -578,17 +582,17 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         low, high = self._user_minimum, self._user_maximum
         if self._qss_context is not None and (rule := self._qss_rule()).geometry:
             low, high = rule.metrics(self).bounds(low, high)
-        if self.isWindow() and layout is not None and layout.isEnabled():
-            constraint = layout.sizeConstraint()
+        if type(self).isWindow(self) and layout is not None and type(layout).isEnabled(layout):
+            constraint = type(layout).sizeConstraint(layout)
             if constraint == QLayout.SetFixedSize:
-                low = high = self.sizeHint().expandedTo(low).boundedTo(high)
+                low = high = _virtual(self, "sizeHint")().expandedTo(low).boundedTo(high)
             else:
                 if constraint in (QLayout.SetDefaultConstraint, QLayout.SetMinimumSize, QLayout.SetMinAndMaxSize):
-                    minimum = self.minimumSizeHint()
-                    if layout.hasHeightForWidth():
-                        left, top, right, bottom = self.getContentsMargins()
+                    minimum = _virtual(self, "minimumSizeHint")()
+                    if _virtual(layout, "hasHeightForWidth")():
+                        left, top, right, bottom = type(self).getContentsMargins(self)
                         effective_width = max(minimum.width(), low.width(), min(width, high.width()))
-                        height = layout.minimumHeightForWidth(max(0, effective_width - left - right))
+                        height = _virtual(layout, "minimumHeightForWidth")(max(0, effective_width - left - right))
                         minimum.setHeight(max(minimum.height(), height + top + bottom))
                     if constraint == QLayout.SetDefaultConstraint:
                         low = QSize(low.width() or minimum.width(), low.height() or minimum.height())
@@ -605,9 +609,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._laying_out = True
         try:
             with self._layout._measure_for_host():
-                self._apply_layout_bounds(self.width())
-                self._apply_geometry(self.geometry())
-                self._layout.activate()
+                self._apply_layout_bounds(type(self).width(self))
+                self._apply_geometry(type(self).geometry(self))
+                type(self._layout).activate(self._layout)
         finally:
             self._laying_out = False
 
@@ -617,7 +621,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._polished = True
             style = type(self).style(self)
             if style is not None:
-                style.polish(self)
+                _virtual(style, "polish")(self)
             self._send(QEvent.Polish)
 
     def setVisible(self, visible):
@@ -636,28 +640,28 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._graphics_proxy is not None:
             self._set_tree_visible(bool(visible))
             return
-        if self.isWindow():
+        if type(self).isWindow(self):
             if visible and not self._visible:
-                active = self._kestrel_app.activeWindow()
+                active = type(self._kestrel_app).activeWindow()
                 self._set_keyboard_focus_mode(bool(active and active._keyboard_focus_mode))
-                self.ensurePolished()
+                type(self).ensurePolished(self)
                 if not self._explicit_size:
-                    self.adjustSize()
+                    type(self).adjustSize(self)
                 if not self._explicit_position:
-                    owner = self.parentWidget()
+                    owner = type(self).parentWidget(self)
                     screen = QWidget.screen(self)
-                    area = owner.window().geometry() if owner else screen.availableGeometry() if screen else QRect()
+                    area = owner.window().geometry() if owner else type(screen).availableGeometry(screen) if screen else QRect()
                     self._apply_geometry(QRect(
-                        area.x() + (area.width() - self.width()) // 2,
-                        area.y() + (area.height() - self.height()) // 2,
-                        self.width(), self.height()))
+                        area.x() + (area.width() - type(self).width(self)) // 2,
+                        area.y() + (area.height() - type(self).height(self)) // 2,
+                        type(self).width(self), type(self).height(self)))
                 self._activate_layout()
-                self.create()
+                type(self).create(self)
                 self._kestrel_app._shown_windows[self] = None
-                if not self.testAttribute(Qt.WA_DontShowOnScreen):
+                if not type(self).testAttribute(self, Qt.WA_DontShowOnScreen):
                     self._platform_window.setVisible(True)
-                    if (self.windowType() not in (Qt.Popup, Qt.ToolTip)
-                            and not self.testAttribute(Qt.WA_ShowWithoutActivating)
+                    if (type(self).windowType(self) not in (Qt.Popup, Qt.ToolTip)
+                            and not type(self).testAttribute(self, Qt.WA_ShowWithoutActivating)
                             and not self._flags & Qt.WindowDoesNotAcceptFocus):
                         self._platform_window.activate()
                 self._set_tree_visible(True)
@@ -669,7 +673,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 if self._platform_window is not None:
                     self._platform_window.setVisible(False)
                 self._window_hidden()
-        elif not visible or self.parentWidget().isVisible():
+        elif not visible or _class_method(type(self).parentWidget(self), "isVisible")():
             self._set_tree_visible(bool(visible))
 
     def _window_shown(self):
@@ -682,7 +686,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._kestrel_app._window_did_hide(self)
         if _Accessible._active:
             _a11y.window_visibility(self, False)
-        if self._kestrel_app.activeWindow() is self:
+        if type(self._kestrel_app).activeWindow() is self:
             self._kestrel_app._set_active_window(None)
 
     def _set_tree_visible(self, visible):
@@ -690,25 +694,25 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return
         self._visible = visible
         if visible:
-            self.ensurePolished()
+            type(self).ensurePolished(self)
             self._activate_layout()
             if Qt.WA_PendingMoveEvent in self._attrs:
                 self._attrs.discard(Qt.WA_PendingMoveEvent)
-                self._send(QMoveEvent(self.pos(), self._pending_pos))
+                self._send(QMoveEvent(type(self).pos(self), self._pending_pos))
             if Qt.WA_PendingResizeEvent in self._attrs:
                 self._attrs.discard(Qt.WA_PendingResizeEvent)
-                self._send(QResizeEvent(self.size(), self._pending_size))
+                self._send(QResizeEvent(type(self).size(self), self._pending_size))
             self._send(QShowEvent())
             if self._visible and not self._deleted:
-                window = self.window()
+                window = type(self).window(self)
                 if window._window_focus is self and self._kestrel_app._keyboard_window() is window:
                     self._kestrel_app._restore_window_focus(window, Qt.OtherFocusReason)
                 for child in self._widget_children():
-                    if not child.isHidden():
+                    if not type(child).isHidden(child):
                         child._set_tree_visible(True)
                 self._request_update()
         else:
-            self._pending_pos, self._pending_size = self.pos(), self.size()
+            self._pending_pos, self._pending_size = type(self).pos(self), type(self).size(self)
             for child in self._widget_children():
                 child._set_tree_visible(False)
             self._send(QHideEvent())
@@ -716,13 +720,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _visibility_lost(self):
         self._kestrel_app._cancel_touch(self._window_handle or self)
-        self.releaseMouse()
-        self.releaseKeyboard()
+        type(self).releaseMouse(self)
+        type(self).releaseKeyboard(self)
         self._focus_widget_lost()
         self._kestrel_app._mouse_widget_lost(self)
-        parent = self.parentWidget()
-        if parent is not None and not self.isWindow():
-            parent._request_update(self._effect_geometry(self.geometry()))
+        parent = type(self).parentWidget(self)
+        if parent is not None and not type(self).isWindow(self):
+            parent._request_update(self._effect_geometry(type(self).geometry(self)))
 
     def graphicsProxyWidget(self):
         """Return the proxy embedding this top-level widget, if any."""
@@ -730,15 +734,15 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def show(self):
         """Make the widget visible when its parent is visible."""
-        self.setVisible(True)
+        _virtual(self, "setVisible")(True)
 
     def hide(self):
         """Explicitly hide the widget."""
-        self.setVisible(False)
+        _virtual(self, "setVisible")(False)
 
     def setHidden(self, hidden):
         """Explicitly hide or show this widget."""
-        type(self).setVisible(self, not hidden)
+        _virtual(self, "setVisible")(not hidden)
 
     def isVisible(self):
         """Return whether the widget is effectively visible."""
@@ -763,11 +767,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def create(self):
         """Create the containing window's platform handle if needed."""
-        window = self.window()
+        window = type(self).window(self)
         if window._platform_window is not None:
             return
-        parent = window.parentWidget()
-        kind = window.windowType()
+        parent = type(window).parentWidget(window)
+        kind = type(window).windowType(window)
         if kind == Qt.Popup:
             native_kind = WindowKind.POPUP
         elif kind == Qt.ToolTip:
@@ -785,11 +789,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 flags |= native_flag
         if kind == Qt.SplashScreen:
             flags |= WindowFlags.SKIP_TASKBAR
-        if window.testAttribute(Qt.WA_TranslucentBackground):
+        if type(window).testAttribute(window, Qt.WA_TranslucentBackground):
             flags |= WindowFlags.TRANSPARENT
         native = self._kestrel_app._platform.createWindow(
-            native_kind, window._native_title(), window.x(), window.y(),
-            max(1, window.width()), max(1, window.height()), flags)
+            native_kind, window._native_title(), type(window).x(window), type(window).y(window),
+            max(1, type(window).width(window)), max(1, type(window).height(window)), flags)
         window._platform_window = native
         self._kestrel_app._windows[native.id] = window
         window._sync_native_bounds()
@@ -809,7 +813,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def destroy(self, destroyWindow=True, destroySubWindows=True):
         """Release native window resources while leaving the widget usable."""
         if destroySubWindows:
-            for child in self.findChildren(QWidget):
+            for child in type(self).findChildren(self, QWidget):
                 if child.isWindow() and child._platform_window is not None:
                     QWidget.destroy(child, destroyWindow=True, destroySubWindows=False)
         if destroyWindow and self._platform_window is not None:
@@ -828,12 +832,12 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def winId(self):
         """Return the platform id of the containing window."""
-        self.create()
-        return self.window()._platform_window.id
+        type(self).create(self)
+        return type(self).window(self)._platform_window.id
 
     def effectiveWinId(self):
         """Return the existing platform id of the containing native window."""
-        native = self.window()._platform_window
+        native = type(self).window(self)._platform_window
         return native.id if native is not None else 0
 
     @staticmethod
@@ -845,7 +849,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def nativeParentWidget(self):
         """Return the closest ancestor with an existing native window."""
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         while parent is not None:
             if parent._platform_window is not None:
                 return parent
@@ -868,27 +872,27 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def screen(self):
         """Return the screen containing the window centre or the primary screen."""
-        center = self.window().geometry().center()
-        screens = self._kestrel_app.screens()
-        return next((screen for screen in screens if screen.geometry().contains(center)),
+        center = _class_method(type(self).window(self), "geometry")().center()
+        screens = type(self._kestrel_app).screens()
+        return next((screen for screen in screens if type(screen).geometry(screen).contains(center)),
                     screens[0] if screens else None)
 
     def devicePixelRatio(self):
         """Return the device-pixel ratio of the containing window."""
-        native = self.window()._platform_window
+        native = type(self).window(self)._platform_window
         screen = QWidget.screen(self) if native is None else None
         return native.devicePixelRatio() if native else screen.devicePixelRatio() if screen else 1.0
 
     def setWindowFlags(self, flags):
         """Set the window flags and recreate a visible native window."""
-        flags = Qt.WindowType(flags) | (Qt.Window if self.parentWidget() is None else Qt.Widget)
+        flags = Qt.WindowType(flags) | (Qt.Window if type(self).parentWidget(self) is None else Qt.Widget)
         if flags == self._flags:
             return
-        visible = self.isVisible()
+        visible = type(self).isVisible(self)
         self._set_visible(False, explicit=False)
         self._destroy_native()
-        was_window = self.isWindow()
-        if was_window != (self.parentWidget() is None or bool(flags & Qt.Window)):
+        was_window = type(self).isWindow(self)
+        if was_window != (type(self).parentWidget(self) is None or bool(flags & Qt.Window)):
             members = self._remove_focus_members()
             self._flags = flags
             self._add_focus_members(members)
@@ -899,7 +903,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setWindowFlag(self, flag, on=True):
         """Turn a window flag on or off."""
-        self.setWindowFlags(self._flags | flag if on else self._flags & ~flag)
+        type(self).setWindowFlags(self, self._flags | flag if on else self._flags & ~flag)
 
     def windowFlags(self):
         """Return the window type and hints."""
@@ -917,7 +921,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if self._platform_window is not None:
                 self._platform_window.setTitle(self._native_title())
             self._send(QEvent.WindowTitleChange)
-            self.windowTitleChanged.emit(QWidget.windowTitle(self))
+            _signal(self, "windowTitleChanged").emit(QWidget.windowTitle(self))
 
     def windowTitle(self):
         """Return the title stored on this widget."""
@@ -939,7 +943,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             if self._platform_window is not None:
                 self._platform_window.setTitle(self._native_title())
             self._send(QEvent.WindowTitleChange)
-            self.windowTitleChanged.emit(title)
+            _signal(self, "windowTitleChanged").emit(title)
 
     def windowIconText(self):
         """Return the legacy icon caption for this window."""
@@ -950,7 +954,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         text = str(text)
         if text != self._icon_text:
             self._icon_text = text
-            self.windowIconTextChanged.emit(text)
+            _signal(self, "windowIconTextChanged").emit(text)
 
     def windowRole(self):
         """Return the role string stored on this window."""
@@ -977,11 +981,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._window_icon = QIcon(icon)
         _set_native_icon(self._platform_window, QWidget.windowIcon(self))
         self._send(QEvent.WindowIconChange)
-        self.windowIconChanged.emit(QIcon(icon))
+        _signal(self, "windowIconChanged").emit(QIcon(icon))
 
     def windowIcon(self):
         """Return the window icon."""
-        return self._kestrel_app.windowIcon() if self._window_icon.isNull() else QIcon(self._window_icon)
+        return type(self._kestrel_app).windowIcon() if self._window_icon.isNull() else QIcon(self._window_icon)
 
     def setWindowModality(self, modality):
         """Set how the window blocks input to other windows."""
@@ -989,13 +993,13 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._modality = Qt.WindowModality(modality)
         self._sync_native_modality()
         if old != self._modality and self._window_handle is not None:
-            self._window_handle.modalityChanged.emit(self._modality)
+            _signal(self._window_handle, "modalityChanged").emit(self._modality)
         self._kestrel_app._modality_changed(self)
 
     def _sync_native_modality(self):
-        parent = self.parentWidget()
-        if self._platform_window is not None and self.windowType() != Qt.Popup:
-            owner = parent.window()._platform_window if parent and self.isModal() else None
+        parent = type(self).parentWidget(self)
+        if self._platform_window is not None and type(self).windowType(self) != Qt.Popup:
+            owner = parent.window()._platform_window if parent and type(self).isModal(self) else None
             self._platform_window.setModalFor(owner)
 
     def windowModality(self):
@@ -1013,7 +1017,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._platform_window is not None:
             self._platform_window.setOpacity(self._opacity)
         if old != self._opacity and self._window_handle is not None:
-            self._window_handle.opacityChanged.emit(self._opacity)
+            _signal(self._window_handle, "opacityChanged").emit(self._opacity)
 
     def windowOpacity(self):
         """Return the requested window opacity."""
@@ -1021,7 +1025,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setWindowState(self, state):
         """Request a top-level window state."""
-        self.window()._apply_window_state(Qt.WindowState(state))
+        type(self).window(self)._apply_window_state(Qt.WindowState(state))
 
     def _apply_window_state(self, state, *, native=False):
         if native and self._window_state & Qt.WindowFullScreen:
@@ -1035,52 +1039,52 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def windowState(self):
         """Return the containing window's state flags."""
-        return self.window()._window_state
+        return type(self).window(self)._window_state
 
     def isMaximized(self):
         """Return whether the containing window is maximized."""
-        return bool(self.windowState() & Qt.WindowMaximized)
+        return bool(type(self).windowState(self) & Qt.WindowMaximized)
 
     def isMinimized(self):
         """Return whether the containing window is minimized."""
-        return bool(self.windowState() & Qt.WindowMinimized)
+        return bool(type(self).windowState(self) & Qt.WindowMinimized)
 
     def isFullScreen(self):
         """Return whether the containing window is full-screen."""
-        return bool(self.windowState() & Qt.WindowFullScreen)
+        return bool(type(self).windowState(self) & Qt.WindowFullScreen)
 
     def showMaximized(self):
         """Show the window in maximized state."""
-        self.setWindowState(Qt.WindowMaximized)
+        type(self).setWindowState(self, Qt.WindowMaximized)
         type(self).show(self)
 
     def showMinimized(self):
         """Show the window in minimized state."""
-        self.setWindowState(Qt.WindowMinimized)
+        type(self).setWindowState(self, Qt.WindowMinimized)
         type(self).show(self)
 
     def showFullScreen(self):
         """Show the window full-screen."""
-        self.setWindowState(Qt.WindowFullScreen)
+        type(self).setWindowState(self, Qt.WindowFullScreen)
         type(self).show(self)
 
     def showNormal(self):
         """Show the window with its normal state."""
-        self.setWindowState(Qt.WindowNoState)
+        type(self).setWindowState(self, Qt.WindowNoState)
         type(self).show(self)
 
     def activateWindow(self):
         """Request native activation of the containing window."""
-        native = self.window()._platform_window
+        native = type(self).window(self)._platform_window
         if native is not None:
             native.activate()
 
     def isActiveWindow(self):
         """Return whether the containing window is active."""
-        return self.window() is self._kestrel_app.activeWindow()
+        return type(self).window(self) is type(self._kestrel_app).activeWindow()
 
     def _is_primary(self):
-        return self.isWindow() and self.windowType() not in (Qt.Popup, Qt.ToolTip, Qt.Tool) and self.testAttribute(Qt.WA_QuitOnClose)
+        return type(self).isWindow(self) and type(self).windowType(self) not in (Qt.Popup, Qt.ToolTip, Qt.Tool) and type(self).testAttribute(self, Qt.WA_QuitOnClose)
 
     def close(self):
         """Deliver a close request and hide the widget if accepted."""
@@ -1089,15 +1093,15 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             return True
         self._closing = True
         try:
-            was_visible = self.isVisible()
+            was_visible = type(self).isVisible(self)
             event = QCloseEvent()
             self._send(event)
             if not event.isAccepted():
                 return False
             if not self._deleted:
-                self.hide()
-                if self.testAttribute(Qt.WA_DeleteOnClose):
-                    self.deleteLater()
+                type(self).hide(self)
+                if type(self).testAttribute(self, Qt.WA_DeleteOnClose):
+                    type(self).deleteLater(self)
             if was_visible and not self._deleted:
                 self._kestrel_app._closed_window(self)
             return True
@@ -1106,40 +1110,40 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def mapToParent(self, point):
         """Translate a point to parent coordinates."""
-        return type(point)(point.x() + self.x(), point.y() + self.y())
+        return type(point)(point.x() + type(self).x(self), point.y() + type(self).y(self))
 
     def mapFromParent(self, point):
         """Translate a point from parent coordinates."""
-        return type(point)(point.x() - self.x(), point.y() - self.y())
+        return type(point)(point.x() - type(self).x(self), point.y() - type(self).y(self))
 
     def mapToGlobal(self, point):
         """Translate a local point to global desktop coordinates."""
         widget = self
         while True:
-            point = widget.mapToParent(point)
-            if widget.isWindow():
+            point = type(widget).mapToParent(widget, point)
+            if type(widget).isWindow(widget):
                 return point
-            widget = widget.parentWidget()
+            widget = type(widget).parentWidget(widget)
 
     def mapFromGlobal(self, point):
         """Translate a global desktop point to widget coordinates."""
-        origin = self.mapToGlobal(QPoint())
+        origin = type(self).mapToGlobal(self, QPoint())
         return type(point)(point.x() - origin.x(), point.y() - origin.y())
 
     def mapTo(self, parent, point):
         """Translate a local point into another widget's coordinates."""
-        point = self.mapToGlobal(point)
-        return parent.mapFromGlobal(point) if parent is not None else point
+        point = type(self).mapToGlobal(self, point)
+        return type(parent).mapFromGlobal(parent, point) if parent is not None else point
 
     def mapFrom(self, parent, point):
         """Translate another widget's point into local coordinates."""
-        return self.mapFromGlobal(parent.mapToGlobal(point) if parent is not None else point)
+        return type(self).mapFromGlobal(self, parent.mapToGlobal(point) if parent is not None else point)
 
     def childAt(self, *args):
         """Find the topmost visible mouse-sensitive child at a local point."""
         point = args[0] if len(args) == 1 else QPoint(*args)
         x, y = point.x(), point.y()
-        if 0 <= x < self.width() and 0 <= y < self.height():
+        if 0 <= x < type(self).width(self) and 0 <= y < type(self).height(self):
             return self._child_at(x, y)
         return None
 
@@ -1157,10 +1161,10 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def underMouse(self):
         """Return whether the pointer is over this widget or a child."""
-        return self.testAttribute(Qt.WA_UnderMouse)
+        return type(self).testAttribute(self, Qt.WA_UnderMouse)
 
     def _restack(self, index):
-        siblings = self._kestrel_app._shown_windows if self.isWindow() else self.parentWidget()._children
+        siblings = self._kestrel_app._shown_windows if type(self).isWindow(self) else type(self).parentWidget(self)._children
         if isinstance(siblings, dict):
             if self in siblings:
                 siblings.pop(self)
@@ -1186,29 +1190,29 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def stackUnder(self, widget):
         """Place this widget just below the given sibling."""
-        if widget is not self and widget.parentWidget() is self.parentWidget() and widget.isWindow() == self.isWindow():
-            siblings = list(self._kestrel_app._shown_windows) if self.isWindow() else self.parentWidget()._children
+        if widget is not self and widget.parentWidget() is type(self).parentWidget(self) and widget.isWindow() == type(self).isWindow(self):
+            siblings = list(self._kestrel_app._shown_windows) if type(self).isWindow(self) else type(self).parentWidget(self)._children
             if self in siblings and widget in siblings:
                 self._restack(siblings.index(widget) - int(siblings.index(self) < siblings.index(widget)))
 
     def setEnabled(self, enabled):
         """Set whether the widget and its descendants may receive input."""
-        before = [(widget, widget.isEnabled()) for widget in self._subtree()]
+        before = [(widget, type(widget).isEnabled(widget)) for widget in self._subtree()]
         self._set_attr(Qt.WA_Disabled, not enabled)
         for widget, old in before:
-            if not widget._deleted and old != widget.isEnabled():
+            if not widget._deleted and old != type(widget).isEnabled(widget):
                 widget._send(QEvent.EnabledChange)
                 widget._request_update()
-                if not widget.isEnabled():
+                if not type(widget).isEnabled(widget):
                     widget._visibility_lost()
 
     def setDisabled(self, disabled):
         """Disable or enable the widget."""
-        self.setEnabled(not disabled)
+        type(self).setEnabled(self, not disabled)
 
     def isEnabled(self):
         """Return whether the widget and all relevant ancestors are enabled."""
-        return self.isEnabledTo(None)
+        return type(self).isEnabledTo(self, None)
 
     def isEnabledTo(self, ancestor):
         """Return whether the path up to the ancestor is enabled."""
@@ -1217,14 +1221,14 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 break
             if Qt.WA_Disabled in widget._attrs:
                 return False
-            if widget.isWindow():
+            if type(widget).isWindow(widget):
                 break
         return True
 
     def _appearance_event(self, kind):
         self._send(QEvent.FontChange if kind == "font" else QEvent.PaletteChange)
         if kind == "font":
-            self.updateGeometry()
+            type(self).updateGeometry(self)
         self._request_update()
 
     def _set_appearance(self, kind, value, attr):
@@ -1244,9 +1248,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         while widget is not None:
             if widget._locale_value is not None:
                 return QLocale(widget._locale_value)
-            if widget.isWindow():
+            if type(widget).isWindow(widget):
                 break
-            widget = widget.parentWidget()
+            widget = type(widget).parentWidget(widget)
         return QLocale()
 
     def setLocale(self, locale):
@@ -1322,20 +1326,20 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def _qss_base_palette(self):
         palette = self._resolved_appearance("palette", self._kestrel_app._palette)
-        palette.setCurrentColorGroup(QPalette.Active if self.isEnabled() else QPalette.Disabled)
+        palette.setCurrentColorGroup(QPalette.Active if type(self).isEnabled(self) else QPalette.Disabled)
         return palette
 
     def _resolved_appearance(self, kind, base):
-        parent = self.parentWidget()
         name = "_font_value" if kind == "font" else "_palette_value"
-        value = getattr(self, name)
-        while not value.resolve() and parent is not None:
-            value = getattr(parent, name)
-            parent = type(parent).parentWidget(parent)
-        if not value.resolve():
-            return type(base)(base)
-        inherited = parent._resolved_appearance(kind, base) if parent else base
-        return value.resolve(inherited)
+        widget = self
+        while widget is not None:
+            value = getattr(widget, name)
+            parent = QObject.parent(widget)
+            if value.resolve():
+                inherited = parent._resolved_appearance(kind, base) if parent is not None else base
+                return value.resolve(inherited)
+            widget = parent
+        return type(base)(base)
 
     def setPalette(self, palette):
         """Set the explicit palette roles for this widget."""
@@ -1378,21 +1382,21 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         """Set a widget attribute."""
         self._check_alive()
         if attribute == Qt.WA_Disabled:
-            self.setDisabled(on)
+            type(self).setDisabled(self, on)
         else:
             self._set_attr(attribute, on)
             self._attribute_changed(attribute)
 
     def _attribute_changed(self, attribute):
-        if attribute == Qt.WA_InputMethodEnabled and self.hasFocus():
+        if attribute == Qt.WA_InputMethodEnabled and type(self).hasFocus(self):
             self._kestrel_app._sync_input_method()
 
     def testAttribute(self, attribute):
         """Return whether the widget attribute is set."""
         if attribute == Qt.WA_WState_Visible:
-            return self.isVisible()
+            return type(self).isVisible(self)
         if attribute == Qt.WA_WState_Hidden:
-            return self.isHidden()
+            return type(self).isHidden(self)
         return attribute in self._attrs
 
     def _draw_style_background(self, painter):
@@ -1400,7 +1404,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
         option = QStyleOption()
         option.initFrom(self)
-        type(self).style(self).drawPrimitive(QStyle.PE_Widget, option, painter, self)
+        _virtual(type(self).style(self), "drawPrimitive")(QStyle.PE_Widget, option, painter, self)
 
     def style(self):
         """Return the widget's explicit style or the current application style."""
@@ -1431,18 +1435,18 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def property(self, name):
         """Read a declared widget or dynamic QObject property."""
         if name in ("accessibleName", b"accessibleName"):
-            return self.accessibleName()
+            return type(self).accessibleName(self)
         if name in ("accessibleDescription", b"accessibleDescription"):
-            return self.accessibleDescription()
+            return type(self).accessibleDescription(self)
         return super().property(name)
 
     def setProperty(self, name, value):
         """Set a property and refresh any stylesheet selectors that use it."""
         if name in ("accessibleName", b"accessibleName"):
-            self.setAccessibleName(value)
+            type(self).setAccessibleName(self, value)
             return True
         if name in ("accessibleDescription", b"accessibleDescription"):
-            self.setAccessibleDescription(value)
+            type(self).setAccessibleDescription(self, value)
             return True
         engine = self._kestrel_app._qss_engine
         if engine is None or name in ("objectName", b"objectName"):
@@ -1462,7 +1466,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             engine.refresh(self, force=False)
         if engine.ancestor_states:
             engine.state_subtree(self)
-        parent = self.parentWidget()
+        parent = type(self).parentWidget(self)
         if parent is not None and parent._qss_context is not None and (
                 "handle" in parent._qss_context.plan.groups or "separator" in parent._qss_context.plan.groups):
             self._request_update()
@@ -1494,15 +1498,17 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if self._polished and type(self).style(self) is not None:
             type(self).style(self).polish(self)
         self._send(QEvent.StyleChange)
-        self.updateGeometry()
+        type(self).updateGeometry(self)
         self._request_update()
 
     def layoutDirection(self):
         """Return the resolved direction for laying out content."""
-        if self._direction != Qt.LayoutDirectionAuto:
-            return self._direction
-        parent = self.parentWidget()
-        return type(parent).layoutDirection(parent) if parent else QApplication.layoutDirection()
+        widget = self
+        while widget is not None:
+            if widget._direction != Qt.LayoutDirectionAuto:
+                return widget._direction
+            widget = QObject.parent(widget)
+        return QApplication.layoutDirection()
 
     def setLayoutDirection(self, direction):
         """Set the direction used to lay out content."""
@@ -1511,19 +1517,19 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._notify_direction_changes(previous)
 
     def _direction_snapshot(self):
-        return [(widget, widget.layoutDirection()) for widget in self._subtree()]
+        return [(widget, type(widget).layoutDirection(widget)) for widget in self._subtree()]
 
     @staticmethod
     def _notify_direction_changes(previous):
         for widget, direction in previous:
-            if not widget._deleted and widget.layoutDirection() != direction:
+            if not widget._deleted and type(widget).layoutDirection(widget) != direction:
                 widget._send(QEvent.LayoutDirectionChange)
                 widget.updateGeometry()
                 widget._request_update()
 
     def unsetLayoutDirection(self):
         """Inherit the layout direction from the parent."""
-        self.setLayoutDirection(Qt.LayoutDirectionAuto)
+        type(self).setLayoutDirection(self, Qt.LayoutDirectionAuto)
 
     def isLeftToRight(self):
         """Return whether this widget lays out content left to right."""
@@ -1559,7 +1565,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setAccessibleName(self, name):
         """Set the explicit accessible name for assistive technology."""
         name = str(name)
-        if name != self.accessibleName():
+        if name != type(self).accessibleName(self):
             self._accessible_name = name
             if _Accessible._active:
                 _a11y.event(self, _Accessible.NameChanged)
@@ -1571,7 +1577,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
     def setAccessibleDescription(self, description):
         """Set supplemental text for assistive technology."""
         description = str(description)
-        if description != self.accessibleDescription():
+        if description != type(self).accessibleDescription(self):
             self._accessible_description = description
             if _Accessible._active:
                 _a11y.event(self, _Accessible.DescriptionChanged)
@@ -1615,16 +1621,16 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def addAction(self, action):
         """Associate an action with the widget."""
-        self.insertAction(None, action)
+        type(self).insertAction(self, None, action)
 
     def addActions(self, actions):
         """Associate several actions with the widget."""
-        self.insertActions(None, actions)
+        type(self).insertActions(self, None, actions)
 
     def insertActions(self, before, actions):
         """Associate several actions before the supplied action."""
         for action in actions:
-            self.insertAction(before, action)
+            type(self).insertAction(self, before, action)
 
     def insertAction(self, before, action):
         """Associate an action before an existing one, or append it."""
@@ -1633,7 +1639,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if before is action:
             return
         if action in self._widget_actions:
-            self.removeAction(action)
+            type(self).removeAction(self, action)
         self._widget_actions.insert(self._widget_actions.index(before) if before in self._widget_actions else len(self._widget_actions), action)
         if hasattr(action, "_associate"):
             action._associate(self)
@@ -1663,11 +1669,11 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def acceptDrops(self):
         """Return whether this widget is a drop target."""
-        return self.testAttribute(Qt.WA_AcceptDrops)
+        return type(self).testAttribute(self, Qt.WA_AcceptDrops)
 
     def setAcceptDrops(self, enabled):
         """Enable or disable drag and drop delivery to this widget."""
-        self.setAttribute(Qt.WA_AcceptDrops, bool(enabled))
+        type(self).setAttribute(self, Qt.WA_AcceptDrops, bool(enabled))
 
     def dragEnterEvent(self, event):
         """Ignore a new drag unless a subclass accepts it."""
@@ -1695,39 +1701,41 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             self._layout_posted = False
             self._activate_layout()
             layout = self._layout
-            if layout is not None and type(layout).widgetEvent is not QLayout.widgetEvent:
-                type(layout).widgetEvent(layout, event)
+            if layout is not None:
+                handler = _virtual(layout, "widgetEvent")
+                if getattr(handler, "__func__", None) is not QLayout.widgetEvent:
+                    handler(event)
             return True
         if kind == QEvent.KeyPress and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
             if not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier):
                 forward = event.key() == Qt.Key_Tab and not event.modifiers() & Qt.ShiftModifier
-                if self.focusNextPrevChild(forward):
+                if _virtual(self, "focusNextPrevChild")(forward):
                     event.accept()
                     return True
-        if kind == QEvent.ToolTip and self.toolTip() and isinstance(event, QHelpEvent):
+        if kind == QEvent.ToolTip and type(self).toolTip(self) and isinstance(event, QHelpEvent):
             from .tooltip import QToolTip
 
-            QToolTip.showText(event.globalPos(), self.toolTip(), self,
-                              msecShowTime=self.toolTipDuration())
+            QToolTip.showText(event.globalPos(), type(self).toolTip(self), self,
+                              msecShowTime=type(self).toolTipDuration(self))
             event.accept()
             return True
-        if kind == QEvent.WhatsThis and self.whatsThis() and isinstance(event, QHelpEvent):
+        if kind == QEvent.WhatsThis and type(self).whatsThis(self) and isinstance(event, QHelpEvent):
             from .whatsthis import QWhatsThis
 
-            QWhatsThis.showText(event.globalPos(), self.whatsThis(), self)
+            QWhatsThis.showText(event.globalPos(), type(self).whatsThis(self), self)
             event.accept()
             return True
         if kind == QEvent.InputMethodQuery:
             for query in Qt.InputMethodQuery:
                 if event.queries() & query:
-                    event.setValue(query, self.inputMethodQuery(query))
+                    event.setValue(query, _virtual(self, "inputMethodQuery")(query))
             return True
         if kind in (QEvent.ActionAdded, QEvent.ActionRemoved, QEvent.ActionChanged):
-            self.actionEvent(event)
+            _virtual(self, "actionEvent")(event)
             return True
         handler = _WIDGET_EVENTS.get(kind)
         if handler is not None:
-            getattr(self, handler)(event)
+            _virtual(self, handler)(event)
             return True
         return super().event(event)
 
@@ -1786,9 +1794,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
                 self._set_visible(False, explicit=False)
             style = type(self).style(self)
             if self._polished and style is not None and not style._deleted:
-                style.unpolish(self)
-            for action in self.actions():
-                self.removeAction(action)
+                _virtual(style, "unpolish")(self)
+            for action in type(self).actions(self):
+                type(self).removeAction(self, action)
             self._remove_focus_members()
             self._destroy_native()
             if self._effect is not None:

@@ -2,6 +2,7 @@
 
 from math import floor
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRectF, Qt
 from kestrelui.gui import QPalette, QPen
 from kestrelui.gui.tokens import tokenColor
@@ -13,7 +14,7 @@ from ._base import FRAME_RADIUS, FRAME_WIDTH, _dark_palette
 
 @register_control(QStyle.CE_ShapedFrame)
 def _shaped_frame(style, option, painter, widget):
-    style.proxy().drawPrimitive(QStyle.PE_Frame, option, painter, widget)
+    _virtual(type(style).proxy(style), "drawPrimitive")(QStyle.PE_Frame, option, painter, widget)
 
 
 @register_primitive(QStyle.PE_Frame)

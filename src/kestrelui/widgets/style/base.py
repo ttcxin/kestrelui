@@ -1,5 +1,6 @@
 """Base style protocol and shared style geometry."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QObject, QPoint, QRect, QSize, Qt
 from kestrelui.gui import QColor, QIcon, QPainterPath, QPalette, QPixmap, kestrelLightPalette
 
@@ -83,7 +84,7 @@ class QStyle(QObject):
 
     def standardIcon(self, icon, option=None, widget=None):
         """Return an icon backed by the corresponding standard pixmap."""
-        return QIcon(self.proxy().standardPixmap(icon, option, widget))
+        return QIcon(type(self).proxy(self).standardPixmap(icon, option, widget))
 
     def polish(self, target):
         """Prepare a widget, palette, or application for use with the style."""
@@ -101,7 +102,7 @@ class QStyle(QObject):
     def itemPixmapRect(self, rect, alignment, pixmap):
         """Return the aligned rectangle for a pixmap at its logical size."""
         dpr = pixmap.devicePixelRatio()
-        return self.alignedRect(Qt.LeftToRight, alignment,
+        return type(self).alignedRect(Qt.LeftToRight, alignment,
                                 QSize(round(pixmap.width() / dpr), round(pixmap.height() / dpr)), rect)
 
     def drawItemText(self, painter, rect, alignment, palette, enabled, text, textRole=QPalette.NoRole):
@@ -117,7 +118,7 @@ class QStyle(QObject):
 
     def drawItemPixmap(self, painter, rect, alignment, pixmap):
         """Draw an aligned pixmap clipped to its target rectangle."""
-        target = self.itemPixmapRect(rect, alignment, pixmap)
+        target = _virtual(self, "itemPixmapRect")(rect, alignment, pixmap)
         painter.save()
         try:
             painter.setClipRect(rect, Qt.IntersectClip)
@@ -132,13 +133,13 @@ class QStyle(QObject):
     def layoutSpacing(self, control1, control2, orientation, option=None, widget=None):
         """Return the spacing between two control types."""
         metric = self.PM_LayoutHorizontalSpacing if orientation == Qt.Horizontal else self.PM_LayoutVerticalSpacing
-        return self.proxy().pixelMetric(metric, option, widget)
+        return type(self).proxy(self).pixelMetric(metric, option, widget)
 
     def combinedLayoutSpacing(self, controls1, controls2, orientation, option=None, widget=None):
         """Return the greatest spacing for any pair of control types."""
         from ..sizepolicy import QSizePolicy
 
-        return max((self.proxy().layoutSpacing(first, second, orientation, option, widget)
+        return max((type(self).proxy(self).layoutSpacing(first, second, orientation, option, widget)
                     for first in QSizePolicy.ControlType if first & controls1
                     for second in QSizePolicy.ControlType if second & controls2), default=-1)
 
@@ -235,7 +236,7 @@ class QCommonStyle(QStyle):
             frame = widget.frameWidth()
             return rect.adjusted(frame, frame, -frame, -frame)
         if element in (self.SE_PushButtonContents, self.SE_LineEditContents, self.SE_FrameContents):
-            margin = self.proxy().pixelMetric(self.PM_DefaultFrameWidth, option, widget)
+            margin = type(self).proxy(self).pixelMetric(self.PM_DefaultFrameWidth, option, widget)
             return rect.adjusted(margin, margin, -margin, -margin)
         if element in (self.SE_PushButtonFocusRect, self.SE_CheckBoxFocusRect, self.SE_RadioButtonFocusRect):
             return rect
@@ -248,6 +249,6 @@ class QCommonStyle(QStyle):
             if control == self.CC_Slider and self.SC_SliderHandle in parts:
                 parts = (self.SC_SliderHandle, *(part for part in parts if part != self.SC_SliderHandle))
             for part in parts:
-                if self.proxy().subControlRect(control, option, part, widget).contains(pos):
+                if type(self).proxy(self).subControlRect(control, option, part, widget).contains(pos):
                     return part
         return self.SC_None

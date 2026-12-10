@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QAbstractListModel, QModelIndex, QObject, Qt, pyqtSignal
 from kestrelui.gui import QIcon
 
@@ -17,7 +18,7 @@ class QUndoCommand:
             text, parent = "", text
         self._children = []
         self._obsolete = False
-        self.setText(text)
+        type(self).setText(self, text)
         if parent is not None:
             parent._children.append(self)
 
@@ -80,12 +81,12 @@ class _UndoActions(QObject):
     def createUndoAction(self, parent, prefix=""):
         """Create an action that follows the next undo operation."""
         return self._action(parent, prefix, "Undo", self.undo, self.canUndo,
-                            self.undoText, self.canUndoChanged, self.undoTextChanged)
+                            self.undoText, _signal(self, "canUndoChanged"), _signal(self, "undoTextChanged"))
 
     def createRedoAction(self, parent, prefix=""):
         """Create an action that follows the next redo operation."""
         return self._action(parent, prefix, "Redo", self.redo, self.canRedo,
-                            self.redoText, self.canRedoChanged, self.redoTextChanged)
+                            self.redoText, _signal(self, "canRedoChanged"), _signal(self, "redoTextChanged"))
 
     def _action(self, parent, prefix, default, trigger, enabled, description, enabled_signal, text_signal):
         action = QAction(parent)
@@ -134,11 +135,11 @@ class QUndoStack(_UndoActions):
             self._historyChanged.emit()
 
     def _state(self):
-        return self._index, self.canUndo(), self.undoText(), self.canRedo(), self.redoText(), self.isClean()
+        return self._index, type(self).canUndo(self), type(self).undoText(self), type(self).canRedo(self), type(self).redoText(self), type(self).isClean(self)
 
     def _notify(self, previous):
-        signals = (self.indexChanged, self.canUndoChanged, self.undoTextChanged,
-                   self.canRedoChanged, self.redoTextChanged, self.cleanChanged)
+        signals = (_signal(self, "indexChanged"), _signal(self, "canUndoChanged"), _signal(self, "undoTextChanged"),
+                   _signal(self, "canRedoChanged"), _signal(self, "redoTextChanged"), _signal(self, "cleanChanged"))
         current = self._state()
         index_changed = previous[0] != current[0]
         for position, (signal, old, value) in enumerate(zip(signals, previous, current)):
@@ -181,7 +182,7 @@ class QUndoStack(_UndoActions):
                     if not self._macros:
                         self._index -= 1
                 elif not self._macros:
-                    self.indexChanged.emit(self._index)
+                    _signal(self, "indexChanged").emit(self._index)
             elif not command.isObsolete():
                 commands.append(command)
                 if not self._macros:
@@ -190,13 +191,13 @@ class QUndoStack(_UndoActions):
 
     def undo(self):
         """Undo the command just before the current index."""
-        if self.canUndo():
-            self.setIndex(self._index - 1)
+        if type(self).canUndo(self):
+            type(self).setIndex(self, self._index - 1)
 
     def redo(self):
         """Redo the command at the current index."""
-        if self.canRedo():
-            self.setIndex(self._index + 1)
+        if type(self).canRedo(self):
+            type(self).setIndex(self, self._index + 1)
 
     def canUndo(self):
         """Return whether an applied command can be undone."""
@@ -208,11 +209,11 @@ class QUndoStack(_UndoActions):
 
     def undoText(self):
         """Return the next undo action's label."""
-        return self._commands[self._index - 1].actionText() if self.canUndo() else ""
+        return self._commands[self._index - 1].actionText() if type(self).canUndo(self) else ""
 
     def redoText(self):
         """Return the next redo action's label."""
-        return self._commands[self._index].actionText() if self.canRedo() else ""
+        return self._commands[self._index].actionText() if type(self).canRedo(self) else ""
 
     def index(self):
         """Return the number of applied top-level commands."""
@@ -249,11 +250,11 @@ class QUndoStack(_UndoActions):
 
     def command(self, index):
         """Return the command at an index, or None."""
-        return self._commands[index] if 0 <= index < self.count() else None
+        return self._commands[index] if 0 <= index < type(self).count(self) else None
 
     def text(self, index):
         """Return the history label of a command."""
-        command = self.command(index)
+        command = type(self).command(self, index)
         return command.text() if command is not None else ""
 
     def cleanIndex(self):
@@ -316,7 +317,7 @@ class QUndoStack(_UndoActions):
 
     def setActive(self, active=True):
         """Activate this stack in its group, or deactivate it."""
-        if self._group is not None and (active or self.isActive()):
+        if self._group is not None and (active or type(self).isActive(self)):
             self._group.setActiveStack(self if active else None)
 
 
@@ -333,9 +334,9 @@ class QUndoGroup(_UndoActions):
 
     def _destroy(self):
         if not self._destroying:
-            self.blockSignals(True)
+            type(self).blockSignals(self, True)
             for stack in list(self._stacks):
-                self.removeStack(stack)
+                type(self).removeStack(self, stack)
         super()._destroy()
 
     def addStack(self, stack):
@@ -346,7 +347,7 @@ class QUndoGroup(_UndoActions):
             stack._group.removeStack(stack)
         self._stacks.append(stack)
         stack._group = self
-        callback = lambda *_: self.removeStack(stack)
+        callback = lambda *_: type(self).removeStack(self, stack)
         self._destroy_hooks[stack] = callback
         stack.destroyed.connect(callback)
 
@@ -354,7 +355,7 @@ class QUndoGroup(_UndoActions):
         """Unregister a stack and deactivate it if necessary."""
         if stack in self._stacks:
             if stack is self._active:
-                self.setActiveStack(None)
+                type(self).setActiveStack(self, None)
             self._stacks.remove(stack)
             stack.destroyed.disconnect(self._destroy_hooks.pop(stack))
             stack._group = None
@@ -375,13 +376,13 @@ class QUndoGroup(_UndoActions):
                  "canRedoChanged", "redoTextChanged", "cleanChanged")
         old, self._active = self._active, stack
         for name, value in zip(names, stack._state() if stack is not None else (0, False, "", False, "", True)):
-            signal = getattr(self, name)
+            signal = _signal(self, name)
             if old is not None:
                 getattr(old, name).disconnect(signal)
             if stack is not None:
                 getattr(stack, name).connect(signal)
             signal.emit(value)
-        self.activeStackChanged.emit(stack)
+        _signal(self, "activeStackChanged").emit(stack)
 
     def undo(self):
         """Undo on the active stack."""
@@ -416,11 +417,11 @@ class QUndoGroup(_UndoActions):
 
 class _History(QAbstractListModel):
     def rowCount(self, parent=QModelIndex()):
-        stack = self.parent().stack()
+        stack = _class_method(_virtual(self, "parent")(), "stack")()
         return stack.count() + 1 if stack is not None and not parent.isValid() else 0
 
     def data(self, index, role=Qt.DisplayRole):
-        view = self.parent()
+        view = _virtual(self, "parent")()
         stack = view.stack()
         if not index.isValid() or stack is None:
             return None
@@ -442,23 +443,23 @@ class QUndoView(QListView):
         self._stack = self._group = None
         self._empty_label = "<empty>"
         self._clean_icon = QIcon()
-        self.setModel(_History(self))
-        self.clicked.connect(self._jump)
-        self.activated.connect(self._jump)
+        _virtual(self, "setModel")(_History(self))
+        _signal(self, "clicked").connect(self._jump)
+        _signal(self, "activated").connect(self._jump)
         if isinstance(stack, QUndoGroup):
-            self.setGroup(stack)
+            type(self).setGroup(self, stack)
         else:
-            self.setStack(stack)
+            type(self).setStack(self, stack)
 
     def _jump(self, index):
         if self._stack is not None and index.isValid():
             self._stack.setIndex(index.row())
 
     def _refresh(self):
-        self.model().beginResetModel()
-        self.model().endResetModel()
+        _class_method(type(self).model(self), "beginResetModel")()
+        _class_method(type(self).model(self), "endResetModel")()
         if self._stack is not None:
-            self.setCurrentIndex(self.model().index(self._stack.index(), 0))
+            type(self).setCurrentIndex(self, _virtual(type(self).model(self), "index")(self._stack.index(), 0))
 
     def _observe(self, stack):
         if self._stack is not None:
@@ -476,7 +477,7 @@ class QUndoView(QListView):
 
     def _group_destroyed(self, group):
         if self._group is group:
-            self.setGroup(None)
+            type(self).setGroup(self, None)
 
     def stack(self):
         """Return the currently displayed stack."""
@@ -496,7 +497,7 @@ class QUndoView(QListView):
 
     def setGroup(self, group):
         """Follow a group's active stack."""
-        self.setStack(None)
+        type(self).setStack(self, None)
         self._group = group
         if group is not None:
             group.activeStackChanged.connect(self._observe)

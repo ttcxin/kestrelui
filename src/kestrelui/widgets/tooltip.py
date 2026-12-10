@@ -4,6 +4,7 @@ from dataclasses import replace
 from math import ceil
 from weakref import ref
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent, QObject, QPoint, QRect, QSize, QTimer, Qt
 from kestrelui.gui import QFont, QPalette, QTextDocumentLite
 from kestrelui.gui.text import LayoutOptions, TextLayout, TextSpan, WrapMode
@@ -89,21 +90,21 @@ class _ToolTips(QObject):
         self._bubble = None
         self._pos = QPoint()
         self._hover = QTimer(self)
-        self._hover.setSingleShot(True)
-        self._hover.timeout.connect(self._show_hover)
+        type(self._hover).setSingleShot(self._hover, True)
+        _signal(self._hover, "timeout").connect(self._show_hover)
         self._expiry = QTimer(self)
-        self._expiry.setSingleShot(True)
-        self._expiry.timeout.connect(self.hide)
+        type(self._expiry).setSingleShot(self._expiry, True)
+        _signal(self._expiry, "timeout").connect(_class_method(self, "hide"))
 
     def palette(self):
         """Resolve tooltip colors from the override or the current theme."""
-        palette = QPalette(self.custom_palette) if self.custom_palette is not None else self.parent().palette()
+        palette = QPalette(self.custom_palette) if self.custom_palette is not None else type(self).parent(self).palette()
         palette.setCurrentColorGroup(QPalette.Inactive)
         return palette
 
     def font(self):
         """Resolve the tooltip font independently of its owner."""
-        font = self.parent().font()
+        font = type(self).parent(self).font()
         if self.custom_font is not None:
             font = self.custom_font.resolve(font)
         font.setPixelSize(TOOLTIP_FONT_SIZE)
@@ -118,28 +119,28 @@ class _ToolTips(QObject):
         previous = self._hovered() if self._hovered is not None else None
         if widget is previous:
             return
-        self.hide()
+        type(self).hide(self)
         if widget is not None:
             self._hovered = ref(widget)
-            self._hover.start(700)
+            type(self._hover).start(self._hover, 700)
         else:
             self._hovered = None
 
     def hover_moved(self, widget):
         """Restart a dwell when movement resumes after a dismissal."""
-        if widget is not None and not self.is_visible() and not self._hover.isActive():
+        if widget is not None and not type(self).is_visible(self) and not type(self._hover).isActive(self._hover):
             self._hovered = ref(widget)
-            self._hover.start(700)
+            type(self._hover).start(self._hover, 700)
 
     def follow_pointer(self, pos):
         """Dismiss a rectangle-limited tooltip when the pointer exits."""
-        if self.is_visible() and self._owner is not None and not self._area.isEmpty():
+        if type(self).is_visible(self) and self._owner is not None and not self._area.isEmpty():
             owner = self._owner()
             if owner is None or owner._deleted or not self._area.contains(owner.mapFromGlobal(pos)):
-                self.hide()
+                type(self).hide(self)
 
     def _show_hover(self):
-        app = self.parent()
+        app = type(self).parent(self)
         widget = self._hovered() if self._hovered is not None else None
         if widget is None or widget._deleted or not widget.isVisible() or app.mouseButtons():
             return
@@ -158,12 +159,12 @@ class _ToolTips(QObject):
     def show(self, pos, text, owner, area, duration):
         """Place the bubble and schedule its expiration."""
         if not text:
-            self.hide()
+            type(self).hide(self)
             return
         if not area.isEmpty() and owner is None:
             raise ValueError("a tooltip rectangle requires a widget")
         self._hover.stop()
-        if self.is_visible() and text == self.text:
+        if type(self).is_visible(self) and text == self.text:
             previous = self._owner() if self._owner is not None else None
             if previous is owner and area == self._area and (area.isEmpty() or area.contains(owner.mapFromGlobal(pos))):
                 return
@@ -171,7 +172,7 @@ class _ToolTips(QObject):
         self._area, self._pos, self.text = area, pos, text
         if self._bubble is None or self._bubble._deleted:
             self._bubble = _ToolTipWindow(self._width)
-        self.refresh()
+        type(self).refresh(self)
         self._bubble.show()
         self._expiry.start(duration if duration >= 0 else max(10_000, 40 * len(text)))
 
@@ -180,11 +181,11 @@ class _ToolTips(QObject):
         if not self.text or self._bubble is None or self._bubble._deleted:
             return
         bubble = self._bubble
-        bubble.setFont(self.font())
-        bubble.setPalette(self.palette())
+        bubble.setFont(type(self).font(self))
+        bubble.setPalette(type(self).palette(self))
         bubble.set_text(self.text)
-        screen = next((screen for screen in self.parent().screens() if screen.geometry().contains(self._pos)),
-                      self.parent().primaryScreen())
+        screen = next((screen for screen in type(self).parent(self).screens() if screen.geometry().contains(self._pos)),
+                      type(self).parent(self).primaryScreen())
         x, y = self._pos.x(), self._pos.y() + 16
         if screen is not None:
             bounds = screen.availableGeometry()
@@ -196,11 +197,11 @@ class _ToolTips(QObject):
 
     def hide(self):
         """Cancel tooltip timers and hide the transient window."""
-        self._hover.stop()
-        self._expiry.stop()
+        type(self._hover).stop(self._hover)
+        type(self._expiry).stop(self._expiry)
         self._owner = None
         self.text = ""
-        if self.is_visible():
+        if type(self).is_visible(self):
             self._bubble.hide()
 
 
@@ -210,17 +211,17 @@ class _ToolTipWindow(QWidget):
     def __init__(self, width):
         self._max_width = width
         super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WA_TranslucentBackground)
+        type(self).setAttribute(self, Qt.WA_ShowWithoutActivating)
+        type(self).setAttribute(self, Qt.WA_TransparentForMouseEvents)
+        type(self).setAttribute(self, Qt.WA_TranslucentBackground)
         self._text_layout = None
         self._qss_tip_text = ""
 
     def set_text(self, text):
         """Lay out the tooltip text within the maximum content width."""
         self._qss_tip_text = text
-        font = self.font()
-        document = QTextDocumentLite(text, font, linkColor=self.palette().color(QPalette.ToolTipText))
+        font = type(self).font(self)
+        document = QTextDocumentLite(text, font, linkColor=type(self).palette(self).color(QPalette.ToolTipText))
         rule = self._qss_rule() if self._qss_context is not None else None
         padding = rule.metrics(self).insets if rule is not None and rule.box else (
             TOOLTIP_PADDING_Y, TOOLTIP_PADDING_X, TOOLTIP_PADDING_Y, TOOLTIP_PADDING_X)
@@ -231,9 +232,9 @@ class _ToolTipWindow(QWidget):
         self._text_layout = TextLayout(document.toPlainText(), font._spec(),
                                        LayoutOptions(width, WrapMode.WrapAtWordBoundaryOrAnywhere),
                                        spans=spans)
-        self.resize(self.sizeHint())
+        type(self).resize(self, _virtual(self, "sizeHint")())
         opacity = rule.get("opacity", 255) if rule is not None else 255
-        self.setWindowOpacity(min(255, opacity) / 255)
+        type(self).setWindowOpacity(self, min(255, opacity) / 255)
 
     def sizeHint(self):
         """Return the padded size of the wrapped tooltip text."""
@@ -248,7 +249,7 @@ class _ToolTipWindow(QWidget):
     def changeEvent(self, event):
         """Update an open tooltip when its stylesheet changes."""
         if event.type() == QEvent.StyleChange and self._qss_tip_text:
-            self.set_text(self._qss_tip_text)
+            type(self).set_text(self, self._qss_tip_text)
         super().changeEvent(event)
 
     def paintEvent(self, event):

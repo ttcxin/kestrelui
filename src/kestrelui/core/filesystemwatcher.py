@@ -4,6 +4,8 @@ import os
 import threading
 from weakref import WeakMethod, ref
 
+from kestrelui.core._dispatch import _signal
+
 from ._posted_call import _post_call
 from .object import QObject
 from .signals import Signal
@@ -84,7 +86,7 @@ class QFileSystemWatcher(QObject):
         self._poller = _Poller(self._relay, self._changed)
         self._cleanup = finalize(self, self._poller.stop)
         if paths:
-            self.addPaths(paths)
+            type(self).addPaths(self, paths)
 
     def _changed(self, path, directory, generation, gone):
         poller = self._poller
@@ -94,7 +96,7 @@ class QFileSystemWatcher(QObject):
                 return
             if gone:
                 poller.paths.pop(path)
-        (self.directoryChanged if directory else self.fileChanged).emit(path)
+        (_signal(self, 'directoryChanged') if directory else _signal(self, "fileChanged")).emit(path)
 
     def addPath(self, path):
         """Watch one existing file or directory."""
@@ -119,7 +121,7 @@ class QFileSystemWatcher(QObject):
 
     def addPaths(self, paths):
         """Watch a list of paths and return the paths that could not be added."""
-        return [path for path in paths if not self.addPath(path)]
+        return [path for path in paths if not type(self).addPath(self, path)]
 
     def removePath(self, path):
         """Stop watching a previously added path."""
@@ -128,7 +130,7 @@ class QFileSystemWatcher(QObject):
 
     def removePaths(self, paths):
         """Stop watching a list and return the paths that could not be removed."""
-        return [path for path in paths if not self.removePath(path)]
+        return [path for path in paths if not type(self).removePath(self, path)]
 
     def files(self):
         """Return the watched file paths."""

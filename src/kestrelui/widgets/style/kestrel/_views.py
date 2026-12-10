@@ -2,6 +2,7 @@
 
 import skia as _skia
 
+from kestrelui.core._dispatch import _class_method
 from kestrelui.core import QRect, Qt
 from kestrelui.gui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
 from kestrelui.gui.tokens import tokenColor
@@ -167,8 +168,8 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
         if width and height:
             if isinstance(icon, QIcon):
                 icon = icon.pixmap(QRect(0, 0, width, height).size(), mode=QIcon.Normal if enabled else QIcon.Disabled,
-                                   devicePixelRatio=widget.devicePixelRatio() if widget is not None else 1)
-            if isinstance(icon, QPixmap) and not icon.isNull():
+                                   devicePixelRatio=type(widget).devicePixelRatio(widget) if widget is not None else 1)
+            if isinstance(icon, QPixmap) and not type(icon).isNull(icon):
                 if stacked:
                     target = QRect(rect.center().x() - width // 2, rect.y() + max(4, (rect.height() - height - 20) // 2),
                                    width, height)
@@ -176,7 +177,7 @@ def _item(style, option, painter, widget, *, part=None, proxy=None):
                 else:
                     target = QRect(text_rect.x(), rect.y() + (rect.height() - height) // 2, width, height)
                     text_rect.adjust(width + 8, 0, 0, 0)
-                painter.drawPixmap(style.visualRect(option.direction, rect, target), icon)
+                painter.drawPixmap(type(style).visualRect(option.direction, rect, target), icon)
     if not option.text or text_rect.width() <= 0:
         return
     if text_only:
@@ -265,19 +266,19 @@ def _header(style, option, painter, widget):
         content.adjust(0, 0, -16, 0)
     if not option.icon.isNull() and content.width() >= 16:
         point = QRect(content.x(), rect.y() + (rect.height() - 16) // 2, 16, 16)
-        pixmap = option.icon.pixmap(point.size(), devicePixelRatio=widget.devicePixelRatio())
+        pixmap = option.icon.pixmap(point.size(), devicePixelRatio=type(widget).devicePixelRatio(widget))
         painter.drawPixmap(style.visualRect(option.direction, rect, point), pixmap)
         content.adjust(22, 0, 0, 0)
     if option.text and content.width() > 0:
-        font = widget.font()
+        font = type(widget).font(widget)
         font.setWeight(QFont.DemiBold)
         painter.setFont(font)
         foreground = palette.color(QPalette.WindowText)
         painter.setPen(foreground)
         metrics = QFontMetrics(font)
-        alignment = style.visualAlignment(option.direction, option.textAlignment)
+        alignment = type(style).visualAlignment(option.direction, option.textAlignment)
         flags = int(alignment | Qt.AlignVCenter) | int(Qt.TextSingleLine)
-        content = style.visualRect(option.direction, rect, content)
+        content = type(style).visualRect(option.direction, rect, content)
         if (type(painter) is QPainter and type(style) is _KestrelStyle
                 and _draw_item_text(painter, content, flags, option.text, metrics, foreground._skia(), Qt.ElideRight)):
             return
@@ -288,7 +289,7 @@ def _header(style, option, painter, widget):
 @register_primitive(ITEM_GRID)
 def _table_grid(style, option, painter, widget):
     damage = option.rect
-    width = widget.viewport().width()
+    width = _class_method(type(widget).viewport(widget), "width")()
     xoffset, yoffset = widget._offsets(width)
     columns = widget._layout_columns(width)
     first = max(0, widget._y_slot(damage.top() + yoffset, width))
@@ -301,7 +302,7 @@ def _table_grid(style, option, painter, widget):
     solid = widget._grid_style == Qt.SolidLine
     if not solid:
         painter.setPen(QPen(divider, 1, widget._grid_style))
-    rtl = widget.layoutDirection() == Qt.RightToLeft
+    rtl = type(widget).layoutDirection(widget) == Qt.RightToLeft
     extent = max((x + cw for _, x, cw in columns), default=0)
     if not widget._spans:
         batch = (_skia.Path() if solid and type(painter) is QPainter

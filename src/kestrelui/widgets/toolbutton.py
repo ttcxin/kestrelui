@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QPoint, QSize, Qt, QTimer, Signal
 
 from .abstractbutton import QAbstractButton
@@ -36,12 +37,12 @@ class QToolButton(QAbstractButton):
         self._action = self._menu = self._action_menu = None
         self._toolbar_managed = False
         self._menu_timer = QTimer(self)
-        self._menu_timer.setSingleShot(True)
-        self._menu_timer.timeout.connect(self._delayed_menu)
-        self.pressed.connect(self._start_menu_timer)
-        self.released.connect(self._menu_timer.stop)
-        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed, QSizePolicy.ToolButton)
-        self.clicked.connect(self._trigger_action)
+        type(self._menu_timer).setSingleShot(self._menu_timer, True)
+        _signal(self._menu_timer, "timeout").connect(self._delayed_menu)
+        _signal(self, "pressed").connect(self._start_menu_timer)
+        _signal(self, "released").connect(_class_method(self._menu_timer, "stop"))
+        type(self).setSizePolicy(self, QSizePolicy.Fixed, QSizePolicy.Fixed, QSizePolicy.ToolButton)
+        _signal(self, "clicked").connect(self._trigger_action)
 
     def autoRaise(self):
         """Return whether chrome is suppressed at rest."""
@@ -88,9 +89,9 @@ class QToolButton(QAbstractButton):
         old = self._menu
         self._menu = menu
         if old is not None and hasattr(old, "menuAction") and old is not self._action_menu:
-            self.removeAction(old.menuAction())
+            type(self).removeAction(self, old.menuAction())
         if menu is not None and hasattr(menu, "menuAction") and menu is not self._action_menu:
-            self.addAction(menu.menuAction())
+            type(self).addAction(self, type(menu).menuAction(menu))
         self._content_changed()
 
     def showMenu(self):
@@ -98,8 +99,8 @@ class QToolButton(QAbstractButton):
         menu = self._effective_menu()
         popup = getattr(menu, "popup", None)
         if callable(popup):
-            rect = self.rect()
-            rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
+            rect = type(self).rect(self)
+            rect.moveTopLeft(type(self).mapToGlobal(self, rect.topLeft()))
             pos = rect.bottomLeft() + QPoint(0, 1)
             if hasattr(menu, "_popup_at"):
                 menu._popup_at(pos, anchor=rect)
@@ -122,10 +123,10 @@ class QToolButton(QAbstractButton):
         if old_changed is not None:
             old_changed.disconnect(self._sync_action)
         if old in self._widget_actions:
-            self.removeAction(old)
+            type(self).removeAction(self, old)
         self._action = action
         if action is not None and hasattr(action, "_associate"):
-            self.addAction(action)
+            type(self).addAction(self, action)
         self._sync_action()
         changed = getattr(action, "changed", None)
         if changed is not None:
@@ -141,57 +142,57 @@ class QToolButton(QAbstractButton):
             old = self._action_menu
             self._action_menu = menu
             if old is not None and old is not self._menu and old.menuAction() is not action:
-                self.removeAction(old.menuAction())
+                type(self).removeAction(self, old.menuAction())
             if menu is not None and menu is not self._menu and menu.menuAction() is not action:
-                self.addAction(menu.menuAction())
+                type(self).addAction(self, menu.menuAction())
         if action is None:
             return
-        self.setText(action.text())
-        self.setIcon(action.icon())
-        self.setCheckable(action.isCheckable())
+        type(self).setText(self, action.text())
+        type(self).setIcon(self, action.icon())
+        type(self).setCheckable(self, action.isCheckable())
         checked = getattr(action, "isChecked", None)
         if checked is not None:
-            self.setChecked(checked())
+            type(self).setChecked(self, checked())
         if hasattr(action, "isEnabled"):
-            self.setEnabled(action.isEnabled())
+            type(self).setEnabled(self, action.isEnabled())
             if not self._toolbar_managed:
-                if not action.isVisible() or self.parentWidget() is not None and self.parentWidget().isVisible():
-                    self.setVisible(action.isVisible())
-            self.setToolTip(action.toolTip())
-            self.setStatusTip(action.statusTip())
-            self.setWhatsThis(action.whatsThis())
+                if not action.isVisible() or type(self).parentWidget(self) is not None and _class_method(type(self).parentWidget(self), "isVisible")():
+                    _virtual(self, "setVisible")(action.isVisible())
+            type(self).setToolTip(self, action.toolTip())
+            type(self).setStatusTip(self, action.statusTip())
+            type(self).setWhatsThis(self, action.whatsThis())
 
     def _trigger_action(self):
         if self._effective_menu() is not None and self._popup_mode == self.InstantPopup:
-            self.showMenu()
+            type(self).showMenu(self)
             return
         action = self._action
         if action is not None:
             action.trigger()
             if not self._deleted:
-                self.triggered.emit(action)
+                _signal(self, "triggered").emit(action)
 
     def _start_menu_timer(self):
         if self._effective_menu() is not None and self._popup_mode == self.DelayedPopup:
             self._menu_timer.start(600)
 
     def _delayed_menu(self):
-        if self.isDown() and self.isVisible():
+        if type(self).isDown(self) and type(self).isVisible(self):
             self._cancel_press()
-            self.showMenu()
+            type(self).showMenu(self)
 
     def mousePressEvent(self, event):
         """Handle instant and split menu zones before the primary action."""
-        if self._effective_menu() is not None and event.button() == Qt.LeftButton and self.hitButton(event.pos()):
-            trailing = (event.pos().x() < 16 if self.layoutDirection() == Qt.RightToLeft else
-                        event.pos().x() >= self.width() - 16)
+        if self._effective_menu() is not None and event.button() == Qt.LeftButton and _virtual(self, "hitButton")(event.pos()):
+            trailing = (event.pos().x() < 16 if type(self).layoutDirection(self) == Qt.RightToLeft else
+                        event.pos().x() >= type(self).width(self) - 16)
             if self._popup_mode == self.MenuButtonPopup and self._qss_context is not None:
                 option = QStyleOptionToolButton()
-                self.initStyleOption(option)
-                trailing = self.style().subControlRect(QStyle.CC_ToolButton, option,
+                type(self).initStyleOption(self, option)
+                trailing = type(self).style(self).subControlRect(QStyle.CC_ToolButton, option,
                                                        QStyle.SC_ToolButtonMenu, self).contains(event.pos())
             if self._popup_mode == self.InstantPopup or (self._popup_mode == self.MenuButtonPopup and trailing):
-                self.showMenu()
+                type(self).showMenu(self)
                 event.accept()
                 return
         super().mousePressEvent(event)
@@ -218,12 +219,12 @@ class QToolButton(QAbstractButton):
     def initStyleOption(self, option):
         """Fill a tool-button style option from the current button."""
         self._init_button_option(option)
-        option.font = self.font()
+        option.font = type(self).font(self)
         option.arrowType = self._arrow
         option.toolButtonStyle = self._tool_style
         if self._tool_style == Qt.ToolButtonFollowStyle:
             option.toolButtonStyle = Qt.ToolButtonStyle(
-                self.style().styleHint(QStyle.SH_ToolButtonStyle, option, self))
+                type(self).style(self).styleHint(QStyle.SH_ToolButtonStyle, option, self))
         if (self._toolbar_managed and option.toolButtonStyle == Qt.ToolButtonIconOnly
                 and option.icon.isNull() and self._arrow == Qt.NoArrow):
             option.toolButtonStyle = Qt.ToolButtonTextOnly
@@ -242,16 +243,16 @@ class QToolButton(QAbstractButton):
     def sizeHint(self):
         """Return the style's preferred size for the selected arrangement."""
         option = QStyleOptionToolButton()
-        self.initStyleOption(option)
-        return self.style().sizeFromContents(QStyle.CT_ToolButton, option, QSize(32, 32), self)
+        type(self).initStyleOption(self, option)
+        return _virtual(type(self).style(self), "sizeFromContents")(QStyle.CT_ToolButton, option, QSize(32, 32), self)
 
     def minimumSizeHint(self):
         """Return the preferred tool button size."""
-        return self.sizeHint()
+        return _virtual(self, "sizeHint")()
 
     def paintEvent(self, event):
         """Draw the tool button through its current style."""
         option = QStyleOptionToolButton()
-        self.initStyleOption(option)
+        type(self).initStyleOption(self, option)
         with QStylePainter(self) as painter:
             painter.drawComplexControl(QStyle.CC_ToolButton, option)

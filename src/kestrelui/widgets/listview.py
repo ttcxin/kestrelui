@@ -3,6 +3,7 @@
 from bisect import bisect_left, bisect_right
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _class_method, _signal, _virtual
 from kestrelui.core import QEvent as _QEvent, QModelIndex, QPersistentModelIndex, QPoint as _QPoint, QRect as _QRect, QSize, Qt, Signal as _Signal
 
 from ._views_properties import view_property
@@ -94,7 +95,7 @@ class QListView(QAbstractItemView):
         """Return the item's rectangle in unscrolled content coordinates."""
         if not index.isValid():
             return _QRect()
-        return self._logical_cell_rect(self._slot(index), index.column(), self.viewport().width())
+        return self._logical_cell_rect(self._slot(index), index.column(), _class_method(type(self).viewport(self), "width")())
 
     def setPositionForIndex(self, position, index):
         """Set an item's position in content coordinates."""
@@ -102,9 +103,9 @@ class QListView(QAbstractItemView):
             return
         point = _QPoint(position)
         if self._movement == self.Snap:
-            w, h = self._tile(self.viewport().width())
-            point = _QPoint(round(point.x() / (w + self.spacing())) * (w + self.spacing()),
-                           round(point.y() / (h + self.spacing())) * (h + self.spacing()))
+            w, h = self._tile(_class_method(type(self).viewport(self), "width")())
+            point = _QPoint(round(point.x() / (w + type(self).spacing(self))) * (w + type(self).spacing(self)),
+                           round(point.y() / (h + type(self).spacing(self))) * (h + type(self).spacing(self)))
         self._item_positions[QPersistentModelIndex(index)] = point
         self._invalidate_items()
 
@@ -112,7 +113,7 @@ class QListView(QAbstractItemView):
         rect = super()._logical_cell_rect(slot, column, width)
         if self._item_positions and slot >= 0 and not rect.isEmpty():
             row, parent, _ = self._row_info(slot)
-            index = self._model.index(row, column, parent)
+            index = _virtual(self._model, "index")(row, column, parent)
             point = next((value for key, value in self._item_positions.items() if key == index), None)
             if point is not None:
                 rect.moveTopLeft(point)
@@ -139,9 +140,9 @@ class QListView(QAbstractItemView):
     def viewportEvent(self, event):
         """Move an item after an unmodified icon drag in a movable list."""
         kind = event.type()
-        if self._movement != self.Static and not self.dragEnabled():
+        if self._movement != self.Static and not type(self).dragEnabled(self):
             if kind == _QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
-                self._item_move_index = self.indexAt(event.pos())
+                self._item_move_index = _virtual(self, "indexAt")(event.pos())
                 self._item_move_origin = event.pos()
             elif kind == _QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
                 origin, self._item_move_origin = self._item_move_origin, None
@@ -149,8 +150,8 @@ class QListView(QAbstractItemView):
                 if origin is not None and index.isValid():
                     delta = event.pos() - origin
                     if delta.manhattanLength() >= self._kestrel_app.startDragDistance():
-                        self.setPositionForIndex(self.rectForIndex(index).topLeft() + delta, index)
-                        self.indexesMoved.emit([index])
+                        type(self).setPositionForIndex(self, type(self).rectForIndex(self, index).topLeft() + delta, index)
+                        _signal(self, "indexesMoved").emit([index])
         return super().viewportEvent(event)
 
     def viewMode(self):
@@ -211,7 +212,7 @@ class QListView(QAbstractItemView):
         old = pos < len(self._hidden_rows) and self._hidden_rows[pos] == row
         if bool(hide) != old:
             if hide:
-                index = self.model().index(row, self._model_column, self.rootIndex())
+                index = _virtual(type(self).model(self), "index")(row, self._model_column, type(self).rootIndex(self))
                 self._hidden_indexes[row] = QPersistentModelIndex(index)
                 self._hidden_rows.insert(pos, row)
             else:
@@ -221,14 +222,14 @@ class QListView(QAbstractItemView):
 
     def setModel(self, model):
         """Install a model and discard hidden rows from the previous model."""
-        if model is not self.model():
+        if model is not type(self).model(self):
             self._item_positions.clear()
             self._hidden_rows.clear()
             self._hidden_indexes.clear()
         super().setModel(model)
 
     def _model_structure(self, *args):
-        root = self.rootIndex()
+        root = type(self).rootIndex(self)
         self._hidden_indexes = {index.row(): index for index in self._hidden_indexes.values()
                                 if index.isValid() and index.parent() == root}
         self._hidden_rows = sorted(self._hidden_indexes)
@@ -249,11 +250,11 @@ class QListView(QAbstractItemView):
         return low
 
     def _row_info(self, slot):
-        return self._logical_row(slot), self.rootIndex(), 0
+        return self._logical_row(slot), type(self).rootIndex(self), 0
 
     def _slot(self, index):
         logical = super()._slot(index)
-        if logical < 0 or index.column() != self._model_column or self.isRowHidden(logical):
+        if logical < 0 or index.column() != self._model_column or type(self).isRowHidden(self, logical):
             return -1
         return logical - bisect_left(self._hidden_rows, logical)
 
@@ -277,7 +278,7 @@ class QListView(QAbstractItemView):
             columns = max(1, (width - gap) // (w + gap)) if self._wrapping else max(1, count)
             lines = max(1, (count + columns - 1) // columns)
         else:
-            lines = max(1, (self.viewport().height() - gap) // (h + gap)) if self._wrapping else max(1, count)
+            lines = max(1, (_class_method(type(self).viewport(self), "height")() - gap) // (h + gap)) if self._wrapping else max(1, count)
             columns = max(1, (count + lines - 1) // lines)
         return columns, lines
 
@@ -343,7 +344,7 @@ class QListView(QAbstractItemView):
 
     def _index_at_contents(self, x, y, width):
         for index in reversed(self._item_positions):
-            if index.isValid() and self.rectForIndex(index).contains(x, y):
+            if index.isValid() and type(self).rectForIndex(self, index).contains(x, y):
                 return QModelIndex(index)
         if not self._is_grid():
             index = super()._index_at_contents(x, y, width)
@@ -359,7 +360,7 @@ class QListView(QAbstractItemView):
         if slot >= self._row_count():
             return QModelIndex()
         logical, parent, _ = self._row_info(slot)
-        index = self.model().index(logical, self._model_column, parent)
+        index = _virtual(type(self).model(self), "index")(logical, self._model_column, parent)
         return index if self._logical_cell_rect(slot, index.column(), width).contains(x, y) else QModelIndex()
 
     def _horizontal_limit(self, size):
@@ -372,7 +373,7 @@ class QListView(QAbstractItemView):
     def _offsets(self, width):
         x, y = super()._offsets(width)
         if self._is_grid():
-            x = self.horizontalScrollBar().value()
+            x = type(self).horizontalScrollBar(self).value()
         return x, y
 
     def _vertical_limit(self, size):
@@ -392,9 +393,9 @@ class QListView(QAbstractItemView):
             slot = self._slot(index)
             if slot < 0:
                 return
-            width = self.viewport().width()
+            width = _class_method(type(self).viewport(self), "width")()
             rect = self._logical_cell_rect(slot, index.column(), width)
-            bar = self.horizontalScrollBar()
+            bar = type(self).horizontalScrollBar(self)
             if rect.left() < bar.value():
                 bar.setValue(rect.left())
             elif rect.right() >= bar.value() + width:
@@ -405,16 +406,16 @@ class QListView(QAbstractItemView):
             return super()._navigation_index(key, modifiers)
         if not self._row_count():
             return QModelIndex()
-        columns, lines = self._tile_grid(self.viewport().width())
+        columns, lines = self._tile_grid(_class_method(type(self).viewport(self), "width")())
         horizontal = 1 if self._flow == self.LeftToRight else lines
         vertical = columns if self._flow == self.LeftToRight else 1
-        if self.layoutDirection() == Qt.RightToLeft:
+        if type(self).layoutDirection(self) == Qt.RightToLeft:
             horizontal = -horizontal
         delta = {Qt.Key_Left: -horizontal, Qt.Key_Right: horizontal, Qt.Key_Up: -vertical, Qt.Key_Down: vertical}[key]
-        slot = self._slot(self.currentIndex())
+        slot = self._slot(type(self).currentIndex(self))
         target = max(0, min(self._row_count() - 1, slot + delta)) if slot >= 0 else 0
         row, parent, _ = self._row_info(target)
-        return self.model().index(row, self._model_column, parent)
+        return _virtual(type(self).model(self), "index")(row, self._model_column, parent)
 
     def _style_option(self, rect=None):
         option = super()._style_option(rect)

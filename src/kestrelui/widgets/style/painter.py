@@ -1,5 +1,6 @@
 """Convenience painter for the widget's active style."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.gui import QPainter, QPalette
 
 
@@ -21,7 +22,7 @@ class QStylePainter(QPainter):
         widget = device if widget is None else widget
         if not super().begin(device):
             return False
-        self._widget, self._style = widget, widget.style()
+        self._widget, self._style = widget, type(widget).style(widget)
         return True
 
     def style(self):
@@ -30,15 +31,15 @@ class QStylePainter(QPainter):
 
     def drawPrimitive(self, element, option):
         """Draw a primitive on this painter."""
-        self._style.drawPrimitive(element, option, self, self._widget)
+        _virtual(self._style, "drawPrimitive")(element, option, self, self._widget)
 
     def drawControl(self, element, option):
         """Draw a control on this painter."""
-        self._style.drawControl(element, option, self, self._widget)
+        _virtual(self._style, "drawControl")(element, option, self, self._widget)
 
     def drawComplexControl(self, control, option):
         """Draw a complex control on this painter."""
-        self._style.drawComplexControl(control, option, self, self._widget)
+        _virtual(self._style, "drawComplexControl")(control, option, self, self._widget)
 
     def drawItemPixmap(self, rect, alignment, pixmap):
         """Draw an aligned pixmap using the current style."""

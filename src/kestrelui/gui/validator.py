@@ -5,6 +5,7 @@ import re
 from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
+from kestrelui.core._dispatch import _signal
 from kestrelui._lazy import exports as _exports
 from kestrelui.core.regularexpression import QRegularExpression, QRegularExpressionMatch
 from kestrelui.core import QObject, Signal
@@ -42,9 +43,9 @@ class QValidator(QObject):
         from kestrelui.core import QLocale
 
         locale = QLocale(locale)
-        if locale != self.locale():
+        if locale != type(self).locale(self):
             self._validator_locale = locale
-            self.changed.emit()
+            _signal(self, "changed").emit()
 
     def validate(self, input, pos):
         """Return a validation state, the text, and the cursor position."""
@@ -84,18 +85,18 @@ class QIntValidator(QValidator):
 
     def setBottom(self, bottom):
         """Change the minimum acceptable integer."""
-        self.setRange(bottom, self._top)
+        type(self).setRange(self, bottom, self._top)
 
     def setTop(self, top):
         """Change the maximum acceptable integer."""
-        self.setRange(self._bottom, top)
+        type(self).setRange(self, self._bottom, top)
 
     def setRange(self, bottom, top):
         """Replace both bounds and emit changed if either bound differs."""
         bounds = int(bottom), int(top)
         if bounds != (self._bottom, self._top):
             self._bottom, self._top = bounds
-            self.changed.emit()
+            _signal(self, "changed").emit()
 
     def validate(self, input, pos):
         """Classify ASCII integer input while preserving the text and cursor."""
@@ -166,23 +167,23 @@ class QDoubleValidator(QValidator):
 
     def setBottom(self, bottom):
         """Set the lower bound."""
-        self.setRange(bottom, self._top, self._decimals)
+        type(self).setRange(self, bottom, self._top, self._decimals)
 
     def setTop(self, top):
         """Set the upper bound."""
-        self.setRange(self._bottom, top, self._decimals)
+        type(self).setRange(self, self._bottom, top, self._decimals)
 
     def setDecimals(self, decimals):
         """Set the maximum number of fractional digits."""
-        self.setRange(self._bottom, self._top, decimals)
+        type(self).setRange(self, self._bottom, self._top, decimals)
 
     def setNotation(self, notation):
         """Set whether the input may contain an exponent."""
         notation = self.Notation(notation)
         if notation != self._notation:
             self._notation = notation
-            self.notationChanged.emit(notation)
-            self.changed.emit()
+            _signal(self, "notationChanged").emit(notation)
+            _signal(self, "changed").emit()
 
     def setRange(self, bottom, top, decimals=0):
         """Replace the bounds and fractional precision."""
@@ -191,11 +192,11 @@ class QDoubleValidator(QValidator):
         if old == new:
             return
         self._bottom, self._top, self._decimals = new
-        signals = self.bottomChanged, self.topChanged, self.decimalsChanged
+        signals = _signal(self, "bottomChanged"), _signal(self, "topChanged"), _signal(self, 'decimalsChanged')
         for before, after, signal in zip(old, new, signals):
             if before != after:
                 signal.emit(after)
-        self.changed.emit()
+        _signal(self, "changed").emit()
 
     def validate(self, input, pos):
         """Classify numeric text and partial input such as an incomplete exponent."""
@@ -305,8 +306,8 @@ class QRegularExpressionValidator(QValidator):
         if expression != self._expression:
             self._expression = expression
             self._prefix = _prefix_pattern(expression._compiled)
-            self.regularExpressionChanged.emit(QRegularExpression(expression))
-            self.changed.emit()
+            _signal(self, "regularExpressionChanged").emit(QRegularExpression(expression))
+            _signal(self, "changed").emit()
 
     def validate(self, input, pos):
         """Require a full match, with an intermediate state for an unfinished match."""
@@ -340,8 +341,8 @@ class QRegExpValidator(QValidator):
         if rx != self._regexp:
             self._regexp = QRegExp(rx)
             self._prefix = _prefix_pattern(self._regexp._compiled)
-            self.regExpChanged.emit(self.regExp())
-            self.changed.emit()
+            _signal(self, "regExpChanged").emit(type(self).regExp(self))
+            _signal(self, "changed").emit()
 
     def validate(self, input, pos):
         """Classify input as a full match, a viable prefix, or invalid."""

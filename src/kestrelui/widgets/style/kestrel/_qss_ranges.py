@@ -1,5 +1,6 @@
 """Stylesheet geometry and layers for linear ranges and progress bars."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QRect, QSize, Qt
 from kestrelui.gui import QPalette
 
@@ -170,7 +171,7 @@ def scroll_parts(base, option, widget):
     handle = rule(widget, "handle", _local_state(option, S.SC_ScrollBarSlider))
     probe = QStyleOptionSlider(option)
     probe.rect = track
-    native = base.subControlRect(S.CC_ScrollBar, probe, S.SC_ScrollBarSlider, widget)
+    native = _virtual(base, "subControlRect")(S.CC_ScrollBar, probe, S.SC_ScrollBarSlider, widget)
     _, _, default_length, _ = _axis(native, horizontal)
     min_length = max(default_length, handle.metrics(widget).length("min-width" if horizontal else "min-height"))
     fallback = QSize(min_length, breadth) if horizontal else QSize(breadth, min_length)

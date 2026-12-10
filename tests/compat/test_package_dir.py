@@ -19,6 +19,8 @@ SNAPSHOT = json.loads(
 @pytest.mark.parametrize("module_name", SNAPSHOT)
 def test_fresh_directory_matches_main(module_name):
     expected = SNAPSHOT[module_name]
+    if module_name == "kestrelui.core":
+        expected = sorted({*expected, "_dispatch"})
     if module_name == "kestrelui.Qt":
         audit = Path(__file__).resolve().parents[2] / "docs/api_surface/QtNetwork.json"
         networking = json.loads(audit.read_text(encoding="utf-8"))["shared_exports"]

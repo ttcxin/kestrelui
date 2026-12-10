@@ -61,7 +61,7 @@ class QFileSelector(QObject):
                 return QUrl(filePath)
             local = filePath.isLocalFile()
             path = filePath.toLocalFile() if local else ":" + filePath.path()
-            selected = self.select(path)
+            selected = type(self).select(self, path)
             result = QUrl(filePath)
             if selected != path:
                 result.setPath(QUrl.fromLocalFile(selected).path() if local else selected[1:])
@@ -76,7 +76,7 @@ class QFileSelector(QObject):
         if not exists(path):
             return path
         directory, basename = paths.split(path)
-        selectors = tuple(token for token in self.allSelectors()
+        selectors = tuple(token for token in type(self).allSelectors(self)
                           if token and token not in (".", "..") and "/" not in token and "\\" not in token)
 
         def find(folder, remaining):

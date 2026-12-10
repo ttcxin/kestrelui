@@ -2,7 +2,9 @@
 
 from math import ceil
 
+from kestrelui.core._dispatch import _class_method, _virtual
 from kestrelui.core import QEvent, QSize, Qt
+from kestrelui.core.variant import _unwrap_variant
 from kestrelui.gui import QFont, QFontMetrics, QFontMetricsF, QIcon, QPixmap
 
 from .application import QApplication
@@ -14,6 +16,10 @@ from .style import QStyle, QStyleOptionViewItem
 
 
 _ITEM_LAYOUT_FLAGS = int(QStyleOptionViewItem.WrapText | QStyleOptionViewItem.Alternate)
+
+
+def _empty_role(index, role):
+    return None
 
 
 class QStyledItemDelegate(QAbstractItemDelegate):
@@ -35,41 +41,43 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         features = QStyleOptionViewItem.ViewItemFeature
         feature_bits = int(option.features) & _ITEM_LAYOUT_FLAGS
         option.index = index
-        display = index.data(Qt.DisplayRole)
-        option.text = self.displayText(display, option.locale)
+        # Resolve the model hook once for the roles in this style option.
+        read_role = _virtual(index.model(), "data") if index.isValid() else _empty_role
+        display = _unwrap_variant(read_role(index, Qt.DisplayRole))
+        option.text = _virtual(self, "displayText")(display, option.locale)
         if display is not None:
             feature_bits |= int(features.HasDisplay)
-        option.icon = index.data(Qt.DecorationRole)
+        option.icon = _unwrap_variant(read_role(index, Qt.DecorationRole))
         if isinstance(option.icon, (QIcon, QPixmap)):
             feature_bits |= int(features.HasDecoration)
-        check_state = index.data(Qt.CheckStateRole)
+        check_state = _unwrap_variant(read_role(index, Qt.CheckStateRole))
         if check_state is not None:
             feature_bits |= int(features.HasCheckIndicator)
             option.checkState = Qt.CheckState(check_state)
         option.features = features(feature_bits)
-        option.backgroundBrush = index.data(Qt.BackgroundRole)
-        option.foregroundBrush = index.data(Qt.ForegroundRole)
-        font = index.data(Qt.FontRole)
+        option.backgroundBrush = _unwrap_variant(read_role(index, Qt.BackgroundRole))
+        option.foregroundBrush = _unwrap_variant(read_role(index, Qt.ForegroundRole))
+        font = _unwrap_variant(read_role(index, Qt.FontRole))
         base_font = getattr(option, "_base_item_font", option.font)
         base_metrics = getattr(option, "_base_item_metrics", option.fontMetrics)
         option.font = font if isinstance(font, QFont) else base_font
         option.fontMetrics = QFontMetrics(font) if isinstance(font, QFont) else base_metrics
-        alignment = index.data(Qt.TextAlignmentRole)
+        alignment = _unwrap_variant(read_role(index, Qt.TextAlignmentRole))
         option.displayAlignment = Qt.AlignLeft if alignment is None else Qt.AlignmentFlag(alignment)
 
     def _prepare(self, option, index):
         if not getattr(option, "_view_reusable", False):
             option = QStyleOptionViewItem(option)
-            option._base_item_font = option.widget.font() if option.widget is not None else option.font
+            option._base_item_font = _class_method(option.widget, "font")() if option.widget is not None else option.font
             option._base_item_metrics = option.fontMetrics
-        self.initStyleOption(option, index)
+        _virtual(self, "initStyleOption")(option, index)
         return option
 
     def paint(self, painter, option, index):
         """Ask the widget style to paint an item."""
         option = self._prepare(option, index)
-        style = option.widget.style() if option.widget is not None else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, option, painter, option.widget)
+        style = _class_method(option.widget, "style")() if option.widget is not None else QApplication.style()
+        _virtual(style, "drawControl")(QStyle.CE_ItemViewItem, option, painter, option.widget)
 
     def sizeHint(self, option, index):
         """Return the explicit size role or a measured Kestrel item size."""
@@ -101,7 +109,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         self._editor_factory = factory
 
     def _factory(self):
-        return self.itemEditorFactory() or QItemEditorFactory.defaultFactory()
+        return type(self).itemEditorFactory(self) or QItemEditorFactory.defaultFactory()
 
     def _property_name(self, editor, value):
         name = self._factory().valuePropertyName(type(value))
@@ -124,7 +132,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         value = index.data(Qt.EditRole)
         name = self._property_name(editor, value)
         if name:
-            _write_property(editor, name, self.displayText(value) if isinstance(editor, QLineEdit) and name == "text" else value)
+            _write_property(editor, name, _virtual(self, "displayText")(value) if isinstance(editor, QLineEdit) and name == "text" else value)
         if isinstance(editor, (QSpinBox, QDoubleSpinBox)):
             editor.lineEdit().selectAll()
         elif isinstance(editor, QLineEdit):
@@ -139,7 +147,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             if interpret is not None:
                 interpret()
             value = _read_property(editor, name)
-            model.setData(index, bool(value) if isinstance(old, bool) and name == "currentIndex" else value, Qt.EditRole)
+            _virtual(model, "setData")(index, bool(value) if isinstance(old, bool) and name == "currentIndex" else value, Qt.EditRole)
 
     def displayText(self, value, locale=None):
         """Format a role value without locale-dependent separators."""
@@ -160,7 +168,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
         event_type = event.type()
         if event_type in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick):
             option = self._prepare(option, index)
-            style = option.widget.style() if option.widget is not None else QApplication.style()
+            style = _class_method(option.widget, "style")() if option.widget is not None else QApplication.style()
             indicator = style.subElementRect(QStyle.SE_ItemViewItemCheckIndicator, option, option.widget)
             if event.button() != Qt.LeftButton or not indicator.contains(event.pos()):
                 return False
@@ -172,7 +180,7 @@ class QStyledItemDelegate(QAbstractItemDelegate):
             state = Qt.CheckState((state + 1) % 3)
         else:
             state = Qt.Unchecked if state == Qt.Checked else Qt.Checked
-        return model.setData(index, state, Qt.CheckStateRole)
+        return _virtual(model, "setData")(index, state, Qt.CheckStateRole)
 
 
 QItemDelegate = QStyledItemDelegate

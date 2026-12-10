@@ -5,6 +5,8 @@ from pathlib import Path
 
 import skia
 
+from kestrelui.core._dispatch import _signal
+
 from .font import QFont
 from .text import FontResolver
 
@@ -233,7 +235,7 @@ def _emit_font_database_changed():
 
     app = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):
-        app.fontDatabaseChanged.emit()
+        _signal(app, "fontDatabaseChanged").emit()
 
 
 for _name, _system in _WritingSystem.__members__.items():

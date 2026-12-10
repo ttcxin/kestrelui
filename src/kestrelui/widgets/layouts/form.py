@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QObject, QRect, Qt, delete
 
 from .._layoutengine import ItemSpec
@@ -60,7 +61,7 @@ class QFormLayout(_AxisSpacedLayout):
 
     def addRow(self, *args):
         """Append a label/field pair or a single full-width widget or layout."""
-        self.insertRow(self.rowCount(), *args)
+        type(self).insertRow(self, type(self).rowCount(self), *args)
 
     def insertRow(self, row, *args):
         """Insert a row and create a buddy label when given label text."""
@@ -78,7 +79,7 @@ class QFormLayout(_AxisSpacedLayout):
             items = [(self.FieldRole, _as_item(field))]
             if label is not None:
                 items.insert(0, (self.LabelRole, _as_item(label)))
-        layouts = [item.layout() for _, item in items if item.layout() is not None]
+        layouts = [_virtual(item, "layout")() for _, item in items if _virtual(item, "layout")() is not None]
         if len(set(layouts)) != len(layouts):
             raise ValueError("a form row cannot contain the same layout twice")
         for layout in layouts:
@@ -99,15 +100,15 @@ class QFormLayout(_AxisSpacedLayout):
 
     def addWidget(self, widget):
         """Append a full-width widget row."""
-        self.addRow(widget)
+        type(self).addRow(self, widget)
 
     def addLayout(self, layout):
         """Append a full-width nested layout row."""
-        self.addRow(layout)
+        type(self).addRow(self, layout)
 
     def addItem(self, item):
         """Append a full-width layout item row."""
-        self.addRow(item)
+        type(self).addRow(self, item)
 
     def rowCount(self):
         """Return the number of rows, including unfilled rows."""
@@ -125,25 +126,25 @@ class QFormLayout(_AxisSpacedLayout):
     def setItem(self, row, role, item):
         """Fill an unoccupied slot, creating rows up to the requested index."""
         role = self.ItemRole(role)
-        if row < 0 or self.itemAt(row, role) is not None:
+        if row < 0 or _virtual(self, "itemAt")(row, role) is not None:
             return
         if role == self.SpanningRole:
-            if self.itemAt(row, self.LabelRole) or self.itemAt(row, self.FieldRole):
+            if _virtual(self, "itemAt")(row, self.LabelRole) or _virtual(self, "itemAt")(row, self.FieldRole):
                 return
-        elif self.itemAt(row, self.SpanningRole):
+        elif _virtual(self, "itemAt")(row, self.SpanningRole):
             return
-        if item.layout() is not None:
-            self._check_child_layout(item.layout())
+        if _virtual(item, "layout")() is not None:
+            self._check_child_layout(_virtual(item, "layout")())
         self._row_count = max(self._row_count, row + 1)
         self._insert_form_item(row, role, item)
 
     def setWidget(self, row, role, widget):
         """Set a widget in an unoccupied form slot."""
-        self.setItem(row, role, QWidgetItem(widget))
+        type(self).setItem(self, row, role, QWidgetItem(widget))
 
     def setLayout(self, row, role, layout):
         """Set a nested layout in an unoccupied form slot."""
-        self.setItem(row, role, layout)
+        type(self).setItem(self, row, role, layout)
 
     def getItemPosition(self, index):
         """Return an item's row and role, or a row of -1."""
@@ -153,45 +154,45 @@ class QFormLayout(_AxisSpacedLayout):
 
     def getWidgetPosition(self, widget):
         """Return an immediate widget's row and role, or a row of -1."""
-        return self.getItemPosition(self.indexOf(widget))
+        return type(self).getItemPosition(self, _virtual(self, "indexOf")(widget))
 
     def getLayoutPosition(self, layout):
         """Return an immediate child layout's row and role, or a row of -1."""
-        return self.getItemPosition(self.indexOf(layout))
+        return type(self).getItemPosition(self, _virtual(self, "indexOf")(layout))
 
     def labelForField(self, field):
         """Return the label widget for a field widget or layout, if present."""
-        row, role = self.getItemPosition(self.indexOf(field))
-        label = self.itemAt(row, self.LabelRole) if role == self.FieldRole else None
+        row, role = type(self).getItemPosition(self, _virtual(self, "indexOf")(field))
+        label = _virtual(self, "itemAt")(row, self.LabelRole) if role == self.FieldRole else None
         return label.widget() if label is not None else None
 
     TakeRowResult = _TakeRowResult
 
     def removeRow(self, target):
         """Remove and destroy the contents of a row."""
-        for item in self.takeRow(target):
+        for item in type(self).takeRow(self, target):
             if item is not None:
                 self._delete_row_item(item)
 
     def takeRow(self, target):
         """Remove a row and return its layout items with their contents intact."""
-        row = target if isinstance(target, int) else self.getItemPosition(self.indexOf(target))[0]
+        row = target if isinstance(target, int) else type(self).getItemPosition(self, _virtual(self, "indexOf")(target))[0]
         if not 0 <= row < self._row_count:
             return self.TakeRowResult(None, None)
         removed = [(index, entry.data[1]) for index, entry in enumerate(self._entries) if entry.data[0] == row]
-        items = {role: self.takeAt(index) for index, role in reversed(removed)}
+        items = {role: _virtual(self, "takeAt")(index) for index, role in reversed(removed)}
         self._row_count -= 1
         for entry in self._entries:
             old_row, role = entry.data
             if old_row > row:
                 entry.data = old_row - 1, role
-        self.invalidate()
+        _virtual(self, "invalidate")()
         return self.TakeRowResult(items.get(self.LabelRole), items.get(self.FieldRole, items.get(self.SpanningRole)))
 
     @classmethod
     def _delete_row_item(cls, item):
-        widget = item.widget()
-        layout = item.layout()
+        widget = _virtual(item, "widget")()
+        layout = _virtual(item, "layout")()
         if layout is not None:
             while layout.count():
                 cls._delete_row_item(layout.takeAt(layout.count() - 1))
@@ -208,7 +209,7 @@ class QFormLayout(_AxisSpacedLayout):
     def setLabelAlignment(self, alignment):
         """Set the alignment of labels within their column."""
         self._label_alignment = Qt.AlignmentFlag(alignment)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def formAlignment(self):
         """Return the alignment of the rows within the available rectangle."""
@@ -217,7 +218,7 @@ class QFormLayout(_AxisSpacedLayout):
     def setFormAlignment(self, alignment):
         """Set the alignment of the rows within the available rectangle."""
         self._form_alignment = Qt.AlignmentFlag(alignment)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def fieldGrowthPolicy(self):
         """Return the configured rule for field width growth."""
@@ -226,7 +227,7 @@ class QFormLayout(_AxisSpacedLayout):
     def setFieldGrowthPolicy(self, policy):
         """Choose which fields can grow wider than their preferred width."""
         self._field_growth = self.FieldGrowthPolicy(policy)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def rowWrapPolicy(self):
         """Return the configured row wrapping policy."""
@@ -235,7 +236,7 @@ class QFormLayout(_AxisSpacedLayout):
     def setRowWrapPolicy(self, policy):
         """Choose when label/field pairs wrap onto two lines."""
         self._row_wrap = self.RowWrapPolicy(policy)
-        self.invalidate()
+        _virtual(self, "invalidate")()
 
     def _rows(self):
         return _layout_measurement((id(self), "rows"), self._collect_rows)
@@ -243,7 +244,7 @@ class QFormLayout(_AxisSpacedLayout):
     def _collect_rows(self):
         by_row = {}
         for entry in self._entries:
-            if not entry.item.isEmpty():
+            if not _virtual(entry.item, "isEmpty")():
                 row, role = entry.data
                 by_row.setdefault(row, {})[role] = entry.item
         return [(items.get(self.LabelRole), items.get(self.FieldRole, items.get(self.SpanningRole)))
@@ -267,7 +268,7 @@ class QFormLayout(_AxisSpacedLayout):
     def _lines(self, rows, width):
         measured = self._measured_rows(rows)
         label_width = max((ls.hint for _, _, ls, fs in measured if ls and fs), default=0)
-        gap = self.horizontalSpacing()
+        gap = type(self).horizontalSpacing(self)
         wrap_all = self._row_wrap == self.WrapAllRows
         wrap_long = self._row_wrap == self.WrapLongRows
 
@@ -309,7 +310,7 @@ class QFormLayout(_AxisSpacedLayout):
         for label, field in rows:
             if field is not None:
                 spec = _axis_spec(field, 0)
-                offset = shared_label + self.horizontalSpacing() if label is not None and not wrap else 0
+                offset = shared_label + type(self).horizontalSpacing(self) if label is not None and not wrap else 0
                 width = max(width, offset + getattr(spec, attribute))
         return width
 
@@ -332,7 +333,7 @@ class QFormLayout(_AxisSpacedLayout):
         lines = list(self._lines(rows, width))
         specs = self._line_specs(lines, use_hfw=False)
         height = sum(getattr(spec, attribute) for spec in specs)
-        return self._outer_size(width, height + max(0, len(lines) - 1) * self.verticalSpacing())
+        return self._outer_size(width, height + max(0, len(lines) - 1) * type(self).verticalSpacing(self))
 
     def sizeHint(self):
         """Return the preferred size for the configured rows."""
@@ -347,12 +348,12 @@ class QFormLayout(_AxisSpacedLayout):
         return (self._row_wrap == self.WrapLongRows and bool(self._rows())) or super().hasHeightForWidth()
 
     def _height_for_width(self, width, attribute):
-        if not self.hasHeightForWidth():
+        if not _virtual(self, "hasHeightForWidth")():
             return -1
-        left, top, right, bottom = self.getContentsMargins()
+        left, top, right, bottom = type(self).getContentsMargins(self)
         lines = self._plan(self._aligned_width(width) - left - right)
         height = sum(getattr(spec, attribute) for spec in self._line_specs(lines))
-        return top + bottom + height + max(0, len(lines) - 1) * self.verticalSpacing()
+        return top + bottom + height + max(0, len(lines) - 1) * type(self).verticalSpacing(self)
 
     def heightForWidth(self, width):
         """Return the preferred height of rows after wrapping at this width."""
@@ -365,7 +366,7 @@ class QFormLayout(_AxisSpacedLayout):
     def _width_capacity(self, rows):
         measured = self._measured_rows(rows)
         max_label = max((ls.hint for _, _, ls, _ in measured if ls is not None), default=0)
-        gap = self.horizontalSpacing()
+        gap = type(self).horizontalSpacing(self)
         capacity = max((self._field_width(fs, MAX_SIZE) + (
             max_label + gap if ls is not None and self._row_wrap != self.WrapAllRows else 0
         ) for _, _, ls, fs in measured if fs is not None), default=0)
@@ -377,18 +378,18 @@ class QFormLayout(_AxisSpacedLayout):
         group_width = min(max(0, width), capacity)
         lines = list(self._lines(rows, group_width))
         used = max((x + length for line in lines for _, x, length, _ in line), default=0)
-        offset = _offset(width - used, self._form_alignment | self.alignment(), 0)
+        offset = _offset(width - used, self._form_alignment | type(self).alignment(self), 0)
         return [[(item, x + offset, length, label) for item, x, length, label in line]
                 for line in lines]
 
     def _arrange(self, rect):
         lines = self._plan(rect.width())
-        if self._row_wrap == self.WrapLongRows or self.hasHeightForWidth():
+        if self._row_wrap == self.WrapLongRows or _virtual(self, "hasHeightForWidth")():
             specs = self._line_specs(lines)
         else:
             specs = _layout_measurement((id(self), "line-specs"), self._line_specs, lines, False)
-        positions = _positions(specs, rect.height(), self.verticalSpacing(),
-                               self._form_alignment | self.alignment(), 1)
+        positions = _positions(specs, rect.height(), type(self).verticalSpacing(self),
+                               self._form_alignment | type(self).alignment(self), 1)
         for line, (y, height) in zip(lines, positions):
             for item, x, width, label in line:
                 top, length = y, height
@@ -396,7 +397,7 @@ class QFormLayout(_AxisSpacedLayout):
                     vertical = _axis_spec(item, 1, width=width)
                     length = _bounded(min(height, vertical.hint), vertical.minimum, vertical.maximum)
                     top += _offset(height - length, self._label_alignment, 1)
-                item.setGeometry(QRect(rect.x() + x, rect.y() + top, width, length))
+                _virtual(item, "setGeometry")(QRect(rect.x() + x, rect.y() + top, width, length))
 
 
 for _enum in (QFormLayout.FieldGrowthPolicy, QFormLayout.RowWrapPolicy, QFormLayout.ItemRole):

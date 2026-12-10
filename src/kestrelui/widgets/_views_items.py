@@ -1,5 +1,6 @@
 """Cell storage shared by the item-based widget wrappers."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import Qt
 from kestrelui.core._model_mime import ITEM_DATA
 from kestrelui.gui import QStandardItem
@@ -29,11 +30,11 @@ class _WidgetItem:
 
     def text(self):
         """Return this item's text."""
-        return self._cell.text()
+        return type(self._cell).text(self._cell)
 
     def setText(self, text):
         """Set the display and edit text."""
-        self._cell.setText(text)
+        type(self._cell).setText(self._cell, text)
 
     def icon(self):
         """Return the item's icon."""
@@ -41,7 +42,7 @@ class _WidgetItem:
 
     def setIcon(self, icon):
         """Set the item's icon."""
-        self._cell.setIcon(icon)
+        type(self._cell).setIcon(self._cell, icon)
 
     def toolTip(self):
         """Return the item's tooltip."""
@@ -125,11 +126,11 @@ class _WidgetItem:
 
     def data(self, role):
         """Return an item's model role."""
-        return self._cell.data(role)
+        return _virtual(self._cell, "data")(role)
 
     def setData(self, role, value):
         """Set an item's model role."""
-        self._cell.setData(value, role)
+        _virtual(self._cell, "setData")(value, role)
 
     def isSelected(self):
         """Return whether the item is selected in its owning widget."""
@@ -144,8 +145,8 @@ class _WidgetItem:
             selection.select(self._cell.index(), view._scope(selection.Select if selected else selection.Deselect))
 
     def _view(self):
-        model = self._cell.model()
-        return model.parent() if model is not None else None
+        model = type(self._cell).model(self._cell)
+        return _virtual(model, "parent")() if model is not None else None
 
     def type(self):
         """Return the type supplied when the item was constructed."""

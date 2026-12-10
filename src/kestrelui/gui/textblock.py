@@ -117,7 +117,7 @@ class QTextBlock:
 
     def next(self):
         """Return the following paragraph."""
-        return self._document.findBlockByNumber(self.blockNumber() + 1) if self.isValid() else QTextBlock()
+        return type(self._document).findBlockByNumber(self._document, self.blockNumber() + 1) if self.isValid() else QTextBlock()
 
     def previous(self):
         """Return the preceding paragraph."""

@@ -3,8 +3,8 @@
 from functools import wraps
 from weakref import ref
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import delete
-
 from .base import QStyle
 
 
@@ -14,7 +14,7 @@ class QProxyStyle(QStyle):
     def __init__(self, baseStyle=None):
         super().__init__()
         self._base_style = None
-        self.setBaseStyle(baseStyle)
+        type(self).setBaseStyle(self, baseStyle)
 
     def baseStyle(self):
         """Return the style currently providing default behavior."""
@@ -39,7 +39,7 @@ class QProxyStyle(QStyle):
             raise TypeError("base style must implement QStyle")
         if style is self._base_style:
             return
-        style.setParent(self)
+        type(style).setParent(style, self)
         if self._base_style is not None:
             self._base_style._proxy = None
             delete(self._base_style)
@@ -50,7 +50,7 @@ class QProxyStyle(QStyle):
 def _forward(method):
     @wraps(getattr(QStyle, method))
     def call(self, *args, **kwargs):
-        return getattr(self._base_style, method)(*args, **kwargs)
+        return _virtual(self._base_style, method)(*args, **kwargs)
     return call
 
 

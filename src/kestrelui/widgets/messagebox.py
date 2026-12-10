@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QSize, Qt, Signal
 from kestrelui.gui import QFont, QPainter, QPixmap
 
@@ -21,7 +22,7 @@ class _MessageIcon(QWidget):
         super().__init__(parent)
         self._appearance = (None, None)
         self._pixmap = None
-        self.setFixedSize(32, 32)
+        type(self).setFixedSize(self, 32, 32)
 
     def sizeHint(self):
         """Return the standard large glyph size."""
@@ -33,9 +34,9 @@ class _MessageIcon(QWidget):
         option.initFrom(self)
         with QPainter(self) as painter:
             if self._pixmap is not None:
-                painter.drawPixmap(self.rect(), self._pixmap)
+                painter.drawPixmap(type(self).rect(self), self._pixmap)
             else:
-                self.style().drawPrimitive(MESSAGE_ICON, option, painter, self)
+                type(self).style(self).drawPrimitive(MESSAGE_ICON, option, painter, self)
 
 
 class QMessageBox(QDialog):
@@ -74,49 +75,49 @@ class QMessageBox(QDialog):
         super().__init__(parent, flags)
         self._clicked = self._escape = self._default = self._checkbox = None
         self._auto_ok = True
-        self.setWindowTitle(title)
-        self.setModal(True)
+        type(self).setWindowTitle(self, title)
+        type(self).setModal(self, True)
         self._root = QVBoxLayout(self)
         row = QHBoxLayout()
-        self._root.addLayout(row)
+        type(self._root).addLayout(self._root, row)
         self._image = _MessageIcon(self)
-        row.addWidget(self._image, 0, Qt.AlignTop)
+        type(row).addWidget(row, self._image, 0, Qt.AlignTop)
         texts = QVBoxLayout()
-        row.addLayout(texts, 1)
+        type(row).addLayout(row, texts, 1)
         self._text = QLabel(self)
-        heading = self._text.font()
+        heading = type(self._text).font(self._text)
         heading.setPixelSize(15)
         heading.setWeight(QFont.DemiBold)
-        self._text.setFont(heading)
-        self._text.setWordWrap(True)
-        self._text.setMinimumWidth(200)
+        type(self._text).setFont(self._text, heading)
+        type(self._text).setWordWrap(self._text, True)
+        type(self._text).setMinimumWidth(self._text, 200)
         self._information = QLabel(self)
-        self._information.setWordWrap(True)
-        texts.addWidget(self._text)
-        texts.addWidget(self._information)
+        type(self._information).setWordWrap(self._information, True)
+        type(texts).addWidget(texts, self._text)
+        type(texts).addWidget(texts, self._information)
         self._details = QLabel(self)
-        self._details.setTextFormat(Qt.PlainText)
-        self._details.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
-        self._details.setWordWrap(True)
-        self._details.setAlignment(Qt.AlignLeading | Qt.AlignTop)
-        self._details.setMargin(8)
+        type(self._details).setTextFormat(self._details, Qt.PlainText)
+        type(self._details).setTextInteractionFlags(self._details, Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        type(self._details).setWordWrap(self._details, True)
+        type(self._details).setAlignment(self._details, Qt.AlignLeading | Qt.AlignTop)
+        type(self._details).setMargin(self._details, 8)
         self._detail_area = QScrollArea(self)
-        self._detail_area.setWidget(self._details)
-        self._detail_area.setWidgetResizable(True)
-        self._detail_area.setFixedHeight(128)
-        self._root.addWidget(self._detail_area)
-        self._detail_area.hide()
+        type(self._detail_area).setWidget(self._detail_area, self._details)
+        type(self._detail_area).setWidgetResizable(self._detail_area, True)
+        type(self._detail_area).setFixedHeight(self._detail_area, 128)
+        type(self._root).addWidget(self._root, self._detail_area)
+        type(self._detail_area).hide(self._detail_area)
         self._buttons = QDialogButtonBox(self)
-        self._buttons.clicked.connect(self._button_clicked)
-        self._root.addWidget(self._buttons)
+        _signal(self._buttons, "clicked").connect(self._button_clicked)
+        type(self._root).addWidget(self._root, self._buttons)
         self._details_button = QPushButton("Show Details…", self._buttons)
-        self._details_button.setAutoDefault(False)
-        self._details_button.clicked.connect(self._toggle_details)
-        self.setDetailedText("")
-        self.setText(text)
-        self.setInformativeText("")
-        self.setIcon(icon)
-        self.setStandardButtons(buttons)
+        type(self._details_button).setAutoDefault(self._details_button, False)
+        _signal(self._details_button, "clicked").connect(self._toggle_details)
+        type(self).setDetailedText(self, "")
+        type(self).setText(self, text)
+        type(self).setInformativeText(self, "")
+        type(self).setIcon(self, icon)
+        type(self).setStandardButtons(self, buttons)
 
     def text(self):
         """Return the headline message."""
@@ -124,7 +125,7 @@ class QMessageBox(QDialog):
 
     def setText(self, text):
         """Set the headline message."""
-        self._text.setText(text)
+        type(self._text).setText(self._text, text)
 
     def informativeText(self):
         """Return the supplementary message."""
@@ -132,8 +133,8 @@ class QMessageBox(QDialog):
 
     def setInformativeText(self, text):
         """Set the supplementary message."""
-        self._information.setText(text)
-        self._information.setVisible(bool(text))
+        type(self._information).setText(self._information, text)
+        _virtual(self._information, "setVisible")(bool(text))
 
     def detailedText(self):
         """Return the plain-text details."""
@@ -141,24 +142,24 @@ class QMessageBox(QDialog):
 
     def setDetailedText(self, text):
         """Set the details and enable the toggle when details are present."""
-        self._details.setText(text)
-        has_button = self._details_button in self._buttons.buttons()
+        type(self._details).setText(self._details, text)
+        has_button = self._details_button in type(self._buttons).buttons(self._buttons)
         if text and not has_button:
             self._buttons.addButton(self._details_button, self.ActionRole)
         elif not text and has_button:
             self._buttons.removeButton(self._details_button)
             self._details_button.setParent(self._buttons)
-        self._details_button.setVisible(bool(text))
+        _virtual(self._details_button, "setVisible")(bool(text))
         if not text:
-            self._detail_area.hide()
-            self._details_button.setText("Show Details…")
+            type(self._detail_area).hide(self._detail_area)
+            type(self._details_button).setText(self._details_button, "Show Details…")
 
     def _toggle_details(self):
         visible = self._detail_area.isHidden()
         self._detail_area.setVisible(visible)
         self._details_button.setText("Hide Details…" if visible else "Show Details…")
         self._root.activate()
-        self.adjustSize()
+        type(self).adjustSize(self)
 
     def textFormat(self):
         """Return the headline's text format."""
@@ -186,8 +187,8 @@ class QMessageBox(QDialog):
         self._image._appearance = ((None, None), ("info", "accent"), ("warning", "warning"),
                                    ("critical", "danger"), ("question", "accent"))[self._icon]
         self._image._pixmap = None
-        self._image.setVisible(self._icon != self.NoIcon)
-        self._image.update()
+        _virtual(self._image, "setVisible")(self._icon != self.NoIcon)
+        type(self._image).update(self._image)
 
     def iconPixmap(self):
         """Return the custom icon or render the standard icon."""
@@ -208,23 +209,23 @@ class QMessageBox(QDialog):
 
     def setStandardButtons(self, buttons):
         """Replace the standard buttons."""
-        self._buttons.setStandardButtons(buttons)
+        type(self._buttons).setStandardButtons(self._buttons, buttons)
         if buttons:
             self._auto_ok = False
-        for button in self.buttons():
+        for button in type(self).buttons(self):
             if isinstance(button, QPushButton):
                 button.setAutoDefault(False)
-        if self._default not in self.buttons():
+        if self._default not in type(self).buttons(self):
             self._default = None
-        if self._escape not in self.buttons():
+        if self._escape not in type(self).buttons(self):
             self._escape = None
 
     def addButton(self, button, role=None):
         """Add a standard, labelled, or custom button."""
-        actual = self._buttons.addButton(button, role)
+        actual = type(self._buttons).addButton(self._buttons, button, role)
         presented = actual if actual is not None else button
         if isinstance(presented, QPushButton):
-            presented.setAutoDefault(False)
+            type(presented).setAutoDefault(presented, False)
         self._auto_ok = False
         return actual
 
@@ -242,7 +243,7 @@ class QMessageBox(QDialog):
 
     def buttons(self):
         """Return the buttons, excluding the internal details toggle."""
-        return [button for button in self._buttons.buttons() if button is not self._details_button]
+        return [button for button in type(self._buttons).buttons(self._buttons) if button is not self._details_button]
 
     def standardButton(self, button):
         """Return the standard identity of a button."""
@@ -262,8 +263,8 @@ class QMessageBox(QDialog):
 
     def setDefaultButton(self, button):
         """Choose the button activated by Enter."""
-        button = self.button(button) if isinstance(button, (int, self.StandardButton)) else button
-        if button is None or button in self.buttons():
+        button = type(self).button(self, button) if isinstance(button, (int, self.StandardButton)) else button
+        if button is None or button in type(self).buttons(self):
             old = self._default
             self._default = button
             if old is not None and old is not button and not old._deleted:
@@ -278,8 +279,8 @@ class QMessageBox(QDialog):
 
     def setEscapeButton(self, button):
         """Choose the button activated by Escape."""
-        button = self.button(button) if isinstance(button, (int, self.StandardButton)) else button
-        if button is None or button in self.buttons():
+        button = type(self).button(self, button) if isinstance(button, (int, self.StandardButton)) else button
+        if button is None or button in type(self).buttons(self):
             self._escape = button
 
     def checkBox(self):
@@ -303,22 +304,22 @@ class QMessageBox(QDialog):
         if button is self._details_button:
             return
         self._clicked = button
-        standard = self.standardButton(button)
-        self.buttonClicked.emit(button)
+        standard = type(self).standardButton(self, button)
+        _signal(self, "buttonClicked").emit(button)
         if not self._deleted:
-            self.done(standard or self.buttons().index(button))
+            _virtual(self, "done")(standard or type(self).buttons(self).index(button))
 
     def _detected_escape(self):
         if self._escape is not None:
             return self._escape
-        buttons = self.buttons()
+        buttons = type(self).buttons(self)
         if len(buttons) == 1:
             return buttons[0]
-        cancel = self.button(self.Cancel)
+        cancel = type(self).button(self, self.Cancel)
         if cancel is not None:
             return cancel
         for role in (self.RejectRole, self.NoRole):
-            matching = [button for button in buttons if self.buttonRole(button) == role]
+            matching = [button for button in buttons if type(self).buttonRole(self, button) == role]
             if len(matching) == 1:
                 return matching[0]
         return None
@@ -328,19 +329,19 @@ class QMessageBox(QDialog):
         escape = self._detected_escape()
         if escape is not None:
             escape.click()
-        elif not self.buttons():
+        elif not type(self).buttons(self):
             super().reject()
 
     def showEvent(self, event):
         """Prepare the automatic OK and default choices before showing."""
         self._clicked = None
-        if self._auto_ok and not self.buttons():
-            self.addButton(self.Ok)
+        if self._auto_ok and not type(self).buttons(self):
+            type(self).addButton(self, self.Ok)
         default = self._default or next((button for button in self._buttons._ordered()
                                          if button is not self._details_button and isinstance(button, QPushButton)), None)
         if default is not None:
-            default.setDefault(True)
-            default.setFocus()
+            type(default).setDefault(default, True)
+            type(default).setFocus(default)
 
     @classmethod
     def _standard(cls, icon, parent, title, text, buttons, defaultButton):

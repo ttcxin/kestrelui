@@ -64,7 +64,7 @@ def _mdi_frame(style, option, painter, widget):
     separator_y = option.title_rect.bottom()
     if not option.maximized and separator_y < option.rect.bottom():
         painter.fillRect(option.rect.x() + 1, separator_y, option.rect.width() - 2, 1, divider)
-    font = widget.font()
+    font = type(widget).font(widget)
     if option.active:
         font.setWeight(QFont.DemiBold)
     painter.setFont(font)
@@ -126,7 +126,7 @@ def _calendar_panel(style, option, painter, widget):
 @register_primitive(CALENDAR_CELL)
 def _calendar_cell(style, option, painter, widget):
     view = widget._calendar_view
-    palette = view.palette() if view._qss_context is not None and view._qss_rule().palette else option.palette
+    palette = type(view).palette(view) if view._qss_context is not None and view._qss_rule().palette else option.palette
     dark = _dark_palette(palette)
     rect = option.rect
     fmt = option.text_format
@@ -179,7 +179,7 @@ def _date_popup_button(style, option, painter, widget):
             painter.setPen(Qt.NoPen)
             painter.setBrush(fill)
             painter.drawRoundedRect(option.rect.adjusted(1, 2, -2, -2), 4, 4)
-    ink = tokenColor("text-secondary", dark) if widget.isEnabled() else palette.color(QPalette.Disabled, QPalette.Text)
+    ink = tokenColor("text-secondary", dark) if type(widget).isEnabled(widget) else palette.color(QPalette.Disabled, QPalette.Text)
     center = option.rect.center()
     style.drawGlyph("chevron-down", painter, QRectF(center.x() - 5, center.y() - 5, 10, 10), palette, ink)
 

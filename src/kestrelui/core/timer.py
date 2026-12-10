@@ -4,6 +4,8 @@ from enum import IntEnum
 from time import monotonic_ns
 import weakref
 
+from kestrelui.core._dispatch import _signal
+
 from .eventloop import _current_data, _routing_lock
 from .object import QObject
 from .qt import Qt
@@ -29,14 +31,14 @@ class QTimer(QObject):
             return
         if msec is not None:
             self._interval = int(msec)
-        self.stop()
-        self._timer_id = self.startTimer(self._interval, self._timer_type)
+        type(self).stop(self)
+        self._timer_id = type(self).startTimer(self, self._interval, self._timer_type)
 
     def stop(self):
         """Stop this timer."""
         self._check_alive()
         if self._timer_id and self._thread_data is _current_data():
-            self.killTimer(self._timer_id)
+            type(self).killTimer(self, self._timer_id)
             self._timer_id = 0
 
     def setInterval(self, msec):
@@ -44,7 +46,7 @@ class QTimer(QObject):
         self._check_alive()
         self._interval = int(msec)
         if self._timer_id:
-            self.start()
+            type(self).start(self)
 
     def interval(self):
         """Return the configured interval in milliseconds."""
@@ -91,8 +93,8 @@ class QTimer(QObject):
         self._check_alive()
         if self._timer_id and event.timerId() == self._timer_id:
             if self._single_shot:
-                self.stop()
-            self.timeout.emit()
+                type(self).stop(self)
+            _signal(self, "timeout").emit()
 
     @staticmethod
     def singleShot(msec, *args):

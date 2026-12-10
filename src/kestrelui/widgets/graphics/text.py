@@ -1,5 +1,6 @@
 """Editable rich text graphics item using the shared document and cursor."""
 
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import QCoreApplication, QPointF, QRectF, Qt, Signal
 from kestrelui.gui import QColor, QFont, QKeySequence, QPalette, QTextCursor, QTextDocument
 
@@ -25,10 +26,10 @@ class QGraphicsTextItem(QGraphicsObject):
         self._hovered_link = self._pressed_link = ""
         self._open_links = False
         self._mouse_selecting = False
-        self._document.contentsChanged.connect(self._content_changed)
+        _signal(self._document, "contentsChanged").connect(self._content_changed)
 
     def _content_changed(self):
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
 
     def document(self):
         """Return the QTextDocument rendered by this item."""
@@ -39,7 +40,7 @@ class QGraphicsTextItem(QGraphicsObject):
         if document is self._document:
             return
         self._document.contentsChanged.disconnect(self._content_changed)
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._document = QTextDocument(parent=self) if document is None else document
         self._cursor = QTextCursor(self._document)
         self._document.contentsChanged.connect(self._content_changed)
@@ -66,7 +67,7 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def setFont(self, font):
         """Change the default document font."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._document.setDefaultFont(QFont(font))
 
     def textWidth(self):
@@ -75,12 +76,12 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def setTextWidth(self, width):
         """Set the document's wrapping width."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._document.setTextWidth(width)
 
     def adjustSize(self):
         """Use the document's natural, unconstrained size."""
-        self.setTextWidth(-1)
+        type(self).setTextWidth(self, -1)
 
     def defaultTextColor(self):
         """Return the fallback color for runs without explicit formatting."""
@@ -89,7 +90,7 @@ class QGraphicsTextItem(QGraphicsObject):
     def setDefaultTextColor(self, color):
         """Set the fallback color for document text."""
         self._color = QColor(color)
-        self.update()
+        type(self).update(self)
 
     def textInteractionFlags(self):
         """Return the enabled editing, selection, and hyperlink interactions."""
@@ -98,9 +99,9 @@ class QGraphicsTextItem(QGraphicsObject):
     def setTextInteractionFlags(self, flags):
         """Enable the requested text interactions and associated focus."""
         self._text_flags = Qt.TextInteractionFlags(flags)
-        self.setFlag(self.ItemIsFocusable, bool(flags))
-        self.setFlag(self.ItemAcceptsInputMethod, bool(flags & Qt.TextEditable))
-        self.setAcceptHoverEvents(bool(flags & Qt.LinksAccessibleByMouse))
+        type(self).setFlag(self, self.ItemIsFocusable, bool(flags))
+        type(self).setFlag(self, self.ItemAcceptsInputMethod, bool(flags & Qt.TextEditable))
+        type(self).setAcceptHoverEvents(self, bool(flags & Qt.LinksAccessibleByMouse))
 
     def textCursor(self):
         """Return a copy of the current cursor and selection."""
@@ -110,7 +111,7 @@ class QGraphicsTextItem(QGraphicsObject):
         """Replace the cursor with one from this item's document."""
         if cursor.document() is self._document:
             self._cursor = QTextCursor(cursor)
-            self.update()
+            type(self).update(self)
 
     def openExternalLinks(self):
         """Return whether activated links open through the desktop service."""
@@ -122,12 +123,12 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def boundingRect(self):
         """Return the current document bounds including its margins."""
-        return QRectF(QPointF(), self._document.size())
+        return QRectF(QPointF(), type(self._document).size(self._document))
 
     def _rows(self, link_color=None):
         document = self._document
-        layout = document.documentLayout()
-        y = x = document.documentMargin()
+        layout = type(document).documentLayout(document)
+        y = x = type(document).documentMargin(document)
         for record in document._records:
             if record.visible:
                 geometry = layout._geometry(record, layout._width(), link_color=link_color)
@@ -163,7 +164,7 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def _paint_document(self, painter, option):
         cursor = self._cursor
-        caret = self.hasFocus() and self._text_flags & Qt.TextEditable
+        caret = type(self).hasFocus(self) and self._text_flags & Qt.TextEditable
         palette = option.palette
         link_color = palette.color(QPalette.Link).rgba()
         ink = self._color.rgba()
@@ -181,9 +182,9 @@ class QGraphicsTextItem(QGraphicsObject):
             if caret and record.number == cursor.blockNumber():
                 l, t, _, h = geometry.engine.cursorRect(cursor.positionInBlock())
                 painter.fillRect(QRectF(x + geometry.left + l, y + geometry.top + t, 1, h), self._color)
-        if self.isSelected():
+        if type(self).isSelected(self):
             from ..style.kestrel._graphics import draw_selection
-            draw_selection(painter, option, self.boundingRect())
+            draw_selection(painter, option, _virtual(self, "boundingRect")())
 
     def mousePressEvent(self, event):
         """Place the cursor or remember a link for activation on release."""
@@ -195,7 +196,7 @@ class QGraphicsTextItem(QGraphicsObject):
         if self._mouse_selecting:
             mode = QTextCursor.KeepAnchor if event.modifiers() & Qt.ShiftModifier else QTextCursor.MoveAnchor
             self._cursor.setPosition(self._position_at(event.pos()), mode)
-            self.update()
+            type(self).update(self)
         elif not self._pressed_link:
             return super().mousePressEvent(event)
         event.accept()
@@ -204,7 +205,7 @@ class QGraphicsTextItem(QGraphicsObject):
         """Extend the editing selection as the mouse moves."""
         if self._mouse_selecting:
             self._cursor.setPosition(self._position_at(event.pos()), QTextCursor.KeepAnchor)
-            self.update()
+            type(self).update(self)
         else:
             super().mouseMoveEvent(event)
 
@@ -218,10 +219,10 @@ class QGraphicsTextItem(QGraphicsObject):
 
     def mouseDoubleClickEvent(self, event):
         """Select the word under the cursor during editing."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
         if self._mouse_selecting:
             self._cursor.select(QTextCursor.WordUnderCursor)
-            self.update()
+            type(self).update(self)
 
     def _activate_link(self, link):
         if self._open_links:
@@ -229,16 +230,16 @@ class QGraphicsTextItem(QGraphicsObject):
             from kestrelui.gui import QDesktopServices
             QDesktopServices.openUrl(QUrl(link))
         else:
-            self.linkActivated.emit(link)
+            _signal(self, "linkActivated").emit(link)
 
     def _set_hover_link(self, link):
         if self._hovered_link != link:
             self._hovered_link = link
-            self.linkHovered.emit(link)
+            _signal(self, "linkHovered").emit(link)
 
     def hoverEnterEvent(self, event):
         """Report the hyperlink under the entering pointer."""
-        self.hoverMoveEvent(event)
+        _virtual(self, "hoverMoveEvent")(event)
 
     def hoverMoveEvent(self, event):
         """Emit linkHovered when crossing a hyperlink boundary."""
@@ -328,7 +329,7 @@ class QGraphicsTextItem(QGraphicsObject):
             cursor.deletePreviousChar()
         elif key == Qt.Key_Delete:
             cursor.deleteChar()
-        elif key == Qt.Key_Tab and not self.tabChangesFocus() and not control:
+        elif key == Qt.Key_Tab and not type(self).tabChangesFocus(self) and not control:
             cursor.insertText("\t")
         elif key in (Qt.Key_Return, Qt.Key_Enter):
             cursor.insertBlock()
@@ -337,4 +338,4 @@ class QGraphicsTextItem(QGraphicsObject):
         else:
             return super().keyPressEvent(event)
         event.accept()
-        self.update()
+        type(self).update(self)

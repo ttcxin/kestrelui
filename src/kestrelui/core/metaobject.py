@@ -6,6 +6,8 @@ import sys
 from threading import Event
 from weakref import WeakKeyDictionary
 
+from kestrelui.core._dispatch import _signal
+
 from ._posted_call import _PostedCall
 from .application import QCoreApplication
 from .eventloop import _current_data, _routing_lock
@@ -230,8 +232,9 @@ class QMetaMethod:
                 for index in range(self.parameterCount())]
 
     def _bind(self, obj):
-        method = getattr(obj, self._attr)
-        return method[self._types].emit if self._kind == self.Signal else method
+        if self._kind == self.Signal:
+            return _signal(obj, self._attr)[self._types].emit
+        return getattr(obj, self._attr)
 
     def invoke(self, obj, *args):
         """Invoke this exact member with the supplied argument wrappers."""
@@ -419,12 +422,12 @@ class QMetaObject:
         """Connect on_objectName_signal methods to matching child signals."""
         from .object import QObject
 
-        for child in [*obj.findChildren(QObject), obj]:
-            name = child.objectName()
+        for child in [*type(obj).findChildren(obj, QObject), obj]:
+            name = type(child).objectName(child)
             if not name:
                 continue
             groups = {}
-            for method in reversed(child.metaObject()._methods):
+            for method in reversed(type(child).metaObject(child)._methods):
                 if method.methodType() == QMetaMethod.Signal:
                     groups.setdefault(method._name, {}).setdefault(method._types, method)
             for signal_name, group in groups.items():
@@ -434,7 +437,7 @@ class QMetaObject:
                 methods = tuple(group.values())
                 declarations = getattr(slot, "__kestrelui_slots__", ())
                 if not declarations:
-                    getattr(child, methods[0]._attr).connect(slot)
+                    _signal(child, methods[0]._attr).connect(slot)
                     continue
                 selected = set()
                 for declared_types, _, _ in declarations:
@@ -445,7 +448,7 @@ class QMetaObject:
                         selected.add(min(matches, key=QMetaMethod.parameterCount))
                 for method in methods:
                     if method in selected:
-                        getattr(child, method._attr)[method._types].connect(slot)
+                        _signal(child, method._attr)[method._types].connect(slot)
 
     def className(self):
         """Return the declaring Python class name."""

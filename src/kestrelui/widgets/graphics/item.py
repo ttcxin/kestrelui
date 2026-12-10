@@ -2,6 +2,7 @@
 
 from enum import IntEnum, IntFlag
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
 from kestrelui.gui import QCursor, QPainterPath, QPolygonF, QRegion as _QRegion, QTransform
 
@@ -120,7 +121,7 @@ class QGraphicsItem:
         self._cache_size = None
         self._cache_image = None
         if parent is not None:
-            self.setParentItem(parent)
+            type(self).setParentItem(self, parent)
 
     def type(self):
         """Return the numeric runtime item type."""
@@ -152,7 +153,7 @@ class QGraphicsItem:
 
     def isWindow(self):
         """Return whether this graphics widget has window flags."""
-        return self.isWidget() and bool(type(self).windowFlags(self) & Qt.Window)
+        return type(self).isWidget(self) and bool(type(self).windowFlags(self) & Qt.Window)
 
     def toGraphicsObject(self):
         """Return this item as a QObject-backed graphics object, if applicable."""
@@ -179,7 +180,7 @@ class QGraphicsItem:
 
     def topLevelWidget(self):
         """Return the outermost graphics widget in this item's hierarchy."""
-        item = self if self.isWidget() else self.parentWidget()
+        item = self if type(self).isWidget(self) else type(self).parentWidget(self)
         root = item
         while item is not None:
             root = item
@@ -228,13 +229,13 @@ class QGraphicsItem:
     def isActive(self):
         """Return whether the scene and this item's panel are active."""
         return (self._scene is not None and self._scene.isActive()
-                and self.panel() is self._scene.activePanel())
+                and type(self).panel(self) is self._scene.activePanel())
 
     def setActive(self, active):
         """Request activation or deactivation of the item's panel."""
         self._requested_active = bool(active)
         if self._scene is not None:
-            panel = self.panel()
+            panel = type(self).panel(self)
             if active:
                 self._scene.setActivePanel(panel)
             elif self._scene._active_panel is panel:
@@ -243,7 +244,7 @@ class QGraphicsItem:
     def focusItem(self):
         """Return the focused item in this subtree, when one exists."""
         item = self._scene.focusItem() if self._scene is not None else None
-        return item if item is self or item is not None and self.isAncestorOf(item) else None
+        return item if item is self or item is not None and type(self).isAncestorOf(self, item) else None
 
     def focusProxy(self):
         """Return the item that receives this item's focus requests."""
@@ -258,10 +259,10 @@ class QGraphicsItem:
             if target is self:
                 return
             target = target._focus_proxy
-        focused = self.hasFocus()
+        focused = type(self).hasFocus(self)
         self._focus_proxy = item
         if focused and item is not None:
-            self.setFocus()
+            type(self).setFocus(self)
 
     def inputMethodHints(self):
         """Return this item's input-method hints."""
@@ -270,20 +271,20 @@ class QGraphicsItem:
     def setInputMethodHints(self, hints):
         """Set input hints and refresh the active input method if focused."""
         self._input_hints = Qt.InputMethodHints(hints)
-        if self.hasFocus():
-            self.updateMicroFocus(Qt.ImHints)
+        if type(self).hasFocus(self):
+            type(self).updateMicroFocus(self, Qt.ImHints)
 
     def inputMethodQuery(self, query):
         """Answer input method queries understood by the base item."""
         if query == Qt.ImHints:
-            return self.inputMethodHints()
+            return type(self).inputMethodHints(self)
         if query == Qt.ImEnabled and self._flags & self.ItemAcceptsInputMethod:
             return True
         return None
 
     def updateMicroFocus(self, query=Qt.ImQueryAll):
         """Refresh input-method state for views showing this focused item."""
-        if self.hasFocus():
+        if type(self).hasFocus(self):
             for view in self._scene.views():
                 if view.hasFocus():
                     view._kestrel_app.inputMethod().update(query)
@@ -291,7 +292,7 @@ class QGraphicsItem:
     def advance(self, phase):
         """Receive a scene animation phase and refresh painted state on phase one."""
         if phase == 1 and self._cache_image is not None:
-            self.update()
+            type(self).update(self)
 
     def ensureVisible(self, *args, **kwargs):
         """Scroll each observing view to the requested local rectangle."""
@@ -299,7 +300,7 @@ class QGraphicsItem:
             return
         rect, margins = self._rect_and_margins(args, kwargs)
         for view in self._scene.views():
-            view.ensureVisible(self.mapRectToScene(rect), *margins)
+            view.ensureVisible(type(self).mapRectToScene(self, rect), *margins)
 
     def _rect_and_margins(self, args, kwargs):
         if len(args) >= 4 and not isinstance(args[0], QRectF):
@@ -307,7 +308,7 @@ class QGraphicsItem:
         else:
             rect, margins = (QRectF(args[0]), args[1:]) if args else (QRectF(kwargs.get("rect", QRectF())), ())
         if rect.isNull():
-            rect = self.boundingRect()
+            rect = _virtual(self, "boundingRect")()
         return rect, tuple(margins) + tuple(kwargs.get(key, 50) for key in ("xmargin", "ymargin")[len(margins):])
 
     def boundingRegionGranularity(self):
@@ -325,7 +326,7 @@ class QGraphicsItem:
         from kestrelui.gui import QPainter, QPixmap
         from ..style import QStyleOptionGraphicsItem
 
-        bounds = itemToDeviceTransform.mapRect(self.boundingRect()).toAlignedRect()
+        bounds = itemToDeviceTransform.mapRect(_virtual(self, "boundingRect")()).toAlignedRect()
         scale = self._region_granularity
         if not scale or bounds.isEmpty():
             return _QRegion(bounds)
@@ -337,7 +338,7 @@ class QGraphicsItem:
         with QPainter(image) as painter:
             painter.setWorldTransform(itemToDeviceTransform * QTransform.fromTranslate(-bounds.x(), -bounds.y())
                                       * QTransform.fromScale(scale, scale))
-            self.paint(painter, QStyleOptionGraphicsItem())
+            _virtual(self, "paint")(painter, QStyleOptionGraphicsItem())
         raster = image.toImage()
         rects = []
         from kestrelui.core import QRect
@@ -371,13 +372,13 @@ class QGraphicsItem:
 
     def clipPath(self):
         """Return the intersection of local and inherited item clipping paths."""
-        if not self.isClipped():
+        if not type(self).isClipped(self):
             return QPainterPath()
-        path = self.shape() if self._flags & self.ItemClipsToShape else _rect_path(self.boundingRect())
+        path = _virtual(self, "shape")() if self._flags & self.ItemClipsToShape else _rect_path(_virtual(self, "boundingRect")())
         parent = self._parent_item
         while parent is not None:
             if parent._flags & parent.ItemClipsChildrenToShape:
-                path = path.intersected(parent.mapToItem(self, parent.shape()))
+                path = path.intersected(type(parent).mapToItem(parent, self, _virtual(parent, "shape")()))
             parent = parent._parent_item
         return path
 
@@ -386,7 +387,7 @@ class QGraphicsItem:
         if self._scene is None:
             return False
         rect = QRectF(*args)
-        path = self.mapToScene(_rect_path(self.boundingRect() if rect.isNull() else rect))
+        path = type(self).mapToScene(self, _rect_path(_virtual(self, "boundingRect")() if rect.isNull() else rect))
         if path.isEmpty():
             return False
         for other in self._scene.items(path):
@@ -411,7 +412,7 @@ class QGraphicsItem:
     def scroll(self, dx, dy, rect=QRectF()):
         """Invalidate the affected portion after the caller scrolls its content."""
         if dx or dy:
-            self.update(rect)
+            type(self).update(self, rect)
 
     def parentItem(self):
         """Return the item that supplies the parent coordinate system."""
@@ -438,9 +439,9 @@ class QGraphicsItem:
         """Reparent this item while keeping its local geometry."""
         if parent is self._parent_item:
             return
-        parent = self.itemChange(self.ItemParentChange, parent)
+        parent = _virtual(self, "itemChange")(self.ItemParentChange, parent)
         old = self._parent_item
-        if parent is old or parent is self or (parent is not None and self.isAncestorOf(parent)):
+        if parent is old or parent is self or (parent is not None and type(self).isAncestorOf(self, parent)):
             return
         scene = self._scene
         destination = scene if parent is None else parent._scene
@@ -467,7 +468,7 @@ class QGraphicsItem:
         self._invalidate_stacking()
         if destination is not None and destination is not scene:
             destination._attach(self, deferred=True)
-        self.itemChange(self.ItemParentHasChanged, parent)
+        _virtual(self, "itemChange")(self.ItemParentHasChanged, parent)
         self._signal("parent")
 
     def _invalidate_stacking(self):
@@ -510,9 +511,9 @@ class QGraphicsItem:
         self._repaint_subtree()
 
     def _signal(self, name):
-        signal = getattr(self, name + "Changed", None)
-        if signal is not None and hasattr(signal, "emit"):
-            signal.emit()
+        signal = getattr(type(self), name + "Changed", None)
+        if isinstance(signal, Signal):
+            signal.__get__(self).emit()
 
     def itemChange(self, change, value):
         """Return the proposed value, or override to adjust it before assignment."""
@@ -524,14 +525,14 @@ class QGraphicsItem:
             return False
         notify = not geometry or bool(self._flags & self.ItemSendsGeometryChanges)
         if notify:
-            value = self.itemChange(before, value)
+            value = _virtual(self, "itemChange")(before, value)
         if value == old:
             return False
         setattr(self, field, value)
         if geometry:
             self._invalidate_transform()
         if notify:
-            self.itemChange(after, value)
+            _virtual(self, "itemChange")(after, value)
         return True
 
     def pos(self):
@@ -548,25 +549,25 @@ class QGraphicsItem:
 
     def setX(self, x):
         """Move horizontally without changing the vertical position."""
-        self.setPos(x, self.y())
+        type(self).setPos(self, x, type(self).y(self))
 
     def setY(self, y):
         """Move vertically without changing the horizontal position."""
-        self.setPos(self.x(), y)
+        type(self).setPos(self, type(self).x(self), y)
 
     def setPos(self, *args):
         """Move to a point in parent coordinates."""
         old = self._pos
         if self._change("_pos", QPointF(*args), self.ItemPositionChange,
                         self.ItemPositionHasChanged, geometry=True):
-            if old.x() != self.x():
+            if old.x() != type(self).x(self):
                 self._signal("x")
-            if old.y() != self.y():
+            if old.y() != type(self).y(self):
                 self._signal("y")
 
     def moveBy(self, dx, dy):
         """Move relative to the current position in parent coordinates."""
-        self.setPos(self._pos + QPointF(dx, dy))
+        type(self).setPos(self, self._pos + QPointF(dx, dy))
 
     def scenePos(self):
         """Return the position of the local origin in scene coordinates."""
@@ -580,7 +581,7 @@ class QGraphicsItem:
         """Change this item's sibling stacking priority."""
         if self._change("_z", float(z), self.ItemZValueChange, self.ItemZValueHasChanged):
             if self._flags & self.ItemNegativeZStacksBehindParent:
-                self.setFlag(self.ItemStacksBehindParent, self._z < 0)
+                type(self).setFlag(self, self.ItemStacksBehindParent, self._z < 0)
             self._invalidate_stacking()
             self._repaint_subtree()
             self._signal("z")
@@ -626,7 +627,7 @@ class QGraphicsItem:
 
     def resetTransform(self):
         """Reset the explicit local base transform."""
-        self.setTransform(QTransform())
+        type(self).setTransform(self, QTransform())
 
     def transformations(self):
         """Return the list of transformations applied to the item."""
@@ -647,7 +648,7 @@ class QGraphicsItem:
         for transform in transforms:
             transform._items.add(self)
         self._invalidate_transform()
-        self.update()
+        type(self).update(self)
 
     def _invalidate_transform(self):
         self._local_cache = None
@@ -681,8 +682,8 @@ class QGraphicsItem:
         matrix = self._item_matrix()
         if not self._pos.isNull():
             if matrix.isIdentity():
-                return QTransform.fromTranslate(self.x(), self.y())
-            return matrix * QTransform.fromTranslate(self.x(), self.y())
+                return QTransform.fromTranslate(type(self).x(self), type(self).y(self))
+            return matrix * QTransform.fromTranslate(type(self).x(self), type(self).y(self))
         return matrix
 
     def _scene_matrix(self):
@@ -767,7 +768,7 @@ class QGraphicsItem:
     def mapToItem(self, item, value, *args):
         """Map local geometry to another item, or to the scene for None."""
         if item is None:
-            return self.mapToScene(value, *args)
+            return type(self).mapToScene(self, value, *args)
         matrix, ok = self._transform_to_item(item)
         if not ok:
             matrix = self._scene_matrix() * item._scene_inverse()[0]
@@ -775,7 +776,7 @@ class QGraphicsItem:
 
     def mapFromItem(self, item, value, *args):
         """Map geometry from another item's coordinates into this item."""
-        return self.mapFromScene(value, *args) if item is None else item.mapToItem(self, value, *args)
+        return type(self).mapFromScene(self, value, *args) if item is None else item.mapToItem(self, value, *args)
 
     def mapRectToParent(self, *args):
         """Return the bounding rectangle of local geometry in parent coordinates."""
@@ -795,22 +796,22 @@ class QGraphicsItem:
 
     def mapRectToItem(self, item, *args):
         """Return bounds of the given rectangle in another item's coordinates."""
-        return self.mapToItem(item, QRectF(*args)).boundingRect()
+        return type(self).mapToItem(self, item, QRectF(*args)).boundingRect()
 
     def mapRectFromItem(self, item, *args):
         """Return local bounds of the rectangle in another item's coordinates."""
-        return self.mapFromItem(item, QRectF(*args)).boundingRect()
+        return type(self).mapFromItem(self, item, QRectF(*args)).boundingRect()
 
     def sceneBoundingRect(self):
         """Return the bounding rectangle in scene coordinates."""
-        return self.mapRectToScene(self.boundingRect())
+        return type(self).mapRectToScene(self, _virtual(self, "boundingRect")())
 
     def childrenBoundingRect(self):
         """Return the union of all descendants' bounds in local coordinates."""
         result = QRectF()
         for child in self._subtree():
             if child is not self:
-                result = result.united(child.mapRectToItem(self, child.boundingRect()))
+                result = result.united(type(child).mapRectToItem(child, self, _virtual(child, "boundingRect")()))
         return result
 
     def boundingRect(self):
@@ -819,21 +820,21 @@ class QGraphicsItem:
 
     def shape(self):
         """Return the local hit shape, defaulting to the bounding rectangle."""
-        return _rect_path(self.boundingRect())
+        return _rect_path(_virtual(self, "boundingRect")())
 
     def contains(self, point):
         """Test whether a point in item coordinates hits the item."""
-        return self.shape().contains(point)
+        return _virtual(self, "shape")().contains(point)
 
     def collidesWithPath(self, path, mode=Qt.IntersectsItemShape):
         """Test whether the supplied local path meets this item under the mode."""
-        shape = _rect_path(self.boundingRect()) if mode & 2 else self.shape()
+        shape = _rect_path(_virtual(self, "boundingRect")()) if mode & 2 else _virtual(self, "shape")()
         return path.intersects(shape) if mode & 1 else (
             not shape.isEmpty() and shape.subtracted(path).isEmpty())
 
     def collidesWithItem(self, other, mode=Qt.IntersectsItemShape):
         """Test this item against another item's locally transformed shape."""
-        return self.collidesWithPath(other.mapToItem(self, other.shape()), mode)
+        return _virtual(self, "collidesWithPath")(type(other).mapToItem(other, self, _virtual(other, "shape")()), mode)
 
     def collidingItems(self, mode=Qt.IntersectsItemShape):
         """Return other scene items intersecting or containing this item."""
@@ -845,9 +846,9 @@ class QGraphicsItem:
 
     def isObscuredBy(self, item):
         """Test whether another item's opaque area covers this item."""
-        return self.boundingRect().isEmpty() or (
+        return _virtual(self, "boundingRect")().isEmpty() or (
             item.effectiveOpacity() >= 1 and
-            self.shape().subtracted(item.mapToItem(self, item.opaqueArea())).isEmpty())
+            _virtual(self, "shape")().subtracted(item.mapToItem(self, item.opaqueArea())).isEmpty())
 
     def paint(self, painter, option, widget=None):
         """Draw this item in its local coordinate system."""
@@ -884,14 +885,14 @@ class QGraphicsItem:
             if (old ^ self._flags) & self.ItemIgnoresTransformations:
                 self._invalidate_transform()
             if old & ~self._flags & self.ItemIsSelectable:
-                self.setSelected(False)
+                type(self).setSelected(self, False)
             if old & ~self._flags & self.ItemIsFocusable:
-                self.clearFocus()
+                type(self).clearFocus(self)
             self._repaint_subtree()
 
     def setFlag(self, flag, enabled=True):
         """Enable or disable one item flag."""
-        self.setFlags(self._flags | flag if enabled else self._flags & ~flag)
+        type(self).setFlags(self, self._flags | flag if enabled else self._flags & ~flag)
 
     def isVisible(self):
         """Return effective visibility through the item hierarchy."""
@@ -908,7 +909,7 @@ class QGraphicsItem:
 
     def _repaint_subtree(self):
         for item in self._subtree():
-            item.update()
+            type(item).update(item)
 
     def _lost_interaction(self, *, selection):
         for item in self._subtree():
@@ -921,18 +922,18 @@ class QGraphicsItem:
     def setVisible(self, visible):
         """Show or hide this item and its descendants."""
         if self._change("_visible_item", bool(visible), self.ItemVisibleChange, self.ItemVisibleHasChanged):
-            if not self.isVisible():
+            if not type(self).isVisible(self):
                 self._lost_interaction(selection=True)
             self._repaint_subtree()
             self._signal("visible")
 
     def show(self):
         """Make this item visible if its ancestors are visible."""
-        self.setVisible(True)
+        type(self).setVisible(self, True)
 
     def hide(self):
         """Hide the item and its subtree."""
-        self.setVisible(False)
+        type(self).setVisible(self, False)
 
     def isEnabled(self):
         """Return whether this item and its ancestors accept interaction."""
@@ -941,24 +942,24 @@ class QGraphicsItem:
     def setEnabled(self, enabled):
         """Enable or disable user interaction."""
         if self._change("_enabled_item", bool(enabled), self.ItemEnabledChange, self.ItemEnabledHasChanged):
-            if not self.isEnabled():
+            if not type(self).isEnabled(self):
                 self._lost_interaction(selection=True)
             self._repaint_subtree()
             self._signal("enabled")
 
     def isSelected(self):
         """Return whether this item or its enclosing group is selected."""
-        group = self.group()
+        group = type(self).group(self)
         return self._selected if group is None else group.isSelected()
 
     def setSelected(self, selected):
         """Select this item when it is selectable, enabled and visible."""
-        group = self.group()
+        group = type(self).group(self)
         if group is not None:
             group.setSelected(selected)
             return
         selected = bool(selected and self._flags & self.ItemIsSelectable
-                        and self.isVisible() and self.isEnabled())
+                        and type(self).isVisible(self) and type(self).isEnabled(self))
         if self._change("_selected", selected, self.ItemSelectedChange, self.ItemSelectedHasChanged):
             self._repaint_subtree()
             if self._scene is not None:
@@ -1003,7 +1004,7 @@ class QGraphicsItem:
         """Choose the buttons that can start mouse interaction."""
         self._buttons = Qt.MouseButtons(buttons)
         if not self._buttons:
-            self.ungrabMouse()
+            type(self).ungrabMouse(self)
 
     def acceptTouchEvents(self):
         """Return the stored touch-event preference."""
@@ -1061,7 +1062,7 @@ class QGraphicsItem:
         """Enable or disable a raster cache for this item."""
         self._cache_mode = self.CacheMode(mode)
         self._cache_size = logicalCacheSize
-        self.update()
+        type(self).update(self)
 
     def graphicsEffect(self):
         """Return the attached graphics effect."""
@@ -1074,7 +1075,7 @@ class QGraphicsItem:
         _set_effect(self, effect)
 
     def _effect_changed(self):
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
 
     def group(self):
         """Return the enclosing graphics group, if present."""
@@ -1087,7 +1088,7 @@ class QGraphicsItem:
 
     def setGroup(self, group):
         """Add this item to a group or detach it from its current group."""
-        current = self.group()
+        current = type(self).group(self)
         if current is group:
             return
         if group is not None:
@@ -1097,7 +1098,7 @@ class QGraphicsItem:
 
     def hasFocus(self):
         """Return whether this is the scene's focus item."""
-        return self._scene is not None and self._scene.focusItem() in (self, self._resolved_focus_proxy())
+        return self._scene is not None and type(self._scene).focusItem(self._scene) in (self, self._resolved_focus_proxy())
 
 
     def _resolved_focus_proxy(self):
@@ -1113,12 +1114,12 @@ class QGraphicsItem:
 
     def clearFocus(self):
         """Give up focus if this item currently has it."""
-        if self.hasFocus():
+        if type(self).hasFocus(self):
             self._scene.setFocusItem(None)
 
     def grabMouse(self):
         """Take mouse delivery until ungrabbed or hidden."""
-        if self._scene is not None and self.isVisible():
+        if self._scene is not None and type(self).isVisible(self):
             self._scene._set_grabber("mouse", self, explicit=True)
 
     def ungrabMouse(self):
@@ -1128,7 +1129,7 @@ class QGraphicsItem:
 
     def grabKeyboard(self):
         """Take keyboard delivery until ungrabbed or hidden."""
-        if self._scene is not None and self.isVisible():
+        if self._scene is not None and type(self).isVisible(self):
             self._scene._set_grabber("keyboard", self)
 
     def ungrabKeyboard(self):
@@ -1147,7 +1148,7 @@ class QGraphicsItem:
     def installSceneEventFilter(self, item):
         """Ask another item in this scene to filter incoming events."""
         if self._scene is not None and item is not self and item._scene is self._scene:
-            self.removeSceneEventFilter(item)
+            type(self).removeSceneEventFilter(self, item)
             self._filters.insert(0, item)
 
     def removeSceneEventFilter(self, item):
@@ -1164,7 +1165,7 @@ class QGraphicsItem:
         handler = _HANDLERS.get(event.type())
         if handler is None:
             return False
-        getattr(type(self), handler)(self, event)
+        _virtual(self, handler)(event)
         return True
 
     def dragEnterEvent(self, event):
@@ -1197,15 +1198,15 @@ class QGraphicsItem:
         """Show the item's tooltip, if any, at the help position."""
         from ..tooltip import QToolTip
 
-        if self.toolTip():
-            QToolTip.showText(event.screenPos(), self.toolTip(), event.widget())
+        if type(self).toolTip(self):
+            QToolTip.showText(event.screenPos(), type(self).toolTip(self), event.widget())
             event.accept()
         else:
             event.ignore()
 
     def mousePressEvent(self, event):
         """Select an item and start drag tracking for movable items."""
-        group = self.group()
+        group = type(self).group(self)
         if group is not None:
             group.mousePressEvent(event)
             return
@@ -1230,18 +1231,18 @@ class QGraphicsItem:
 
     def mouseDoubleClickEvent(self, event):
         """Start the same default interaction as a press."""
-        self.mousePressEvent(event)
+        _virtual(self, "mousePressEvent")(event)
 
     def hoverEnterEvent(self, event):
         """Repaint when the pointer enters the item."""
-        self.update()
+        type(self).update(self)
 
     def hoverMoveEvent(self, event):
         """Handle movement over the item."""
 
     def hoverLeaveEvent(self, event):
         """Repaint when the pointer leaves the item."""
-        self.update()
+        type(self).update(self)
 
     def wheelEvent(self, event):
         """Allow the view to scroll by default."""
@@ -1265,11 +1266,11 @@ class QGraphicsItem:
 
     def focusInEvent(self, event):
         """Request repaint when keyboard focus arrives."""
-        self.update()
+        type(self).update(self)
 
     def focusOutEvent(self, event):
         """Request repaint when keyboard focus leaves."""
-        self.update()
+        type(self).update(self)
 
     def dragEnterEvent(self, event):
         """Receive the reserved drag-enter hook."""
@@ -1370,8 +1371,8 @@ class QGraphicsObject(QObject, QGraphicsItem):
         if self._scene is not None:
             self._scene.removeItem(self)
         elif self._parent_item is not None:
-            self.setParentItem(None)
-        for item in self.childItems():
+            type(self).setParentItem(self, None)
+        for item in type(self).childItems(self):
             if isinstance(item, QGraphicsObject):
                 item._destroy()
             else:
@@ -1386,7 +1387,7 @@ class QGraphicsItemGroup(QGraphicsItem):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFlag(self.ItemHasNoContents)
+        type(self).setFlag(self, self.ItemHasNoContents)
 
     @staticmethod
     def _reparent(item, parent):
@@ -1408,15 +1409,15 @@ class QGraphicsItemGroup(QGraphicsItem):
 
     def addToGroup(self, item):
         """Add a member while preserving its scene transform."""
-        self.prepareGeometryChange()
+        type(self).prepareGeometryChange(self)
         self._reparent(item, self)
 
     def removeFromGroup(self, item):
         """Remove a member while preserving its scene transform."""
         if item.parentItem() is self:
-            self.prepareGeometryChange()
-            self._reparent(item, self.parentItem())
+            type(self).prepareGeometryChange(self)
+            self._reparent(item, type(self).parentItem(self))
 
     def boundingRect(self):
         """Return the aggregate local bounds of members."""
-        return self.childrenBoundingRect()
+        return type(self).childrenBoundingRect(self)

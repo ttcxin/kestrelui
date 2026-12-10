@@ -1,5 +1,6 @@
 """Application-level access to the platform text input service."""
 
+from kestrelui.core._dispatch import _virtual
 from kestrelui.core import QObject, QRectF, Qt
 
 
@@ -12,39 +13,39 @@ class QInputMethod(QObject):
 
     def update(self, queries):
         """Refresh the platform cursor rectangle when requested."""
-        app = self.parent()
+        app = type(self).parent(self)
         focus = getattr(app, "focusWidget", lambda: None)()
         if not queries & Qt.ImCursorRectangle or focus is None or not self._visible:
             return
-        window = focus.window()
+        window = type(focus).window(focus)
         if window._platform_window is not None:
-            rect = self.cursorRectangle().toAlignedRect()
-            app._platform.setTextInputRect(window.winId(), rect.x(), rect.y(),
+            rect = type(self).cursorRectangle(self).toAlignedRect()
+            app._platform.setTextInputRect(type(window).winId(window), rect.x(), rect.y(),
                                           rect.width(), rect.height())
 
     def cursorRectangle(self):
         """Return the editor's cursor rectangle in window coordinates."""
-        focus = getattr(self.parent(), "focusWidget", lambda: None)()
+        focus = getattr(type(self).parent(self), "focusWidget", lambda: None)()
         if focus is None:
             return QRectF()
-        rect = focus.inputMethodQuery(Qt.ImCursorRectangle)
+        rect = _virtual(focus, "inputMethodQuery")(Qt.ImCursorRectangle)
         if rect is None:
             return QRectF()
         rect = QRectF(rect)
-        offset = focus.mapTo(focus.window(), rect.topLeft())
+        offset = type(focus).mapTo(focus, type(focus).window(focus), rect.topLeft())
         return QRectF(offset.x(), offset.y(), rect.width(), rect.height())
 
     def show(self):
         """Start platform text input."""
         if not self._visible:
-            self.parent()._platform.startTextInput()
+            type(self).parent(self)._platform.startTextInput()
             self._visible = True
-            self.update(Qt.ImCursorRectangle)
+            type(self).update(self, Qt.ImCursorRectangle)
 
     def hide(self):
         """Stop platform text input."""
         if self._visible:
-            self.parent()._platform.stopTextInput()
+            type(self).parent(self)._platform.stopTextInput()
             self._visible = False
 
     def isVisible(self):
@@ -54,5 +55,5 @@ class QInputMethod(QObject):
     def reset(self):
         """Restart text input to clear the platform composition."""
         if self._visible:
-            self.hide()
-            self.show()
+            type(self).hide(self)
+            type(self).show(self)
