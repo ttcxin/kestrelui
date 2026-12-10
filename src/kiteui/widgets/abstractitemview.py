@@ -117,7 +117,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._delegate = None
         self._row_delegates = {}
         self._column_delegates = {}
-        self._root = QPersistentModelIndex()
+        self._view_root = QPersistentModelIndex()
         self._anchor = QPersistentModelIndex()
         self._pressed = QPersistentModelIndex()
         self._hovered = _ROOT
@@ -188,7 +188,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             signal.disconnect(connection)
         self._model_links.clear()
         self._clear_cell_widgets()
-        self._root = QPersistentModelIndex()
+        self._view_root = QPersistentModelIndex()
         self._anchor = QPersistentModelIndex()
         self._model = model
         self._set_selection(QItemSelectionModel(model, self) if model is not None else None, True)
@@ -481,12 +481,12 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
     def setRootIndex(self, index):
         """Make the children of the given index the top-level view contents."""
         if not index.isValid() or index.model() is self._model:
-            self._root = QPersistentModelIndex(index)
+            self._view_root = QPersistentModelIndex(index)
             self._model_structure()
 
     def rootIndex(self):
         """Return the parent of the top-level items shown by the view."""
-        return QModelIndex(self._root)
+        return QModelIndex(self._view_root)
 
     def itemDelegate(self, index=None):
         """Return the default delegate, or the delegate resolving a cell."""
@@ -608,7 +608,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         return slot, self.rootIndex(), 0
 
     def _slot(self, index):
-        if index.isValid() and index.model() is self._model and index.parent() == self._root:
+        if index.isValid() and index.model() is self._model and index.parent() == self._view_root:
             return index.row()
         return -1
 
@@ -1110,7 +1110,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self._update_hover_rows(self._previous_hover, old, index)
             self._previous_hover = old
             self._hover_motion.stop()
-            if _animation._animations_enabled and self._app.isEffectEnabled(Qt.UI_General):
+            if _animation._animations_enabled and self._kite_app.isEffectEnabled(Qt.UI_General):
                 self._hover_fraction = 0.0
                 self._hover_motion.start()
             else:
@@ -1259,7 +1259,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 if self._try_edit(current, self.AnyKeyPressed):
                     editor = self._find_editor(current)
                     if editor is not None:
-                        self._app.sendEvent(editor.receiver, event)
+                        self._kite_app.sendEvent(editor.receiver, event)
                 else:
                     self.keyboardSearch(event.text())
             else:
@@ -1273,7 +1273,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
             self._search_text = ""
             return
         now = monotonic()
-        if (now - self._search_time) * 1000 > self._app.keyboardInputInterval():
+        if (now - self._search_time) * 1000 > self._kite_app.keyboardInputInterval():
             self._search_text = ""
         prefix = self._search_text + search
         cycle = bool(prefix and all(char.casefold() == prefix[0].casefold() for char in prefix))

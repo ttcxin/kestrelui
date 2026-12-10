@@ -737,6 +737,10 @@ class QAbstractTableModel(QAbstractItemModel):
 class QAbstractListModel(QAbstractTableModel):
     """Provide indexes for a flat model with one column."""
 
+    def index(self, row, column=0, parent=_ROOT):
+        """Return a list index, defaulting to the only column."""
+        return super().index(row, column, parent)
+
     def columnCount(self, parent=_ROOT):
         """Return one column at the root."""
         return 0 if parent.isValid() else 1

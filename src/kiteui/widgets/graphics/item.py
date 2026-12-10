@@ -286,7 +286,7 @@ class QGraphicsItem:
         if self.hasFocus():
             for view in self._scene.views():
                 if view.hasFocus():
-                    view._app.inputMethod().update(query)
+                    view._kite_app.inputMethod().update(query)
 
     def advance(self, phase):
         """Receive a scene animation phase and refresh painted state on phase one."""

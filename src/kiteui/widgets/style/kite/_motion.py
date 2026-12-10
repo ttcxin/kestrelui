@@ -36,7 +36,7 @@ class _Transitions(QObject):
 
     def _change(self, name, end):
         if (not self._repaint or not _animation._animations_enabled
-                or not self.parent()._app.isEffectEnabled(Qt.UI_General)):
+                or not self.parent()._kite_app.isEffectEnabled(Qt.UI_General)):
             if getattr(self, name) != end:
                 setattr(self, name, end)
             return

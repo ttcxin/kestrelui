@@ -12,7 +12,7 @@ def add_label(host, text, width=180, height=32):
     label = QLabel(text, host)
     label.setGeometry(18, 22, width, height)
     label.show()
-    host._app.processEvents()
+    host._kite_app.processEvents()
     return label
 
 

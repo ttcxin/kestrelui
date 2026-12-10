@@ -24,8 +24,8 @@ class QShortcut(QObject):
         self._context = Qt.ShortcutContext(context)
         self._id = next(self._ids)
         super().__init__(parent)
-        self._app = parent._app
-        self._app._shortcuts[self] = None
+        self._kite_app = parent._kite_app
+        self._kite_app._shortcuts[self] = None
         if member is not None:
             self.activated.connect(member)
         if ambiguousMember is not None:
@@ -38,7 +38,7 @@ class QShortcut(QObject):
     def setKey(self, key):
         """Change the key sequence."""
         self._key = QKeySequence(key)
-        self._app._cancel_shortcut_sequence()
+        self._kite_app._cancel_shortcut_sequence()
 
     def id(self):
         """Return this shortcut's unique identifier."""
@@ -79,5 +79,5 @@ class QShortcut(QObject):
         return super().event(event)
 
     def _destroy(self):
-        self._app._shortcuts.pop(self, None)
+        self._kite_app._shortcuts.pop(self, None)
         super()._destroy()

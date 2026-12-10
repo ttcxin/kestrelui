@@ -274,13 +274,13 @@ class _WidgetMouse:
         """Set the cursor used over this widget and its inheriting children."""
         self._cursor = QCursor(cursor)
         self.setAttribute(Qt.WA_SetCursor)
-        self._app._update_cursor()
+        self._kite_app._update_cursor()
         self._send(QEvent.CursorChange)
 
     def unsetCursor(self):
         """Restore the cursor inherited from the parent."""
         self.setAttribute(Qt.WA_SetCursor, False)
-        self._app._update_cursor()
+        self._kite_app._update_cursor()
         self._send(QEvent.CursorChange)
 
     def cursor(self):
@@ -295,7 +295,7 @@ class _WidgetMouse:
     def grabMouse(self, cursor=None):
         """Receive all pointer events until the explicit grab is released."""
         if _available(self):
-            app = self._app
+            app = self._kite_app
             if app._mouse_grabber is not None:
                 app._mouse_grabber.releaseMouse()
             app._mouse_grabber = self
@@ -306,7 +306,7 @@ class _WidgetMouse:
 
     def releaseMouse(self):
         """Release this widget's explicit pointer grab."""
-        app = self._app
+        app = self._kite_app
         if app._mouse_grabber is self:
             app._mouse_grabber = None
             if self._grab_cursor:
@@ -506,15 +506,15 @@ class _WidgetKeyboard:
     def grabKeyboard(self):
         """Route key input to this widget while it is available."""
         if _available(self):
-            if self._app._keyboard_grabber is not None:
-                self._app._keyboard_grabber.releaseKeyboard()
-            self._app._keyboard_grabber = self
+            if self._kite_app._keyboard_grabber is not None:
+                self._kite_app._keyboard_grabber.releaseKeyboard()
+            self._kite_app._keyboard_grabber = self
             self._send(QEvent.GrabKeyboard)
 
     def releaseKeyboard(self):
         """Release this widget's explicit keyboard grab."""
-        if self._app._keyboard_grabber is self:
-            self._app._keyboard_grabber = None
+        if self._kite_app._keyboard_grabber is self:
+            self._kite_app._keyboard_grabber = None
             self._send(QEvent.UngrabKeyboard)
 
     @staticmethod

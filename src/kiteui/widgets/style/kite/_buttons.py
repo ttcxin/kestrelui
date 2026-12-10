@@ -47,7 +47,7 @@ def _shape(painter, rect, radius, fill, border=None):
 
 
 def _transition(widget, name, on, duration):
-    if not _animation._animations_enabled or widget is None or not widget.isVisible() or not widget._app.isEffectEnabled(Qt.UI_General):
+    if not _animation._animations_enabled or widget is None or not widget.isVisible() or not widget._kite_app.isEffectEnabled(Qt.UI_General):
         return float(on)
     transitions = getattr(widget, "_kite_button_transitions", None)
     if transitions is None:
@@ -78,7 +78,7 @@ def _transition(widget, name, on, duration):
 def _motion(style, option, widget):
     over = bool(option.state & QStyle.State_MouseOver)
     down = bool(option.state & QStyle.State_Sunken)
-    if not _animation._animations_enabled or widget is None or not widget._app.isEffectEnabled(Qt.UI_General):
+    if not _animation._animations_enabled or widget is None or not widget._kite_app.isEffectEnabled(Qt.UI_General):
         return float(over), float(down)
     return style.hoverProgress(widget), _transition(widget, "press", down, 120)
 

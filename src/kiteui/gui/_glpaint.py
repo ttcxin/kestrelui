@@ -38,7 +38,7 @@ class _GLPaint:
         context = QOpenGLContext(self)
         context.setFormat(self._gl_format)
         share = self._gl_explicit_share
-        if share is None and self._app.testAttribute(Qt.AA_ShareOpenGLContexts):
+        if share is None and self._kite_app.testAttribute(Qt.AA_ShareOpenGLContexts):
             share = QOpenGLContext.globalShareContext()
         if share is not None:
             context.setShareContext(share)
@@ -46,13 +46,13 @@ class _GLPaint:
             self._gl_failed = True
             context._destroy()
             return False
-        if self._app.testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
+        if self._kite_app.testAttribute(Qt.AA_ShareOpenGLContexts) and QOpenGLContext.globalShareContext() is None:
             # Keep the group alive independently of whichever widget was first.
-            root = QOpenGLContext(self._app)
+            root = QOpenGLContext(self._kite_app)
             root.setFormat(context.format())
             root.setShareContext(context)
             if root.create():
-                self._app._gl_share_context = root
+                self._kite_app._gl_share_context = root
             else:
                 root._destroy()
         surface = QOffscreenSurface(parent=self)

@@ -61,7 +61,7 @@ class _CompletionPopup(QListView):
     def inputMethodEvent(self, event):
         editor = self._completer.widget()
         if editor is not None:
-            self._app.sendEvent(editor, event)
+            self._kite_app.sendEvent(editor, event)
 
     def inputMethodQuery(self, query):
         editor = self._completer.widget()
@@ -100,9 +100,9 @@ class _CompletionPopup(QListView):
             else:
                 self.hide()
                 if editor is not None:
-                    self._app.sendEvent(editor, event)
+                    self._kite_app.sendEvent(editor, event)
         elif editor is not None:
-            self._app.sendEvent(editor, event)
+            self._kite_app.sendEvent(editor, event)
         else:
             self.hide()
         event.accept()

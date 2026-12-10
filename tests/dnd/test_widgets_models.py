@@ -19,12 +19,12 @@ def _gesture(source, start, target, end, mods=Qt.NoModifier, during=None):
     QTest.mousePress(source, pos=start)
 
     def complete():
-        if source._app._drag_session is None:
+        if source._kite_app._drag_session is None:
             return
         driver.stop()
         try:
             if during is not None:
-                source._app.processEvents()
+                source._kite_app.processEvents()
                 during()
         finally:
             QTest.mouseRelease(target, modifier=mods, pos=end)
@@ -39,7 +39,7 @@ def _gesture(source, start, target, end, mods=Qt.NoModifier, during=None):
     fallback.start(500)
     try:
         QTest.mouseMove(target, end, modifier=mods)
-        source._app.processEvents()
+        source._kite_app.processEvents()
     finally:
         fallback.stop()
         driver.stop()

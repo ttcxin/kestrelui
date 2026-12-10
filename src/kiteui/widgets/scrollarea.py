@@ -15,7 +15,7 @@ class QScrollArea(QAbstractScrollArea):
         self._resizable = False
         self._alignment = Qt.AlignmentFlag(0)
         super().__init__(parent)
-        self._app.focusChanged.connect(self._ensure_focused_visible)
+        self._kite_app.focusChanged.connect(self._ensure_focused_visible)
 
     def widget(self):
         """Return the child currently displayed in the viewport."""

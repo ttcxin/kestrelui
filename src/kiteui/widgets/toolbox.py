@@ -36,7 +36,7 @@ class _Header(QPushButton):
         self.motion.stop()
         if self.angle == target:
             return
-        if self.isVisible() and self._app.isEffectEnabled(Qt.UI_General) and not os.getenv("KITEUI_NO_ANIMATIONS"):
+        if self.isVisible() and self._kite_app.isEffectEnabled(Qt.UI_General) and not os.getenv("KITEUI_NO_ANIMATIONS"):
             self.motion.setStartValue(self.angle)
             self.motion.setEndValue(target)
             self.motion.start()

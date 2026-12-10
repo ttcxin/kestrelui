@@ -93,8 +93,8 @@ class QWindow(QObject, QSurface):
         from .guiapplication import QGuiApplication
         from .screen import QScreen
 
-        self._app = QGuiApplication.instance()
-        if self._app is None:
+        self._kite_app = QGuiApplication.instance()
+        if self._kite_app is None:
             raise RuntimeError("QWindow requires a QGuiApplication")
         self._widget = _widget
         self._screen = parent if isinstance(parent, QScreen) else None
@@ -121,7 +121,7 @@ class QWindow(QObject, QSurface):
         self._last_screen = self.screen()
         self._last_visibility = self.Hidden
         if _widget is None:
-            self._app._gui_windows[self] = None
+            self._kite_app._gui_windows[self] = None
         else:
             _widget.windowTitleChanged.connect(self.windowTitleChanged.emit)
             _widget.installEventFilter(self)
@@ -131,7 +131,7 @@ class QWindow(QObject, QSurface):
         return self._widget._platform_window if self._widget is not None else self._native
 
     def _send(self, event):
-        return self._app.sendEvent(self, event)
+        return self._kite_app.sendEvent(self, event)
 
     def create(self):
         """Allocate the native window if needed."""
@@ -149,10 +149,10 @@ class QWindow(QObject, QSurface):
             flags |= WindowFlags.STAYS_ON_TOP
         if self._format.hasAlpha():
             flags |= WindowFlags.TRANSPARENT
-        native = self._app._platform.createWindow(
+        native = self._kite_app._platform.createWindow(
             kind, self._title, self.x(), self.y(), max(1, self.width()), max(1, self.height()), flags)
         self._native = native
-        self._app._windows[native.id] = self
+        self._kite_app._windows[native.id] = self
         native.setMinimumSize(self._minimum.width(), self._minimum.height())
         native.setMaximumSize(self._maximum.width(), self._maximum.height())
         if self._opacity != 1.:
@@ -170,15 +170,15 @@ class QWindow(QObject, QSurface):
         self._destroying_surface = True
         try:
             self.hide()
-            if self._app._cursor_window is self:
-                self._app._cursor_window = None
+            if self._kite_app._cursor_window is self:
+                self._kite_app._cursor_window = None
             if self._widget is not None:
                 self._widget._destroy_native()
             elif self._native is not None:
                 native = self._native
                 self._send(QPlatformSurfaceEvent(QPlatformSurfaceEvent.SurfaceAboutToBeDestroyed))
                 self._native = None
-                self._app._windows.pop(native.id, None)
+                self._kite_app._windows.pop(native.id, None)
                 native.destroy()
         finally:
             self._destroying_surface = False
@@ -187,7 +187,7 @@ class QWindow(QObject, QSurface):
         if not self._deleted and not self._destroying:
             if self._widget is None:
                 self.destroy()
-                self._app._gui_windows.pop(self, None)
+                self._kite_app._gui_windows.pop(self, None)
             super()._destroy()
 
     def winId(self):
@@ -394,7 +394,7 @@ class QWindow(QObject, QSurface):
         """Return the stored window icon."""
         if self._widget is not None:
             return type(self._widget).windowIcon(self._widget)
-        return self._app.windowIcon() if self._icon.isNull() else QIcon(self._icon)
+        return self._kite_app.windowIcon() if self._icon.isNull() else QIcon(self._icon)
 
     def setIcon(self, icon):
         """Set the icon displayed by the native window system."""
@@ -500,7 +500,7 @@ class QWindow(QObject, QSurface):
         if self._widget is not None:
             return self._widget.screen()
         center = self.geometry().center()
-        return next((s for s in self._app.screens() if s.geometry().contains(center)), self._app.primaryScreen())
+        return next((s for s in self._kite_app.screens() if s.geometry().contains(center)), self._kite_app.primaryScreen())
 
     def setScreen(self, screen):
         """Assign a logical screen and move a window outside that screen onto it."""
@@ -571,10 +571,10 @@ class QWindow(QObject, QSurface):
         self._check_visibility()
         self._send(QShowEvent() if visible else QHideEvent())
         if not visible:
-            self._app._cancel_touch(self)
+            self._kite_app._cancel_touch(self)
             self._set_exposed(False)
             if self._active:
-                self._app._set_gui_focus(self, False)
+                self._kite_app._set_gui_focus(self, False)
 
     def show(self):
         """Show the window with its current state."""
@@ -673,7 +673,7 @@ class QWindow(QObject, QSurface):
         was_visible = self.isVisible()
         self.hide()
         if was_visible:
-            self._app._closed_gui_window(self)
+            self._kite_app._closed_gui_window(self)
         return True
 
     def requestActivate(self):
@@ -711,9 +711,9 @@ class QWindow(QObject, QSurface):
             self._widget.setCursor(cursor)
         else:
             self._cursor = QCursor(cursor)
-            if self._app._cursor_window is self:
+            if self._kite_app._cursor_window is self:
                 from .guiapplication import QGuiApplication
-                QGuiApplication._update_cursor(self._app, self._cursor.shape())
+                QGuiApplication._update_cursor(self._kite_app, self._cursor.shape())
 
     def unsetCursor(self):
         """Restore the default pointer cursor."""
@@ -742,7 +742,7 @@ class QWindow(QObject, QSurface):
         """Queue one UpdateRequest for the next dispatcher pass."""
         if not self._update_pending and not self._deleted:
             self._update_pending = True
-            self._app.postEvent(self, QEvent(QEvent.UpdateRequest))
+            self._kite_app.postEvent(self, QEvent(QEvent.UpdateRequest))
 
     def event(self, event):
         """Dispatch an event to the corresponding window handler."""
@@ -784,39 +784,39 @@ class QWindow(QObject, QSurface):
         if isinstance(raw, WindowEvent):
             self._native_event(raw)
             return
-        if not self.isVisible() or self._app._window_input_blocked(self):
+        if not self.isVisible() or self._kite_app._window_input_blocked(self):
             return
         if isinstance(raw, KeyEvent):
             from ._windowkeys import _key_text
-            self._app._modifiers = Qt.KeyboardModifier(raw.modifiers)
+            self._kite_app._modifiers = Qt.KeyboardModifier(raw.modifiers)
             event = QKeyEvent(QEvent.KeyPress if raw.pressed else QEvent.KeyRelease,
                               raw.key, raw.modifiers, text=_key_text(raw.key, raw.modifiers, False),
                               autorep=raw.repeat, nativeScanCode=raw.scancode)
         elif isinstance(raw, (MouseButtonEvent, MouseMoveEvent, WheelEvent)):
             point = QPointF(raw.x, raw.y)
             global_pos = self.mapToGlobal(point)
-            self._app._cursor_pos = global_pos.toPoint()
-            self._app._modifiers = Qt.KeyboardModifier(raw.modifiers)
+            self._kite_app._cursor_pos = global_pos.toPoint()
+            self._kite_app._modifiers = Qt.KeyboardModifier(raw.modifiers)
             if isinstance(raw, WheelEvent):
                 pixels = QPoint(round(raw.dx), round(raw.dy)) if raw.precise else QPoint()
                 event = QWheelEvent(point, global_pos, pixels, QPoint(round(raw.dx * 120), round(raw.dy * 120)),
-                                    self._app.mouseButtons(), raw.modifiers, Qt.NoScrollPhase, raw.inverted)
+                                    self._kite_app.mouseButtons(), raw.modifiers, Qt.NoScrollPhase, raw.inverted)
             else:
-                self._app._mouse_buttons = Qt.MouseButton(raw.buttons)
+                self._kite_app._mouse_buttons = Qt.MouseButton(raw.buttons)
                 is_button = isinstance(raw, MouseButtonEvent)
                 kind = (QEvent.MouseButtonPress if raw.pressed else QEvent.MouseButtonRelease) if is_button else QEvent.MouseMove
                 event = QMouseEvent(kind, point, point, global_pos, raw.button if is_button else Qt.NoButton,
                                     raw.buttons, raw.modifiers, Qt.MouseEventSource(raw.source))
         else:
             return
-        event.setTimestamp(round(self._app._clock() * 1000))
+        event.setTimestamp(round(self._kite_app._clock() * 1000))
         event._spontaneous = True
         self._send(event)
 
     def _native_event(self, raw):
         kind = raw.kind
         if kind == WindowEventKind.CLOSE_REQUESTED:
-            if not self._app._window_input_blocked(self):
+            if not self._kite_app._window_input_blocked(self):
                 self.close()
         elif kind in (WindowEventKind.SHOWN, WindowEventKind.EXPOSED, WindowEventKind.HIDDEN):
             exposed = self.isVisible() and self._handle is not None and self._handle.isExposed()
@@ -836,15 +836,15 @@ class QWindow(QObject, QSurface):
                 self._set_exposed(self.isVisible() and self._handle.isExposed(), spontaneous=True)
         elif kind in (WindowEventKind.FOCUS_IN, WindowEventKind.FOCUS_OUT):
             if kind == WindowEventKind.FOCUS_OUT:
-                self._app._cancel_touch(self)
+                self._kite_app._cancel_touch(self)
             active = kind == WindowEventKind.FOCUS_IN and self.isVisible()
             if self._active != active:
-                self._app._set_gui_focus(self, active)
+                self._kite_app._set_gui_focus(self, active)
         elif kind == WindowEventKind.ENTER:
-            self._app._cursor_window = self
+            self._kite_app._cursor_window = self
             self.setCursor(self._cursor)
-        elif kind == WindowEventKind.LEAVE and self._app._cursor_window is self:
-            self._app._cursor_window = None
+        elif kind == WindowEventKind.LEAVE and self._kite_app._cursor_window is self:
+            self._kite_app._cursor_window = None
 
     def _focus_changed(self, active):
         self._active = active
@@ -1022,7 +1022,7 @@ class QPaintDeviceWindow(QWindow, QPaintDevice):
         return self._canvas
 
     def _paint_parameters(self):
-        return self._paint_dpr, self.size(), self._app.font()
+        return self._paint_dpr, self.size(), self._kite_app.font()
 
     def _painter_started(self, painter):
         self._paint_painter = ref(painter)

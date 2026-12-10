@@ -98,6 +98,13 @@ class DockTabs:
         return max((size.width() if orientation == Qt.Horizontal else size.height()
                     for size in hints), default=0)
 
+    def minimum_size(self, orientation):
+        """Return the visible panels' effective minimum on the given axis."""
+        hints = (dock.minimumSizeHint().expandedTo(dock.minimumSize())
+                 for dock in self.docks if dock._requested_visible)
+        return max((hint.width() if orientation == Qt.Horizontal else hint.height()
+                    for hint in hints), default=0)
+
     def place(self, owner, rect):
         """Show the selected panel and arrange the tab strip when needed."""
         visible = [dock for dock in self.docks if dock._requested_visible]
@@ -156,6 +163,11 @@ class DockSplit:
         a, b = (node.prompt_size(orientation) for node in (self.first, self.second))
         return a + b if self.orientation == orientation else max(a, b)
 
+    def minimum_size(self, orientation):
+        """Measure child minima along or across this split."""
+        a, b = (node.minimum_size(orientation) for node in (self.first, self.second))
+        return a + b + (4 if a and b else 0) if self.orientation == orientation else max(a, b)
+
     def place(self, owner, rect):
         """Divide available space between visible subtrees."""
         first_visible, second_visible = self.first.visible(), self.second.visible()
@@ -164,6 +176,10 @@ class DockSplit:
             gap = min(4, length)
             remaining = max(0, length - gap)
             a = remaining * self.weights[0] // sum(self.weights)
+            first_min = self.first.minimum_size(self.orientation)
+            second_min = self.second.minimum_size(self.orientation)
+            if first_min + second_min <= remaining:
+                a = max(first_min, min(a, remaining - second_min))
             b = remaining - a
             dx, dy = oriented(self.orientation, a + gap, 0)
             self.first.place(owner, QRect(rect.x(), rect.y(), *oriented(self.orientation, a, breadth)))

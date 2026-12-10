@@ -195,8 +195,8 @@ class _WidgetFocus:
         if reason in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason):
             window._set_keyboard_focus_mode(True)
         window._window_focus = target
-        if self._app._keyboard_window() is window and _focus_available(target):
-            self._app._set_focus(target, reason)
+        if self._kite_app._keyboard_window() is window and _focus_available(target):
+            self._kite_app._set_focus(target, reason)
 
     def clearFocus(self):
         """Clear focus from this widget or its proxy."""
@@ -209,8 +209,8 @@ class _WidgetFocus:
             return
         if window._window_focus is target:
             window._window_focus = None
-        if self._app._focus is target:
-            self._app._set_focus(None, Qt.OtherFocusReason)
+        if self._kite_app._focus is target:
+            self._kite_app._set_focus(None, Qt.OtherFocusReason)
 
     def hasFocus(self):
         """Return whether this widget or its proxy receives keyboard focus."""
@@ -218,7 +218,7 @@ class _WidgetFocus:
         proxy = target.window()._graphics_proxy
         if proxy is not None:
             return proxy.hasFocus() and proxy._widget_focus is target
-        return self._app._focus is target
+        return self._kite_app._focus is target
 
     def focusWidget(self):
         """Return the last focus widget for this widget's window."""
@@ -284,13 +284,13 @@ class _WidgetFocus:
 
     def _focus_widget_lost(self):
         window = self.window()
-        if window in self._app._popups and not window._visible:
+        if window in self._kite_app._popups and not window._visible:
             return
         if window._window_focus is self and not _focus_available(self):
             replacement = window._next_focus(self, True)
             window._window_focus = replacement
-            if self._app._focus is self:
-                self._app._set_focus(replacement, Qt.OtherFocusReason)
+            if self._kite_app._focus is self:
+                self._kite_app._set_focus(replacement, Qt.OtherFocusReason)
 
     def focusInEvent(self, event):
         """Handle the widget gaining keyboard focus."""

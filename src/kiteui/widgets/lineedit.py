@@ -485,7 +485,7 @@ class QLineEdit(QWidget):
         writable = not self.isReadOnly()
         selection = self.hasSelectedText()
         copyable = self.echoMode() == self.Normal and selection
-        clipboard = self._app.clipboard().text()
+        clipboard = self._kite_app.clipboard().text()
         entries = (
             ("&Undo", self.undo, writable and self.isUndoAvailable()),
             ("&Redo", self.redo, writable and self.isRedoAvailable()),
@@ -520,7 +520,7 @@ class QLineEdit(QWidget):
     def setInputMethodHints(self, hints):
         """Set hints used by input methods."""
         self._hints = Qt.InputMethodHint(hints)
-        self._app.inputMethod().update(Qt.ImHints)
+        self._kite_app.inputMethod().update(Qt.ImHints)
 
     def _snapshot(self):
         return self._buffer, self._cursor_pos, self._anchor
@@ -702,7 +702,7 @@ class QLineEdit(QWidget):
     def _update_ime(self):
         self._ime_pending = False
         if self.hasFocus():
-            self._app.inputMethod().update(Qt.ImCursorRectangle)
+            self._kite_app.inputMethod().update(Qt.ImCursorRectangle)
 
     def _refresh(self):
         self._caret_on = self.hasFocus()
@@ -843,10 +843,10 @@ class QLineEdit(QWidget):
             return
         self._clear_press = clear_rect(self).contains(event.pos())
         if not self._clear_press:
-            stamp = self._app._clock()
+            stamp = self._kite_app._clock()
             triple = (self._double_click is not None
-                      and stamp - self._double_click[0] <= self._app.doubleClickInterval() / 1000
-                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._app._double_click_distance)
+                      and stamp - self._double_click[0] <= self._kite_app.doubleClickInterval() / 1000
+                      and (event.pos() - self._double_click[1]).manhattanLength() <= self._kite_app._double_click_distance)
             self._double_click = None
             hit = self._hit(event.pos())
             if (self._drag_enabled and self._echo == self.Normal and not event.modifiers() & Qt.ShiftModifier
@@ -867,7 +867,7 @@ class QLineEdit(QWidget):
         pos = self._hit(event.pos())
         start, end = TextLayout(self._buffer, self.font()._spec()).wordAt(pos)
         self.setSelection(start, end - start)
-        self._double_click = self._app._clock(), event.pos()
+        self._double_click = self._kite_app._clock(), event.pos()
         self._drag_point = None
         event.accept()
 
@@ -877,7 +877,7 @@ class QLineEdit(QWidget):
             press = self._text_drag_press
             if press is None:
                 self._set_drag_point(event.pos())
-            elif (event.pos() - press).manhattanLength() >= self._app.startDragDistance():
+            elif (event.pos() - press).manhattanLength() >= self._kite_app.startDragDistance():
                 self._text_drag_press = self._drag_point = None
                 self._drag_timer.stop()
                 self._start_text_drag()

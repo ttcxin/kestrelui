@@ -17,7 +17,7 @@ def make_button(cls, host, text="&Activate"):
     button.setGeometry(24, 24, 128, 32)
     button.show()
     button.setFocus()
-    host._app.processEvents()
+    host._kite_app.processEvents()
     return button
 
 

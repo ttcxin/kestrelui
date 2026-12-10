@@ -627,8 +627,8 @@ class QSplitter(QFrame):
         return result
 
     def eventFilter(self, watched, event):
-        """Update the splitter when a pane is shown or hidden."""
-        if event.type() in (QEvent.Show, QEvent.Hide):
+        """Update the splitter when a pane's visibility or layout changes."""
+        if event.type() in (QEvent.Show, QEvent.Hide, QEvent.LayoutRequest):
             self._refresh()
         return super().eventFilter(watched, event)
 
@@ -646,7 +646,8 @@ class QSplitter(QFrame):
             index = self.indexOf(child)
             if index >= 0 and self._panes[index].widget is child:
                 pane = self._panes.pop(index)
-                child.removeEventFilter(self)
+                if not child._deleted:
+                    child.removeEventFilter(self)
                 pane.handle.hide()
                 pane.handle.deleteLater()
                 self._refresh()

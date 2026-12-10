@@ -57,3 +57,17 @@ class voidptr(np.ndarray):
     def getwriteable(self):
         """Return whether the underlying buffer allows writes."""
         return self.flags.writeable
+
+
+class _ConstImageBytes(voidptr):
+    """A read-only pixel view with whole-buffer comparisons."""
+
+    @property
+    def readonly(self):
+        return not self.getwriteable()
+
+    def __eq__(self, other):
+        return memoryview(self) == other
+
+    def __ne__(self, other):
+        return not self == other

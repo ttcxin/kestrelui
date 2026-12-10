@@ -73,7 +73,7 @@ class ComboPopup(QWidget):
                 y = min(max(ideal_y, screen.top()), max_y)
         self._final_y = y
         self.setGeometry(x, y, width, height)
-        animate = self._app.isEffectEnabled(Qt.UI_General)
+        animate = self._kite_app.isEffectEnabled(Qt.UI_General)
         if animate:
             self._animate(0.0)
         type(self).show(self)

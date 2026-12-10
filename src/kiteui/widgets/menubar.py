@@ -26,7 +26,7 @@ class QMenuBar(QWidget):
         self._corner_widgets = {}
         self._menu_keyboard_mode = self._alt_pending = False
         self.setMouseTracking(True)
-        self._app.installEventFilter(self)
+        self._kite_app.installEventFilter(self)
 
     def addAction(self, *args):
         """Append an existing action or create one with an optional receiver."""
@@ -122,7 +122,7 @@ class QMenuBar(QWidget):
             self._request_update()
         if menu._bar is self:
             menu._bar = None
-        for widget in self._app._popups:
+        for widget in self._kite_app._popups:
             widget._request_update()
 
     def _select(self, action, *, opening):
@@ -162,9 +162,9 @@ class QMenuBar(QWidget):
         kind = event.type()
         if kind not in (QEvent.KeyPress, QEvent.KeyRelease, QEvent.ShortcutOverride):
             return False
-        if not self.isVisible() or self.window() is not self._app.activeWindow():
+        if not self.isVisible() or self.window() is not self._kite_app.activeWindow():
             return False
-        if self._app.activePopupWidget() is not None and self._open_menu is None:
+        if self._kite_app.activePopupWidget() is not None and self._open_menu is None:
             return False
         key = event.key()
         matching = None

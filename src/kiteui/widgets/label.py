@@ -508,7 +508,7 @@ class QLabel(_ButtonProperties, QFrame):
     def keyPressEvent(self, event):
         """Copy selected text or activate the current keyboard link."""
         if self.hasSelectedText() and event.matches(QKeySequence.Copy):
-            self._app.clipboard().setText(self.selectedText())
+            self._kite_app.clipboard().setText(self.selectedText())
             event.accept()
         elif self._focused_link is not None and event.key() in (Qt.Key_Return, Qt.Key_Enter):
             event.accept()
