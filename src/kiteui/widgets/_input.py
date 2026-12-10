@@ -83,6 +83,10 @@ class _MouseRouter:
                     self._send_mouse(receiver, QEvent.MouseMove, raw, global_pos)
             elif press:
                 self._focus_from_pointer(receiver, Qt.ClickFocus)
+                focus = self._focus
+                if (raw.source == Qt.MouseEventSynthesizedByQt and self.autoSipEnabled() and focus is not None
+                        and focus.testAttribute(Qt.WA_InputMethodEnabled)):
+                    self.inputMethod().show()
                 self._mouse_press(receiver, raw, global_pos, grabber)
             else:
                 self._send_mouse(receiver, QEvent.MouseButtonRelease, raw, global_pos)

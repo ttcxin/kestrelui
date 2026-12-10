@@ -189,7 +189,7 @@ class QFont:
         self._cached_spec = None
         self._substitution_generation = _FONT_SUBSTITUTION_GENERATION
         if isinstance(family, QFont):
-            self._values, self._mask = family._values.copy(), family._mask
+            self._values, self._mask = family._values, family._mask
             self._cached_spec = family._cached_spec
             self._substitution_generation = family._substitution_generation
             return
@@ -204,7 +204,7 @@ class QFont:
             self.setItalic(True)
 
     def _set(self, name, value):
-        self._values[name] = value
+        self._values = {**self._values, name: value}
         self._mask |= _BITS[name]
         self._cached_spec = None
 
@@ -479,6 +479,63 @@ class QFont:
         spec = FontSpec(families=(generic,) if generic else defaultFontFamilies())
         return FontResolver().primary(spec).getFamilyName()
 
+
+    def isCopyOf(self, other):
+        """Return whether this font shares the same unmodified request."""
+        return isinstance(other, QFont) and self._values is other._values and self._mask == other._mask
+
+    def lastResortFamily(self):
+        """Return the compatibility family name for the final font fallback."""
+        return "helvetica"
+
+    def lastResortFont(self):
+        """Return the compatibility name for the final fallback font."""
+        return self.lastResortFamily()
+
+    def rawMode(self):
+        """Report whether this backend uses native X11 font names."""
+        return self.rawName() != "unknown"
+
+    def rawName(self):
+        """Return the raw font name, or the unavailable-name marker."""
+        return getattr(FontResolver().primary(self._spec()), "_x11_raw_name", "unknown")
+
+    def setRawMode(self, enable):
+        """Request native font-name selection if the resolver exposes it."""
+        resolver = FontResolver()
+        setter = getattr(resolver, "setNativeFontNameMode", None)
+        if setter is not None:
+            setter(self, bool(enable))
+
+    def setRawName(self, name):
+        """Set a native font name on a provider that can resolve it."""
+        resolver = FontResolver()
+        setter = getattr(resolver, "setNativeFontName", None)
+        if setter is not None:
+            setter(self, str(name))
+
+    @staticmethod
+    def initialize():
+        """Initialize the shared platform font resolver."""
+        FontResolver()
+
+    @staticmethod
+    def cleanup():
+        """Clear cached font selections and metrics."""
+        from .text.fonts import _metrics
+
+        FontResolver()._fonts_changed()
+        _metrics.cache_clear()
+
+    @staticmethod
+    def cacheStatistics():
+        """Display font lookup cache sizes and hit counts."""
+        import sys
+
+        resolver = FontResolver()
+        print(f"font lookup {resolver._primary.cache_info()}, fallback {resolver._cluster.cache_info()}",
+              file=sys.stderr)
+
     def exactMatch(self):
         """Return whether family, weight, slant and requested pitch were matched."""
         return QFontInfo(self).exactMatch()
@@ -554,6 +611,11 @@ class QFontInfo:
             self._request = QFont(font)
             self._spec = self._request._spec()
             self._face = FontResolver().primary(self._spec)
+
+
+    def rawMode(self):
+        """Return whether the resolved font is in native-name mode."""
+        return self._request.rawMode()
 
     def family(self):
         """Return the resolved family name."""

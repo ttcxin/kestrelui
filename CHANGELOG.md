@@ -64,7 +64,13 @@
   and restored three CBOR enum names. A second pass closed **1,007 missing
   names**, including **381 of 855** Tier 1 callable and signal gaps,
   across values, text formats, raster images, models, files and application
-  APIs. [API coverage](docs/API_COVERAGE.md)
+  APIs.
+- A third pass filled **405** more Tier 1 gaps across Graphics View,
+  QObject introspection, file dialog URLs, icon themes, docking options and
+  text blocks. It closed **786 of 855 (91.9%)** cumulatively, leaving **69**
+  Tier 1 names. The full audit lists **2,829** missing member occurrences
+  across shared exports, counting inherited occurrences per class.
+  [API coverage](docs/API_COVERAGE.md#method-and-enum-surface)
 - Documented the NumPy wheel contents by platform, GCC exception terms,
   and NumPy-free runtime experiments in the neutral
   [licence options memo](docs/LICENSE_OPTIONS.md).

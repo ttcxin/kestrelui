@@ -7,6 +7,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | --- | --- | --- |
 | [Accessible form](accessible_form.py) | A keyboard-friendly form that also exposes labels and values to AT-SPI. | [View](../docs/screenshots/examples/accessible_form.png) |
 | [Case intake](resize_forms.py) | Resize a nested form and see its fields reflow. | [View](../docs/screenshots/examples/resize_forms.png) |
+| [Field notebook](p17_surface3.py) | Edit a note in a framed graphics window with embedded controls and a scene shortcut. | [View](../docs/screenshots/examples/p17_surface3.png) |
 | [Dispatch board](dispatch_board.py) | Browse routes, scroll a dispatch table, and inspect the selected stop. | [View](../docs/screenshots/examples/dispatch_board.png) |
 | [Code editor](code_editor.py) | Edit Python with incremental highlighting and a line-number gutter. | [View](../docs/screenshots/examples/code_editor.png) |
 | [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KiteUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |

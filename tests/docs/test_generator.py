@@ -367,8 +367,8 @@ def test_rc2_guides_are_in_navigation(site, pages, route, anchor):
 
 @pytest.mark.parametrize("example", [
     "depth_demo", "dispatch_board", "ecosystem", "ecosystem_console", "ecosystem_widgets",
-    "opengl_cube", "p17_surface", "p17_surface2", "platform_readiness", "resize_forms",
-    "stylesheet_polish", "workshop_map",
+    "opengl_cube", "p17_surface", "p17_surface2", "p17_surface3", "platform_readiness",
+    "resize_forms", "stylesheet_polish", "workshop_map",
 ])
 def test_rc2_examples_have_checkout_screenshots(example):
     index = Page(markup.markdown((build.ROOT / "examples/README.md").read_text(encoding="utf-8")))

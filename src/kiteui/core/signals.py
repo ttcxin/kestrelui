@@ -26,6 +26,38 @@ def _sender_for(receiver):
     return None
 
 
+
+def _sender_signal_index(receiver):
+    context = getattr(_sender_context, "current", None)
+    if context is None or context[0] is not receiver or context[1]._deleted:
+        return -1
+    return _meta_signal(context[1], context[2])[0]
+
+
+def _meta_signal(source, key):
+    from .metaobject import _signature
+    from .object import QObject
+
+    signal, overload = key
+    meta = QObject.metaObject(source)
+    index = meta.indexOfSignal(_signature(signal.name, signal._overloads[overload]))
+    return index, meta.method(index)
+
+
+def _notify_connection(source, hook, key):
+    from .object import QObject
+
+    callback = getattr(type(source), hook)
+    if callback is getattr(QObject, hook):
+        return
+    from .metaobject import QMetaMethod
+
+    method = QMetaMethod() if key is None else _meta_signal(source, key)[1]
+    try:
+        callback(source, method)
+    except BaseException:
+        _report_exception()
+
 def _positional_limit(slot):
     bound = type(slot) is MethodType
     function = slot.__func__ if bound else slot
@@ -155,7 +187,7 @@ class Connection:
             return
         if receiver is not None:
             previous = getattr(_sender_context, "current", None)
-            _sender_context.current = (receiver, sender) if sender is not None else None
+            _sender_context.current = (receiver, sender, self._key) if sender is not None else None
         try:
             slot(*args)
         except BaseException:
@@ -222,7 +254,8 @@ class _BoundSignal:
                     incoming = receiver._incoming_connections = set()
                 incoming.difference_update([entry for entry in incoming if not entry._active])
                 incoming.add(connection)
-            return connection
+        _notify_connection(source, "connectNotify", self._key)
+        return connection
 
     def disconnect(self, slot=None):
         """Disconnect all slots, a particular callable, or one connection handle."""
@@ -240,6 +273,7 @@ class _BoundSignal:
                 raise TypeError("slot is not connected")
             for entry in matches:
                 entry._disconnect()
+        _notify_connection(source, "disconnectNotify", self._key)
 
     def _prune(self, source):
         with _connection_lock:

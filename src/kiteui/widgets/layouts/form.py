@@ -14,6 +14,12 @@ def _as_item(widget_or_layout):
     return widget_or_layout if isinstance(widget_or_layout, QLayoutItem) else QWidgetItem(widget_or_layout)
 
 
+
+from collections import namedtuple as _namedtuple
+
+
+_TakeRowResult = _namedtuple("TakeRowResult", "labelItem fieldItem")
+
 class QFormLayout(_AxisSpacedLayout):
     """Arrange labels beside fields, with support for full-width and wrapped rows."""
 
@@ -159,21 +165,28 @@ class QFormLayout(_AxisSpacedLayout):
         label = self.itemAt(row, self.LabelRole) if role == self.FieldRole else None
         return label.widget() if label is not None else None
 
+    TakeRowResult = _TakeRowResult
+
     def removeRow(self, target):
-        """Remove a row by index, widget, or layout and release its contents."""
+        """Remove and destroy the contents of a row."""
+        for item in self.takeRow(target):
+            if item is not None:
+                self._delete_row_item(item)
+
+    def takeRow(self, target):
+        """Remove a row and return its layout items with their contents intact."""
         row = target if isinstance(target, int) else self.getItemPosition(self.indexOf(target))[0]
         if not 0 <= row < self._row_count:
-            return
-        removed = [index for index, entry in enumerate(self._entries) if entry.data[0] == row]
-        items = [self.takeAt(index) for index in reversed(removed)]
+            return self.TakeRowResult(None, None)
+        removed = [(index, entry.data[1]) for index, entry in enumerate(self._entries) if entry.data[0] == row]
+        items = {role: self.takeAt(index) for index, role in reversed(removed)}
         self._row_count -= 1
         for entry in self._entries:
             old_row, role = entry.data
             if old_row > row:
                 entry.data = old_row - 1, role
-        for item in items:
-            self._delete_row_item(item)
         self.invalidate()
+        return self.TakeRowResult(items.get(self.LabelRole), items.get(self.FieldRole, items.get(self.SpanningRole)))
 
     @classmethod
     def _delete_row_item(cls, item):

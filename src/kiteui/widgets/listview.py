@@ -3,7 +3,7 @@
 from bisect import bisect_left, bisect_right
 from enum import IntEnum
 
-from kiteui.core import QModelIndex, QPersistentModelIndex, QSize, Qt
+from kiteui.core import QEvent as _QEvent, QModelIndex, QPersistentModelIndex, QPoint as _QPoint, QRect as _QRect, QSize, Qt, Signal as _Signal
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
@@ -22,6 +22,27 @@ class QListView(QAbstractItemView):
 
         LeftToRight, TopToBottom = range(2)
 
+
+    class Movement(IntEnum):
+        """Choose whether visible items may be rearranged spatially."""
+
+        Static, Free, Snap = range(3)
+
+    class ResizeMode(IntEnum):
+        """Choose when a list's arrangement reacts to viewport resizing."""
+
+        Fixed, Adjust = range(2)
+
+    class LayoutMode(IntEnum):
+        """Choose synchronous or deferred layout."""
+
+        SinglePass, Batched = range(2)
+
+    locals().update(Movement.__members__)
+    locals().update(ResizeMode.__members__)
+    locals().update(LayoutMode.__members__)
+    indexesMoved = _Signal(list)
+
     ListMode, IconMode = ViewMode
     LeftToRight, TopToBottom = Flow
 
@@ -37,7 +58,100 @@ class QListView(QAbstractItemView):
         self._hidden_rows = []
         self._hidden_indexes = {}
         self._layout_explicit = set()
+        self._movement = self.Static
+        self._resize_mode = self.Fixed
+        self._layout_mode = self.SinglePass
+        self._wrap_text = False
+        self._item_alignment = Qt.AlignLeft
+        self._selection_rect_visible = True
+        self._item_positions = {}
+        self._item_move_origin = None
+        self._item_move_index = QModelIndex()
         super().__init__(parent)
+
+
+    def movement(self):
+        """Return the permitted item movement."""
+        return self._movement
+
+    def setMovement(self, movement):
+        """Choose whether icon positions may be dragged or snapped."""
+        self._layout_explicit.add("movement")
+        self._movement = self.Movement(movement)
+        self._invalidate_items()
+    resizeMode, setResizeMode = view_property("resizeMode", "_resize_mode", ResizeMode, "_invalidate_items")
+    layoutMode, setLayoutMode = view_property("layoutMode", "_layout_mode", LayoutMode, "_invalidate_items")
+    wordWrap, setWordWrap = view_property("wordWrap", "_wrap_text", bool, "_invalidate_items")
+    itemAlignment, setItemAlignment = view_property("itemAlignment", "_item_alignment", Qt.Alignment, "_invalidate_items")
+    isSelectionRectVisible, setSelectionRectVisible = view_property(
+        "isSelectionRectVisible", "_selection_rect_visible", bool, "_invalidate_items")
+
+    def clearPropertyFlags(self):
+        """Allow a later view-mode change to restore its preferred defaults."""
+        self._layout_explicit.clear()
+
+    def rectForIndex(self, index):
+        """Return the item's rectangle in unscrolled content coordinates."""
+        if not index.isValid():
+            return _QRect()
+        return self._logical_cell_rect(self._slot(index), index.column(), self.viewport().width())
+
+    def setPositionForIndex(self, position, index):
+        """Set an item's position in content coordinates."""
+        if not index.isValid() or self._slot(index) < 0:
+            return
+        point = _QPoint(position)
+        if self._movement == self.Snap:
+            w, h = self._tile(self.viewport().width())
+            point = _QPoint(round(point.x() / (w + self.spacing())) * (w + self.spacing()),
+                           round(point.y() / (h + self.spacing())) * (h + self.spacing()))
+        self._item_positions[QPersistentModelIndex(index)] = point
+        self._invalidate_items()
+
+    def _logical_cell_rect(self, slot, column, width):
+        rect = super()._logical_cell_rect(slot, column, width)
+        if self._item_positions and slot >= 0 and not rect.isEmpty():
+            row, parent, _ = self._row_info(slot)
+            index = self._model.index(row, column, parent)
+            point = next((value for key, value in self._item_positions.items() if key == index), None)
+            if point is not None:
+                rect.moveTopLeft(point)
+        return rect
+
+    def _apply_viewport_size(self, size):
+        if self._layout_mode == self.Batched and self._delayed_layout is not None and self._delayed_layout.isActive():
+            return
+        super()._apply_viewport_size(size)
+
+    def _wrap_items(self):
+        return self._wrap_text
+
+    def updateGeometries(self):
+        """Refresh item measurements and scrollbars for the current layout."""
+        super().updateGeometries()
+
+    def rowsAboutToBeRemoved(self, parent, start, end):
+        """Remove stored positions for the rows about to be removed."""
+        self._item_positions = {index: point for index, point in self._item_positions.items()
+                                if index.parent() != parent or not start <= index.row() <= end}
+        super().rowsAboutToBeRemoved(parent, start, end)
+
+    def viewportEvent(self, event):
+        """Move an item after an unmodified icon drag in a movable list."""
+        kind = event.type()
+        if self._movement != self.Static and not self.dragEnabled():
+            if kind == _QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
+                self._item_move_index = self.indexAt(event.pos())
+                self._item_move_origin = event.pos()
+            elif kind == _QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
+                origin, self._item_move_origin = self._item_move_origin, None
+                index = self._item_move_index
+                if origin is not None and index.isValid():
+                    delta = event.pos() - origin
+                    if delta.manhattanLength() >= self._app.startDragDistance():
+                        self.setPositionForIndex(self.rectForIndex(index).topLeft() + delta, index)
+                        self.indexesMoved.emit([index])
+        return super().viewportEvent(event)
 
     def viewMode(self):
         """Return the current layout mode."""
@@ -53,6 +167,8 @@ class QListView(QAbstractItemView):
             self._flow = self.LeftToRight if mode == self.IconMode else self.TopToBottom
         if "wrapping" not in self._layout_explicit:
             self._wrapping = mode == self.IconMode
+        if "movement" not in self._layout_explicit:
+            self._movement = self.Free if mode == self.IconMode else self.Static
         self._invalidate_items()
 
     def flow(self):
@@ -106,6 +222,7 @@ class QListView(QAbstractItemView):
     def setModel(self, model):
         """Install a model and discard hidden rows from the previous model."""
         if model is not self.model():
+            self._item_positions.clear()
             self._hidden_rows.clear()
             self._hidden_indexes.clear()
         super().setModel(model)
@@ -208,6 +325,8 @@ class QListView(QAbstractItemView):
         return line
 
     def _paint_slots(self, damage, xoffset, yoffset, width):
+        if self._item_positions:
+            return range(self._row_count())
         if not self._is_grid():
             return super()._paint_slots(damage, xoffset, yoffset, width)
         w, h = self._tile(width)
@@ -223,6 +342,9 @@ class QListView(QAbstractItemView):
                 < self._row_count())
 
     def _index_at_contents(self, x, y, width):
+        for index in reversed(self._item_positions):
+            if index.isValid() and self.rectForIndex(index).contains(x, y):
+                return QModelIndex(index)
         if not self._is_grid():
             index = super()._index_at_contents(x, y, width)
             return index if index.isValid() and self._logical_cell_rect(self._slot(index), index.column(), width).contains(x, y) else QModelIndex()
@@ -237,7 +359,8 @@ class QListView(QAbstractItemView):
         if slot >= self._row_count():
             return QModelIndex()
         logical, parent, _ = self._row_info(slot)
-        return self.model().index(logical, self._model_column, parent)
+        index = self.model().index(logical, self._model_column, parent)
+        return index if self._logical_cell_rect(slot, index.column(), width).contains(x, y) else QModelIndex()
 
     def _horizontal_limit(self, size):
         width = size.width()
@@ -295,6 +418,7 @@ class QListView(QAbstractItemView):
 
     def _style_option(self, rect=None):
         option = super()._style_option(rect)
+        option.displayAlignment = self._item_alignment | Qt.AlignVCenter
         option._icon_grid = self._view_mode == self.IconMode
         return option
 

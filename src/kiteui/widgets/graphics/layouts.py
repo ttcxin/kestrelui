@@ -1,9 +1,11 @@
 """Graphics widgets, embedded widgets, and floating-point scene layouts."""
 
 from dataclasses import dataclass
+from itertools import count as _count
 
-from kiteui.core import QEvent, QObject, QPoint, QPointF, QRectF, QSizeF, Qt, Signal
-from kiteui.gui.events import QEnterEvent, QFocusEvent, QMouseEvent
+from kiteui.core import QEvent, QObject, QPoint, QPointF, QRect as _QRect, QRectF, QSizeF, Qt, Signal
+from kiteui.gui import QFont as _QFont, QKeySequence as _QKeySequence, QPalette as _QPalette
+from kiteui.gui.events import QActionEvent as _QActionEvent, QCloseEvent as _QCloseEvent, QEnterEvent, QFocusEvent, QMouseEvent
 
 from .._layoutengine import ItemSpec, distribute
 from ..sizepolicy import QSizePolicy
@@ -930,6 +932,18 @@ class QGraphicsAnchorLayout(QGraphicsLayout):
                                     max(0, x[index+1]), max(0, y[index+1])))
 
 
+
+_GRAPHICS_SHORTCUT_IDS = _count(1)
+_GRAPHICS_CHANGE_EVENTS = {
+    QEvent.ActivationChange, QEvent.EnabledChange, QEvent.FontChange, QEvent.LayoutDirectionChange,
+    QEvent.PaletteChange, QEvent.StyleChange, QEvent.ContentsRectChange, QEvent.WindowTitleChange,
+}
+_GRAPHICS_WIDGET_EVENTS = {
+    QEvent.Close: "closeEvent", QEvent.Show: "showEvent", QEvent.Hide: "hideEvent",
+    QEvent.Polish: "polishEvent", QEvent.GrabMouse: "grabMouseEvent", QEvent.UngrabMouse: "ungrabMouseEvent",
+    QEvent.GrabKeyboard: "grabKeyboardEvent", QEvent.UngrabKeyboard: "ungrabKeyboardEvent",
+}
+
 class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
     """A sized graphics object that can own a graphics layout."""
 
@@ -941,18 +955,471 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         self._graphics_layout = None
         self._widget_margins = (0., 0., 0., 0.)
         self._widget_size = QSizeF(0, 0)
-        self._window_flags = Qt.WindowFlags(wFlags)
+        self._window_flags = self._normalized_window_flags(wFlags)
+        self._window_title = ""
+        self._frame_margins = None
+        self._frame_drag = None
+        self._widget_attributes = set()
+        self._graphics_actions = []
+        self._pending_shortcuts = {}
+        self._tab_next = None
+        self._widget_font = self._widget_palette = self._widget_style = self._widget_direction = None
+        self._widget_focus_policy = Qt.NoFocus
+        self._auto_fill = False
+        self._polished_graphics = False
         QGraphicsLayoutItem.__init__(self)
         QGraphicsObject.__init__(self, parent)
         self.setGraphicsItem(self)
+        if self._window_flags & Qt.Window:
+            self.setFlag(self.ItemIsPanel)
+
+    @staticmethod
+    def _normalized_window_flags(flags):
+        flags = Qt.WindowFlags(flags)
+        kind = flags & Qt.WindowType_Mask
+        decorators = (Qt.CustomizeWindowHint | Qt.FramelessWindowHint | Qt.WindowTitleHint
+                      | Qt.WindowSystemMenuHint | Qt.WindowMinimizeButtonHint
+                      | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint)
+        if kind in (Qt.Window, Qt.Dialog, Qt.Tool) and not flags & decorators:
+            flags |= Qt.WindowTitleHint | Qt.WindowSystemMenuHint | Qt.WindowCloseButtonHint
+            if kind == Qt.Window:
+                flags |= Qt.WindowMinMaxButtonsHint
+            elif kind == Qt.Dialog:
+                flags |= Qt.WindowContextHelpButtonHint
+        return flags
 
     def windowFlags(self):
         """Return the stored flags of this graphics widget."""
         return self._window_flags
 
     def setWindowFlags(self, flags):
-        """Store the window flags for this graphics widget."""
-        self._window_flags = Qt.WindowFlags(flags)
+        """Update window flags, panel participation, and frame geometry."""
+        flags = self._normalized_window_flags(flags)
+        if self._window_flags != flags:
+            self.prepareGeometryChange()
+            self._window_flags = flags
+            self.setFlag(self.ItemIsPanel, bool(flags & Qt.Window))
+            if self._scene is not None and self._scene.activePanel() is self and not self.isPanel():
+                self._scene.setActivePanel(None)
+            self.update()
+
+
+    def windowType(self):
+        """Return the window type without decoration hints."""
+        return Qt.WindowType(self._window_flags & Qt.WindowType_Mask)
+
+    def windowTitle(self):
+        """Return the title shown in the graphics window's frame."""
+        return self._window_title
+
+    def setWindowTitle(self, title):
+        """Change the window title and repaint the frame."""
+        title = str(title)
+        if title != self._window_title:
+            self._window_title = title
+            self.sceneEvent(QEvent(QEvent.WindowTitleChange))
+            self.update()
+
+    def isActiveWindow(self):
+        """Return whether this widget's window is the active scene window."""
+        return self._scene is not None and self.window() is not None and self.window() is self._scene.activeWindow()
+
+    def getWindowFrameMargins(self):
+        """Return left, top, right, and bottom frame margins."""
+        if self._frame_margins is not None:
+            return self._frame_margins
+        if (not self.isWindow() or self.windowType() in (Qt.Popup, Qt.ToolTip)
+                or self._window_flags & Qt.FramelessWindowHint):
+            return (0., 0., 0., 0.)
+        return (4., 25., 4., 4.)
+
+    def setWindowFrameMargins(self, *args):
+        """Set frame extents outside the graphics widget's content rectangle."""
+        if len(args) == 1:
+            margins = args[0]
+            args = margins.left(), margins.top(), margins.right(), margins.bottom()
+        left, top, right, bottom = map(float, args)
+        self.prepareGeometryChange()
+        self._frame_margins = left, top, right, bottom
+        self.update()
+
+    def unsetWindowFrameMargins(self):
+        """Restore frame margins selected by the window flags."""
+        if self._frame_margins is not None:
+            self.prepareGeometryChange()
+            self._frame_margins = None
+            self.update()
+
+    def windowFrameRect(self):
+        """Return the entire window frame in local coordinates."""
+        left, top, right, bottom = self.getWindowFrameMargins()
+        return self.rect().adjusted(-left, -top, right, bottom)
+
+    def windowFrameGeometry(self):
+        """Return frame geometry in the parent's coordinate system."""
+        return self.windowFrameRect().translated(self.pos())
+
+    def windowFrameSectionAt(self, pos):
+        """Identify the resize border or title area containing a local point."""
+        frame = self.windowFrameRect()
+        if not frame.contains(pos):
+            return Qt.NoSection
+        left, top, right, bottom = self.getWindowFrameMargins()
+        border = max(left, right, bottom)
+        x, y = pos.x(), pos.y()
+        if y >= self.rect().bottom():
+            return Qt.BottomLeftSection if x < 0 else Qt.BottomRightSection if x >= self.rect().right() else Qt.BottomSection
+        if y <= frame.top() + border:
+            return Qt.TopLeftSection if x < 0 else Qt.TopRightSection if x >= self.rect().right() else Qt.TopSection
+        if x < 0:
+            return Qt.LeftSection
+        if x >= self.rect().right():
+            return Qt.RightSection
+        return Qt.TitleBarArea if y < 0 and top else Qt.NoSection
+
+    def initStyleOption(self, option):
+        """Initialize a style option using the widget's palette, geometry and state."""
+        from ..style import QStyle
+
+        option.rect = self.rect().toAlignedRect()
+        option.direction = type(self).layoutDirection(self)
+        option.palette = type(self).palette(self)
+        option.state = QStyle.State_Enabled if self.isEnabled() else QStyle.State_None
+        if self.hasFocus():
+            option.state |= QStyle.State_HasFocus
+        if self.isActiveWindow():
+            option.state |= QStyle.State_Active
+        from kiteui.gui import QFontMetrics
+        option.fontMetrics = QFontMetrics(type(self).font(self))
+
+    def paintWindowFrame(self, painter, option, widget=None):
+        """Paint the title and frame around a decorated graphics window."""
+        left, top, right, bottom = self.getWindowFrameMargins()
+        if not any((left, top, right, bottom)):
+            return
+        frame = self.windowFrameRect()
+        rect = self.rect()
+        palette = type(self).palette(self)
+        painter.save()
+        try:
+            if top:
+                title_rect = QRectF(frame.x(), frame.y(), frame.width(), top)
+                painter.fillRect(title_rect, palette.brush(_QPalette.Highlight if self.isActiveWindow() else _QPalette.Window))
+                painter.setFont(type(self).font(self))
+                painter.setPen(palette.color(_QPalette.HighlightedText if self.isActiveWindow() else _QPalette.WindowText))
+                painter.drawText(title_rect.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, self._window_title)
+            brush = palette.brush(_QPalette.Mid)
+            painter.fillRect(QRectF(frame.x(), 0, left, rect.height()), brush)
+            painter.fillRect(QRectF(rect.right(), 0, right, rect.height()), brush)
+            painter.fillRect(QRectF(frame.x(), rect.bottom(), frame.width(), bottom), brush)
+        finally:
+            painter.restore()
+
+    def windowFrameEvent(self, event):
+        """Move a window from the title area or resize it from a frame edge."""
+        kind = event.type()
+        if kind == QEvent.GraphicsSceneMousePress and event.button() == Qt.LeftButton:
+            section = type(self).windowFrameSectionAt(self, event.pos())
+            if section == Qt.NoSection or self.rect().contains(event.pos()):
+                return False
+            self._frame_drag = section, event.scenePos(), self.geometry()
+            if self._scene is not None:
+                self._scene.setActiveWindow(self)
+            event.accept()
+            return True
+        if self._frame_drag is None:
+            return False
+        if kind == QEvent.GraphicsSceneMouseRelease:
+            self._frame_drag = None
+            event.accept()
+            return True
+        if kind != QEvent.GraphicsSceneMouseMove:
+            return False
+        section, initial, geometry = self._frame_drag
+        parent = self._parent_item
+        delta = event.scenePos() - initial if parent is None else (
+            parent.mapFromScene(event.scenePos()) - parent.mapFromScene(initial))
+        if section == Qt.TitleBarArea:
+            self.setPos(geometry.topLeft() + delta)
+        else:
+            left = section in (Qt.LeftSection, Qt.TopLeftSection, Qt.BottomLeftSection)
+            right = section in (Qt.RightSection, Qt.TopRightSection, Qt.BottomRightSection)
+            top = section in (Qt.TopSection, Qt.TopLeftSection, Qt.TopRightSection)
+            bottom = section in (Qt.BottomSection, Qt.BottomLeftSection, Qt.BottomRightSection)
+            size = QSizeF(geometry.width() + (right - left) * delta.x(),
+                          geometry.height() + (bottom - top) * delta.y())
+            size = size.expandedTo(self.minimumSize()).boundedTo(self.maximumSize())
+            origin = geometry.topLeft() + QPointF(geometry.width() - size.width() if left else 0,
+                                                   geometry.height() - size.height() if top else 0)
+            self.setGeometry(QRectF(origin, size))
+        event.accept()
+        return True
+
+    def focusPolicy(self):
+        """Return the policy for keyboard and pointer focus."""
+        return self._widget_focus_policy
+
+    def setFocusPolicy(self, policy):
+        """Set the focus policy and synchronize the focusable item flag."""
+        self._widget_focus_policy = Qt.FocusPolicy(policy)
+        self.setFlag(self.ItemIsFocusable, policy != Qt.NoFocus)
+
+    def focusWidget(self):
+        """Return the focused graphics widget in this widget's subtree."""
+        item = self.focusItem()
+        return item if item is not None and item.isWidget() else None
+
+    def focusNextPrevChild(self, next):
+        """Move focus to the next or preceding graphics widget."""
+        return self._scene is not None and self._scene.focusNextPrevChild(next)
+
+    @staticmethod
+    def setTabOrder(first, second):
+        """Arrange for the second widget to follow the first during tab traversal."""
+        if first is not None and first is not second and (second is None or first._scene is second._scene):
+            first._tab_next = second
+
+    def font(self):
+        """Return the explicit or inherited graphics-widget font."""
+        from ..application import QApplication
+
+        parent = self.parentWidget()
+        inherited = (type(parent).font(parent) if parent is not None else
+                     self._scene.font() if self._scene is not None else QApplication.font())
+        return _QFont(self._widget_font or inherited)
+
+    def setFont(self, font):
+        """Set this widget's font and notify descendants that inherit it."""
+        self._widget_font = _QFont(font)
+        self._graphics_change(QEvent.FontChange)
+
+    def palette(self):
+        """Return the explicit or inherited graphics-widget palette."""
+        from ..application import QApplication
+
+        parent = self.parentWidget()
+        inherited = (type(parent).palette(parent) if parent is not None else
+                     self._scene.palette() if self._scene is not None else QApplication.palette())
+        return _QPalette(self._widget_palette or inherited)
+
+    def setPalette(self, palette):
+        """Set this widget's palette and notify descendants that inherit it."""
+        self._widget_palette = _QPalette(palette)
+        self._graphics_change(QEvent.PaletteChange)
+
+    def style(self):
+        """Return this widget's explicit style or the graphics scene's style."""
+        from ..application import QApplication
+
+        return self._widget_style or (self._scene.style() if self._scene is not None else QApplication.style())
+
+    def setStyle(self, style):
+        """Set the style used to paint this graphics widget."""
+        if style is not self._widget_style:
+            self._widget_style = style
+            self.sceneEvent(QEvent(QEvent.StyleChange))
+
+    def layoutDirection(self):
+        """Return the explicit or inherited graphics layout direction."""
+        from ..application import QApplication
+
+        if self._widget_direction is not None:
+            return self._widget_direction
+        parent = self.parentWidget()
+        return type(parent).layoutDirection(parent) if parent is not None else QApplication.layoutDirection()
+
+    def setLayoutDirection(self, direction):
+        """Set a local layout direction, or restore inheritance for Auto."""
+        direction = Qt.LayoutDirection(direction)
+        if direction == Qt.LayoutDirectionAuto:
+            self.unsetLayoutDirection()
+        elif direction != self._widget_direction:
+            self._widget_direction = direction
+            self._widget_attributes.add(Qt.WA_SetLayoutDirection)
+            self._graphics_change(QEvent.LayoutDirectionChange)
+
+    def unsetLayoutDirection(self):
+        """Discard a local layout direction and resume inheritance."""
+        if self._widget_direction is not None:
+            self._widget_direction = None
+            self._widget_attributes.discard(Qt.WA_SetLayoutDirection)
+            self._graphics_change(QEvent.LayoutDirectionChange)
+
+    def _graphics_change(self, kind):
+        for child in self._subtree():
+            if child.isWidget():
+                child.sceneEvent(QEvent(kind))
+
+    def autoFillBackground(self):
+        """Return whether the default painter fills the widget background."""
+        return self._auto_fill
+
+    def setAutoFillBackground(self, enabled):
+        """Enable automatic painting with the palette's Window brush."""
+        self._auto_fill = bool(enabled)
+        self.update()
+
+    def testAttribute(self, attribute):
+        """Return whether the graphics-widget attribute is set."""
+        return Qt.WidgetAttribute(attribute) in self._widget_attributes
+
+    def setAttribute(self, attribute, on=True):
+        """Set or clear a graphics-widget attribute."""
+        attribute = Qt.WidgetAttribute(attribute)
+        if on:
+            self._widget_attributes.add(attribute)
+        else:
+            self._widget_attributes.discard(attribute)
+        if attribute == Qt.WA_LayoutUsesWidgetRect:
+            self.updateGeometry()
+        else:
+            self.update()
+
+    def actions(self):
+        """Return associated actions in insertion order."""
+        return list(self._graphics_actions)
+
+    def addAction(self, action):
+        """Associate an action at the end of the widget's action list."""
+        self.insertAction(None, action)
+
+    def addActions(self, actions):
+        """Associate a sequence of actions."""
+        self.insertActions(None, actions)
+
+    def insertAction(self, before, action):
+        """Insert an action before another action or append it."""
+        if action is None or before is action:
+            return
+        if action in self._graphics_actions:
+            self.removeAction(action)
+        index = self._graphics_actions.index(before) if before in self._graphics_actions else len(self._graphics_actions)
+        self._graphics_actions.insert(index, action)
+        if self._scene is not None:
+            self._scene._action_widgets[self] = None
+        action._graphics_widgets[self] = None
+        type(self).event(self, _QActionEvent(QEvent.ActionAdded, action, before))
+
+    def insertActions(self, before, actions):
+        """Insert several actions in order at the given position."""
+        for action in actions:
+            self.insertAction(before, action)
+
+    def removeAction(self, action):
+        """Remove the association between an action and this widget."""
+        if action in self._graphics_actions:
+            self._graphics_actions.remove(action)
+            if not self._graphics_actions and self._scene is not None:
+                self._scene._action_widgets.pop(self, None)
+            action._graphics_widgets.pop(self, None)
+            type(self).event(self, _QActionEvent(QEvent.ActionRemoved, action))
+
+    def _matches_shortcut_context(self, context):
+        focus = self._scene.focusItem()
+        if context == Qt.WidgetShortcut:
+            return focus is self
+        if context == Qt.WidgetWithChildrenShortcut:
+            return focus is self or focus is not None and self.isAncestorOf(focus)
+        return context == Qt.ApplicationShortcut or self.panel() is self._scene.activePanel()
+
+    def _shortcuts(self):
+        return self._pending_shortcuts if self._scene is None else self._scene._shortcut_items
+
+    def grabShortcut(self, sequence, context=Qt.WindowShortcut):
+        """Register a shortcut and return its identifier."""
+        key = _QKeySequence(sequence)
+        if key.isEmpty():
+            return 0
+        shortcut_id = next(_GRAPHICS_SHORTCUT_IDS)
+        self._shortcuts()[shortcut_id] = self, key, Qt.ShortcutContext(context), True, True
+        return shortcut_id
+
+    def releaseShortcut(self, id):
+        """Remove a shortcut previously registered by this widget."""
+        shortcuts = self._shortcuts()
+        if id in shortcuts and shortcuts[id][0] is self:
+            del shortcuts[id]
+
+    def _set_shortcut_property(self, id, offset, enabled):
+        shortcuts = self._shortcuts()
+        entry = shortcuts.get(id)
+        if entry is not None and entry[0] is self:
+            shortcuts[id] = entry[:offset] + (bool(enabled),) + entry[offset + 1:]
+
+    def setShortcutEnabled(self, id, enabled=True):
+        """Enable or disable a registered shortcut."""
+        self._set_shortcut_property(id, 3, enabled)
+
+    def setShortcutAutoRepeat(self, id, enabled=True):
+        """Choose whether repeated key presses activate this shortcut."""
+        self._set_shortcut_property(id, 4, enabled)
+
+    def close(self):
+        """Send a close event and hide or delete the widget if accepted."""
+        event = _QCloseEvent()
+        self.sceneEvent(event)
+        if event.isAccepted():
+            self.hide()
+            if self.testAttribute(Qt.WA_DeleteOnClose):
+                self.deleteLater()
+        return event.isAccepted()
+
+    def closeEvent(self, event):
+        """Accept closing by default."""
+        event.accept()
+
+    def setVisible(self, visible):
+        """Change visibility and send show or hide notifications."""
+        previous = self.isVisible()
+        super().setVisible(visible)
+        current = self.isVisible()
+        if current != previous:
+            self.sceneEvent(QEvent(QEvent.Show if current else QEvent.Hide))
+            if self._scene is not None:
+                self._scene._enforce_modal_panel()
+
+    def showEvent(self, event):
+        """Ensure initial style and layout setup when shown."""
+        self._ensure_graphics_polished()
+        event.accept()
+
+    def hideEvent(self, event):
+        """Cancel any frame interaction when hidden."""
+        self._frame_drag = None
+        event.accept()
+
+    def grabMouseEvent(self, event):
+        """Acknowledge the start of this widget's mouse grab."""
+        event.accept()
+
+    def ungrabMouseEvent(self, event):
+        """Reset frame dragging after losing the mouse grab."""
+        self._frame_drag = None
+        event.accept()
+
+    def grabKeyboardEvent(self, event):
+        """Acknowledge keyboard capture for the widget."""
+        event.accept()
+
+    def ungrabKeyboardEvent(self, event):
+        """Acknowledge loss of keyboard capture."""
+        event.accept()
+
+    def _ensure_graphics_polished(self):
+        if not self._polished_graphics:
+            self._polished_graphics = True
+            self.sceneEvent(QEvent(QEvent.Polish))
+
+    def polishEvent(self):
+        """Prepare geometry and schedule initial painting."""
+        self.updateGeometry()
+
+    def changeEvent(self, event):
+        """Refresh layout for style changes and repaint inherited properties."""
+        if event.type() in (QEvent.FontChange, QEvent.LayoutDirectionChange, QEvent.StyleChange):
+            self.updateGeometry()
+        else:
+            self.update()
 
     def layout(self):
         """Return the graphics layout installed on this widget."""
@@ -1017,8 +1484,14 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         return QRectF(QPointF(), self._widget_size)
 
     def boundingRect(self):
-        """Return the local bounds of the graphics widget."""
-        return self.rect()
+        """Return the bounds of the widget and its window frame."""
+        return self.windowFrameRect()
+
+    def shape(self):
+        """Return the hit shape of the frame and client area."""
+        from .item import _rect_path
+
+        return _rect_path(self.windowFrameRect())
 
     def geometry(self):
         """Return this widget's position and size in parent coordinates."""
@@ -1056,12 +1529,34 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
         self.setGeometry(QRectF(self.pos(), QSizeF(*args)))
 
     def paint(self, painter, option, widget=None):
-        """Activate a pending layout before the widget's descendants paint."""
+        """Paint the optional background and activate a pending layout."""
+        if not self._polished_graphics:
+            type(self).showEvent(self, QEvent(QEvent.Show))
+            self._ensure_graphics_polished()
+        if type(self).autoFillBackground(self):
+            painter.fillRect(self.rect(), type(self).palette(self).brush(_QPalette.Window))
         if self._graphics_layout is not None:
             self._graphics_layout.activate()
 
     def sceneEvent(self, event):
-        """Deliver move and resize notifications or regular scene events."""
+        """Deliver widget-specific events before regular scene interaction."""
+        kind = event.type()
+        if kind in _GRAPHICS_CHANGE_EVENTS or kind in (QEvent.WindowActivate, QEvent.WindowDeactivate):
+            type(self).changeEvent(self, QEvent(QEvent.ActivationChange) if kind in (
+                QEvent.WindowActivate, QEvent.WindowDeactivate) else event)
+            return True
+        handler = _GRAPHICS_WIDGET_EVENTS.get(kind)
+        if handler is not None:
+            callback = getattr(type(self), handler)
+            if kind == QEvent.Polish:
+                callback(self)
+            else:
+                callback(self, event)
+            return True
+        if kind == QEvent.Shortcut:
+            return type(self).event(self, event)
+        if kind in _MOUSE and self.isWindow() and type(self).windowFrameEvent(self, event):
+            return True
         if event.type() == QEvent.GraphicsSceneResize:
             self.resizeEvent(event)
             return True
@@ -1069,6 +1564,13 @@ class QGraphicsWidget(QGraphicsObject, QGraphicsLayoutItem):
             self.moveEvent(event)
             return True
         return super().sceneEvent(event)
+
+
+    def _destroy(self):
+        for action in self.actions():
+            self.removeAction(action)
+        super()._destroy()
+        self._pending_shortcuts.clear()
 
     def resizeEvent(self, event):
         """Handle a change to the widget's size."""
@@ -1089,16 +1591,88 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         self.setFlag(self.ItemIsFocusable)
         self.setAcceptHoverEvents(True)
 
+
+    def createProxyForChildWidget(self, child):
+        """Find or create a child proxy within this embedded QWidget tree."""
+        if self._widget is None or child is self._widget or not self._widget.isAncestorOf(child):
+            return None
+        existing = child._graphics_proxy
+        if existing is not None:
+            return existing
+        parent = child.parentWidget()
+        parent_proxy = self if parent is self._widget else self.createProxyForChildWidget(parent)
+        proxy = type(parent_proxy).newProxyWidget(parent_proxy, child)
+        if proxy is not None:
+            proxy._set_embedded_widget(child, allow_child=True)
+            proxy.setPos(QPointF(child.pos()))
+        return proxy
+
+    def newProxyWidget(self, child):
+        """Create the proxy instance used to embed an existing child widget."""
+        return QGraphicsProxyWidget(self)
+
+    def focusNextPrevChild(self, next):
+        """Traverse embedded QWidget focus before leaving the proxy."""
+        target = self._widget_focus
+        if target is not None and type(target).focusNextPrevChild(target, next):
+            return True
+        return super().focusNextPrevChild(next)
+
+    def inputMethodQuery(self, query):
+        """Ask the embedded focus widget and map its rectangle to proxy coordinates."""
+        target = self._widget_focus or self._widget
+        if target is None:
+            return super().inputMethodQuery(query)
+        result = type(target).inputMethodQuery(target, query)
+        if isinstance(result, (_QRect, QRectF)) and target is not self._widget:
+            return QRectF(result).translated(QPointF(target.mapTo(self._widget, QPoint())))
+        return result
+
+    def showEvent(self, event):
+        """Show the embedded QWidget when the proxy becomes visible."""
+        if self._widget is not None:
+            self._widget._hidden = False
+            self._widget._set_tree_visible(True)
+        super().showEvent(event)
+
+    def hideEvent(self, event):
+        """Hide the embedded QWidget when the proxy becomes hidden."""
+        if self._widget is not None:
+            self._widget._hidden = True
+            self._widget._set_tree_visible(False)
+        super().hideEvent(event)
+
+    def grabMouseEvent(self, event):
+        """Forward capture notification to the embedded pointer target."""
+        self._forward_grab(event)
+
+    def ungrabMouseEvent(self, event):
+        """Forward the end of capture and clear embedded pointer state."""
+        self._forward_grab(event)
+        self._widget_grab = None
+        super().ungrabMouseEvent(event)
+
+    def _forward_grab(self, event):
+        from ..application import QApplication
+
+        target = self._widget_grab or self._widget
+        if target is not None:
+            QApplication.sendEvent(target, QEvent(event.type()))
+        event.accept()
+
     def widget(self):
         """Return the currently embedded QWidget."""
         return self._widget
 
     def setWidget(self, widget):
         """Embed a parentless widget without creating a native window."""
+        self._set_embedded_widget(widget)
+
+    def _set_embedded_widget(self, widget, *, allow_child=False):
         if widget is self._widget:
             return
-        if widget is not None and (not isinstance(widget, QWidget) or widget.parentWidget() is not None
-                                   or widget._graphics_proxy is not None or widget.isVisible()):
+        if widget is not None and (not isinstance(widget, QWidget) or widget._graphics_proxy is not None
+                                   or not allow_child and (widget.parentWidget() is not None or widget.isVisible())):
             raise ValueError("the embedded widget must be a hidden, unowned top-level QWidget")
         old = self._widget
         if old is not None:
@@ -1139,11 +1713,13 @@ class QGraphicsProxyWidget(QGraphicsWidget):
         """Synchronize embedded-widget changes to the proxy."""
         if watched is self._widget and not self._syncing_widget:
             kind = event.type()
-            if kind in (QEvent.Resize, QEvent.Show, QEvent.Hide, QEvent.EnabledChange, QEvent.Destroy):
+            if kind in (QEvent.Resize, QEvent.Move, QEvent.Show, QEvent.Hide, QEvent.EnabledChange, QEvent.Destroy):
                 self._syncing_widget = True
                 try:
                     if kind == QEvent.Resize:
                         self.resize(QSizeF(watched.size()))
+                    elif kind == QEvent.Move and isinstance(self._parent_item, QGraphicsProxyWidget):
+                        self.setPos(QPointF(watched.pos()))
                     elif kind in (QEvent.Show, QEvent.Hide):
                         super().setVisible(kind == QEvent.Show)
                     elif kind == QEvent.EnabledChange:

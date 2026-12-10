@@ -449,6 +449,63 @@ class QAbstractItemModel(QObject):
         """Set each supplied role and report whether all were accepted."""
         return all([self.setData(index, _unwrap_variant(value), role) for role, value in roles.items()])
 
+
+    def encodeData(self, indexes, stream):
+        """Write ordered index coordinates and role maps to a data stream."""
+        for index in sorted(indexes, key=_path):
+            if index.isValid() and index.model() is self:
+                roles = self.itemData(index)
+                stream.writeInt32(index.row())
+                stream.writeInt32(index.column())
+                stream.writeUInt32(len(roles))
+                for role, value in sorted(roles.items()):
+                    stream.writeInt32(role)
+                    stream.writeQVariant(value)
+
+    def decodeData(self, row, column, parent, stream):
+        """Insert a block of streamed item-role data into the model."""
+        records = {}
+        while not stream.atEnd():
+            source_row = stream.readInt32()
+            source_col = stream.readInt32()
+            count = stream.readUInt32()
+            if min(source_row, source_col) < 0 or count > 65536:
+                return False
+            roles = {}
+            for _ in range(count):
+                role = stream.readInt32()
+                roles[role] = stream.readQVariant()
+                if stream.status() != stream.Ok:
+                    return False
+            if stream.status() != stream.Ok:
+                return False
+            records.setdefault(source_row, {})[source_col] = roles
+        if not records:
+            return False
+        row = self.rowCount(parent) if row < 0 else min(row, self.rowCount(parent))
+        column = max(0, column)
+        first_column = min(min(cells) for cells in records.values())
+        if not self.insertRows(row, len(records), parent):
+            return False
+        for offset, key in enumerate(sorted(records)):
+            for source_col, roles in records[key].items():
+                index = self.index(row + offset, column + source_col - first_column, parent)
+                if index.isValid():
+                    self.setItemData(index, roles)
+        return True
+
+    def submit(self):
+        """Accept pending model changes by default for immediately stored data."""
+        return not self._deleted
+
+    def revert(self):
+        """Discard cached transactions, if implemented by a model subclass."""
+        self._check_alive()
+
+    def resetInternalData(self):
+        """Handle cache invalidation after the model's structure is reset."""
+        self._check_alive()
+
     def mimeTypes(self):
         """Return the stored MIME formats."""
         return list(self._mime_types)
@@ -659,6 +716,7 @@ class QAbstractItemModel(QObject):
         for persistent in list(self._persistent.values()):
             persistent._index = QModelIndex()
         self._persistent.clear()
+        type(self).resetInternalData(self)
         self.modelReset.emit()
 
 

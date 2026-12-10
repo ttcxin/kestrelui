@@ -108,6 +108,9 @@ class QHeaderView(QAbstractItemView):
         self._sort_order = Qt.DescendingOrder
         self._offset = 0
         self._section_cache = {}
+        self._maximum_size = 1048575
+        self._resize_precision = 1000
+        self._cascade_resize = False
         self._known_count = 0
         self._hot = -1
         self._down = -1
@@ -122,6 +125,85 @@ class QHeaderView(QAbstractItemView):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFocusPolicy(Qt.NoFocus)
+
+
+    def maximumSectionSize(self):
+        """Return the maximum size of a non-stretch section."""
+        return self._maximum_size
+
+    def setMaximumSectionSize(self, size):
+        """Limit section sizes, or reset the limit by passing minus one."""
+        if size == -1:
+            size = 1048575
+        if 0 <= size <= 1048575 and size != self._maximum_size:
+            self._maximum_size = int(size)
+            self._minimum_size = min(self._minimum_size, self._maximum_size)
+            self._sections_changed()
+
+    def resizeContentsPrecision(self):
+        """Return the number of cells sampled for content-based sizing."""
+        return self._resize_precision
+
+    def setResizeContentsPrecision(self, precision):
+        """Limit content sampling, with minus one selecting all rows."""
+        if precision >= -1 and precision != self._resize_precision:
+            self._resize_precision = int(precision)
+            self._sections_changed()
+
+    def cascadingSectionResizes(self):
+        """Return whether shrinking a section also shrinks succeeding sections."""
+        return self._cascade_resize
+
+    def setCascadingSectionResizes(self, enabled):
+        """Enable shrinking adjacent interactive sections at the minimum size."""
+        self._cascade_resize = bool(enabled)
+
+    def resizeSections(self, mode=None):
+        """Recompute section geometry using the supplied temporary resize mode."""
+        if mode is None:
+            self._sections_changed()
+            return
+        mode = self.ResizeMode(mode)
+        prior, modes = self._mode, self._modes
+        self._mode, self._modes = mode, {}
+        self._section_cache.clear()
+        try:
+            geometry = self._section_geometry()
+            sizes = {section: geometry.size(self.visualIndex(section)) for section in range(self.count())
+                     if not self.isSectionHidden(section)}
+        finally:
+            self._mode, self._modes = prior, modes
+            self._section_cache.clear()
+        for section, size in sizes.items():
+            self.resizeSection(section, size)
+
+    def initialize(self):
+        """Initialize section state from the active model."""
+        self.initializeSections()
+
+    def initializeSections(self, *args):
+        """Initialize model section counts and invalidate cached geometry."""
+        if len(args) not in (0, 2):
+            raise TypeError("expected no range or a start and end section")
+        self._model_structure()
+
+    def headerDataChanged(self, orientation, first, last):
+        """Update section measurements for changed labels on this header's axis."""
+        if self._orientation == orientation:
+            self._sections_changed()
+
+    def sectionsAboutToBeRemoved(self, parent, logicalFirst, logicalLast):
+        """Track the range about to be removed so section metadata can shift."""
+        self._sections_removing(parent, logicalFirst, logicalLast)
+
+    def sectionsInserted(self, parent, logicalFirst, logicalLast):
+        """Apply the model's newly inserted section range."""
+        self._model_structure(parent, logicalFirst, logicalLast)
+
+    def updateGeometries(self):
+        """Invalidate section geometry and reposition the viewport."""
+        super().updateGeometries()
+        self._sections_changed()
 
     def orientation(self):
         """Return the direction in which sections are arranged."""
@@ -146,9 +228,9 @@ class QHeaderView(QAbstractItemView):
         super().setModel(model)
         if model is not None:
             axis = "columns" if self._orientation == Qt.Horizontal else "rows"
-            for signal, slot in ((model.headerDataChanged, self._header_data_changed),
+            for signal, slot in ((model.headerDataChanged, self.headerDataChanged),
                                  (getattr(model, axis + "AboutToBeInserted"), self._sections_inserting),
-                                 (getattr(model, axis + "AboutToBeRemoved"), self._sections_removing)):
+                                 (getattr(model, axis + "AboutToBeRemoved"), self.sectionsAboutToBeRemoved)):
                 self._header_links.append((signal, signal.connect(slot)))
 
     def _sections_inserting(self, parent, first, last):
@@ -209,8 +291,8 @@ class QHeaderView(QAbstractItemView):
         key = count, length
         if key in self._section_cache:
             return self._section_cache[key]
-        default = max(self._minimum_size, self._default_size)
-        overrides = {self.visualIndex(i): max(self._minimum_size, size) for i, size in self._sizes.items()}
+        default = min(self._maximum_size, max(self._minimum_size, self._default_size))
+        overrides = {self.visualIndex(i): min(self._maximum_size, max(self._minimum_size, size)) for i, size in self._sizes.items()}
         overrides.update((self.visualIndex(i), 0) for i in self._hidden_sections)
         overrides.pop(-1, None)
         stretch = []
@@ -315,6 +397,7 @@ class QHeaderView(QAbstractItemView):
         size = 16 if size == -1 else max(1, int(size))
         if size != self._minimum_size:
             self._minimum_size = size
+            self._maximum_size = max(size, self._maximum_size)
             self._sections_changed()
 
     def sectionSize(self, logicalIndex):
@@ -326,7 +409,7 @@ class QHeaderView(QAbstractItemView):
         if self.visualIndex(logicalIndex) < 0:
             return
         old = self.sectionSize(logicalIndex)
-        size = max(self._minimum_size, int(size))
+        size = min(self._maximum_size, max(self._minimum_size, int(size)))
         if self._sizes.get(logicalIndex) == size:
             return
         self._sizes[logicalIndex] = size
@@ -626,7 +709,13 @@ class QHeaderView(QAbstractItemView):
             delta = self._point((event.pos(),)) - self._drag_start
             if event.buttons() & Qt.LeftButton:
                 if self._drag_section >= 0:
-                    self.resizeSection(self._drag_section, self._drag_size + delta)
+                    size = self._drag_size + delta
+                    self.resizeSection(self._drag_section, size)
+                    if self._cascade_resize and size < self._minimum_size:
+                        slot = self.visualIndex(self._drag_section) + 1
+                        if slot < self.count():
+                            section = self.logicalIndex(slot)
+                            self.resizeSection(section, self.sectionSize(section) + size - self._minimum_size)
                     self._dragged |= delta != 0
                 elif (self._movable and self._down >= 0 and index >= 0 and abs(delta) >= 8
                       and (self._first_movable or self._down and index)):

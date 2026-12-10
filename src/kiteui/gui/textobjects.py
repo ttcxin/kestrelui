@@ -107,6 +107,23 @@ class QTextObject(QObject):
 class QTextBlockGroup(QTextObject):
     """A document object associated with a collection of blocks."""
 
+
+    def blockInserted(self, block):
+        """Refresh document layout after a paragraph joins this group."""
+        self._refresh_block(block)
+
+    def blockRemoved(self, block):
+        """Refresh document layout after a paragraph leaves this group."""
+        self._refresh_block(block)
+
+    def blockFormatChanged(self, block):
+        """Refresh document layout after a member's format changes."""
+        self._refresh_block(block)
+
+    def _refresh_block(self, block):
+        layout = self._document.documentLayout()
+        layout.updateBlock.emit(block)
+
     def blockList(self):
         """Return the blocks belonging to the group in document order."""
         return [self._document.findBlockByNumber(i) for i in self._members()]

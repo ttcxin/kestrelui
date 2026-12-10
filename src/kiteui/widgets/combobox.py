@@ -5,7 +5,7 @@ from enum import IntEnum
 from fnmatch import fnmatchcase
 import re
 
-from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QSize, Qt, Signal
+from kiteui.core import QAbstractListModel, QEvent, QModelIndex, QPersistentModelIndex as _QPersistentModelIndex, QSize, Qt, Signal
 from kiteui.gui import QIcon, QPainter, QStandardItem
 from kiteui.gui.accessible import QAccessible as _Accessible
 
@@ -153,6 +153,12 @@ class QComboBox(QWidget):
         super().__init__(parent)
         self._combo_items = []
         self._combo_model = None
+        self._external_model = None
+        self._external_links = []
+        self._external_root = _QPersistentModelIndex()
+        self._external_current = _QPersistentModelIndex()
+        self._model_column = 0
+        self._placeholder_text = ""
         self._item_view = None
         self._current = -1
         self._editor = self._popup = None
@@ -175,9 +181,124 @@ class QComboBox(QWidget):
 
     def model(self):
         """Return the owned, single-column item model used by this combo."""
+        if self._external_model is not None:
+            return self._external_model
         if self._combo_model is None:
             self._combo_model = _ComboItemModel(self)
         return self._combo_model
+
+
+    def setModel(self, model):
+        """Use an external model as the source of selectable rows."""
+        if model is None or model is self._external_model or model is self._combo_model:
+            return
+        old = self._snapshot()
+        for signal, connection in self._external_links:
+            signal.disconnect(connection)
+        self._external_links.clear()
+        self._external_model = model
+        self._external_root = _QPersistentModelIndex()
+        self._external_current = _QPersistentModelIndex()
+        for name in ("dataChanged", "layoutChanged", "modelReset", "rowsInserted", "rowsRemoved",
+                     "rowsMoved", "columnsInserted", "columnsRemoved"):
+            signal = getattr(model, name)
+            self._external_links.append((signal, signal.connect(self._external_model_changed)))
+        if self._item_view is not None:
+            self._item_view.setModel(model)
+        self._refresh_model_items(old, initial=True)
+
+    def modelColumn(self):
+        """Return the column used for item labels and values."""
+        return self._model_column
+
+    def setModelColumn(self, visibleColumn):
+        """Show another column of the combo model."""
+        column = int(visibleColumn)
+        if self._model_column != column:
+            self._model_column = column
+            if self._item_view is not None and hasattr(self._item_view, "setModelColumn"):
+                self._item_view.setModelColumn(column)
+            self._refresh_model_items(self._snapshot(), initial=True)
+
+    def rootModelIndex(self):
+        """Return the model parent whose children fill the combo."""
+        return QModelIndex(self._external_root)
+
+    def setRootModelIndex(self, index):
+        """Select a model subtree for the combo's items."""
+        if index.isValid() and index.model() is not self._external_model:
+            return
+        if index == self._external_root:
+            return
+        old = self._snapshot()
+        self._external_root = _QPersistentModelIndex(index)
+        if self._item_view is not None:
+            self._item_view.setRootIndex(index)
+        self._refresh_model_items(old, initial=True)
+
+    def _model_index(self, row):
+        return type(self).model(self).index(row, self._model_column, self.rootModelIndex())
+
+    def _external_model_changed(self, *args):
+        self._refresh_model_items(self._snapshot())
+
+    def _refresh_model_items(self, old, *, initial=False):
+        model = self._external_model
+        if model is None:
+            return
+        items = []
+        for row in range(min(self._max_count, model.rowCount(self.rootModelIndex()))):
+            index = self._model_index(row)
+            text, icon = index.data(), index.data(Qt.DecorationRole)
+            items.append(_Item("" if text is None else str(text), QIcon(icon) if isinstance(icon, QIcon) else QIcon(),
+                               separator=index.data(Qt.AccessibleDescriptionRole) == "separator", flags=index.flags()))
+        self._combo_items = items
+        row = self._external_current.row()
+        if initial and old[0] < 0 and self._placeholder_text:
+            row = -1
+        elif initial or old[0] >= 0 and not self._selectable(row) or old[0] < 0 and not self._placeholder_text:
+            row = self._replacement(max(0, min(len(items) - 1, old[0])))
+        self._select(row)
+        self._items_changed(old)
+
+    def setView(self, itemView):
+        """Replace the view supplying popup delegates and model selection."""
+        from .abstractitemview import QAbstractItemView
+
+        if not isinstance(itemView, QAbstractItemView):
+            raise TypeError("expected a QAbstractItemView")
+        if itemView is self._item_view:
+            return
+        if self._item_view is not None:
+            self._item_view.deleteLater()
+        self._item_view = itemView
+        self._default_item_delegate = None
+        itemView.setParent(self)
+        itemView.hide()
+        itemView.setModel(type(self).model(self))
+        itemView.setRootIndex(self.rootModelIndex())
+        if hasattr(itemView, "setModelColumn"):
+            itemView.setModelColumn(self._model_column)
+        if self._popup is not None:
+            self._popup._request_update()
+
+    def placeholderText(self):
+        """Return the text shown when no row is selected."""
+        return self._placeholder_text
+
+    def setPlaceholderText(self, placeholderText):
+        """Set the placeholder and propagate it to an editable combo's line edit."""
+        text = str(placeholderText)
+        previously_empty = not self._placeholder_text
+        self._placeholder_text = text
+        if self._editor is not None:
+            self._editor.setPlaceholderText(text)
+        elif previously_empty and text:
+            self.setCurrentIndex(-1)
+        elif not text and self._current < 0:
+            self.setCurrentIndex(self._neighbor(0, 1))
+        self.updateGeometry()
+        self._request_update()
 
     def view(self):
         """Return the list view that supplies the combo's model and item delegate."""
@@ -187,6 +308,8 @@ class QComboBox(QWidget):
             view = QListView(self)
             view.hide()
             view.setModel(QComboBox.model(self))
+            view.setRootIndex(self.rootModelIndex())
+            view.setModelColumn(self._model_column)
             self._item_view = view
             self._default_item_delegate = view.itemDelegate()
         return self._item_view
@@ -243,6 +366,17 @@ class QComboBox(QWidget):
         items = items[:room]
         if not items:
             return
+        if self._external_model is not None:
+            model, root = self._external_model, self.rootModelIndex()
+            if model.insertRows(index, len(items), root):
+                for offset, item in enumerate(items):
+                    target = self._model_index(index + offset)
+                    roles = {Qt.EditRole: item.text, Qt.DecorationRole: item.icon, **item.roles}
+                    if item.separator:
+                        roles[Qt.AccessibleDescriptionRole] = "separator"
+                    model.setItemData(target, roles)
+                self._external_model_changed()
+            return
         old = self._snapshot()
         current_item = self._item(self._current)
         model = self._combo_model
@@ -258,7 +392,7 @@ class QComboBox(QWidget):
         del self._combo_items[self._max_count:]
         if model is not None:
             model.endInsertRows()
-        if current_item is None:
+        if current_item is None and not self._placeholder_text:
             index = self._neighbor(0, 1)
             self._select(index)
         elif self._current >= index:
@@ -283,6 +417,9 @@ class QComboBox(QWidget):
             self._remove_items(index, 1)
 
     def _remove_items(self, index, count):
+        if self._external_model is not None:
+            self._external_model.removeRows(index, count, self.rootModelIndex())
+            return
         old = self._snapshot()
         model = self._combo_model
         if model is not None:
@@ -335,6 +472,8 @@ class QComboBox(QWidget):
 
     def itemData(self, index, role=Qt.UserRole):
         """Return the data for the requested item role."""
+        if self._external_model is not None:
+            return self._model_index(index).data(role)
         item = self._item(index)
         if item is None:
             return None
@@ -346,6 +485,9 @@ class QComboBox(QWidget):
 
     def setItemData(self, index, value, role=Qt.UserRole):
         """Write the supplied role for an existing row."""
+        if self._external_model is not None:
+            self._external_model.setData(self._model_index(index), value, Qt.EditRole if role == Qt.DisplayRole else role)
+            return
         item = self._item(index)
         if item is None:
             return
@@ -382,6 +524,8 @@ class QComboBox(QWidget):
 
     def _select(self, index):
         self._current = index
+        if self._external_model is not None:
+            self._external_current = _QPersistentModelIndex(self._model_index(index))
         if self._editor is not None:
             self._editor_sync = True
             try:
@@ -581,6 +725,7 @@ class QComboBox(QWidget):
             self._retire_editor()
         self._editor = editor
         editor._embedded = True
+        editor.setPlaceholderText(self._placeholder_text)
         QLineEdit.setFrame(editor, False)
         editor.setParent(self)
         self._select(self._current)
@@ -872,7 +1017,11 @@ class QComboBox(QWidget):
         option.initFrom(self)
         option.frame = self._combo_frame
         option.editable = self.isEditable()
-        option.currentText = self.currentText()
+        option.currentText = self.currentText() if self._current >= 0 else self._placeholder_text
+        if self._current < 0 and self._placeholder_text:
+            from kiteui.gui import QPalette
+
+            option.palette.setBrush(QPalette.ButtonText, option.palette.brush(QPalette.PlaceholderText))
         option.currentIcon = self.itemIcon(self._current)
         option.iconSize = self.iconSize()
         option.popupOpen = self._popup is not None and self._popup.isVisible()

@@ -1,6 +1,7 @@
 """The object tree, ownership, event handling, and thread affinity."""
 
 from inspect import signature
+import sys as _sys
 import re
 import weakref
 
@@ -8,7 +9,10 @@ from .eventloop import ThreadData, _current_data, _report_exception, _routing_lo
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, _DeferredDeleteEvent
 from .qt import Qt
 from .regularexpression import QRegularExpression
-from .signals import Property, Signal, _connection_lock, _sender_for
+from .signals import (
+    Connection as _Connection, Property, Signal, _BoundSignal, _connection_lock, _notify_connection,
+    _sender_for, _sender_signal_index,
+)
 
 
 def _accepts_arguments(method, *args):
@@ -64,6 +68,13 @@ class _QObjectType(type):
     """Allow QObject subclasses to combine their metaclass with other bases."""
 
 
+
+class _StaticMetaObject:
+    def __get__(self, instance, owner):
+        from .metaobject import _meta_for_class
+
+        return _meta_for_class(owner)
+
 class QObject(metaclass=_QObjectType):
     """Base class for objects with signals, event handling, and parent ownership.
 
@@ -71,6 +82,7 @@ class QObject(metaclass=_QObjectType):
     collection releases references without running either destruction step.
     """
 
+    staticMetaObject = _StaticMetaObject()
     destroyed = Signal(object)
     objectNameChanged = Signal(str)
     _property_setter_aliases = {}
@@ -101,6 +113,130 @@ class QObject(metaclass=_QObjectType):
 
         self._check_alive()
         return _meta_for_class(type(self))
+
+
+    def inherits(self, className):
+        """Return whether the class name appears in this object's QObject ancestry."""
+        self._check_alive()
+        return any(cls.__name__ == className and issubclass(cls, QObject)
+                   for cls in type(self).__mro__)
+
+    def isWidgetType(self):
+        """Return whether this is a QWidget object."""
+        self._check_alive()
+        return bool(getattr(type(self), "_qobject_widget_type", False))
+
+    def isWindowType(self):
+        """Return whether this is a QWindow object."""
+        self._check_alive()
+        return bool(getattr(type(self), "_qobject_window_type", False))
+
+    def pyqtConfigure(self, **properties):
+        """Set writable properties and connect slots by member name."""
+        self._check_alive()
+        for name, value in properties.items():
+            descriptor = getattr(type(self), name, None)
+            if isinstance(descriptor, Signal):
+                descriptor.__get__(self).connect(value)
+            elif isinstance(descriptor, property) and descriptor.fset is not None:
+                descriptor.__set__(self, value)
+            else:
+                _, setter = _method_property(self, name)
+                if setter is None:
+                    raise AttributeError(f"{name!r} is not a writable Qt property or signal")
+                setter(value)
+
+    def connectNotify(self, signal):
+        """Receive a notification after a signal connection is installed."""
+        return self._check_alive()
+
+    def disconnectNotify(self, signal):
+        """Receive a notification after a signal disconnection."""
+        return self._check_alive()
+
+    def isSignalConnected(self, signal):
+        """Return whether a signal described by a meta-method has live receivers."""
+        from .metaobject import QMetaMethod
+
+        self._check_alive()
+        if not isinstance(signal, QMetaMethod):
+            raise TypeError("expected a QMetaMethod")
+        if not signal.isValid() or signal.methodType() != QMetaMethod.Signal:
+            return False
+        _, entries = self._connections_for_meta_signal(signal)
+        return any(entry._active for entry in entries)
+
+    def _connections_for_meta_signal(self, method):
+        from .metaobject import _signature
+
+        for key, entries in tuple(self._signal_connections.items()):
+            signal, overload = key
+            if _signature(signal.name, signal._overloads[overload]) == method.methodSignature():
+                return key, entries
+        return None, ()
+
+    def receivers(self, signal):
+        """Count active connections to the supplied bound signal overload."""
+        self._check_alive()
+        if not isinstance(signal, _BoundSignal):
+            raise TypeError("expected a bound signal")
+        return sum(entry._active for entry in self._signal_connections.get(signal._key, ()))
+
+    def senderSignalIndex(self):
+        """Return the sender's signal index inside a slot, or minus one."""
+        self._check_alive()
+        return _sender_signal_index(self)
+
+    def disconnect(self, *args):
+        """Disconnect all outgoing signals or disconnect a connection handle."""
+        if isinstance(self, _Connection) and not args:
+            connection = self
+        elif len(args) == 1 and isinstance(args[0], _Connection):
+            connection = args[0]
+        elif isinstance(self, QObject) and not args:
+            self._check_alive()
+            with _connection_lock:
+                for entries in tuple(self._signal_connections.values()):
+                    for entry in entries:
+                        entry._disconnect()
+            _notify_connection(self, "disconnectNotify", None)
+            return None
+        else:
+            raise TypeError("expected a connection handle")
+        with _connection_lock:
+            if not connection:
+                return False
+            source = connection._source()
+            connection._disconnect()
+        if source is not None:
+            _notify_connection(source, "disconnectNotify", connection._key)
+        return True
+
+    def dumpObjectTree(self):
+        """Print this object and its QObject descendants to standard error."""
+        self._check_alive()
+        pending = [(self, 0)]
+        while pending:
+            obj, depth = pending.pop()
+            print(f"{'    ' * depth}{type(obj).__name__}::{obj._object_name}", file=_sys.stderr)
+            pending.extend((child, depth + 1) for child in reversed(obj._children))
+
+    def dumpObjectInfo(self):
+        """Print this object's active incoming and outgoing signal links."""
+        self._check_alive()
+        print(f"OBJECT {type(self).__name__}::{self._object_name}", file=_sys.stderr)
+        for label, entries in (
+            ("SIGNALS OUT", [entry for group in self._signal_connections.values() for entry in group]),
+            ("SIGNALS IN", list(self._incoming_connections)),
+        ):
+            print(f"  {label}", file=_sys.stderr)
+            for entry in entries:
+                source = entry._source()
+                if entry._active and source is not None:
+                    signal, _ = entry._key
+                    receiver = entry._receiver() if entry._receiver is not None else None
+                    target = type(receiver).__name__ if receiver is not None else repr(entry._slot)
+                    print(f"    {type(source).__name__}::{signal.name} -> {target}", file=_sys.stderr)
 
     @classmethod
     def tr(cls, sourceText, disambiguation=None, n=-1):

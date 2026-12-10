@@ -152,6 +152,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._search_text = ""
         self._search_time = -1.0
         self._updating_editors = False
+        self._view_state = self.NoState
+        self._dirty_regions = QRegion()
+        self._dirty_offset = (0, 0)
+        self._delayed_layout = None
         self._paging = False
         self._page_frame_requested = False
         self._last_page_paint = float("-inf")
@@ -159,6 +163,10 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._page_timer.setSingleShot(True)
         self._page_timer.timeout.connect(self._request_page_frame)
         self.setupViewport(self.viewport())
+        self.horizontalScrollBar().valueChanged.connect(type(self).horizontalScrollbarValueChanged.__get__(self))
+        self.verticalScrollBar().valueChanged.connect(type(self).verticalScrollbarValueChanged.__get__(self))
+        self.horizontalScrollBar().actionTriggered.connect(type(self).horizontalScrollbarAction.__get__(self))
+        self.verticalScrollBar().actionTriggered.connect(type(self).verticalScrollbarAction.__get__(self))
         self.setItemDelegate(QStyledItemDelegate(self))
 
     def setupViewport(self, viewport):
@@ -187,6 +195,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         if model is not None:
             for name, slot in (
                 ("rowsInserted", self._rows_inserted), ("rowsRemoved", self._rows_removed),
+                ("rowsAboutToBeRemoved", type(self).rowsAboutToBeRemoved.__get__(self)),
                 ("rowsMoved", self._model_reordered), ("columnsInserted", self._columns_inserted),
                 ("columnsRemoved", self._columns_removed), ("columnsMoved", self._model_reordered),
                 ("layoutChanged", self._model_reordered), ("modelReset", self.reset),
@@ -201,6 +210,128 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         if _Accessible._active:
             _a11y.table_event(self, _TableChange.ModelReset)
 
+
+    class State(IntEnum):
+        """Identify the current view interaction mode."""
+
+        NoState, DraggingState, DragSelectingState, EditingState, ExpandingState, CollapsingState, AnimatingState = range(7)
+
+    locals().update(State.__members__)
+
+    def state(self):
+        """Return the interaction state, including transient editors."""
+        return self._view_state
+
+    def setState(self, state):
+        """Set the current interaction state for a custom view."""
+        self._view_state = self.State(state)
+
+    def dirtyRegionOffset(self):
+        """Return the translation applied to pending dirty pixels."""
+        from kiteui.core import QPoint
+
+        return QPoint(*self._dirty_offset)
+
+    def setDirtyRegion(self, region):
+        """Accumulate viewport damage and request the associated repaint."""
+        self._dirty_regions = self._dirty_regions.united(region)
+        self.viewport().update(region)
+
+    def scrollDirtyRegion(self, dx, dy):
+        """Translate pending damage after a viewport pixel scroll."""
+        old_x, old_y = self._dirty_offset
+        self._dirty_offset = old_x + dx, old_y + dy
+        self._dirty_regions.translate(dx, dy)
+        self.viewport().update(self._dirty_regions)
+
+    def scheduleDelayedItemsLayout(self):
+        """Schedule one coalesced item layout for the next event turn."""
+        if self._delayed_layout is None:
+            timer = self._delayed_layout = QTimer(self)
+            timer.setSingleShot(True)
+            timer.timeout.connect(self._run_delayed_layout)
+        if not self._delayed_layout.isActive():
+            self._delayed_layout.start(0)
+
+    def _run_delayed_layout(self):
+        type(self).updateGeometries(self)
+        self.viewport().update()
+
+    def executeDelayedItemsLayout(self):
+        """Execute a pending item layout immediately."""
+        if self._delayed_layout is not None and self._delayed_layout.isActive():
+            self._delayed_layout.stop()
+            self._run_delayed_layout()
+
+    def horizontalScrollbarAction(self, action):
+        """Refresh editor geometry when the horizontal scroll action changes."""
+        self._position_cell_widgets()
+
+    def verticalScrollbarAction(self, action):
+        """Refresh editor geometry when the vertical scroll action changes."""
+        self._position_cell_widgets()
+
+    def horizontalScrollbarValueChanged(self, value):
+        """Invalidate translated dirty pixels after horizontal scrolling."""
+        if self._dirty_regions:
+            self.viewport().update(self._dirty_regions)
+
+    def verticalScrollbarValueChanged(self, value):
+        """Invalidate translated dirty pixels after vertical scrolling."""
+        if self._dirty_regions:
+            self.viewport().update(self._dirty_regions)
+
+    def resetHorizontalScrollMode(self):
+        """Restore the style default horizontal scrolling mode."""
+        self.setHorizontalScrollMode(self.ScrollPerItem)
+
+    def resetVerticalScrollMode(self):
+        """Restore the style default vertical scrolling mode."""
+        self.setVerticalScrollMode(self.ScrollPerItem)
+
+    def rowsAboutToBeRemoved(self, parent, start, end):
+        """Close editors associated with model rows about to be removed."""
+        for entry in self._editors[:]:
+            index = QModelIndex(entry.index)
+            if index.parent() == parent and start <= index.row() <= end:
+                self._remove_editor(entry)
+
+    def editorDestroyed(self, editor):
+        """Forget an editor destroyed by its owner."""
+        self._editors[:] = [entry for entry in self._editors if entry.widget is not editor]
+        if self._view_state == self.EditingState and not any(not entry.persistent for entry in self._editors):
+            self.setState(self.NoState)
+
+    def updateEditorData(self):
+        """Refresh live editors from the model."""
+        for entry in self._editors[:]:
+            if entry.index.isValid():
+                entry.delegate.setEditorData(entry.widget, QModelIndex(entry.index))
+
+    def updateEditorGeometries(self):
+        """Reposition indexed widgets and editors over their model cells."""
+        self._position_cell_widgets()
+
+    def updateGeometries(self):
+        """Recompute viewport size and reposition child editors."""
+        self._layout_viewport()
+        self._position_cell_widgets()
+
+    def selectionCommand(self, index, event=None):
+        """Compute a selection update from the view mode and input modifiers."""
+        sm = QItemSelectionModel
+        if self._selection_mode == self.NoSelection or not index.isValid():
+            return sm.NoUpdate
+        modifiers = event.modifiers() if event is not None and hasattr(event, "modifiers") else Qt.NoModifier
+        if self._selection_mode == self.MultiSelection:
+            return self._scope(sm.Toggle if event is not None else sm.Select)
+        if self._selection_mode == self.ExtendedSelection:
+            if modifiers & Qt.ShiftModifier:
+                return self._scope(sm.SelectCurrent)
+            if modifiers & Qt.ControlModifier:
+                return self._scope(sm.Toggle)
+        return self._scope(sm.ClearAndSelect)
+
     def _model_destroyed(self, *args):
         if not self._destroying:
             self.setModel(None)
@@ -212,6 +343,8 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
 
     def dataChanged(self, first, last, roles=()):
         """Invalidate affected rows when the model reports changed role data."""
+        if self._editors:
+            type(self).updateEditorData(self)
         if not roles or Qt.SizeHintRole in roles:
             self._data_geometry_changed()
         self.viewport().update()
@@ -256,7 +389,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
     def _invalidate_items(self):
         if self._destroying:
             return
-        self._layout_viewport()
+        callback = type(self).updateGeometries
+        if callback is QAbstractItemView.updateGeometries:
+            self._layout_viewport()
+        else:
+            callback(self)
         self.viewport().update()
         iface = getattr(self, "_a11y_item_adapter", None)
         if iface is not None:
@@ -840,7 +977,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 result.select(item, item)
         return result
 
-    def _interact(self, index, modifiers, pointer=False, toggle=False):
+    def _interact(self, index, modifiers, pointer=False, toggle=False, event=None):
         if self._selection is None or not index.isValid() or not index.flags() & Qt.ItemIsEnabled:
             return
         mode, sm = self._selection_mode, self._selection
@@ -875,7 +1012,11 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                 cmd = sm.NoUpdate
         else:
             cmd = sm.ClearAndSelect
-        sm.setCurrentIndex(index, self._scope(cmd) if cmd else cmd)
+        if type(self).selectionCommand is not QAbstractItemView.selectionCommand:
+            cmd = type(self).selectionCommand(self, index, event)
+        else:
+            cmd = self._scope(cmd) if cmd else cmd
+        sm.setCurrentIndex(index, cmd)
 
     def _send_delegate_event(self, event, index):
         delegate = self.itemDelegate(index)
@@ -912,7 +1053,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._defer_drag_selection = (self.dragEnabled() and self._was_selected and not double
                                       and not event.modifiers() and len(self.selectedIndexes()) > 1)
         if not self._defer_drag_selection:
-            self._interact(index, event.modifiers(), pointer=True)
+            self._interact(index, event.modifiers(), pointer=True, event=event)
         if double:
             self.doubleClicked.emit(index)
             self._send_delegate_event(event, index)
@@ -938,7 +1079,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         self._pressed = QPersistentModelIndex()
         if index.isValid() and index == pressed:
             if self._defer_drag_selection:
-                self._interact(index, event.modifiers(), pointer=True)
+                self._interact(index, event.modifiers(), pointer=True, event=event)
             checked = self._send_delegate_event(event, index)
             self.clicked.emit(index)
             if not checked and self._was_selected and not event.modifiers():
@@ -1016,7 +1157,7 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
                     self._interact(index, event.modifiers() | Qt.ShiftModifier)
                 elif self._selection_mode == self.MultiSelection and index.isValid() and index not in self._drag_visited:
                     self._drag_visited.add(index)
-                    self._interact(index, event.modifiers(), pointer=True)
+                    self._interact(index, event.modifiers(), pointer=True, event=event)
                 if self._auto_scroll and not self.viewport().rect().contains(event.pos()):
                     bar = self.verticalScrollBar()
                     bar.setValue(bar.value() + (-bar.singleStep() if event.pos().y() < 0 else bar.singleStep()))
@@ -1232,6 +1373,9 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
         receiver = widget.focusProxy() or widget
         entry = _Editor(QPersistentModelIndex(index), widget, delegate, persistent, receiver)
         self._editors.append(entry)
+        widget.destroyed.connect(self.editorDestroyed)
+        if not persistent:
+            self.setState(self.EditingState)
         widget.installEventFilter(self)
         if receiver is not widget:
             receiver.installEventFilter(self)
@@ -1279,6 +1423,9 @@ class QAbstractItemView(_ViewDragDrop, QAbstractScrollArea):
 
     def _remove_editor(self, entry):
         self._editors.remove(entry)
+        entry.widget.destroyed.disconnect(self.editorDestroyed)
+        if not entry.persistent:
+            self.setState(self.NoState)
         entry.widget.removeEventFilter(self)
         if entry.receiver is not entry.widget:
             entry.receiver.removeEventFilter(self)

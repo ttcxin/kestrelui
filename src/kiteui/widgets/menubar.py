@@ -140,7 +140,8 @@ class QMenuBar(QWidget):
             menu._bar = self
             rect = self.actionGeometry(action)
             rect.moveTopLeft(self.mapToGlobal(rect.topLeft()))
-            menu._popup_at(rect.bottomLeft() + QPoint(0, 1), anchor=rect)
+            point = rect.topLeft() - QPoint(0, menu.sizeHint().height()) if self.isDefaultUp() else rect.bottomLeft() + QPoint(0, 1)
+            menu._popup_at(point, anchor=rect)
         self._request_update()
 
     def _step(self, direction, *, opening):
@@ -352,6 +353,27 @@ class QMenuBar(QWidget):
 
     mouseDoubleClickEvent = mousePressEvent
 
+
+    def isDefaultUp(self):
+        """Return whether menus prefer to open above the bar."""
+        return getattr(self, "_default_up", False)
+
+    def setDefaultUp(self, up):
+        """Choose the preferred opening direction of the bar's menus."""
+        self._default_up = bool(up)
+
+    def initStyleOption(self, option, action):
+        """Initialize the style option for a menu bar action."""
+        option.initFrom(self)
+        option.rect = self.actionGeometry(action)
+        option.action = action
+        option.text = action.text()
+        option.icon = action.icon()
+        if not action.isEnabled():
+            option.state &= ~QStyle.State_Enabled
+        if action is self.activeAction():
+            option.state |= QStyle.State_Selected
+
     def paintEvent(self, event):
         """Draw the background and visible titles through the style registry."""
         option = QStyleOption()
@@ -361,5 +383,6 @@ class QMenuBar(QWidget):
             style.drawControl(QStyle.CE_MenuBarEmptyArea, option, painter, self)
             for action, rect in self._items():
                 if not action.isSeparator() and not rect.isEmpty():
-                    option.rect, option.action = rect, action
+                    type(self).initStyleOption(self, option, action)
+                    option.rect = rect
                     style.drawControl(QStyle.CE_MenuBarItem, option, painter, self)

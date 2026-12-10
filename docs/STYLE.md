@@ -291,6 +291,11 @@ offset. An already visible keyboard ring supplies the same outline.
 - The rubber band has a 1-px accent outline and a 12% accent fill in both
   themes. Embedded widgets keep their own control style and focus treatment.
 
+Framed graphics widgets use the scene palette. The active title strip uses
+the highlight color and highlighted text, inactive titles use the window
+palette, and frame edges use the mid color. The frame participates in scene
+hit testing so users can move a window by its title and resize it at the edges.
+
 ### Document windows (`QMdiArea` / `QMdiSubWindow`)
 The workspace tints `window` by 4%, darker in the light theme and lighter in the dark theme.
 One 1 px outline with an 8 px radius encloses the document and its 28 px

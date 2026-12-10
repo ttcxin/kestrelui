@@ -134,6 +134,7 @@ class QAction(QObject):
         self._registrations = []
         self._app = None
         self._widgets = WeakKeyDictionary()
+        self._graphics_widgets = WeakKeyDictionary()
         self._checkable = self._checked = self._separator = False
         self._enabled = self._visible = self._autoRepeat = True
         self._iconVisibleInMenu = self._shortcutVisibleInContextMenu = True
@@ -243,6 +244,18 @@ class QAction(QObject):
             self._register()
             self._app = None
 
+
+    def associatedGraphicsWidgets(self):
+        """Return the graphics widgets presenting this action."""
+        return [widget for widget in self._graphics_widgets if not widget._deleted]
+
+    def parentWidget(self):
+        """Return the owning QWidget when the action has one."""
+        from .widget import QWidget
+
+        parent = QObject.parent(self)
+        return parent if isinstance(parent, QWidget) else None
+
     def associatedWidgets(self):
         """Return widgets currently presenting the action."""
         return [widget for widget in self._widgets if not widget._deleted]
@@ -342,7 +355,7 @@ class QAction(QObject):
 
     def _destroy(self):
         if not self._deleted:
-            for widget in self.associatedWidgets():
+            for widget in (*self.associatedWidgets(), *self.associatedGraphicsWidgets()):
                 widget.removeAction(self)
             if self._group is not None:
                 self._group.removeAction(self)

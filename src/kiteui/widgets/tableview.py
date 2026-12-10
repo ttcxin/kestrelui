@@ -61,6 +61,8 @@ class QTableView(QAbstractItemView):
         if old is not None:
             old.hide()
             old.geometriesChanged.disconnect(self._header_geometry_changed)
+            for signal, callback in self._section_callbacks(old):
+                signal.disconnect(callback)
             if orientation == Qt.Horizontal:
                 old.sortIndicatorChanged.disconnect(self._sort_indicator_changed)
             old.deleteLater()
@@ -71,11 +73,21 @@ class QTableView(QAbstractItemView):
         header.setSectionsClickable(orientation == Qt.Horizontal)
         header.setHighlightSections(True)
         header.geometriesChanged.connect(self._header_geometry_changed)
+        for signal, callback in self._section_callbacks(header):
+            signal.connect(callback)
         if orientation == Qt.Horizontal:
             header.setSortIndicatorShown(self._sorting)
             header.sortIndicatorChanged.connect(self._sort_indicator_changed)
         header.show()
         self._header_geometry_changed()
+
+
+    def _section_callbacks(self, header):
+        if header.orientation() == Qt.Horizontal:
+            callbacks = self.columnCountChanged, self.columnMoved, self.columnResized
+        else:
+            callbacks = self.rowCountChanged, self.rowMoved, self.rowResized
+        return zip((header.sectionCountChanged, header.sectionMoved, header.sectionResized), callbacks)
 
     def setModel(self, model):
         """Install a model on the table and both headers."""
@@ -94,6 +106,46 @@ class QTableView(QAbstractItemView):
         super().setRootIndex(index)
         for header in self._headers.values():
             header.setRootIndex(self.rootIndex())
+        self._header_geometry_changed()
+
+
+    def rowCountChanged(self, oldCount, newCount):
+        """Refresh table geometry after the vertical header changes size."""
+        type(self).updateGeometries(self)
+
+    def columnCountChanged(self, oldCount, newCount):
+        """Refresh table geometry after the horizontal header changes size."""
+        type(self).updateGeometries(self)
+
+    def rowMoved(self, row, oldIndex, newIndex):
+        """Repaint the table after a vertical header reorder."""
+        type(self).updateGeometries(self)
+
+    def columnMoved(self, column, oldIndex, newIndex):
+        """Repaint the table after a horizontal header reorder."""
+        type(self).updateGeometries(self)
+
+    def rowResized(self, row, oldHeight, newHeight):
+        """Relayout the cells after resizing a row."""
+        type(self).updateGeometries(self)
+
+    def columnResized(self, column, oldWidth, newWidth):
+        """Relayout the cells after resizing a column."""
+        type(self).updateGeometries(self)
+
+    def horizontalScrollbarAction(self, action):
+        """Keep the horizontal header aligned after a scroll action."""
+        super().horizontalScrollbarAction(action)
+        self._sync_headers()
+
+    def verticalScrollbarAction(self, action):
+        """Keep the vertical header aligned after a scroll action."""
+        super().verticalScrollbarAction(action)
+        self._sync_headers()
+
+    def updateGeometries(self):
+        """Align table headers, viewport, and child cell editors."""
+        super().updateGeometries()
         self._header_geometry_changed()
 
     def _header_geometry_changed(self):
@@ -337,7 +389,15 @@ class QTableView(QAbstractItemView):
         root, option = self.rootIndex(), self._style_option()
         horizontal = orientation == Qt.Horizontal
         # Bound offscreen probing for column widths, as does Qt's default precision.
-        count = min(1000, model.rowCount(root)) if horizontal else model.columnCount(root)
+        header = self.horizontalHeader() if horizontal else self.verticalHeader()
+        precision = header.resizeContentsPrecision()
+        count = model.rowCount(root) if horizontal else model.columnCount(root)
+        if precision == 0:
+            size = self.viewport().height() if horizontal else self.viewport().width()
+            opposite = self.verticalHeader() if horizontal else self.horizontalHeader()
+            precision = max(1, size // max(1, opposite.defaultSectionSize()))
+        if precision >= 0:
+            count = min(precision, count)
         hints = []
         for coordinate in range(count):
             index = model.index(coordinate, section, root) if horizontal else model.index(section, coordinate, root)

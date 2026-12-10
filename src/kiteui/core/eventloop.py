@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 from enum import IntFlag
+from enum import IntFlag
 from itertools import count
 from threading import Condition, Lock, RLock, current_thread, local
 from time import monotonic
@@ -344,7 +345,11 @@ _input_events = frozenset({
 })
 
 
-class QEventLoop:
+# The object layer uses the dispatcher above while QObject is initialized.
+from .object import QObject as _QObject
+
+
+class QEventLoop(_QObject):
     """Run and control a local event loop in the constructing thread."""
 
     class ProcessEventsFlag(IntFlag):
@@ -374,6 +379,12 @@ class QEventLoop:
         self._code = 0
         self._pending_exit = False
         self._state_lock = Lock()
+        super().__init__(parent)
+
+    def _destroy(self):
+        if self.isRunning():
+            self.exit()
+        super()._destroy()
 
     def exec(self, flags=AllEvents):
         """Process events until exit is called and return its exit code."""

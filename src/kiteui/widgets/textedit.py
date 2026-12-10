@@ -268,6 +268,24 @@ class QTextEdit(_TextEditor):
         """Return the stored automatic-formatting flags."""
         return self._auto_format
 
+
+    def scrollToAnchor(self, name):
+        """Scroll to the first fragment carrying the named anchor."""
+        block = self._doc.begin()
+        while block.isValid():
+            iterator = block.begin()
+            while not iterator.atEnd():
+                fragment = iterator.fragment()
+                if name in fragment.charFormat().anchorNames():
+                    cursor = QTextCursor(self._doc)
+                    cursor.setPosition(fragment.position())
+                    rect = self.cursorRect(cursor)
+                    bar = self.verticalScrollBar()
+                    bar.setValue(bar.value() + rect.top())
+                    return
+                iterator += 1
+            block = block.next()
+
     def anchorAt(self, pos):
         """Return the hyperlink at a viewport position."""
         return self._link_at(pos)

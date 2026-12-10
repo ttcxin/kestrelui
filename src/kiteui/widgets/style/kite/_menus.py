@@ -97,6 +97,9 @@ def _panel(style, option, painter, widget):
                              tokenColor("divider", dark))
     painter.setClipRect(widget._rows_clip(), Qt.IntersectClip)
     for action, rect, font, shortcut in widget._visible_rows():
+        customized = getattr(option, "_menu_style_options", {}).get(action)
+        if customized is not None:
+            rect, font = customized.rect, customized.font
         part = menu_row(widget, action) if styled else None
         boxed = part is not None and paint(painter, widget, part, rect)
         if action.isSeparator() and not action.text():
@@ -118,7 +121,7 @@ def _panel(style, option, painter, widget):
         inset = 0 if boxed else 12
         gutter = QRect(rect.x() + inset, rect.y() + (rect.height() - 16) // 2, 16, 16)
         gutter = QStyle.visualRect(option.direction, rect, gutter)
-        icon = action.icon()
+        icon = customized.icon if customized is not None else action.icon()
         has_icon = action.isIconVisibleInMenu() and not icon.isNull()
         indicator_painted = False
         icon_painted = False
