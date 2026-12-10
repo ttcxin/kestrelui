@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kiteui"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "A from-scratch, MIT-licensed Python GUI toolkit with a PyQt5-style API"
 readme = "README.md"
 license = "MIT"

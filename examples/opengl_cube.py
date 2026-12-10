@@ -6,7 +6,7 @@ import sys
 
 from kiteui.QtCore import Qt, QTimer
 from kiteui.QtGui import QMatrix4x4, QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram
-from kiteui.QtGui import QOpenGLVertexArrayObject, QSurfaceFormat
+from kiteui.QtGui import QOpenGLVertexArrayObject, QPainter, QSurfaceFormat
 from kiteui.QtWidgets import QApplication, QOpenGLWidget, QSlider, QVBoxLayout, QWidget
 
 
@@ -123,6 +123,14 @@ class Cube(CubeDrawing, QOpenGLWidget):
         self.angle = angle
         self.update()
 
+    def paintEvent(self, event):
+        """Explain when a GL context could not be created."""
+        super().paintEvent(event)
+        if not self.isValid():
+            with QPainter(self) as painter:
+                painter.setPen(self.palette().windowText().color())
+                painter.drawText(self.rect(), Qt.AlignCenter, "OpenGL unavailable")
+
 
 def build():
     """Build the cube example using standard KiteUI controls."""
@@ -160,7 +168,7 @@ def main():
             remaining -= 1
             if remaining == 0:
                 timer.stop()
-                app.exit(0 if cube.isValid() else 1)
+                app.quit()
                 return
         if not slider.isSliderDown():
             slider.setValue((slider.value() + 1) % 360)

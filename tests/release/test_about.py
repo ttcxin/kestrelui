@@ -18,6 +18,7 @@ from kiteui.test import offscreen
 
 
 ROOT = Path(__file__).resolve().parents[2]
+RC2 = "0.1.0rc2"
 
 
 def report_fields(output):
@@ -36,7 +37,7 @@ def cli_report():
 
 
 @pytest.mark.parametrize("label,expected", [
-    ("KiteUI", kiteui.__version__),
+    ("KiteUI", re.escape(RC2)),
     ("Python", r"\d+\.\d+\.\d+.*"),
     ("Platform", r"\S.*"),
     ("SDL2 library path", r"\S.*"),
@@ -66,9 +67,16 @@ def test_reports_loaded_dependency_versions(cli_report):
 
 
 def test_pyqt_version_mapping():
-    assert PYQT_VERSION_STR == kiteui.__version__ == "0.1.0rc1"
+    assert PYQT_VERSION_STR == kiteui.__version__ == RC2
     assert PYQT_VERSION == 0x000100
     assert QLibraryInfo.version().toString() == "0.1.0"
+
+
+@pytest.mark.parametrize("source", [
+    "README.md", "CHANGELOG.md", "docs/API_COVERAGE.md", "docs/MIGRATING_FROM_PYQT5.md",
+])
+def test_release_document_advertises_candidate(source):
+    assert RC2 in (ROOT / source).read_text(encoding="utf-8")
 
 
 def test_about_reuses_active_application(monkeypatch, capsys):

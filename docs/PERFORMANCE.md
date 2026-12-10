@@ -381,6 +381,13 @@ exports took 159 ms. These entries overlap. During the baseline table
 sample, text draw preparation took 656 ms cumulative, shaped paragraph
 preparation took 264 ms, and delegate option initialization took 64 ms.
 
+The follow-up after restoring cold `dir()` behavior used pinned logical
+CPU 6, precompiled bytecode and five fresh processes per scenario. At DPR 1
+the aliased form fell from 204.472 to 141.742 ms (−30.7%), native startup
+from 203.173 to 142.637 ms (−29.8%), and application-only startup from
+160.555 to 93.221 ms (−41.9%). At DPR 2 application-only startup fell
+from 159.998 to 93.513 ms (−41.6%). The first-frame targets remained open.
+
 Across the primary paired runs, the largest median increase was
 4.3% in the standard workloads and 3.4% in the shared-API
 workloads. A 30-sample interleaved repeat of `layout.nested_boxes` at

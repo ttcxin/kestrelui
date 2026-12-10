@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.1.0rc2
+
+### Ecosystem and style sheets
+
+- Ran Matplotlib QtAgg and Qt5Agg, pyqtgraph, QDarkStyle, QtAwesome and QtPy
+  through the runtime alias. Added Qt 5 resource registration, sized SIP
+  buffers, and widget and graphics subclass compatibility fixes.
+- Verified superqt, magicgui, qtconsole with an in-process IPython kernel,
+  PyQtDarkTheme, and both samples in the Matplotlib Qt gallery. pyqtgraph
+  progressed from **85/93** to **90/93** raster and headless examples after
+  nested graphics layout, thread shutdown, progress dialog, focus proxy
+  and high-DPI icon fixes. Also exercised Guietta, pyqt5-math-widget and
+  qtpynodeeditor. The isolated environments and remaining gaps are in the
+  [ecosystem report](docs/ECOSYSTEM.md).
+- Improved stylesheet fidelity for embedded editors, slider handles and
+  dock title buttons. QDarkStyle now parses **480 rules** and reports
+  **10 documented drops** per palette, down from 20. PyQtDarkTheme's
+  palette, stylesheet and SVG standard icons render in the showcase.
+
+### Platforms and OpenGL
+
+- Audited Windows and macOS readiness with Linux-hosted tests for path and
+  file URL semantics, native-format settings (registry and plist, plus INI
+  on Linux), process quoting, keyboard shortcuts and high-DPI behavior.
+  Documented setup, environment variables and native desktop verification
+  gaps in the [platform guide](docs/PLATFORMS.md).
+- Added `QOpenGLWidget`, `QOpenGLWindow`, `QOpenGLContext` and helpers for
+  shaders, buffers, framebuffers, vertex arrays and textures. SDL or EGL
+  renders into a physical-pixel offscreen framebuffer and KiteUI composites
+  the readback into its raster window. **15/15** `pyqtgraph.opengl` examples
+  passed visual and paint-diagnostic checks at DPR 1 and 2 on Mesa.
+  [OpenGL guide](docs/OPENGL.md)
+
+### Performance
+
+- Added a [shared-API benchmark against PyQt5](docs/PERFORMANCE.md#compared-with-pyqt5).
+  Initial KiteUI improvements cut the nested resize workload by **77.8%**,
+  scene build/pan/zoom by **55.5%**, and table load/scroll/select by **35.2%**.
+- Follow-up median resize times fell from **52.83 to 3.58 ms** per step
+  with updates disabled and **91.14 to 15.24 ms** with painting.
+  Widget construction fell from **42.91 to 23.79 ms**. An independent
+  offscreen front buffer keeps partial repaints from copying the entire
+  frame. [Resize and construction measurements](docs/PERFORMANCE.md#interactive-resize-and-construction-at-270d914)
+- Lazy imports and deferred font discovery cut aliased first-frame startup
+  from **204.47 to 141.74 ms** and native startup from **203.17 to 142.64 ms**
+  in the pinned follow-up. Application-only startup fell from **160.56 to
+  93.22 ms** at DPR 1. First-frame startup missed the 40% alias improvement
+  and 120 ms native targets.
+- Cached item glyphs cut median table load/scroll/select from **506.11 to
+  326.08 ms** (**35.6%**) and full 40×12 grid repaint to **8.98 ms** at DPR 1
+  and **15.12 ms** at DPR 2. Virtual-list scrolling is faster than PyQt5 in
+  the shared workload and both signal workloads are within 2×. PyQt5 remains
+  faster in the startup, widget construction, resize, table, rich-text and
+  scene workloads. [Startup and item-view measurements](docs/PERFORMANCE.md#cold-startup-and-item-view-painting-at-a6708a3)
+
+### API coverage and release documentation
+
+- Published a [PyQt5 member and enum audit](docs/api_surface/README.md)
+  with overload arities and a usage ranking. Added **68 callables** and
+  approximately **1,500 scoped enum names**, corrected **33 enum values**,
+  and restored three CBOR enum names. A second pass closed **1,007 missing
+  names**, including **381 of 855** Tier 1 callable and signal gaps,
+  across values, text formats, raster images, models, files and application
+  APIs. [API coverage](docs/API_COVERAGE.md)
+- Documented the NumPy wheel contents by platform, GCC exception terms,
+  and NumPy-free runtime experiments in the neutral
+  [licence options memo](docs/LICENSE_OPTIONS.md).
+- Updated the [examples gallery](examples/README.md) and documentation site
+  with the new examples, ecosystem, platform, OpenGL and audit guides.
+
 ## 0.1.0
 
 ### Core and application services
@@ -73,8 +143,13 @@
 
 ### Known limitations
 
-- [OpenGL](docs/OPENGL.md), WebEngine, Qt Multimedia, QML and Qt Network
-  are outside the supported subset.
+- WebEngine, Qt Multimedia, QML/Qt Quick and Qt Network are outside the
+  supported subset.
+- OpenGL uses synchronous framebuffer readback into KiteUI's raster
+  compositor. Readback adds GPU synchronization and a pixel copy per frame
+  whose cost grows with the physical pixel count. Native QPainter/GL
+  interleaving and legacy QtOpenGL are outside this subset.
+  [OpenGL guide](docs/OPENGL.md)
 - The Linux AT-SPI2 bridge is optional. Windows and macOS have the
   in-process accessibility model, with desktop bridges still pending.
 - Dialogs are drawn by KiteUI. Native OS dialogs and native tray integration
@@ -85,3 +160,4 @@
   bundles libgfortran under `GPL-3.0-or-later WITH GCC-exception-3.1`.
   The release is blocked on the project owner's decision.
   [Third-party notices](THIRD_PARTY_NOTICES.md)
+  · [Options for the owner's pending decision](docs/LICENSE_OPTIONS.md)
