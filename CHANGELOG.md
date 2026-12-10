@@ -47,7 +47,8 @@
   from **204.47 to 141.74 ms** and native startup from **203.17 to 142.64 ms**
   in the pinned follow-up. Application-only startup fell from **160.56 to
   93.22 ms** at DPR 1. First-frame startup missed the 40% alias improvement
-  and 120 ms native targets.
+  and 120 ms native targets. The lazy modules preserve the prior public
+  `dir()` listings without forcing imports.
 - Cached item glyphs cut median table load/scroll/select from **506.11 to
   326.08 ms** (**35.6%**) and full 40×12 grid repaint to **8.98 ms** at DPR 1
   and **15.12 ms** at DPR 2. Virtual-list scrolling is faster than PyQt5 in
@@ -59,7 +60,7 @@
 
 - Published a [PyQt5 member and enum audit](docs/api_surface/README.md)
   with overload arities and a usage ranking. Added **68 callables** and
-  approximately **1,500 scoped enum names**, corrected **33 enum values**,
+  **1,500 scoped enum names**, corrected **33 enum values**,
   and restored three CBOR enum names. A second pass closed **1,007 missing
   names**, including **381 of 855** Tier 1 callable and signal gaps,
   across values, text formats, raster images, models, files and application

@@ -157,7 +157,7 @@ def main():
     if options.frames is not None and options.frames < 1:
         parser.error("--frames must be positive")
     app = QApplication([sys.argv[0]])
-    window, cube, slider = build()
+    window, _, slider = build()
     window.show()
     timer = QTimer(window)
     remaining = options.frames
