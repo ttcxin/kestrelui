@@ -17,7 +17,7 @@ def test_invocation_uses_independent_interpreters(name, backend, monkeypatch):
         assert command[:6] == [sys.executable if backend == "kiteui" else str(bench.REFERENCE),
                               "-m", "tools.bench.vs_pyqt5", "--worker", backend, name]
         assert command[6:10] == ["--warmup", "1", "--runs", "3"]
-        assert ("--started-ns" in command) == (name == "startup.form")
+        assert ("--started-ns" in command) == (name in bench.STARTUP)
         assert kwargs["cwd"] == bench.ROOT
         assert kwargs["env"]["SDL_VIDEODRIVER"] == "offscreen"
         assert kwargs["env"]["QT_QPA_PLATFORM"] == "offscreen"
@@ -125,8 +125,9 @@ def test_missing_reference_is_reported(tmp_path, monkeypatch, capsys):
     assert "benchmark-only PyQt5 environment" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("name", ["startup.form", "widgets.create", "view.tree_expand", "painter.image"])
+@pytest.mark.parametrize("name", [*bench.STARTUP, "widgets.create", "view.tree_expand", "painter.image"])
 def test_kiteui_worker_executes_the_shared_api(name):
     result = bench.run_backend("kiteui", name, 0, 1)
-    assert result["binding"] == "KiteUI runtime alias"
+    expected = "KiteUI native" if name == "startup.native" else "KiteUI runtime alias"
+    assert result["binding"] == expected
     assert bench._checked_summary(result["samples_ms"], 1)["median_ms"] > 0

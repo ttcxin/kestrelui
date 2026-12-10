@@ -15,7 +15,7 @@ from time import perf_counter_ns
 
 from ._scenarios import SCENARIOS
 
-STARTUP = ("startup.import", "startup.first_widget", "startup.first_tour")
+STARTUP = ("startup.import", "startup.application", "startup.first_widget", "startup.first_tour")
 DPRS = (1, 2)
 
 
@@ -57,6 +57,11 @@ def _startup_child(name, dpr, profile):
         if name != "startup.import":
             from kiteui.platform.offscreen import OffscreenPlatform
 
+            if name == "startup.application":
+                # Exercise the normal platform selection through QApplication([]).
+                os.environ["QT_SCALE_FACTOR"] = str(dpr)
+                widgets.QApplication([])
+                return
             app = widgets.QApplication([], platform=OffscreenPlatform(dpr=dpr))
             if name == "startup.first_widget":
                 window = widgets.QPushButton("First frame")

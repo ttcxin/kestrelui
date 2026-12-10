@@ -14,6 +14,7 @@ from pathlib import Path
 import uuid
 
 from kiteui import __version__
+from kiteui._version import QT_VERSION
 
 from .bytearray import QByteArray, _bytes
 
@@ -601,15 +602,11 @@ class QLibraryInfo:
     @staticmethod
     def version():
         """Return the native or active compatibility version as segments."""
-        return QVersionNumber.fromString(QLibraryInfo._compat_version or __version__)[0]
+        compat = sys.modules.get("kiteui.compat")
+        version = compat.QT_COMPAT_VERSION if compat and compat._finder.roots else __version__
+        return QVersionNumber.fromString(QLibraryInfo._compat_version or version)[0]
 
 
 for _name, _location in QLibraryInfo.LibraryLocation.__members__.items():
     setattr(QLibraryInfo, _name, _location)
 del _name, _location
-
-
-_major, _minor, _micro = (QLibraryInfo.version().segmentAt(i) for i in range(3))
-QT_VERSION = _major << 16 | _minor << 8 | _micro
-"""KiteUI's packed major, minor and micro version."""
-del _major, _minor, _micro

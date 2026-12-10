@@ -38,7 +38,11 @@ class QFormLayout(_AxisSpacedLayout):
         FieldRole = 1
         SpanningRole = 2
 
-    _labelFactory = None
+    @staticmethod
+    def _labelFactory(text):
+        from ..label import _form_label
+
+        return _form_label(text)
 
     def __init__(self, parent=None):
         self._row_count = 0

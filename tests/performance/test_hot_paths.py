@@ -39,8 +39,10 @@ namespace = {}
 exec('from kiteui.QtWidgets import *', namespace)
 assert set(namespace) - {'__builtins__'} == set(QtWidgets.__all__)
 assert deferred.intersection(sys.modules) == {
-    'kiteui.widgets', 'kiteui.gui.printer', 'kiteui.widgets.printdialog',
+    'kiteui.widgets', 'kiteui.gui.printer',
 }, deferred.intersection(sys.modules)
+from kiteui.QtPrintSupport import QPrintDialog
+assert 'kiteui.widgets.printdialog' in sys.modules
 from kiteui.core import QCborValue, QCborStreamWriter, QRegularExpression
 from kiteui.gui import QSvgRenderer
 assert QRegularExpression('word').match('word').hasMatch()

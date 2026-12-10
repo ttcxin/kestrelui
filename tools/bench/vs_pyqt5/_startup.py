@@ -1,11 +1,9 @@
-"""Measure first paint with only the form’s own imports."""
-
-from PyQt5.QtWidgets import QFormLayout, QLineEdit, QWidget
+"""Measure first paint with only the form's own imports."""
 
 
-def first_frame(app):
+def first_frame(app, widgets):
     """Show a 20-control form and verify that a paint reached the window."""
-    class Form(QWidget):
+    class Form(widgets.QWidget):
         painted = False
 
         def paintEvent(self, event):
@@ -13,9 +11,9 @@ def first_frame(app):
             super().paintEvent(event)
 
     form = Form()
-    layout = QFormLayout(form)
+    layout = widgets.QFormLayout(form)
     for i in range(10):
-        layout.addRow(f"Field {i}", QLineEdit(f"Value {i}"))
+        layout.addRow(f"Field {i}", widgets.QLineEdit(f"Value {i}"))
     form.resize(720, 480)
     form.show()
     app.processEvents()

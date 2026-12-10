@@ -2,6 +2,7 @@
 
 import re
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QCoreApplication, QRect, QRectF, Qt
 from kiteui.gui.accessible import (
     QAccessible as A, QAccessibleActionInterface, QAccessibleObject, QAccessibleValueInterface,
@@ -19,6 +20,13 @@ from .menubar import QMenuBar
 from .tabbar import QTabBar
 from .tabwidget import QTabWidget
 from .widget import QWidget
+
+__getattr__, __dir__ = _exports(
+    globals(), {
+        "._accessible_text": ("_TextWidget",),
+        "._accessible_items": ("_ItemView", "_TableView"),
+    },
+)
 
 
 def _caption(text):
@@ -577,12 +585,10 @@ def create_interface(obj):
         spec = _WIDGETS.get(cls.__name__)
         if spec is not None:
             adapter, role = spec
+            if isinstance(adapter, str):
+                adapter = globals().get(adapter) or __getattr__(adapter)
             return adapter(obj, role)
     return QAccessibleWidget(obj, A.Window if obj.isWindow() else A.Client)
-
-
-from ._accessible_text import _TextWidget
-from ._accessible_items import _ItemView, _TableView
 
 
 _WIDGETS = {
@@ -590,9 +596,9 @@ _WIDGETS = {
     "QCheckBox": (QAccessibleWidget, A.CheckBox),
     "QRadioButton": (QAccessibleWidget, A.RadioButton),
     "QLabel": (_Composite, A.StaticText),
-    "QLineEdit": (_TextWidget, A.EditableText),
-    "QPlainTextEdit": (_TextWidget, A.EditableText),
-    "QTextEdit": (_TextWidget, A.EditableText),
+    "QLineEdit": ("_TextWidget", A.EditableText),
+    "QPlainTextEdit": ("_TextWidget", A.EditableText),
+    "QTextEdit": ("_TextWidget", A.EditableText),
     "QLCDNumber": (QAccessibleWidget, A.StaticText),
     "QSpinBox": (_ValueWidget, A.SpinBox), "QDoubleSpinBox": (_ValueWidget, A.SpinBox),
     "QAbstractSpinBox": (QAccessibleWidget, A.SpinBox),
@@ -606,7 +612,7 @@ _WIDGETS = {
     "QDialog": (QAccessibleWidget, A.Dialog), "QMessageBox": (QAccessibleWidget, A.AlertMessage),
     "QMainWindow": (QAccessibleWidget, A.Window), "QDockWidget": (QAccessibleWidget, A.Pane),
     "QSplitter": (QAccessibleWidget, A.Splitter), "QSplitterHandle": (QAccessibleWidget, A.Grip),
-    "QAbstractItemView": (_ItemView, A.List), "QTreeView": (_ItemView, A.Tree),
-    "QTableView": (_TableView, A.Table), "QHeaderView": (QAccessibleWidget, A.ColumnHeader),
+    "QAbstractItemView": ("_ItemView", A.List), "QTreeView": ("_ItemView", A.Tree),
+    "QTableView": ("_TableView", A.Table), "QHeaderView": (QAccessibleWidget, A.ColumnHeader),
     "QCalendarWidget": (_Composite, A.Table), "QGraphicsView": (QAccessibleWidget, A.Graphic),
 }
