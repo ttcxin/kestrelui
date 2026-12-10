@@ -1,8 +1,11 @@
 """The widget tree, window lifecycle, geometry, and layout host."""
 
 from os.path import basename
+import sys as _sys
 
-from kiteui.core import QObject, QEvent, QLocale, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui._lazy import exports as _exports
+from kiteui.core import QObject, QEvent, QMargins, QPoint, QRect, QSize, QTimer, Qt, Signal
+from kiteui.core._locale_name import _system_locale_name
 from kiteui.gui import QCursor, QFont, QFontInfo, QFontMetrics, QIcon, QPaintDevice, QPalette, QRegion
 from kiteui.gui.events import QCloseEvent, QHideEvent, QMoveEvent, QResizeEvent, QShowEvent, QWindowStateChangeEvent
 from kiteui.gui.window import QWindow, _set_native_icon
@@ -18,6 +21,8 @@ from ._paint import _WidgetPaint
 from .application import QApplication
 from .layout import QLayout, QSizePolicy
 from .layouts.items import _measurement_pass
+
+__getattr__, __dir__ = _exports(globals(), aliases={"QLocale": ("kiteui.core", "QLocale")}, wildcard=True)
 
 _MAX_SIZE = 16777215
 _WINDOW_BIT = int(Qt.Window)
@@ -1233,6 +1238,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def locale(self):
         """Return a copy of the inherited or explicitly assigned locale."""
+        from kiteui.core import QLocale
+
         widget = self
         while widget is not None:
             if widget._locale_value is not None:
@@ -1244,6 +1251,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
 
     def setLocale(self, locale):
         """Assign a locale and notify descendants that inherit it."""
+        from kiteui.core import QLocale
+
         old = self._locale_snapshot()
         self._locale_value = QLocale(locale)
         self._notify_locale_changes(old)
@@ -1255,12 +1264,27 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         self._notify_locale_changes(old)
 
     def _locale_snapshot(self):
-        return [(widget, widget.locale()) for widget in self._subtree()]
+        snapshots = []
+        for widget in self._subtree():
+            if type(widget).locale is QWidget.locale and "kiteui.core.locale" not in _sys.modules:
+                # Until QLocale loads, every standard widget uses the system default.
+                snapshots.append((widget, _system_locale_name(), True))
+            else:
+                snapshots.append((widget, type(widget).locale(widget), False))
+        return snapshots
 
     @staticmethod
     def _notify_locale_changes(previous):
-        for widget, locale in previous:
-            if not widget._deleted and widget.locale() != locale:
+        for widget, locale, deferred in previous:
+            if widget._deleted:
+                continue
+            if deferred:
+                if "kiteui.core.locale" not in _sys.modules and locale == _system_locale_name():
+                    continue
+                from kiteui.core import QLocale
+
+                locale = QLocale(locale)
+            if type(widget).locale(widget) != locale:
                 widget._send(QEvent.LocaleChange)
                 widget.updateGeometry()
                 widget._request_update()

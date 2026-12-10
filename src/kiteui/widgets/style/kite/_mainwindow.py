@@ -65,15 +65,22 @@ def _dock_title(style, option, painter, widget):
     palette = option.palette
     painter.fillRect(option.rect, palette.brush(QPalette.Window))
     painter.fillRect(0, 27, option.rect.width(), 1, tokenColor("divider", _dark_palette(palette)))
-    font = widget.font()
-    font.setWeight(QFont.DemiBold)
-    painter.setFont(font)
-    painter.setPen(palette.color(QPalette.WindowText))
     rect = QRect(8, 0, max(0, widget.width() - (40 if widget._close_button.isVisible() else 16)), 28)
     rect = QStyle.visualRect(option.direction, option.rect, rect)
-    alignment = QStyle.visualAlignment(option.direction, Qt.AlignVCenter | Qt.AlignLeft)
+    font = type(widget).font(widget)
+    font.setWeight(QFont.DemiBold)
+    _draw_chrome_title(painter, rect, option.direction, widget.windowTitle(), font,
+                       palette.color(QPalette.WindowText))
+
+
+def _draw_chrome_title(painter, rect, direction, title, font, ink):
+    if rect.isEmpty() or not title:
+        return
+    painter.setFont(font)
+    painter.setPen(ink)
+    alignment = QStyle.visualAlignment(direction, Qt.AlignVCenter | Qt.AlignLeft)
     painter.drawText(rect, int(alignment) | int(Qt.TextSingleLine),
-                     QFontMetrics(font).elidedText(widget.windowTitle(), Qt.ElideRight, rect.width()))
+                     QFontMetrics(font).elidedText(title, Qt.ElideRight, rect.width()))
 
 
 @register_primitive(CHROME_BUTTON)

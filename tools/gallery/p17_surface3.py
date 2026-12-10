@@ -5,7 +5,7 @@ from pathlib import Path
 
 from examples.p17_surface3 import build_demo
 from kiteui.QtCore import QPoint, QPointF, Qt
-from kiteui.QtGui import QColor, QImage, QPainter, QPalette, kiteDarkPalette
+from kiteui.QtGui import QImage, QPainter, QPalette, kiteDarkPalette
 from kiteui.test import QTest, offscreen
 
 
@@ -47,7 +47,7 @@ def main():
             with offscreen(dpr=dpr) as app:
                 if theme == "dark":
                     app.setPalette(kiteDarkPalette())
-                window, view, panel, title, status, body = build_demo()
+                window, view, panel, title, status, body, _ = build_demo()
                 window.show()
                 view.setFocus()
                 app.processEvents()
@@ -56,15 +56,23 @@ def main():
                 def shot(label):
                     image = window.grab()
                     raster = image.toImage()
-                    edge = view.mapFromScene(panel.mapToScene(QPointF(-1, 70))).toPoint()
+                    edge = view.mapFromScene(panel.mapToScene(QPointF(-3, 70))).toPoint()
                     edge = view.viewport().mapTo(window, edge)
-                    assert raster.pixelColor(edge.x() * dpr, edge.y() * dpr) == QColor("#147b87")
+                    palette = panel.palette()
+                    outline = QPalette.Dark if panel.isActiveWindow() else QPalette.Midlight
+                    group = QPalette.Disabled if not panel.isEnabled() else palette.currentColorGroup()
+                    assert raster.pixelColor(edge.x() * dpr, edge.y() * dpr) == palette.color(group, outline)
                     point = view.mapFromScene(panel.mapToScene(QPointF(15, 95))).toPoint()
                     point = view.viewport().mapTo(window, point)
                     assert raster.pixelColor(point.x() * dpr, point.y() * dpr) == panel.palette().color(QPalette.Window)
                     shots.append((label, image))
 
                 shot("Rest")
+                scene = view.scene()
+                scene.setActiveWindow(panel)
+                shot("Active window")
+                scene.setActiveWindow(None)
+                shot("Inactive window")
                 center = view.mapFromScene(panel.mapToScene(QPointF(60, 33))).toPoint()
                 QTest.mouseMove(view.viewport(), center)
                 shot("Hover")
@@ -89,7 +97,7 @@ def main():
                 title.setLayoutDirection(Qt.RightToLeft)
                 title.setText("ملاحظات المسح")
                 shot("Right to left")
-                title.setText("Marsh survey notes for the east bank recorded after the second overnight inspection")
+                panel.setWindowTitle("Marsh survey notes for the east bank recorded after the second overnight inspection")
                 shot("Long title")
                 old = panel.pos()
                 caption = view.mapFromScene(panel.mapToScene(QPointF(52, -10))).toPoint()

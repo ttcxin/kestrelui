@@ -1378,7 +1378,8 @@ class QGraphicsScene(QObject):
             hits.append(item)
         return sorted(hits, key=QGraphicsItem._order_key)
 
-    def _draw(self, painter, mapping, exposed, viewport, background, foreground, device_exposed=None):
+    def _draw(self, painter, mapping, exposed, viewport, background, foreground, device_exposed=None,
+              *, frame_style_widget=None):
         base = painter.worldTransform()
         initial_opacity = painter.opacity()
         painter.save()
@@ -1388,6 +1389,8 @@ class QGraphicsScene(QObject):
         finally:
             painter.restore()
         option = QStyleOptionGraphicsItem()
+        if frame_style_widget is not None:
+            option._frame_style_widget = frame_style_widget
         app = QApplication.instance()
         if self._scene_palette is not None:
             option.palette = self.palette()

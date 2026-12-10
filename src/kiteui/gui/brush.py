@@ -5,14 +5,17 @@ import math
 from enum import IntEnum
 from functools import lru_cache
 
-import numpy as np
 import skia
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QPointF, Qt
 
 from .color import QColor
 from .image import QImage, QPixmap, _sampling
 from .transform import QTransform
+
+
+__getattr__, __dir__ = _exports(globals(), aliases={"np": ("numpy", None)}, wildcard=True)
 
 
 _GRADIENT_STYLES = (Qt.LinearGradientPattern, Qt.RadialGradientPattern, Qt.ConicalGradientPattern)
@@ -466,6 +469,8 @@ for _ in range(2):
 
 @lru_cache(maxsize=128)
 def _pattern_image(style, rgba, background):
+    import numpy as np
+
     fg = QColor.fromRgba(rgba).getRgb()
     bg = (0, 0, 0, 0) if background is None else QColor.fromRgba(background).getRgb()
     threshold = (60, 56, 40, 32, 24, 8, 4)
@@ -594,6 +599,8 @@ class QBrush:
         if self._gradient is not None:
             return all(c.alpha() == 255 for _, c in self._gradient.stops())
         if self._texture is not None:
+            import numpy as np
+
             return not self._texture.hasAlphaChannel() or bool(np.all(self._texture._rgba()[..., 3] == 255))
         return False
 
@@ -624,6 +631,8 @@ class QBrush:
             return True
         if self._texture is None or other._texture is None:
             return False
+        import numpy as np
+
         return (self._texture.size() == other._texture.size()
                 and self._texture.devicePixelRatio() == other._texture.devicePixelRatio()
                 and np.array_equal(self._texture._rgba(), other._texture._rgba()))

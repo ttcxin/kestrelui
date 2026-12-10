@@ -618,6 +618,10 @@ See the [theme switcher](../examples/theme_switcher.py), the
 - Graphics windows use Kite-drawn frames and item-local resize hit areas.
   Decoration metrics can differ from other styles. A custom frame can override
   `paintWindowFrame()` and `windowFrameSectionAt()`.
+- The default graphics window frame uses the scene or item's palette, with
+  background, foreground, border color and font overrides from the observing
+  `QGraphicsView` stylesheet. The standard close glyph follows
+  `WindowCloseButtonHint` and sends the item's regular close event.
 - Graphics-widget shortcut registration supports single chords in the active
   scene. A graphics proxy forwards input through the embedded widget tree.
   Embedded native surfaces need a platform window and cannot be drawn as items.

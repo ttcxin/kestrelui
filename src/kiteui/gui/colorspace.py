@@ -6,12 +6,15 @@ import math
 import struct
 import zlib
 
-import numpy as np
 import skia
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QByteArray
 
 from .color import QColor
+
+
+__getattr__, __dir__ = _exports(globals(), aliases={"np": ("numpy", None)}, wildcard=True)
 
 
 class _Named(IntEnum):
@@ -131,6 +134,8 @@ def _png_profile(data):
 
 
 def _export_profile(color_space):
+    import numpy as np
+
     if color_space.isSRGB():
         return _srgb_profile()
     tile = np.zeros((1, 1, 4), np.uint8)
@@ -145,6 +150,8 @@ def _named_profile(named):
 
 
 def _custom_gamut(points):
+    import numpy as np
+
     def xyz(point):
         x, y = point.x(), point.y()
         if y <= 0 or not math.isfinite(x + y):
@@ -185,6 +192,9 @@ class QColorSpace:
             self._matrix = _GAMUTS.get(self._primaries)
             self._transfer, self._gamma = self._curve_args(*args[1:])
         elif len(args) in (5, 6):
+            import numpy as np
+
+
             try:
                 self._matrix = _custom_gamut(args[:4])
             except (ValueError, np.linalg.LinAlgError):
@@ -325,6 +335,8 @@ class QColorTransform:
         return not self._source.isValid() or not self._target.isValid() or self._source == self._target
 
     def _rgba(self, data):
+        import numpy as np
+
         if self.isIdentity():
             return data
         pixels = skia.Image.fromarray(np.ascontiguousarray(data), skia.kRGBA_8888_ColorType,
@@ -334,6 +346,8 @@ class QColorTransform:
 
     def map(self, color):
         """Convert a QColor or packed ARGB value to the destination profile."""
+        import numpy as np
+
         packed = not isinstance(color, QColor)
         source = QColor.fromRgba(color) if packed else color
         if self.isIdentity() or not source.isValid():
