@@ -284,7 +284,9 @@ class QWidgetItem(QLayoutItem):
             if requested >= 0:
                 hint = minimum_hint = requested
         minimum = (minimum_hint if shrink else hint) if not ignore else 0
-        minimum = min(explicit_minimum or minimum, maximum)
+        app = getattr(widget, "_app", None)
+        strut = _dimension(app._global_strut, axis) if app is not None else 0
+        minimum = min(max(explicit_minimum or minimum, strut), maximum)
         hint = _bounded(0 if ignore else max(hint, minimum_hint), minimum, maximum)
         if not grow:
             maximum = hint

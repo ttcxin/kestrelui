@@ -5,7 +5,8 @@ from threading import RLock
 import weakref
 
 from .qt import Qt
-from .eventloop import QEventLoop, _current_data, _routing_lock
+from .eventloop import _current_data, _routing_lock
+from .localeventloop import QEventLoop
 from .events import QEvent
 from .object import QObject
 from .signals import Signal
@@ -22,10 +23,15 @@ class QCoreApplication(QObject):
     _organization_domain = ""
     _version = ""
     _library_paths = None
+    _setuid_allowed = False
 
     aboutToQuit = Signal()
 
     def __init__(self, argv):
+        import os
+
+        if hasattr(os, "geteuid") and os.getuid() != os.geteuid() and not self.isSetuidAllowed():
+            raise RuntimeError("setuid applications require explicit opt-in")
         with QCoreApplication._instance_lock:
             if self.instance() is not None:
                 raise RuntimeError("a QCoreApplication already exists")
@@ -38,6 +44,17 @@ class QCoreApplication(QObject):
             self._default_dispatcher = self._thread_data.dispatcher
             QCoreApplication._closing = False
             QCoreApplication._instance_ref = weakref.ref(self)
+
+
+    @staticmethod
+    def isSetuidAllowed():
+        """Return whether startup with a different effective user is permitted."""
+        return QCoreApplication._setuid_allowed
+
+    @staticmethod
+    def setSetuidAllowed(allow):
+        """Opt in to constructing an application from a setuid process."""
+        QCoreApplication._setuid_allowed = bool(allow)
 
     @staticmethod
     def instance():

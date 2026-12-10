@@ -203,7 +203,7 @@ class ComboPopup(QWidget):
         view = combo._item_view
         if view is None:
             return False
-        index = view.model().index(row, 0)
+        index = combo._model_index(row)
         delegate = view.itemDelegate(index)
         if delegate is None or delegate is combo._default_item_delegate:
             return False

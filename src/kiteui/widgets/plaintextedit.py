@@ -3,7 +3,7 @@
 from enum import IntEnum
 from weakref import ref
 
-from kiteui.core import QEvent, QMimeData, QPoint, QRect, QSize, Qt, QTimer, Signal
+from kiteui.core import QEvent, QMimeData, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
 from kiteui.gui import QDrag, QPainter, QPalette, QTextCursor, QTextDocument, QTextDocumentFragment, QTextOption
 from kiteui.gui.accessible import QAccessible as _Accessible
 from kiteui.gui.accessible import QAccessibleTextCursorEvent, QAccessibleTextSelectionEvent
@@ -48,6 +48,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             parent, text = text, ""
         super().__init__(parent)
         self._view_ref = ref(self)
+        self._interaction_flags = Qt.TextEditorInteraction
+        self._interaction_explicit = False
         self._read_only = self._overwrite = self._tab_focus = self._center_on_scroll = False
         self._background_visible = False
         self._placeholder = ""
@@ -331,6 +333,28 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         self._word_wrap = QTextOption.WrapMode(mode)
         self._set_document_wrap()
 
+
+    def documentTitle(self):
+        """Return the title stored in the current document."""
+        return self._doc.metaInformation(QTextDocument.DocumentTitle)
+
+    def setDocumentTitle(self, title):
+        """Set the current document's title."""
+        self._doc.setMetaInformation(QTextDocument.DocumentTitle, title)
+
+    def textInteractionFlags(self):
+        """Return the current text editing, selection and link policies."""
+        return self._interaction_flags
+
+    def setTextInteractionFlags(self, flags):
+        """Apply the requested input and selection policy to this editor."""
+        flags = Qt.TextInteractionFlags(flags)
+        type(self).setReadOnly(self, not bool(flags & Qt.TextEditable))
+        self._interaction_flags = flags
+        self._interaction_explicit = True
+        self.setFocusPolicy(Qt.StrongFocus if flags & (Qt.TextEditable | Qt.TextSelectableByKeyboard)
+                            else Qt.ClickFocus if flags & Qt.TextSelectableByMouse else Qt.NoFocus)
+
     def isReadOnly(self):
         """Return whether user edits are disabled."""
         return self._read_only
@@ -339,6 +363,10 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         """Enable or disable user edits while retaining navigation and copying."""
         if self._read_only != bool(readOnly):
             self._read_only = bool(readOnly)
+            if self._read_only:
+                self._interaction_flags &= ~Qt.TextEditable
+            else:
+                self._interaction_flags |= Qt.TextEditable
             self._preedit = ""
             self.setAttribute(Qt.WA_InputMethodEnabled, not self._read_only)
             self._refresh()
@@ -661,6 +689,9 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
     def keyPressEvent(self, event):
         """Handle editing, Unicode navigation, shortcuts and line scrolling."""
         key, mods = event.key(), event.modifiers()
+        if self._interaction_explicit and not self._interaction_flags & (
+                Qt.TextEditable | Qt.TextSelectableByKeyboard | Qt.LinksAccessibleByKeyboard):
+            return super().keyPressEvent(event)
         shift = bool(mods & Qt.ShiftModifier)
         ctrl = bool(mods & Qt.ControlModifier)
         action = command(event)
@@ -726,7 +757,14 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             option = QStyleOption()
             option.initFrom(self)
             option.rect = self.viewport().rect()
+            context = None
+            if isinstance(self, QPlainTextEdit) and type(self).getPaintContext is not QPlainTextEdit.getPaintContext:
+                context = type(self).getPaintContext(self)
+                option.palette = context.palette
+                option._editor_paint_context = context
             with QPainter(self.viewport()) as painter:
+                if context is not None and not context.clip.isEmpty():
+                    painter.setClipRect(context.clip, Qt.IntersectClip)
                 self.style().drawPrimitive(TEXT_EDIT_CONTENTS, option, painter, self)
                 if self._drop_cursor is not None:
                     caret = self.cursorRect(self._drop_cursor)
@@ -755,6 +793,9 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
             return
         self._dragged = False
         self._press_point = event.pos()
+        if self._interaction_explicit and not self._interaction_flags & (Qt.TextEditable | Qt.TextSelectableByMouse):
+            event.setAccepted(bool(self._interaction_flags & Qt.LinksAccessibleByMouse))
+            return
         point = event.pos()
         cursor = self.cursorForPosition(point)
         previous, self._double_click = self._double_click, None
@@ -777,7 +818,8 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
         event.accept()
 
     def _mouse_double(self, event):
-        if event.button() != Qt.LeftButton:
+        if event.button() != Qt.LeftButton or (self._interaction_explicit and
+                not self._interaction_flags & (Qt.TextEditable | Qt.TextSelectableByMouse)):
             event.ignore()
             return
         cursor = self.cursorForPosition(event.pos())
@@ -997,3 +1039,43 @@ class _TextEditor(_TextEditView, QAbstractScrollArea):
 
 class QPlainTextEdit(_TextEditor):
     """Edit plain text in a clipped, lazily laid out scroll-area viewport."""
+
+    def anchorAt(self, pos):
+        """Return the anchor under a point in viewport coordinates."""
+        pos = QPoint(pos)
+        cursor = type(self).cursorForPosition(self, pos)
+        rect = type(self).cursorRect(self, cursor)
+        if not rect.top() <= pos.y() <= rect.bottom():
+            return ""
+        if pos.x() < rect.left() and cursor.positionInBlock() > 0:
+            cursor.movePosition(QTextCursor.PreviousCharacter)
+        return cursor.charFormat().anchorHref()
+
+    def appendHtml(self, html):
+        """Append a paragraph parsed from supported HTML markup."""
+        self._append(QTextDocumentFragment.fromHtml(html))
+
+    def currentCharFormat(self):
+        """Return the character format at the caret or selection."""
+        return self._cursor.charFormat()
+
+    def setCurrentCharFormat(self, format):
+        """Replace the selected text or future insertion format."""
+        self._execute(self._cursor.setCharFormat, format)
+
+    def mergeCurrentCharFormat(self, modifier):
+        """Merge character properties into the selection or insertion format."""
+        self._execute(self._cursor.mergeCharFormat, modifier)
+
+    def getPaintContext(self):
+        """Return the document painting context for the visible editor."""
+        layout = self._doc.documentLayout()
+        caret = self._cursor.position() if self.hasFocus() and not self.isReadOnly() else -1
+        context = layout.PaintContext(palette=type(self).palette(self), cursorPosition=caret,
+                                      clip=QRectF(self.viewport().rect()))
+        context.selections = list(self._extra)
+        return context
+
+    def loadResource(self, type, name):
+        """Resolve a resource through this editor's document."""
+        return self._doc.resource(type, name)

@@ -91,12 +91,16 @@ class QTextCursor:
         self._position = self._anchor = 0
         self._format = self._vertical_x = self._line_hint = self._view = None
         self._keep_on_insert = False
+        self._visual_navigation = False
+        self._copy_identity = object() if source is not None else None
         if isinstance(source, QTextCursor):
             self._document = source._document
             self._position, self._anchor = source._position, source._anchor
             self._format = None if source._format is None else QTextCharFormat(source._format)
             self._vertical_x, self._line_hint, self._view = source._vertical_x, source._line_hint, source._view
             self._keep_on_insert = source._keep_on_insert
+            self._copy_identity = source._copy_identity
+            self._visual_navigation = source._visual_navigation
         elif isinstance(source, QTextBlock):
             self._document = source.document()
             if self._document is not None:
@@ -105,6 +109,22 @@ class QTextCursor:
             self._document = source
         if self._document is not None:
             self._document._cursors.add(self)
+
+
+    def isCopyOf(self, other):
+        """Return whether the cursors still share an unmodified copy identity."""
+        return isinstance(other, QTextCursor) and self._copy_identity is other._copy_identity
+
+    def visualNavigation(self):
+        """Return whether cursor navigation skips invisible paragraphs."""
+        return self._visual_navigation
+
+    def setVisualNavigation(self, b):
+        """Choose whether block navigation skips hidden paragraphs."""
+        value = bool(b)
+        if value != self._visual_navigation:
+            self._copy_identity = object()
+            self._visual_navigation = value
 
     def isNull(self):
         """Return whether the cursor has no document."""
@@ -129,7 +149,7 @@ class QTextCursor:
     def swap(self, other):
         """Exchange the document, selection and movement state of two cursors."""
         fields = ("_document", "_position", "_anchor", "_format", "_vertical_x",
-                  "_line_hint", "_view", "_keep_on_insert")
+                  "_line_hint", "_view", "_keep_on_insert", "_copy_identity", "_visual_navigation")
         cursors = (self, other)
         for cursor in cursors:
             if cursor._document is not None:
@@ -160,6 +180,7 @@ class QTextCursor:
             self._move(int(pos), mode)
 
     def _move(self, position, mode, line=None, x=None):
+        self._copy_identity = object()
         self._position = position
         if mode != self.KeepAnchor:
             self._anchor = position
@@ -215,7 +236,7 @@ class QTextCursor:
 
     def _visible_neighbor(self, block, step):
         result = block.next() if step > 0 else block.previous()
-        while result.isValid() and not result.isVisible():
+        while self._visual_navigation and result.isValid() and not result.isVisible():
             result = result.next() if step > 0 else result.previous()
         return result
 

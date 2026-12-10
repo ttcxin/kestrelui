@@ -15,7 +15,7 @@ from ._textdoc_markup import _MD_GITHUB, _MD_NO_HTML, document_css_rules, parse_
 from .font import QFont
 from .textblock import QTextBlock
 from .textdocumentlayout import QTextDocumentLayout
-from .textformat import QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextListFormat
+from .textformat import QTextFormat, QTextBlockFormat, QTextCharFormat, QTextFrameFormat, QTextListFormat
 from .textobjects import QTextFrame, QTextList, QTextTable, _Cell
 from .textoption import QTextOption
 from .validator import QRegularExpression
@@ -134,6 +134,9 @@ class QTextDocument(QObject):
         self._enabled_undo = True
         self._undo = []
         self._redo = []
+        self._revision_number = int(bool(text))
+        for record in self._records:
+            record.revision = self._revision_number
         self._revision = self._clean = object()
         self._depth = 0
         self._command = None
@@ -182,13 +185,45 @@ class QTextDocument(QObject):
             return 0
         return self._object_ids.setdefault(key, len(self._object_ids) + 1)
 
+
+    def createObject(self, format):
+        """Create a text list, table or frame for a supported object format."""
+        key = getattr(self, "_creating_text_object", None)
+        if format.isListFormat():
+            return QTextList(self, key)
+        if format.objectType() == QTextFormat.TableObject:
+            return QTextTable(self, key)
+        if format.isFrameFormat():
+            return QTextFrame(self, key)
+        return None
+
+    def revision(self):
+        """Return the number of revisions applied to the document."""
+        return self._revision_number
+
+    def availableUndoSteps(self):
+        """Return the number of reversible edits in the undo history."""
+        return sum(len(command.changes) for command in self._undo)
+
+    def availableRedoSteps(self):
+        """Return the number of edits currently available to reapply."""
+        return sum(len(command.changes) for command in self._redo)
+
     def _object_for(self, node):
         if node is None:
             return self._root_frame
         index = self._object_index(node.key)
         if index not in self._objects:
-            cls = QTextTable if node.rows else QTextList if isinstance(node.format, QTextListFormat) else QTextFrame
-            self._objects[index] = cls(self, node.key)
+            previous = getattr(self, "_creating_text_object", None)
+            self._creating_text_object = node.key
+            try:
+                obj = type(self).createObject(self, node.format)
+            finally:
+                self._creating_text_object = previous
+            if obj is None:
+                cls = QTextTable if node.rows else QTextList if isinstance(node.format, QTextListFormat) else QTextFrame
+                obj = cls(self, node.key)
+            self._objects[index] = obj
         return self._objects[index]
 
     def object(self, objectIndex):
@@ -317,6 +352,9 @@ class QTextDocument(QObject):
         old, new = (change.after, change.before) if reverse else (change.before, change.after)
         index = change.index
         records = self._records
+        self._revision_number += 1
+        old_members = [(record, record.data.listing, record.data.block_format())
+                       for record in records[index:index + len(old)] if record.data.listing is not None]
         structural = len(old) != len(new) or any(a.path != b.path or a.listing is not b.listing for a, b in zip(old, new))
         if structural:
             self._structure_cache = None
@@ -345,9 +383,33 @@ class QTextDocument(QObject):
             for i in range(index + len(new), len(records)):
                 records[i].number = i
             self._positions = Positions(records)
+        updated = records[index:index + len(new)]
+        for record in updated:
+            record.revision = self._revision_number
+            record.line_count = None
         if hasattr(self._layout, "_records_changed"):
             self._layout._records_changed(index, len(new), structural)
+        if old_members or any(record.data.listing is not None for record in updated):
+            self._notify_block_groups(old_members, updated)
         return index, len(new)
+
+
+    def _notify_block_groups(self, old_members, updated):
+        previous = {record: (listing, fmt) for record, listing, fmt in old_members}
+        current = {record: record.data.listing for record in updated if record.data.listing is not None}
+        for record, (listing, fmt) in previous.items():
+            now = current.get(record)
+            group = self._object_for(listing)
+            block = QTextBlock(self, record)
+            if now is None or now.key is not listing.key:
+                type(group).blockRemoved(group, block)
+            elif fmt != record.data.block_format() or now.format != listing.format:
+                type(group).blockFormatChanged(group, block)
+        for record, listing in current.items():
+            old = previous.get(record)
+            if old is None or old[0].key is not listing.key:
+                group = self._object_for(listing)
+                type(group).blockInserted(group, QTextBlock(self, record))
 
     def _adjust_cursors(self, position, removed, added, retained=()):
         moved = {}

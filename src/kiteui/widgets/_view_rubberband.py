@@ -27,7 +27,9 @@ class _ViewRubberBand:
         x, y = sorted((self.origin.x(), point.x())), sorted((self.origin.y(), point.y()))
         rect = QRect(x[0], y[0], x[1] - x[0] + 1, y[1] - y[0] + 1)
         self.band.setGeometry(rect)
-        self.band.show()
+        visible = getattr(type(view), "isSelectionRectVisible", None)
+        if visible is None or visible(view):
+            self.band.show()
         width = view.viewport().width()
         xoffset, yoffset = view._offsets(width)
         selected = QItemSelection()

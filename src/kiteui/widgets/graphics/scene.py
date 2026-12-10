@@ -10,7 +10,7 @@ from weakref import WeakSet
 import skia
 
 from kiteui.core import QObject, QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, Signal
-from kiteui.gui import QBrush, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
+from kiteui.gui import QBrush, QFont, QPalette, QPainter, QPainterPath, QPixmap, QPolygonF, QPrinter, QTransform
 from kiteui.gui.events import QFocusEvent
 
 from ..application import QApplication
@@ -25,7 +25,21 @@ from .text import QGraphicsTextItem
 
 _RECT_PAINT = QGraphicsRectItem.paint
 _RECT_BOUNDS = QGraphicsRectItem.boundingRect
-_MOUSE_HANDLERS = {
+_SCENE_HANDLERS = {
+
+    QEvent.GraphicsSceneWheel: "wheelEvent",
+    QEvent.GraphicsSceneContextMenu: "contextMenuEvent",
+    QEvent.GraphicsSceneDragEnter: "dragEnterEvent",
+    QEvent.GraphicsSceneDragMove: "dragMoveEvent",
+    QEvent.GraphicsSceneDragLeave: "dragLeaveEvent",
+    QEvent.GraphicsSceneDrop: "dropEvent",
+    QEvent.GraphicsSceneHelp: "helpEvent",
+    QEvent.FocusIn: "focusInEvent",
+    QEvent.FocusOut: "focusOutEvent",
+    QEvent.KeyPress: "keyPressEvent",
+    QEvent.KeyRelease: "keyReleaseEvent",
+    QEvent.InputMethod: "inputMethodEvent",
+
     QEvent.GraphicsSceneMousePress: "mousePressEvent",
     QEvent.GraphicsSceneMouseMove: "mouseMoveEvent",
     QEvent.GraphicsSceneMouseRelease: "mouseReleaseEvent",
@@ -170,7 +184,17 @@ class QGraphicsScene(QObject):
         self._selection_area = QPainterPath()
         self._selection_depth = 0
         self._selection_pending = False
-        self._focus_item = None
+        self._focus_item = self._last_focus_item = None
+        self._has_scene_focus = False
+        self._active_views = WeakSet()
+        self._active_panel = None
+        self._focus_on_touch = True
+        self._minimum_render_size = 0.
+        self._scene_font = self._scene_palette = self._scene_style = None
+        self._drop_target = None
+        self._shortcut_items = {}
+        self._action_widgets = {}
+        self._modal_panels = set()
         self._sticky_focus = False
         self._grabs = {"mouse": [], "keyboard": []}
         self._drag_items = {}
@@ -187,6 +211,330 @@ class QGraphicsScene(QObject):
                 QGraphicsView.setScene(view, None)
             self.clear()
         super()._destroy()
+
+
+    def advance(self):
+        """Run the prepare and commit phases for every item in the scene."""
+        members = tuple(self._members)
+        for phase in (0, 1):
+            for item in members:
+                if item._scene is self:
+                    type(item).advance(item, phase)
+
+    def font(self):
+        """Return the scene's explicit font or the current application font."""
+        return QFont(self._scene_font or (QApplication.font() if QApplication.instance() else QFont()))
+
+    def setFont(self, font):
+        """Set the inherited graphics-widget font and notify affected items."""
+        self._scene_font = QFont(font)
+        self._notify_widgets(QEvent.FontChange)
+
+    def palette(self):
+        """Return the scene's explicit palette or the current application palette."""
+        return QPalette(self._scene_palette or (QApplication.palette() if QApplication.instance() else QPalette()))
+
+    def setPalette(self, palette):
+        """Set the inherited graphics-widget palette and request repainting."""
+        self._scene_palette = QPalette(palette)
+        self._notify_widgets(QEvent.PaletteChange)
+
+    def style(self):
+        """Return the scene's style or the application style."""
+        return self._scene_style or (QApplication.style() if QApplication.instance() else None)
+
+    def setStyle(self, style):
+        """Choose the style used by unstyled graphics widgets."""
+        self._scene_style = style
+        self._notify_widgets(QEvent.StyleChange)
+
+    def _notify_widgets(self, kind):
+        for item in tuple(self._members):
+            if item._scene is self and item.isWidget():
+                item.sceneEvent(QEvent(kind))
+        self.update()
+
+    def minimumRenderSize(self):
+        """Return the minimum projected width or height required for drawing."""
+        return self._minimum_render_size
+
+    def setMinimumRenderSize(self, size):
+        """Skip items that project smaller than this pixel threshold."""
+        self._minimum_render_size = float(size)
+        self.update()
+
+    def focusOnTouch(self):
+        """Return whether a touch-generated pointer press may change focus."""
+        return self._focus_on_touch
+
+    def setFocusOnTouch(self, enabled):
+        """Choose whether a touch-generated pointer press may change focus."""
+        self._focus_on_touch = bool(enabled)
+
+    def isActive(self):
+        """Return whether an observing view currently activates this scene."""
+        return bool(self._active_views)
+
+    def activePanel(self):
+        """Return the scene's current activation panel when a view is active."""
+        return self._active_panel if self.isActive() else None
+
+    def setActivePanel(self, item):
+        """Change which panel receives window activation and focus."""
+        if item is not None and (item._scene is not self or not item.isPanel() or not item.isVisible()):
+            return
+        old = self._active_panel
+        if old is item:
+            return
+        self._active_panel = item
+        if old is not None:
+            self.sendEvent(old, QEvent(QEvent.WindowDeactivate))
+        if item is not None:
+            self.sendEvent(item, QEvent(QEvent.WindowActivate))
+        if self._focus_item is not None and self._focus_item.panel() is not item:
+            self.setFocusItem(None)
+        self.update()
+
+    def activeWindow(self):
+        """Return the active panel if it is a graphics window."""
+        panel = self.activePanel()
+        return panel if panel is not None and panel.isWindow() else None
+
+    def setActiveWindow(self, widget):
+        """Activate a graphics window belonging to this scene."""
+        if widget is None or widget.isWindow():
+            self.setActivePanel(widget)
+
+    def _blocking_panel(self, item):
+        for panel in sorted(self._modal_panels, key=QGraphicsItem._order_key, reverse=True):
+            modality = panel._panel_modality
+            if not modality or not panel.isPanel() or not panel.isVisible() or not panel.isEnabled():
+                continue
+            if item is panel or panel.isAncestorOf(item):
+                continue
+            enclosing = panel._parent_item
+            if modality == panel.SceneModal or enclosing is not None and (
+                    enclosing is item or enclosing.isAncestorOf(item)):
+                return panel
+        return None
+
+    def _enforce_modal_panel(self):
+        if self._focus_item is not None and self._blocking_panel(self._focus_item) is not None:
+            self.setFocusItem(None)
+        for kind in self._grabs:
+            for item, _ in tuple(self._grabs[kind]):
+                if self._blocking_panel(item) is not None:
+                    self._remove_grabber(kind, item)
+
+    def hasFocus(self):
+        """Return whether the scene currently owns keyboard focus."""
+        return self._has_scene_focus
+
+    def setFocus(self, focusReason=Qt.OtherFocusReason):
+        """Give the scene keyboard focus and restore its last eligible item."""
+        if not self._has_scene_focus:
+            QApplication.sendEvent(self, QFocusEvent(QEvent.FocusIn, focusReason))
+
+    def clearFocus(self):
+        """Clear scene focus while remembering the last focused item."""
+        if self._has_scene_focus or self._focus_item is not None:
+            QApplication.sendEvent(self, QFocusEvent(QEvent.FocusOut, Qt.OtherFocusReason))
+
+    def focusInEvent(self, event):
+        """Restore focused-item delivery when entering the scene."""
+        self._has_scene_focus = True
+        if self._focus_item is None:
+            self.setFocusItem(self._last_focus_item, event.reason())
+        if self._focus_item is None and event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
+            self.focusNextPrevChild(event.reason() == Qt.TabFocusReason)
+        event.accept()
+
+    def focusOutEvent(self, event):
+        """Remember and release the focused item when leaving the scene."""
+        self._has_scene_focus = False
+        if self._focus_item is not None:
+            self._last_focus_item = self._focus_item
+        self.setFocusItem(None, event.reason())
+        event.accept()
+
+    def focusNextPrevChild(self, next):
+        """Move focus among eligible graphics widgets in scene tab order."""
+        from .layouts import QGraphicsWidget
+
+        widgets = [item for item in self._members if isinstance(item, QGraphicsWidget)
+                   and item.focusPolicy() & Qt.TabFocus and item.isVisible() and item.isEnabled()
+                   and self._blocking_panel(item) is None]
+        if not widgets:
+            return False
+        for item in tuple(widgets):
+            successor = item._tab_next
+            if successor in widgets and successor is not item:
+                widgets.remove(successor)
+                widgets.insert(widgets.index(item) + 1, successor)
+        focus = self._focus_item
+        step = 1 if next else -1
+        index = widgets.index(focus) + step if focus in widgets else (0 if next else -1)
+        widget = widgets[index % len(widgets)]
+        self.setFocusItem(widget, Qt.TabFocusReason if next else Qt.BacktabFocusReason)
+        return True
+
+    def _send_keyboard_event(self, event):
+        item = self._grabber("keyboard") or self._focus_item
+        event.setAccepted(item is not None)
+        if item is not None and not self.sendEvent(item, event):
+            event.ignore()
+
+    def keyPressEvent(self, event):
+        """Send keys to the grabber or focus item and handle unclaimed Tab."""
+        if self._activate_shortcut(event):
+            return
+        self._send_keyboard_event(event)
+        if not event.isAccepted() and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
+            event.setAccepted(self.focusNextPrevChild(event.key() == Qt.Key_Tab
+                                                      and not event.modifiers() & Qt.ShiftModifier))
+
+    def _activate_shortcut(self, event):
+        from kiteui.gui import QKeySequence
+
+        pressed = event.key() | int(event.modifiers())
+        matches = []
+        actions = []
+        for widget in tuple(self._action_widgets):
+            if not widget.isVisible() or not widget.isEnabled():
+                continue
+            if self._blocking_panel(widget) is not None:
+                continue
+            for action in widget._graphics_actions:
+                if (action not in actions and action.isEnabled() and action.isVisible()
+                        and (not event.isAutoRepeat() or action.autoRepeat())
+                        and widget._matches_shortcut_context(action.shortcutContext())
+                        and any(key.count() == 1 and int(key[0]) == pressed for key in action.shortcuts())):
+                    actions.append(action)
+        for shortcut_id, entry in tuple(self._shortcut_items.items()):
+            widget, key, context, enabled, repeat = entry
+            if (enabled and (repeat or not event.isAutoRepeat()) and widget.isVisible() and widget.isEnabled()
+                    and self._blocking_panel(widget) is None and widget._matches_shortcut_context(context)
+                    and key.count() == 1 and int(key[0]) == pressed):
+                matches.append((widget, key, shortcut_id))
+        if not matches and not actions:
+            return False
+        if len(actions) == 1 and not matches:
+            actions[0].trigger()
+        if matches:
+            widget, key, shortcut_id = matches[0]
+            from kiteui.gui.events import QShortcutEvent
+
+            self.sendEvent(widget, QShortcutEvent(QKeySequence(key), shortcut_id, len(matches) + len(actions) > 1))
+        event.accept()
+        return True
+
+    def keyReleaseEvent(self, event):
+        """Send key release to the grabber or focus item."""
+        self._send_keyboard_event(event)
+
+    def inputMethodEvent(self, event):
+        """Send committed and preedit text to the focus item."""
+        item = self._focus_item
+        event.setAccepted(item is not None and bool(item._flags & item.ItemAcceptsInputMethod))
+        if event.isAccepted() and not self.sendEvent(item, event):
+            event.ignore()
+
+    def inputMethodQuery(self, query):
+        """Query input-method state, mapping item rectangles into scene coordinates."""
+        item = self._focus_item
+        if item is None:
+            return None
+        result = type(item).inputMethodQuery(item, query)
+        return item.mapRectToScene(QRectF(result)) if isinstance(result, (QRect, QRectF)) else result
+
+    def _positioned_event(self, event, targets):
+        viewport = event.widget()
+        view = viewport.parentWidget() if viewport is not None else None
+        for item in targets:
+            if item is None or not item.isEnabled() or self._blocking_panel(item) is not None:
+                continue
+            if view in self._views:
+                mapping = view.viewportTransform()
+                position = item.deviceTransform(mapping).inverted()[0].map(mapping.map(event.scenePos()))
+            else:
+                position = item.mapFromScene(event.scenePos())
+            event.setPos(position)
+            event.accept()
+            try:
+                if self.sendEvent(item, event) and event.isAccepted():
+                    return item
+            finally:
+                event.setPos(event.scenePos())
+        event.ignore()
+        return None
+
+    def _event_items(self, event):
+        viewport = event.widget()
+        view = viewport.parentWidget() if viewport is not None else None
+        if view in self._views:
+            return view.items(view.viewportTransform().map(event.scenePos()))
+        return self.items(event.scenePos())
+
+    def wheelEvent(self, event):
+        """Offer scrolling to the topmost eligible item under the pointer."""
+        self._positioned_event(event, self._event_items(event))
+
+    def contextMenuEvent(self, event):
+        """Offer a context request to hit items or the keyboard focus item."""
+        targets = [self._focus_item] if event.reason() == event.Keyboard else self._event_items(event)
+        self._positioned_event(event, targets)
+
+    def dragEnterEvent(self, event):
+        """Begin a scene drag and allow movement between items."""
+        if getattr(event, "_view_dispatch", None) is not None:
+            self._dispatch_view_pointer(event)
+        else:
+            self._drop_target = None
+            event.accept()
+
+    def dragMoveEvent(self, event):
+        """Retarget the drag as it crosses items accepting drops."""
+        from .events import QGraphicsSceneDragDropEvent
+
+        if getattr(event, "_view_dispatch", None) is not None:
+            self._dispatch_view_pointer(event)
+            return
+        previous = self._drop_target
+        target = None
+        for item in self._event_items(event):
+            if not item.acceptDrops():
+                continue
+            if item is previous:
+                target = item
+                break
+            enter = QGraphicsSceneDragDropEvent(QEvent.GraphicsSceneDragEnter)
+            enter.__dict__.update(event.__dict__)
+            enter._type = QEvent.GraphicsSceneDragEnter
+            if self._positioned_event(enter, (item,)) is not None:
+                target = item
+                event.setDropAction(enter.dropAction())
+                break
+        if target is not previous and previous is not None:
+            leave = QGraphicsSceneDragDropEvent(QEvent.GraphicsSceneDragLeave)
+            self.sendEvent(previous, leave)
+        self._drop_target = target
+        self._positioned_event(event, (target,))
+
+    def dragLeaveEvent(self, event):
+        """Notify the current target that the drag left the scene."""
+        if getattr(event, "_view_dispatch", None) is not None:
+            self._dispatch_view_pointer(event)
+            return
+        target, self._drop_target = self._drop_target, None
+        self._positioned_event(event, (target,))
+
+    def dropEvent(self, event):
+        """Deliver the drop to the current accepting target."""
+        if getattr(event, "_view_dispatch", None) is not None:
+            self._dispatch_view_pointer(event)
+            return
+        target, self._drop_target = self._drop_target, None
+        self._positioned_event(event, (target,))
 
     def sceneRect(self):
         """Return the explicit scene rect or the accumulated item extent."""
@@ -268,6 +616,8 @@ class QGraphicsScene(QObject):
             member._index_order = self._next_order
             member._stack_cache = None
             self._members[member] = None
+            if member._panel_modality:
+                self._modal_panels.add(member)
             if deferred:
                 self._needs_index[member] = None
             else:
@@ -275,6 +625,13 @@ class QGraphicsScene(QObject):
             if member._selected:
                 self._selection_changed(member)
             member.itemChange(member.ItemSceneHasChanged, self)
+            if member.isWidget():
+                self._shortcut_items.update(member._pending_shortcuts)
+                member._pending_shortcuts.clear()
+                if member._graphics_actions:
+                    self._action_widgets[member] = None
+            if member._requested_active or (member.isPanel() and self._active_panel is None):
+                self.setActivePanel(member.panel())
         self._schedule_change()
 
     def addItem(self, item):
@@ -298,6 +655,18 @@ class QGraphicsScene(QObject):
             if member not in self._members:
                 continue
             member.clearFocus()
+            if self._last_focus_item is member:
+                self._last_focus_item = None
+            if self._active_panel is member:
+                self.setActivePanel(None)
+            if self._drop_target is member:
+                self._drop_target = None
+            if member.isWidget():
+                self._action_widgets.pop(member, None)
+                member._pending_shortcuts.clear()
+                for shortcut_id, entry in tuple(self._shortcut_items.items()):
+                    if entry[0] is member:
+                        member._pending_shortcuts[shortcut_id] = self._shortcut_items.pop(shortcut_id)
             member.ungrabMouse()
             member.ungrabKeyboard()
             if self._hover_item is member:
@@ -308,6 +677,7 @@ class QGraphicsScene(QObject):
             self._needs_index.pop(member, None)
             self._unscaled.discard(member)
             del self._members[member]
+            self._modal_panels.discard(member)
             if member in self._scene_selected:
                 self._scene_selected.pop(member)
                 self._selection_pending = True
@@ -751,8 +1121,11 @@ class QGraphicsScene(QObject):
 
     def setFocusItem(self, item, reason=Qt.OtherFocusReason):
         """Move keyboard focus to a visible and focusable scene item."""
+        if item is not None:
+            item = item._resolved_focus_proxy()
         if item is not None and (item._scene is not self or not item._flags & item.ItemIsFocusable
-                                 or not item.isEnabled() or not item.isVisible()):
+                                 or not item.isEnabled() or not item.isVisible()
+                                 or self._blocking_panel(item) is not None):
             return
         old = self._focus_item
         if item is old:
@@ -813,8 +1186,14 @@ class QGraphicsScene(QObject):
         event.ignore()
 
     def event(self, event):
-        """Dispatch scene mouse events to the corresponding virtual handler."""
-        handler = _MOUSE_HANDLERS.get(event.type())
+        """Dispatch scene input and focus events to the corresponding virtual handler."""
+        handler = _SCENE_HANDLERS.get(event.type())
+        if event.type() == QEvent.InputMethodQuery:
+            for query in Qt.InputMethodQuery:
+                if query.value > 0 and query.value.bit_count() == 1 and event.queries() & query:
+                    event.setValue(query, type(self).inputMethodQuery(self, query))
+            event.accept()
+            return True
         if handler is None:
             return super().event(event)
         getattr(type(self), handler)(self, event)
@@ -845,8 +1224,9 @@ class QGraphicsScene(QObject):
 
     def sendEvent(self, item, event):
         """Run installed scene filters, then deliver the event to an item."""
-        if item._scene is not self or not item.isEnabled() and event.type() not in (
-                QEvent.FocusOut, QEvent.UngrabMouse, QEvent.UngrabKeyboard):
+        if item._scene is not self or (
+                not item.isEnabled() and event.type() not in (
+                    QEvent.FocusOut, QEvent.UngrabMouse, QEvent.UngrabKeyboard)):
             return False
         for receiver in _ancestors(item):
             if receiver._filter_child_events and receiver.sceneEventFilter(item, event):
@@ -991,6 +1371,10 @@ class QGraphicsScene(QObject):
                     continue
             if item._parent_item is not None and not self._hit_enabled(item):
                 continue
+            if self._minimum_render_size > 0:
+                projected = item.deviceTransform(mapping).mapRect(cache[2])
+                if min(projected.width(), projected.height()) < self._minimum_render_size:
+                    continue
             hits.append(item)
         return sorted(hits, key=QGraphicsItem._order_key)
 
@@ -1005,7 +1389,9 @@ class QGraphicsScene(QObject):
             painter.restore()
         option = QStyleOptionGraphicsItem()
         app = QApplication.instance()
-        if viewport is not None:
+        if self._scene_palette is not None:
+            option.palette = self.palette()
+        elif viewport is not None:
             option.palette = viewport.palette()
         elif app is not None:
             option.palette = app.palette()
@@ -1110,6 +1496,10 @@ class QGraphicsScene(QObject):
         option.exposedRect = QRectF(bounds)
         if item._flags & item.ItemUsesExtendedStyleOption:
             option.exposedRect = bounds.intersected(item.mapRectFromScene(exposed))
+        if item.isWidget():
+            type(item).initStyleOption(item, option)
+            if item.isWindow():
+                type(item).paintWindowFrame(item, painter, option, viewport)
         if item._cache_mode == item.NoCache or item.isSelected():
             item.paint(painter, option, viewport)
             return

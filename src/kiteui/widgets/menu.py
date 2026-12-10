@@ -2,12 +2,12 @@
 
 from bisect import bisect_right
 
-from kiteui.core import QEvent, QEventLoop, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
+from kiteui.core import QEvent, QEventLoop, QPoint, QRect, QSize, Qt, QTimer, Signal, QVariantAnimation, QEasingCurve
 from kiteui.gui import QFont, QFontMetrics, QKeySequence, QPainter
 
 from ._app_support import action_args, mnemonic, status_tip
 from .action import QAction
-from .style import QStyle, QStyleOption
+from .style import QStyle, QStyleOption, QStyleOptionMenuItem
 from .style.kite._menus import MENU_PANEL, discard_item_feedback
 from .widget import QWidget
 from .widgetaction import QWidgetAction
@@ -115,10 +115,45 @@ class QMenu(QWidget):
 
     def addSection(self, *args):
         """Append a labelled separator."""
+        return self.insertSection(None, *args)
+
+    def insertSection(self, before, *args):
+        """Insert a labelled separator with an optional icon."""
         action = action_args(self, args)
         action.setSeparator(True)
-        self.insertAction(None, action)
+        self.insertAction(before, action)
         return action
+
+    def columnCount(self):
+        """Return the number of displayed menu columns."""
+        return 1 if self.isVisible() else 0
+
+    def initStyleOption(self, option, action):
+        """Initialize a style option describing a menu action."""
+        option.initFrom(self)
+        option.rect = self.actionGeometry(action)
+        option.text = action.text()
+        option.icon = action.icon()
+        option.font = self._font_for(action)
+        option.menuRect = self.rect()
+        option.checked = action.isChecked()
+        option.checkType = (QStyleOptionMenuItem.Exclusive if action.actionGroup() is not None
+                            and action.actionGroup().isExclusive() else QStyleOptionMenuItem.NonExclusive
+                            ) if action.isCheckable() else QStyleOptionMenuItem.NotCheckable
+        option.menuItemType = (QStyleOptionMenuItem.Separator if action.isSeparator()
+                               else QStyleOptionMenuItem.SubMenu if action.menu() is not None
+                               else QStyleOptionMenuItem.DefaultItem if action is self._default
+                               else QStyleOptionMenuItem.Normal)
+        if not action.isEnabled():
+            option.state &= ~QStyle.State_Enabled
+        if action is self._active:
+            option.state |= QStyle.State_Selected
+
+    def setNoReplayFor(self, widget):
+        """Suppress replay of a popup-dismissal click to the given widget."""
+        from weakref import ref
+
+        self._no_replay_for = ref(widget) if widget is not None else None
 
     def clear(self):
         """Remove all actions and dispose of commands owned only by this menu."""
@@ -187,7 +222,11 @@ class QMenu(QWidget):
         if self._torn_menu is not None:
             self._torn_menu.close()
 
-    def _detach_menu(self):
+    def showTearOffMenu(self, pos=None):
+        """Open a detached copy of the menu at the chosen screen point."""
+        self._detach_menu(self._app._cursor_pos if pos is None else QPoint(pos))
+
+    def _detach_menu(self, position=None):
         if self._torn_menu is None:
             self._torn_menu = QMenu(self.title(), self)
             self._torn_menu._detached = True
@@ -195,7 +234,7 @@ class QMenu(QWidget):
         window = self._torn_menu
         window.clear()
         window.addActions([action for action in self.actions() if not isinstance(action, QWidgetAction)])
-        position = self.pos()
+        position = self.pos() if position is None else position
         self.hide()
         window.resize(window.sizeHint().boundedTo(self.screen().availableGeometry().size()))
         window.move(position)
@@ -678,6 +717,12 @@ class QMenu(QWidget):
         self._measure()
         option = QStyleOption()
         option.initFrom(self)
+        option._menu_style_options = {}
+        if type(self).initStyleOption is not QMenu.initStyleOption:
+            for action, _, _, _ in self._visible_rows():
+                item = QStyleOptionMenuItem()
+                type(self).initStyleOption(self, item, action)
+                option._menu_style_options[action] = item
         with QPainter(self) as painter:
             self.style().drawPrimitive(MENU_PANEL, option, painter, self)
 

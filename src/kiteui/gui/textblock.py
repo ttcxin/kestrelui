@@ -1,5 +1,9 @@
 """Handles to document paragraphs, their formatted fragments and visual lines."""
 
+from unicodedata import bidirectional
+
+from kiteui.core import Qt
+
 from ._textdoc_blocks import full_runs
 from .textformat import QTextBlockFormat, QTextCharFormat
 
@@ -125,16 +129,74 @@ class QTextBlock:
 
         return QTextLayout(self) if self.isValid() else None
 
+
+    def contains(self, position):
+        """Return whether the document position belongs to this paragraph."""
+        return self.isValid() and self.position() <= position < self.position() + self.length()
+
+    def revision(self):
+        """Return the revision recorded for this paragraph."""
+        return self._record.revision if self.isValid() else 0
+
+    def setRevision(self, rev):
+        """Set this paragraph's revision metadata."""
+        if self.isValid():
+            self._record.revision = int(rev)
+
+    def setLineCount(self, count):
+        """Set the number of visual lines reported for this paragraph."""
+        if self.isValid():
+            self._record.line_count = max(0, int(count))
+
+    def clearLayout(self):
+        """Invalidate cached line layout for this paragraph."""
+        if self.isValid():
+            self._record.line_count = None
+            self._document.documentLayout()._records_changed(self._record.number, 1, False)
+
+    def textDirection(self):
+        """Determine paragraph direction from explicit format or its first strong character."""
+        direction = self.blockFormat().layoutDirection()
+        if direction != Qt.LayoutDirectionAuto:
+            return direction
+        for character in self.text():
+            kind = bidirectional(character)
+            if kind in ("L", "R", "AL"):
+                return Qt.LeftToRight if kind == "L" else Qt.RightToLeft
+        direction = self._document.defaultTextOption().textDirection() if self.isValid() else Qt.LeftToRight
+        return Qt.RightToLeft if direction == Qt.RightToLeft else Qt.LeftToRight
+
+    def blockFormatIndex(self):
+        """Return the document index of the paragraph format."""
+        return self._document._format_index(self.blockFormat()) if self.isValid() else -1
+
+    def charFormatIndex(self):
+        """Return the document index of the paragraph character format."""
+        return self._document._format_index(self.charFormat()) if self.isValid() else -1
+
+    def textFormats(self):
+        """Return block-relative ranges for text character formatting."""
+        from .textlayout import QTextLayout
+
+        if not self.isValid():
+            return []
+        return [QTextLayout.FormatRange(run.start, run.end - run.start, QTextCharFormat(run.format))
+                for run in full_runs(self._record.data)]
+
     def lineCount(self):
         """Return the number of visual lines in this paragraph."""
-        return self._document.documentLayout()._line_count(self._record) if self.isValid() else 0
+        if not self.isValid():
+            return 0
+        if self._record.line_count is not None:
+            return self._record.line_count
+        return self._document.documentLayout()._line_count(self._record)
 
     def firstLineNumber(self):
         """Return the visual line number of the paragraph's first line."""
         if not self.isValid():
             return -1
-        layout = self._document.documentLayout()
-        return sum(layout._line_count(record) for record in self._document._records[:self.blockNumber()])
+        return sum(QTextBlock(self._document, record).lineCount()
+                   for record in self._document._records[:self.blockNumber()])
 
     def userState(self):
         """Return the user state, initially -1."""

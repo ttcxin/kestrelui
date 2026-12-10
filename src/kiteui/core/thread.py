@@ -4,7 +4,8 @@ from enum import IntEnum
 import threading
 from time import sleep
 
-from .eventloop import QEventLoop, ThreadData, _current_data, _local, _report_exception, _routing_lock
+from .eventloop import ThreadData, _current_data, _local, _report_exception, _routing_lock
+from .localeventloop import QEventLoop
 from .events import QEvent
 from .object import QObject
 from .signals import Signal

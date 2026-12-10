@@ -9,7 +9,8 @@ from time import monotonic
 from weakref import ref
 
 from .application import QCoreApplication
-from .eventloop import QEventLoop, _report_exception
+from .eventloop import _report_exception
+from .localeventloop import QEventLoop
 from .object import QObject
 from .qt import Qt
 from .thread import QMutex, QMutexLocker, QThread

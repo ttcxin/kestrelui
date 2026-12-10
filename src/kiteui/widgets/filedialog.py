@@ -1,12 +1,16 @@
 """Kite file and directory chooser built from standard item views."""
 
 from enum import IntEnum, IntFlag
+import json
 import os
 from os import path as _path
 import sys
 import re
 
-from kiteui.core import QDir, QEvent, QFileInfo, QStandardPaths, QStorageInfo, QStringListModel, Qt, Signal
+from kiteui.core import (
+    QByteArray, QDir, QEvent, QFileInfo, QMimeDatabase, QSaveFile, QStandardPaths,
+    QStorageInfo, QStringListModel, QUrl, Qt, QIODevice, Signal,
+)
 
 from kiteui.core.paths import _same_path
 
@@ -83,6 +87,10 @@ class QFileDialog(QDialog):
     currentChanged = Signal(str)
     directoryEntered = Signal(str)
     filterSelected = Signal(str)
+    currentUrlChanged = Signal(QUrl)
+    directoryUrlEntered = Signal(QUrl)
+    urlSelected = Signal(QUrl)
+    urlsSelected = Signal(list)
 
     def __init__(self, parent=None, caption="", directory="", filter=""):
         super().__init__(parent)
@@ -93,6 +101,11 @@ class QFileDialog(QDialog):
         self._view_mode = self.List
         self._suffix = ""
         self._name_filters = []
+        self._mime_filters = {}
+        self._proxy = None
+        self._supported_schemes = []
+        self._sidebar_urls = []
+        self._label_overrides = {}
         self._accepted_paths = []
         self._history = []
         self._history_index = -1
@@ -166,6 +179,7 @@ class QFileDialog(QDialog):
         self._types = QComboBox(self)
         self._types.setObjectName("fileTypeCombo")
         self._types.setMinimumWidth(0)
+        self._dialog_labels = {self.LookIn: self._location, self.FileName: name_label, self.FileType: type_label}
         self._types.currentIndexChanged[int].connect(self._filter_changed)
         type_label.setBuddy(self._types)
         fields.addWidget(name_label, 0, 0)
@@ -225,6 +239,7 @@ class QFileDialog(QDialog):
             if os.path.isdir(path):
                 item = QListWidgetItem(file_glyph_icon(glyph, self.palette()), label, self._places)
                 item.setData(Qt.UserRole, path)
+                self._sidebar_urls.append(QUrl.fromLocalFile(path))
         self._places.itemClicked.connect(lambda item: self._enter(item.data(Qt.UserRole)))
         self._places.itemActivated.connect(lambda item: self._enter(item.data(Qt.UserRole)))
 
@@ -232,9 +247,206 @@ class QFileDialog(QDialog):
         return self._stack.currentWidget()
 
     def _set_roots(self):
-        index = self._model.index(self._model.rootPath())
+        index = self._display_index(self._model.index(self._model.rootPath()))
         for view in (self._list, self._details):
             view.setRootIndex(index)
+
+
+    def directoryUrl(self):
+        """Return the currently displayed directory as a local file URL."""
+        return QUrl.fromLocalFile(self._model.rootPath())
+
+    def setDirectoryUrl(self, directory):
+        """Display the local directory identified by a URL."""
+        path = QUrl(directory).toLocalFile()
+        if path:
+            self.setDirectory(path)
+
+    def selectedUrls(self):
+        """Return the current selection as local file URLs."""
+        return [QUrl.fromLocalFile(path) for path in self.selectedFiles()]
+
+    def selectUrl(self, url):
+        """Select the local file identified by a URL."""
+        path = QUrl(url).toLocalFile()
+        if path:
+            self.selectFile(path)
+
+    def supportedSchemes(self):
+        """Return the requested URL scheme allowlist."""
+        return self._supported_schemes.copy()
+
+    def setSupportedSchemes(self, schemes):
+        """Record allowed URL schemes, with local file access always available."""
+        self._supported_schemes = [str(scheme) for scheme in schemes]
+
+    def history(self):
+        """Return the directory navigation history."""
+        return self._history.copy()
+
+    def setHistory(self, paths):
+        """Replace the directory history and position navigation at its end."""
+        self._history = [os.fspath(path) for path in paths]
+        self._history_index = len(self._history) - 1
+        self._back.setEnabled(self._history_index > 0)
+        self._forward.setEnabled(False)
+
+    def sidebarUrls(self):
+        """Return the sidebar directory URLs."""
+        return [QUrl(url) for url in self._sidebar_urls]
+
+    def setSidebarUrls(self, urls):
+        """Replace the sidebar with shortcuts to local directories."""
+        self._sidebar_urls = [QUrl(url) for url in urls if QUrl(url).isLocalFile()]
+        self._places.clear()
+        for url in self._sidebar_urls:
+            path = url.toLocalFile()
+            item = QListWidgetItem(file_glyph_icon("folder", self.palette()), os.path.basename(path) or path, self._places)
+            item.setData(Qt.UserRole, path)
+
+    def filter(self):
+        """Return the current directory entry filter flags."""
+        return self._model.filter()
+
+    def setFilter(self, filters):
+        """Choose which directory entries are shown."""
+        self._changing_directory = True
+        try:
+            self._model.setFilter(filters)
+            self._set_roots()
+        finally:
+            self._changing_directory = False
+
+    def iconProvider(self):
+        """Return the provider used by the filesystem model."""
+        return self._model.iconProvider()
+
+    def setIconProvider(self, provider):
+        """Use a different filesystem icon provider."""
+        self._model.setIconProvider(provider)
+
+    def itemDelegate(self):
+        """Return the delegate used by the currently displayed view."""
+        return self._view().itemDelegate()
+
+    def setItemDelegate(self, delegate):
+        """Install an item delegate on both directory listing views."""
+        for view in (self._list, self._details):
+            view.setItemDelegate(delegate)
+
+    def proxyModel(self):
+        """Return the proxy used to present the filesystem model, if present."""
+        return self._proxy
+
+    def setProxyModel(self, proxyModel):
+        """Install an optional proxy on both directory listing views."""
+        if proxyModel is self._proxy:
+            return
+        self._changing_directory = True
+        try:
+            self._proxy = proxyModel
+            if proxyModel is not None:
+                proxyModel.setSourceModel(self._model)
+            for view in (self._list, self._details):
+                view.setModel(proxyModel if proxyModel is not None else self._model)
+                view.selectionModel().currentChanged.connect(
+                    lambda index, previous, view=view: self._current_changed(view, index))
+            self._set_roots()
+        finally:
+            self._changing_directory = False
+
+    def _source_index(self, index):
+        return self._proxy.mapToSource(index) if self._proxy is not None else index
+
+    def _display_index(self, index):
+        return self._proxy.mapFromSource(index) if self._proxy is not None else index
+
+    def labelText(self, label):
+        """Return the text currently associated with a standard dialog label."""
+        label = self.DialogLabel(label)
+        if label in self._label_overrides:
+            return self._label_overrides[label]
+        if label == self.LookIn:
+            return "Look in:"
+        if label in self._dialog_labels:
+            return self._dialog_labels[label].text()
+        button = self._buttons.button(self._accept_button() if label == self.Accept else QDialogButtonBox.Cancel)
+        return button.text() if button is not None else ""
+
+    def setLabelText(self, label, text):
+        """Rename a standard field or dialog button."""
+        label = self.DialogLabel(label)
+        self._label_overrides[label] = text = str(text)
+        if label == self.LookIn:
+            self._location.setPlaceholderText(text)
+            self._location.setAccessibleName(text)
+        elif label in self._dialog_labels:
+            self._dialog_labels[label].setText(text)
+        else:
+            button = self._buttons.button(self._accept_button() if label == self.Accept else QDialogButtonBox.Cancel)
+            if button is not None:
+                button.setText(text)
+
+    def _accept_button(self):
+        return QDialogButtonBox.Save if self._accept_mode == self.AcceptSave else QDialogButtonBox.Open
+
+    def mimeTypeFilters(self):
+        """Return the canonical MIME names used to construct the file filters."""
+        return list(self._mime_filters)
+
+    def setMimeTypeFilters(self, filters):
+        """Apply file glob filters described by known MIME types."""
+        database = QMimeDatabase()
+        mime_filters = {}
+        for name in filters:
+            mime = database.mimeTypeForName(name)
+            if mime.isValid() and mime.globPatterns():
+                patterns = " ".join(mime.globPatterns())
+                mime_filters[mime.name()] = f"{mime.comment()} ({patterns})"
+        self.setNameFilters(mime_filters.values())
+        self._mime_filters = mime_filters
+
+    def selectedMimeTypeFilter(self):
+        """Return the MIME name associated with the active filter."""
+        selected = self.selectedNameFilter()
+        return next((name for name, name_filter in self._mime_filters.items() if name_filter == selected), "")
+
+    def selectMimeTypeFilter(self, filter):
+        """Activate the named MIME filter if it is available."""
+        name = QMimeDatabase().mimeTypeForName(filter).name()
+        self.selectNameFilter(self._mime_filters.get(name, ""))
+
+    def saveState(self):
+        """Serialize directory, history, sidebar, view mode and header sizes."""
+        value = [
+            self._model.rootPath(), self.history(), [url.toString() for url in self.sidebarUrls()],
+            int(self.viewMode()), bytes(self._details.header().saveState()).hex(),
+        ]
+        return QByteArray(b"KiteFileDialog1\0" + json.dumps(value, ensure_ascii=True).encode())
+
+    def restoreState(self, state):
+        """Restore a Kite file-dialog state, returning false for invalid data."""
+        prefix = b"KiteFileDialog1\0"
+        try:
+            raw = bytes(state)
+            if not raw.startswith(prefix):
+                return False
+            directory, history, urls, view_mode, header = json.loads(raw[len(prefix):])
+            mode = self.ViewMode(view_mode)
+            if not isinstance(directory, str) or not isinstance(history, list) or not isinstance(urls, list):
+                return False
+            if not all(isinstance(value, str) for value in (*history, *urls)):
+                return False
+            sidebar = [QUrl(url) for url in urls]
+            if not self._details.header().restoreState(bytes.fromhex(header)):
+                return False
+        except (ValueError, TypeError):
+            return False
+        self.setDirectory(directory)
+        self.setHistory(history)
+        self.setSidebarUrls(sidebar)
+        self.setViewMode(mode)
+        return True
 
     def directory(self):
         """Return the current directory as a QDir."""
@@ -251,6 +463,7 @@ class QFileDialog(QDialog):
 
     def _enter(self, path):
         if self._navigate(path):
+            self.directoryUrlEntered.emit(self.directoryUrl())
             self.directoryEntered.emit(self._model.rootPath())
 
     def _navigate(self, path, remember=True):
@@ -302,7 +515,8 @@ class QFileDialog(QDialog):
         if 0 <= index < len(self._history) and os.path.isdir(self._history[index]):
             self._history_index = index
             if self._navigate(self._history[index], remember=False):
-                self.directoryEntered.emit(self._model.rootPath())
+                self.directoryUrlEntered.emit(self.directoryUrl())
+            self.directoryEntered.emit(self._model.rootPath())
 
     def _go_up(self):
         self._enter(os.path.dirname(self._model.rootPath()))
@@ -350,15 +564,18 @@ class QFileDialog(QDialog):
     def _current_changed(self, view, index):
         if self._changing_directory or view is not self._view():
             return
+        index = self._source_index(index)
         path = self._model.filePath(index)
         if path and (not self._model.isDir(index) or self._file_mode in (self.Directory, self.DirectoryOnly)):
             if self._file_mode != self.ExistingFiles:
                 self._filename.setText(self._model.fileName(index))
         if path != self._current:
             self._current = path
+            self.currentUrlChanged.emit(QUrl.fromLocalFile(path) if path else QUrl())
             self.currentChanged.emit(path)
 
     def _activate_index(self, index):
+        index = self._source_index(index)
         path = self._model.filePath(index)
         if self._model.isDir(index):
             self._enter(path)
@@ -401,6 +618,9 @@ class QFileDialog(QDialog):
         button = self._buttons.button(standard)
         button.setDefault(True)
         self._buttons.button(QDialogButtonBox.Cancel).setAutoDefault(False)
+        for label in (self.Accept, self.Reject):
+            if label in self._label_overrides:
+                self.setLabelText(label, self._label_overrides[label])
 
     def acceptMode(self):
         """Return the dialog's primary action mode."""
@@ -455,6 +675,7 @@ class QFileDialog(QDialog):
 
     def setNameFilters(self, filters):
         """Set the available display labels and wildcard patterns."""
+        self._mime_filters.clear()
         self._name_filters = list(filters) or ["All Files (*)"]
         self._fill_filters(self._name_filters[0])
         self._update_listing_filter()
@@ -514,7 +735,7 @@ class QFileDialog(QDialog):
         self._filename.setText(filename)
         self._filename.setProperty("invalid", False)
         if filename:
-            index = self._model.index(self._resolve(filename))
+            index = self._display_index(self._model.index(self._resolve(filename)))
             if index.isValid() and index.parent() == self._view().rootIndex():
                 self._view().setCurrentIndex(index)
 
@@ -527,7 +748,7 @@ class QFileDialog(QDialog):
             names = re.findall(r'"([^"]*)"', text) if self._file_mode == self.ExistingFiles and text.startswith('"') else [text]
             return [self._with_suffix(self._resolve(name)) for name in names if name]
         indexes = self._view().selectionModel().selectedRows()
-        paths = [self._model.filePath(index) for index in indexes]
+        paths = [self._model.filePath(self._source_index(index)) for index in indexes]
         if self._file_mode in (self.Directory, self.DirectoryOnly):
             return [path for path in paths if os.path.isdir(path)] or [self._model.rootPath()]
         return paths
@@ -568,10 +789,71 @@ class QFileDialog(QDialog):
             if answer != QMessageBox.Yes:
                 return
         self._accepted_paths = paths
+        urls = self.selectedUrls()
+        self.urlsSelected.emit(urls)
         self.filesSelected.emit(paths.copy())
         if len(paths) == 1:
+            self.urlSelected.emit(urls[0])
             self.fileSelected.emit(paths[0])
         super().accept()
+
+
+    @classmethod
+    def _choose_urls(cls, parent, caption, directory, filter, initialFilter, options, file_mode, save, schemes):
+        path = QUrl(directory).toLocalFile()
+        dialog = cls(parent, caption or ("Save As" if save else "Open"), path, filter)
+        dialog.setFileMode(file_mode)
+        dialog.setAcceptMode(dialog.AcceptSave if save else dialog.AcceptOpen)
+        dialog.setOptions(options)
+        dialog.selectNameFilter(initialFilter)
+        dialog.setSupportedSchemes(schemes or ())
+        try:
+            if dialog.exec_() == dialog.Accepted:
+                return dialog.selectedUrls(), dialog.selectedNameFilter()
+            return [], ""
+        finally:
+            dialog.deleteLater()
+
+    @classmethod
+    def getOpenFileUrl(cls, parent=None, caption="", directory=QUrl(), filter="", initialFilter="",
+                       options=Option(0), supportedSchemes=()):
+        """Choose a single existing file and return its URL and filter."""
+        urls, selected = cls._choose_urls(parent, caption, directory, filter, initialFilter, options,
+                                          cls.ExistingFile, False, supportedSchemes)
+        return urls[0] if urls else QUrl(), selected
+
+    @classmethod
+    def getOpenFileUrls(cls, parent=None, caption="", directory=QUrl(), filter="", initialFilter="",
+                        options=Option(0), supportedSchemes=()):
+        """Choose existing files and return their URLs and selected filter."""
+        return cls._choose_urls(parent, caption, directory, filter, initialFilter, options,
+                                cls.ExistingFiles, False, supportedSchemes)
+
+    @classmethod
+    def getSaveFileUrl(cls, parent=None, caption="", directory=QUrl(), filter="", initialFilter="",
+                       options=Option(0), supportedSchemes=()):
+        """Choose a save destination and return its URL and filter."""
+        urls, selected = cls._choose_urls(parent, caption, directory, filter, initialFilter, options,
+                                          cls.AnyFile, True, supportedSchemes)
+        return urls[0] if urls else QUrl(), selected
+
+    @classmethod
+    def getExistingDirectoryUrl(cls, parent=None, caption="", directory=QUrl(), options=ShowDirsOnly,
+                                supportedSchemes=()):
+        """Choose an existing directory and return its local URL."""
+        urls, _ = cls._choose_urls(parent, caption or "Choose Directory", directory, "", "", options,
+                                   cls.Directory, False, supportedSchemes)
+        return urls[0] if urls else QUrl()
+
+    @classmethod
+    def saveFileContent(cls, fileContent, fileNameHint=""):
+        """Open a save chooser and atomically write the supplied bytes if accepted."""
+        filename, _ = cls.getSaveFileName(caption="Save As", directory=fileNameHint)
+        if filename:
+            content = bytes(fileContent)
+            file = QSaveFile(filename)
+            if not file.open(QIODevice.WriteOnly) or file.write(content) != len(content) or not file.commit():
+                QMessageBox.warning(None, "Save As", file.errorString())
 
     @staticmethod
     def _choose(parent, caption, directory, filter, initialFilter, options, file_mode, save=False):

@@ -248,6 +248,33 @@ class QGraphicsTextItem(QGraphicsObject):
         """Clear the hovered hyperlink."""
         self._set_hover_link("")
 
+
+    def tabChangesFocus(self):
+        """Return whether Tab moves focus instead of inserting a tab."""
+        return getattr(self, "_tab_changes_focus", False)
+
+    def setTabChangesFocus(self, enabled):
+        """Choose how the editable text item handles Tab."""
+        self._tab_changes_focus = bool(enabled)
+
+    def inputMethodQuery(self, query):
+        """Report the text cursor and document context for an input method."""
+        cursor = self._cursor
+        if query == Qt.ImSurroundingText:
+            return cursor.block().text()
+        if query == Qt.ImCursorPosition:
+            return cursor.positionInBlock()
+        if query == Qt.ImAnchorPosition:
+            return cursor.anchor() - cursor.block().position()
+        if query == Qt.ImCurrentSelection:
+            return cursor.selectedText()
+        if query == Qt.ImCursorRectangle:
+            for record, geometry, x, y in self._rows():
+                if record.number == cursor.blockNumber():
+                    l, t, w, h = geometry.engine.cursorRect(cursor.positionInBlock())
+                    return QRectF(x + geometry.left + l, y + geometry.top + t, max(w, 1), h)
+        return super().inputMethodQuery(query)
+
     def inputMethodEvent(self, event):
         """Insert committed input-method text at the document cursor."""
         if self._text_flags & Qt.TextEditable and event.commitString():
@@ -301,6 +328,8 @@ class QGraphicsTextItem(QGraphicsObject):
             cursor.deletePreviousChar()
         elif key == Qt.Key_Delete:
             cursor.deleteChar()
+        elif key == Qt.Key_Tab and not self.tabChangesFocus() and not control:
+            cursor.insertText("\t")
         elif key in (Qt.Key_Return, Qt.Key_Enter):
             cursor.insertBlock()
         elif not control and event.text() and event.text().isprintable():

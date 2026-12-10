@@ -3,7 +3,7 @@
 from enum import IntEnum, IntFlag
 
 from kiteui.core import QEvent, QObject, QPointF, QRectF, Qt, Signal, pyqtProperty
-from kiteui.gui import QCursor, QPainterPath, QPolygonF, QTransform
+from kiteui.gui import QCursor, QPainterPath, QPolygonF, QRegion, QTransform
 
 
 _ZERO_POINT = QPointF()
@@ -40,6 +40,12 @@ class QGraphicsItem:
 
     Type = 1
     UserType = 65536
+
+
+    class PanelModality(IntEnum):
+        """Determine which other items are blocked by this panel."""
+
+        NonModal, PanelModal, SceneModal = range(3)
 
     class CacheMode(IntEnum):
         """Choose whether to cache item or device coordinate painting."""
@@ -84,6 +90,11 @@ class QGraphicsItem:
 
     def __init__(self, parent=None):
         self._scene = self._parent_item = None
+        self._focus_proxy = None
+        self._panel_modality = self.NonModal
+        self._region_granularity = 0.
+        self._input_hints = Qt.ImhNone
+        self._requested_active = False
         self._child_items = []
         self._flags = self.GraphicsItemFlag(0)
         self._pos = self._origin = _ZERO_POINT
@@ -131,6 +142,276 @@ class QGraphicsItem:
                 return item
             item = QGraphicsItem.parentItem(item)
         return None
+
+
+    def isWidget(self):
+        """Return whether this item implements the graphics widget interface."""
+        from .layouts import QGraphicsWidget
+
+        return isinstance(self, QGraphicsWidget)
+
+    def isWindow(self):
+        """Return whether this graphics widget has window flags."""
+        return self.isWidget() and bool(type(self).windowFlags(self) & Qt.Window)
+
+    def toGraphicsObject(self):
+        """Return this item as a QObject-backed graphics object, if applicable."""
+        return self if isinstance(self, QGraphicsObject) else None
+
+    def parentObject(self):
+        """Return the direct parent if it is a graphics object."""
+        parent = self._parent_item
+        return parent if isinstance(parent, QGraphicsObject) else None
+
+    def parentWidget(self):
+        """Return the nearest ancestor graphics widget."""
+        item = self._parent_item
+        while item is not None and not item.isWidget():
+            item = item._parent_item
+        return item
+
+    def topLevelItem(self):
+        """Return the root of this item's hierarchy."""
+        item = self
+        while item._parent_item is not None:
+            item = item._parent_item
+        return item
+
+    def topLevelWidget(self):
+        """Return the outermost graphics widget in this item's hierarchy."""
+        item = self if self.isWidget() else self.parentWidget()
+        root = item
+        while item is not None:
+            root = item
+            item = item.parentWidget()
+        return root
+
+    def commonAncestorItem(self, other):
+        """Return the closest shared ancestor, counting both input items."""
+        item = self
+        while item is not None and other is not None:
+            if item is other or item.isAncestorOf(other):
+                return item
+            item = item._parent_item
+        return None
+
+    def isPanel(self):
+        """Return whether the item creates a separate activation scope."""
+        return bool(self._flags & self.ItemIsPanel)
+
+    def panel(self):
+        """Return the closest containing panel, including this item."""
+        item = self
+        while item is not None and not item.isPanel():
+            item = item._parent_item
+        return item
+
+    def panelModality(self):
+        """Return this panel's interaction blocking policy."""
+        return self._panel_modality
+
+    def setPanelModality(self, modality):
+        """Change the interaction blocking policy for this panel."""
+        self._panel_modality = self.PanelModality(modality)
+        if self._scene is not None:
+            if self._panel_modality:
+                self._scene._modal_panels.add(self)
+            else:
+                self._scene._modal_panels.discard(self)
+            self._scene._enforce_modal_panel()
+
+    def isBlockedByModalPanel(self):
+        """Return whether a visible modal panel blocks this item and which one."""
+        panel = self._scene._blocking_panel(self) if self._scene is not None else None
+        return panel is not None, panel
+
+    def isActive(self):
+        """Return whether the scene and this item's panel are active."""
+        return (self._scene is not None and self._scene.isActive()
+                and self.panel() is self._scene.activePanel())
+
+    def setActive(self, active):
+        """Request activation or deactivation of the item's panel."""
+        self._requested_active = bool(active)
+        if self._scene is not None:
+            panel = self.panel()
+            if active:
+                self._scene.setActivePanel(panel)
+            elif self._scene._active_panel is panel:
+                self._scene.setActivePanel(None)
+
+    def focusItem(self):
+        """Return the focused item in this subtree, when one exists."""
+        item = self._scene.focusItem() if self._scene is not None else None
+        return item if item is self or item is not None and self.isAncestorOf(item) else None
+
+    def focusProxy(self):
+        """Return the item that receives this item's focus requests."""
+        return self._focus_proxy
+
+    def setFocusProxy(self, item):
+        """Redirect keyboard focus to another item without permitting cycles."""
+        if item is not None and item._scene is not self._scene:
+            return
+        target = item
+        while target is not None:
+            if target is self:
+                return
+            target = target._focus_proxy
+        focused = self.hasFocus()
+        self._focus_proxy = item
+        if focused and item is not None:
+            self.setFocus()
+
+    def inputMethodHints(self):
+        """Return this item's input-method hints."""
+        return self._input_hints
+
+    def setInputMethodHints(self, hints):
+        """Set input hints and refresh the active input method if focused."""
+        self._input_hints = Qt.InputMethodHints(hints)
+        if self.hasFocus():
+            self.updateMicroFocus(Qt.ImHints)
+
+    def inputMethodQuery(self, query):
+        """Answer input method queries understood by the base item."""
+        if query == Qt.ImHints:
+            return self.inputMethodHints()
+        if query == Qt.ImEnabled and self._flags & self.ItemAcceptsInputMethod:
+            return True
+        return None
+
+    def updateMicroFocus(self, query=Qt.ImQueryAll):
+        """Refresh input-method state for views showing this focused item."""
+        if self.hasFocus():
+            for view in self._scene.views():
+                if view.hasFocus():
+                    view._app.inputMethod().update(query)
+
+    def advance(self, phase):
+        """Receive a scene animation phase and refresh painted state on phase one."""
+        if phase == 1 and self._cache_image is not None:
+            self.update()
+
+    def ensureVisible(self, *args, **kwargs):
+        """Scroll each observing view to the requested local rectangle."""
+        if self._scene is None:
+            return
+        rect, margins = self._rect_and_margins(args, kwargs)
+        for view in self._scene.views():
+            view.ensureVisible(self.mapRectToScene(rect), *margins)
+
+    def _rect_and_margins(self, args, kwargs):
+        if len(args) >= 4 and not isinstance(args[0], QRectF):
+            rect, margins = QRectF(*args[:4]), args[4:]
+        else:
+            rect, margins = (QRectF(args[0]), args[1:]) if args else (QRectF(kwargs.get("rect", QRectF())), ())
+        if rect.isNull():
+            rect = self.boundingRect()
+        return rect, tuple(margins) + tuple(kwargs.get(key, 50) for key in ("xmargin", "ymargin")[len(margins):])
+
+    def boundingRegionGranularity(self):
+        """Return the configured device-region detail between zero and one."""
+        return self._region_granularity
+
+    def setBoundingRegionGranularity(self, granularity):
+        """Choose how closely boundingRegion follows the item's painted pixels."""
+        if 0 <= granularity <= 1:
+            self._region_granularity = float(granularity)
+
+    def boundingRegion(self, itemToDeviceTransform):
+        """Return device coverage, optionally using painted alpha at reduced scale."""
+        from math import ceil
+        from kiteui.gui import QPainter, QPixmap
+        from ..style import QStyleOptionGraphicsItem
+
+        bounds = itemToDeviceTransform.mapRect(self.boundingRect()).toAlignedRect()
+        scale = self._region_granularity
+        if not scale or bounds.isEmpty():
+            return QRegion(bounds)
+        width, height = ceil(bounds.width() * scale), ceil(bounds.height() * scale)
+        if width * height > 4_000_000:
+            return QRegion(bounds)
+        image = QPixmap(width, height)
+        image.fill(Qt.transparent)
+        with QPainter(image) as painter:
+            painter.setWorldTransform(itemToDeviceTransform * QTransform.fromTranslate(-bounds.x(), -bounds.y())
+                                      * QTransform.fromScale(scale, scale))
+            self.paint(painter, QStyleOptionGraphicsItem())
+        raster = image.toImage()
+        rects = []
+        from kiteui.core import QRect
+
+        for y in range(height):
+            start = None
+            for x in range(width + 1):
+                opaque = x < width and raster.pixelColor(x, y).alpha() > 0
+                if opaque and start is None:
+                    start = x
+                elif not opaque and start is not None:
+                    rects.append(QRect(start, y, x - start, 1))
+                    start = None
+        region = QRegion()
+        region.setRects(rects)
+        if scale != 1:
+            region = QTransform.fromScale(1 / scale, 1 / scale).map(region)
+        region.translate(bounds.topLeft())
+        return region
+
+    def isClipped(self):
+        """Return whether this item or an enclosing clipping item limits painting."""
+        if self._flags & self.ItemClipsToShape:
+            return True
+        parent = self._parent_item
+        while parent is not None:
+            if parent._flags & parent.ItemClipsChildrenToShape:
+                return True
+            parent = parent._parent_item
+        return False
+
+    def clipPath(self):
+        """Return the intersection of local and inherited item clipping paths."""
+        if not self.isClipped():
+            return QPainterPath()
+        path = self.shape() if self._flags & self.ItemClipsToShape else _rect_path(self.boundingRect())
+        parent = self._parent_item
+        while parent is not None:
+            if parent._flags & parent.ItemClipsChildrenToShape:
+                path = path.intersected(parent.mapToItem(self, parent.shape()))
+            parent = parent._parent_item
+        return path
+
+    def isObscured(self, *args):
+        """Return whether opaque geometry above this item covers the specified area."""
+        if self._scene is None:
+            return False
+        rect = QRectF(*args)
+        path = self.mapToScene(_rect_path(self.boundingRect() if rect.isNull() else rect))
+        if path.isEmpty():
+            return False
+        for other in self._scene.items(path):
+            if other is self:
+                break
+            if other.effectiveOpacity() == 1:
+                opaque = other.opaqueArea()
+                if other.isClipped():
+                    opaque = opaque.intersected(other.clipPath())
+                path = path.subtracted(other.mapToScene(opaque))
+                if path.isEmpty():
+                    return True
+        return False
+
+    def isUnderMouse(self):
+        """Return whether the latest view pointer position intersects this item."""
+        if self._scene is None:
+            return False
+        return any(view._last_pointer is not None and self in view.items(view._last_pointer)
+                   for view in self._scene.views())
+
+    def scroll(self, dx, dy, rect=QRectF()):
+        """Invalidate the affected portion after the caller scrolls its content."""
+        if dx or dy:
+            self.update(rect)
 
     def parentItem(self):
         """Return the item that supplies the parent coordinate system."""
@@ -816,12 +1097,19 @@ class QGraphicsItem:
 
     def hasFocus(self):
         """Return whether this is the scene's focus item."""
-        return self._scene is not None and self._scene.focusItem() is self
+        return self._scene is not None and self._scene.focusItem() in (self, self._resolved_focus_proxy())
+
+
+    def _resolved_focus_proxy(self):
+        item = self
+        while item._focus_proxy is not None and item._focus_proxy._scene is item._scene:
+            item = item._focus_proxy
+        return item
 
     def setFocus(self, reason=Qt.OtherFocusReason):
         """Give this item keyboard focus in its scene."""
         if self._scene is not None:
-            self._scene.setFocusItem(self, reason)
+            self._scene.setFocusItem(self._resolved_focus_proxy(), reason)
 
     def clearFocus(self):
         """Give up focus if this item currently has it."""
@@ -876,7 +1164,7 @@ class QGraphicsItem:
         handler = _HANDLERS.get(event.type())
         if handler is None:
             return False
-        getattr(self, handler)(event)
+        getattr(type(self), handler)(self, event)
         return True
 
     def dragEnterEvent(self, event):

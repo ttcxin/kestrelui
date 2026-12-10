@@ -16,6 +16,8 @@ from xml.parsers.expat import ExpatError
 
 from ._settings_storage import RegistrySettings, decode, encode
 from .application import QCoreApplication
+from .events import QEvent
+from .object import QObject
 from .paths import QDir
 from .variant import _unwrap_variant
 
@@ -94,7 +96,7 @@ def _registry_name(name):
     return None
 
 
-class QSettings:
+class QSettings(QObject):
     """Store typed settings under slash-delimited keys.
 
     NativeFormat selects the Windows registry, macOS property lists, or Unix
@@ -129,7 +131,10 @@ class QSettings:
     _paths = {}
     _lock = RLock()
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, parent=None, **kwargs):
+        if args and (args[-1] is None or isinstance(args[-1], QObject)):
+            args, parent = args[:-1], args[-1]
+        super().__init__()
         if kwargs:
             if set(kwargs) <= {"organization", "application"} and len(args) <= 1:
                 if args and "organization" in kwargs:
@@ -219,6 +224,21 @@ class QSettings:
                     locations.extend((fallback_scope, name) for name in names if (fallback_scope, name) != (scope, app))
                 self._fallback_locations = tuple(locations)
         self._values = (self._read() or {}) if self._has_location else {}
+        if parent is not None:
+            self.setParent(parent)
+
+    def event(self, event):
+        """Flush pending settings for an update request."""
+        if event.type() == QEvent.UpdateRequest:
+            self.sync()
+            return True
+        return super().event(event)
+
+    def _destroy(self):
+        if not self._deleted:
+            if self._pending:
+                self.sync()
+            super()._destroy()
 
     @classmethod
     def setPath(cls, format, scope, path):

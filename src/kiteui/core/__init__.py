@@ -1,7 +1,8 @@
 """Pure Python primitives for KiteUI's object model and event processing."""
 
 from .application import QCoreApplication
-from .eventloop import AbstractEventDispatcher, QEventLoop, SimpleEventDispatcher
+from .eventloop import AbstractEventDispatcher, SimpleEventDispatcher
+from .localeventloop import QEventLoop
 from .events import QChildEvent, QDynamicPropertyChangeEvent, QEvent, QTimerEvent
 from .geometry import QLine, QLineF, QMargins, QMarginsF, QPoint, QPointF, QRect, QRectF, QSize, QSizeF
 from .object import QObject, delete, isDeleted

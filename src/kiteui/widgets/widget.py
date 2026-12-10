@@ -50,6 +50,8 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         "width": None, "x": None, "y": None,
     }
 
+    _qobject_widget_type = True
+
     def __init__(self, parent=None, flags=Qt.Widget):
         app = QApplication.instance()
         if not isinstance(app, QApplication):
@@ -541,7 +543,7 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
             parent = self.parentWidget()
             if parent is not None:
                 layout = parent._layout
-                if layout is not None and _layout_contains(layout, self):
+                if layout is not None and (layout._menu_bar is self or _layout_contains(layout, self)):
                     self._set_visible(True, explicit=False)
 
     def _layoutChanged(self):
@@ -1665,6 +1667,9 @@ class QWidget(_WidgetFocus, _WidgetKeyboard, _WidgetMouse, _WidgetPaint, QObject
         if kind == QEvent.LayoutRequest:
             self._layout_posted = False
             self._activate_layout()
+            layout = self._layout
+            if layout is not None and type(layout).widgetEvent is not QLayout.widgetEvent:
+                type(layout).widgetEvent(layout, event)
             return True
         if kind == QEvent.KeyPress and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
             if not event.modifiers() & (Qt.ControlModifier | Qt.AltModifier):

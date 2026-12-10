@@ -4,6 +4,8 @@ import math
 import os
 import struct
 import sys
+from itertools import count
+from weakref import WeakSet
 from enum import IntEnum
 
 import numpy as np
@@ -102,7 +104,9 @@ class QImage(QPaintDevice):
     """A raster image with addressable scanlines and an explicit pixel format."""
 
     __slots__ = ("_width", "_height", "_format", "_stride", "_data", "_dpr", "_table",
-                 "_surface", "_staged", "_color_space", "_density", "_offset", "_text", "__dict__")
+                 "_surface", "_staged", "_color_space", "_density", "_offset", "_text", "_identity", "__dict__", "__weakref__")
+
+    _serials = count(1)
 
     Format = _ImageFormat
     locals().update(Format.__members__)
@@ -126,6 +130,7 @@ class QImage(QPaintDevice):
         self._density = (3937, 3937)
         self._offset = QPoint()
         self._text = {}
+        self._identity = None
         if not args:
             return
         first = args[0]
@@ -188,6 +193,37 @@ class QImage(QPaintDevice):
         self._table = image._table
         image._copy_metadata(self)
         self._data = image._data if share else bytearray(image._data)
+        self._changed()
+        if not image.isNull():
+            self._identity = image._cache_identity()
+            self._identity[1].add(self)
+
+
+    def _cache_identity(self):
+        if self._identity is None:
+            self._identity = next(self._serials), WeakSet((self,))
+        return self._identity
+
+    def _changed(self):
+        if self._identity is not None:
+            self._identity[1].discard(self)
+            self._identity = None
+
+    def cacheKey(self):
+        """Return the cache identifier shared by unchanged copies."""
+        return 0 if self.isNull() else self._cache_identity()[0]
+
+    def isDetached(self):
+        """Return whether this non-null image has no unmodified copies."""
+        return not self.isNull() and (self._identity is None or len(self._identity[1]) == 1)
+
+    def detach(self):
+        """Make the image independent of an external pixel buffer and any copies."""
+        if not self.isNull():
+            self._sync_staged()
+            if self._surface is None and isinstance(self._data, memoryview):
+                self._data = bytearray(self._data)
+            self._changed()
 
     def _copy_metadata(self, target):
         target._color_space = QColorSpace(self._color_space)
@@ -224,11 +260,13 @@ class QImage(QPaintDevice):
     def setDotsPerMeterX(self, value):
         """Set horizontal pixel density in dots per meter."""
         if value > 0 and not self.isNull():
+            self._changed()
             self._density = (int(value), self._density[1])
 
     def setDotsPerMeterY(self, value):
         """Set vertical pixel density in dots per meter."""
         if value > 0 and not self.isNull():
+            self._changed()
             self._density = (self._density[0], int(value))
 
     def offset(self):
@@ -238,6 +276,7 @@ class QImage(QPaintDevice):
     def setOffset(self, offset):
         """Store the picture's offset relative to other images."""
         if not self.isNull():
+            self._changed()
             self._offset = QPoint(offset)
 
     def textKeys(self):
@@ -253,17 +292,26 @@ class QImage(QPaintDevice):
     def setText(self, key, text):
         """Set an image text metadata entry."""
         if not self.isNull():
+            self._changed()
             self._text[str(key)] = str(text)
 
     def swap(self, other):
         """Exchange the contents and metadata of two inactive images."""
         if self._surface is not None or other._surface is not None:
             raise RuntimeError("cannot swap an image during painting")
+        if self is other:
+            return
+        for image in (self, other):
+            if image._identity is not None:
+                image._identity[1].discard(image)
         for name in self.__slots__:
-            if name != "__dict__":
+            if name not in ("__dict__", "__weakref__"):
                 first, second = getattr(self, name), getattr(other, name)
                 setattr(self, name, second)
                 setattr(other, name, first)
+        for image in (self, other):
+            if image._identity is not None:
+                image._identity[1].add(image)
 
     def width(self):
         """Return the width in pixels."""
@@ -319,6 +367,7 @@ class QImage(QPaintDevice):
 
     def setColorSpace(self, colorSpace):
         """Assign a profile while preserving the stored component values."""
+        self._changed()
         if self.paintingActive():
             raise RuntimeError("cannot change the color space during painting")
         self._color_space = QColorSpace(colorSpace)
@@ -379,6 +428,7 @@ class QImage(QPaintDevice):
         from kiteui._pointer import voidptr
 
         self._sync_staged()
+        self._changed()
         return voidptr(self._data, len(self._data))
 
     def constBits(self):
@@ -389,11 +439,13 @@ class QImage(QPaintDevice):
     def scanLine(self, y):
         """Return a writable view of one row, including its padding."""
         self._sync_staged()
+        self._changed()
         return memoryview(self._data)[y*self._stride:(y+1)*self._stride]
 
     def constScanLine(self, y):
         """Return a read-only view of one row."""
-        return self.scanLine(y).toreadonly()
+        self._sync_staged()
+        return memoryview(self._data)[y*self._stride:(y+1)*self._stride].toreadonly()
 
     def devicePixelRatio(self):
         """Return the image's physical pixels per logical unit."""
@@ -402,6 +454,7 @@ class QImage(QPaintDevice):
     def setDevicePixelRatio(self, ratio):
         """Set the physical-to-logical pixel ratio."""
         if math.isfinite(ratio) and ratio > 0:
+            self._changed()
             self._dpr = float(ratio)
 
     def isNull(self):
@@ -444,6 +497,7 @@ class QImage(QPaintDevice):
 
     def invertPixels(self, mode=InvertRgb):
         """Invert the RGB channels and optionally the alpha channel in place."""
+        self._changed()
         if self.isNull():
             return
         mode = self.InvertMode(mode)
@@ -600,6 +654,7 @@ class QImage(QPaintDevice):
 
     def setColorTable(self, colors):
         """Replace the packed ARGB palette of an indexed image."""
+        self._changed()
         if self._format in _INDEXED:
             limit = 2 if self._format in _MONO else 256
             self._table = tuple(int(color) & 0xFFFFFFFF for color in colors)[:limit]
@@ -610,6 +665,7 @@ class QImage(QPaintDevice):
 
     def setColorCount(self, count):
         """Resize an indexed image's palette, initializing new entries to zero."""
+        self._changed()
         if self._format in _INDEXED and count >= 0:
             target = min(count, 2 if self._format in _MONO else 256)
             self._table = self._table[:target] + (0,) * max(0, target - len(self._table))
@@ -620,6 +676,7 @@ class QImage(QPaintDevice):
 
     def setColor(self, index, value):
         """Change one palette value, extending the palette if necessary."""
+        self._changed()
         limit = 2 if self._format in _MONO else 256
         if self._format in _INDEXED and 0 <= index < limit:
             colors = list(self._table)
@@ -637,6 +694,7 @@ class QImage(QPaintDevice):
         x, y = _coordinates(args)
         if self._format not in _INDEXED or not self.valid(x, y):
             return -1
+        self._changed()
         offset = y * self._stride
         if self._format in _MONO:
             return (self._data[offset + x//8] >> self._bit_shift(x)) & 1
@@ -722,6 +780,7 @@ class QImage(QPaintDevice):
         """Fill every pixel with a colour or a format-native integer."""
         if self.isNull():
             return
+        self._changed()
         is_color = isinstance(color, (QColor, Qt.GlobalColor))
         value = self._raw_color(QColor(color)) if is_color else color
         data = self._array()
@@ -786,6 +845,7 @@ class QImage(QPaintDevice):
     def _begin_paint(self):
         if self.isNull() or self._format in _INDEXED:
             return None
+        self._changed()
         if self._format in _OPAQUE_32 or self._format == self.Format_RGB888 or (
                 sys.byteorder != "little" and self._format in _NATIVE):
             if self.hasAlphaChannel():
@@ -842,6 +902,7 @@ class QImage(QPaintDevice):
 
     def reinterpretAsFormat(self, format):
         """Change the format tag when both formats use the same number of bits."""
+        self._changed()
         format = self.Format(format)
         if self.isNull() or _DEPTH.get(format) != self.depth() or self._surface is not None:
             return False
@@ -1066,7 +1127,7 @@ class QPixmap(QPaintDevice):
         elif isinstance(args[0], (str, os.PathLike)):
             self._image = QImage(*args, size=size, devicePixelRatio=devicePixelRatio)
         else:
-            self._image = QImage(*args, QImage.Format_ARGB32_Premultiplied)
+            self._image = QImage(*args, QImage.Format_RGB32)
 
     @classmethod
     def fromImage(cls, image, flags=0):
@@ -1162,6 +1223,19 @@ class QPixmap(QPaintDevice):
         uncovered = QRegion(area).subtracted(QRegion(target))
         return uncovered if not uncovered.isEmpty() else None
 
+
+    def cacheKey(self):
+        """Return a cache key for the current pixmap contents."""
+        return self._image.cacheKey()
+
+    def detach(self):
+        """Make this pixmap independent of its pixel and cache identity."""
+        self._image.detach()
+
+    def hasAlpha(self):
+        """Return whether this pixmap stores alpha or represents a bitmap mask."""
+        return self.hasAlphaChannel() and not self.isQBitmap()
+
     def toImage(self):
         """Return an independent copy of the underlying image."""
         return QImage(self._image)
@@ -1203,7 +1277,10 @@ class QPixmap(QPaintDevice):
         self._image.setDevicePixelRatio(ratio)
 
     def fill(self, color=Qt.white):
-        """Fill the entire pixmap with a colour."""
+        """Fill the pixmap, enabling an alpha channel for translucent colors."""
+        color = QColor(color)
+        if not self.isNull() and color.alpha() < 255 and not self.hasAlphaChannel():
+            self._image = self._image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
         self._image.fill(color)
 
     def createMaskFromColor(self, maskColor, mode=Qt.MaskInColor):

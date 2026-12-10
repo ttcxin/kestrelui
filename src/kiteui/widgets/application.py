@@ -2,8 +2,8 @@
 
 from weakref import WeakKeyDictionary
 
-from kiteui.core import QEvent, Qt, Signal, delete
-from kiteui.gui import QAccessible, QGuiApplication
+from kiteui.core import QEvent, QSize, Qt, Signal, delete
+from kiteui.gui import QAccessible, QFontMetrics, QGuiApplication
 from kiteui.platform.a11y import _start_bridge
 from kiteui.gui.window import QWindow
 from kiteui.platform.base import (
@@ -23,6 +23,66 @@ from ._shortcut import _ShortcutMap
 
 class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _FocusManager, _KeyboardRouter, _MouseRouter, QGuiApplication):
     """Run a widget application and manage its windows."""
+
+
+    NormalColor = 0
+    CustomColor = 1
+    ManyColor = 2
+    _color_spec = NormalColor
+    _global_strut = QSize(0, 0)
+    _auto_sip_enabled = True
+
+    @staticmethod
+    def aboutQt():
+        """Show the compatibility toolkit's information dialog."""
+        from .messagebox import QMessageBox
+
+        QMessageBox.aboutQt(QApplication.activeWindow())
+
+    @staticmethod
+    def alert(widget, duration=0):
+        """Request attention from a window when the platform supports it."""
+        window = type(widget).window(widget)
+        if window is not QApplication.activeWindow() and window._platform_window is not None:
+            request = getattr(window._platform_window, "alert", None)
+            if request is not None:
+                request(max(0, int(duration)))
+
+    @staticmethod
+    def colorSpec():
+        """Return the requested legacy color allocation policy."""
+        return QApplication._color_spec
+
+    @staticmethod
+    def setColorSpec(spec):
+        """Set the compatibility color allocation preference."""
+        QApplication._color_spec = int(spec)
+
+    @staticmethod
+    def globalStrut():
+        """Return the application-wide minimum control size."""
+        return QSize(QApplication._global_strut)
+
+    @staticmethod
+    def setGlobalStrut(size):
+        """Set the minimum space reserved for controls by managed layouts."""
+        QApplication._global_strut = QSize(size)
+        if QApplication.instance() is not None:
+            for widget in QApplication.allWidgets():
+                type(widget).updateGeometry(widget)
+
+    @staticmethod
+    def fontMetrics():
+        """Return metrics for the current application font."""
+        return QFontMetrics(QApplication.font())
+
+    def autoSipEnabled(self):
+        """Return whether touch focus can request the input panel."""
+        return self._auto_sip_enabled
+
+    def setAutoSipEnabled(self, enabled):
+        """Choose whether touch focus automatically requests the input panel."""
+        self._auto_sip_enabled = bool(enabled)
 
     focusChanged = Signal(object, object)
 

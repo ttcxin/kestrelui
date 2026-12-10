@@ -4,6 +4,7 @@ from enum import IntEnum, IntFlag
 from math import ceil, floor
 
 from kiteui.core import QEvent, QPoint, QPointF, QRect, QRectF, Qt, Signal
+from kiteui.gui.events import QFocusEvent
 from kiteui.gui import QBrush, QPainter, QPixmap, QPolygon, QPolygonF, QPrinter, QRegion, QTransform
 
 from ..abstractscrollarea import QAbstractScrollArea
@@ -166,11 +167,17 @@ class QGraphicsView(QAbstractScrollArea):
             self._leave_scene()
             self._leave_item_drag()
             old._views.discard(self)
+            old._active_views.discard(self)
+            if self.hasFocus() and not old._active_views:
+                old.clearFocus()
             old.changed.disconnect(self.updateScene)
             old.sceneRectChanged.disconnect(self.updateSceneRect)
         self._graphics_scene = scene
         if scene is not None:
             scene._views.add(self)
+            if self.hasFocus():
+                scene._active_views.add(self)
+                scene.setFocus()
             scene.changed.connect(self.updateScene)
             scene.sceneRectChanged.connect(self.updateSceneRect)
         self._refresh_ranges()
@@ -694,7 +701,7 @@ class QGraphicsView(QAbstractScrollArea):
             event_help.setScreenPos(event.globalPos())
             event_help.setScenePos(self.mapToScene(QPointF(event.pos())))
             event_help.ignore()
-            self._graphics_scene.helpEvent(event_help)
+            self._app.sendEvent(self._graphics_scene, event_help)
             if event_help.isAccepted():
                 event.accept()
                 return True
@@ -795,9 +802,12 @@ class QGraphicsView(QAbstractScrollArea):
                 event.accept()
                 self._remember_pointer(event)
                 return
-            items = self.items(point)
+            items = [item for item in self.items(point) if scene._blocking_panel(item) is None]
+            if items and items[0].panel() is not None:
+                scene.setActivePanel(items[0].panel())
             focus = next((item for item in items if item.isEnabled() and item._flags & item.ItemIsFocusable), None)
-            if focus is not None or not scene.stickyFocus():
+            if (scene.focusOnTouch() or event.source() == Qt.MouseEventNotSynthesized) and (
+                    focus is not None or not scene.stickyFocus()):
                 scene.setFocusItem(focus, Qt.MouseFocusReason)
             for item in items:
                 if item.acceptedMouseButtons() & event.button() and item.isEnabled():
@@ -944,7 +954,8 @@ class QGraphicsView(QAbstractScrollArea):
         if scene is None or not self._interactive:
             event.ignore()
             return
-        hits = [item for item in self.items(event.pos()) if item.isEnabled() and item.acceptDrops()]
+        hits = [item for item in self.items(event.pos())
+                if item.isEnabled() and item.acceptDrops() and scene._blocking_panel(item) is None]
         if not hits or self._drop_item is not hits[0]:
             old = self._drop_item
             for item in hits:
@@ -984,80 +995,141 @@ class QGraphicsView(QAbstractScrollArea):
         if kind == QEvent.GraphicsSceneDrop:
             self._drop_item = self._last_drop = None
 
+    def _dispatch_scene_drag(self, event, kind):
+        scene = self._graphics_scene
+        if scene is None or not self._interactive:
+            event.ignore()
+            return
+        raw = self._last_drop if kind == QEvent.GraphicsSceneDragLeave else event
+        translated = (self._item_drag_event(kind, raw, None) if raw is not None
+                      else QGraphicsSceneDragDropEvent(kind))
+        translated.ignore()
+
+        def dispatch():
+            if kind == QEvent.GraphicsSceneDragLeave:
+                self._leave_item_drag()
+                translated.accept()
+            else:
+                event.setDropAction(translated.dropAction())
+                self._route_item_drag(event, kind)
+                translated.setDropAction(event.dropAction())
+                translated.setAccepted(event.isAccepted())
+
+        translated._view_dispatch = dispatch
+        try:
+            self._app.sendEvent(scene, translated)
+            event.setAccepted(translated.isAccepted())
+            if translated.isAccepted() and kind != QEvent.GraphicsSceneDragLeave:
+                event.setDropAction(translated.dropAction())
+        finally:
+            translated._view_dispatch = None
+
     def dragEnterEvent(self, event):
-        """Begin routing a viewport drag to scene items."""
-        self._route_item_drag(event, QEvent.GraphicsSceneDragEnter)
+        """Deliver drag entry through the scene's virtual handler."""
+        self._dispatch_scene_drag(event, QEvent.GraphicsSceneDragEnter)
 
     def dragMoveEvent(self, event):
-        """Retarget a drag to the topmost accepting item."""
-        self._route_item_drag(event, QEvent.GraphicsSceneDragMove)
+        """Deliver drag movement through the scene's virtual handler."""
+        self._dispatch_scene_drag(event, QEvent.GraphicsSceneDragMove)
 
     def dragLeaveEvent(self, event):
-        """Leave the current scene drop target."""
-        self._leave_item_drag()
+        """Deliver drag exit through the scene's virtual handler."""
+        self._dispatch_scene_drag(event, QEvent.GraphicsSceneDragLeave)
 
     def dropEvent(self, event):
-        """Deliver the viewport drop to its scene item."""
-        self._route_item_drag(event, QEvent.GraphicsSceneDrop)
+        """Deliver a drop through the scene's virtual handler."""
+        self._dispatch_scene_drag(event, QEvent.GraphicsSceneDrop)
 
     def wheelEvent(self, event):
-        """Send wheel input to the scene, then use scroll-area behavior if ignored."""
+        """Send wheel input to the scene, then scroll if it is unclaimed."""
         scene = self._graphics_scene
         if scene is not None and self._interactive:
-            for item in self.items(event.position()):
-                translated = QGraphicsSceneWheelEvent()
-                self._position_event(translated, event.position(), event.globalPos(), event.modifiers(), item)
-                delta = event.angleDelta()
-                horizontal = abs(delta.x()) > abs(delta.y())
-                translated.setOrientation(Qt.Horizontal if horizontal else Qt.Vertical)
-                translated.setDelta(delta.x() if horizontal else delta.y())
-                translated.setButtons(event.buttons())
-                if scene.sendEvent(item, translated) and translated.isAccepted():
-                    event.accept()
-                    return
+            translated = QGraphicsSceneWheelEvent()
+            self._position_event(translated, event.position(), event.globalPos(), event.modifiers())
+            delta = event.angleDelta()
+            horizontal = abs(delta.x()) > abs(delta.y())
+            translated.setOrientation(Qt.Horizontal if horizontal else Qt.Vertical)
+            translated.setDelta(delta.x() if horizontal else delta.y())
+            translated.setButtons(event.buttons())
+            translated.ignore()
+            self._app.sendEvent(scene, translated)
+            if translated.isAccepted():
+                event.accept()
+                return
         super().wheelEvent(event)
 
     def contextMenuEvent(self, event):
-        """Route a context-menu request to the items under the pointer or focus."""
+        """Send a context-menu request through the scene's virtual handler."""
         scene = self._graphics_scene
-        if scene is not None and self._interactive:
-            targets = self.items(event.pos()) if event.reason() == event.Mouse else [scene.focusItem()]
-            for item in targets:
-                if item is None:
-                    continue
-                translated = QGraphicsSceneContextMenuEvent()
-                self._position_event(translated, QPointF(event.pos()), event.globalPos(), event.modifiers(), item)
-                translated.setReason(event.reason())
-                if scene.sendEvent(item, translated) and translated.isAccepted():
-                    event.accept()
-                    return
         event.ignore()
+        if scene is not None and self._interactive:
+            translated = QGraphicsSceneContextMenuEvent()
+            self._position_event(translated, QPointF(event.pos()), event.globalPos(), event.modifiers())
+            translated.setReason(event.reason())
+            translated.ignore()
+            self._app.sendEvent(scene, translated)
+            event.setAccepted(translated.isAccepted())
 
     def _key_target(self):
         scene = self._graphics_scene
         return (scene._grabber("keyboard") or scene.focusItem()) if self._interactive and scene is not None else None
 
     def _send_key(self, event):
-        item = self._key_target()
-        if item is None:
+        scene = self._graphics_scene
+        if scene is None or not self._interactive:
             event.ignore()
             return False
         event.accept()
-        return self._graphics_scene.sendEvent(item, event) and event.isAccepted()
+        self._app.sendEvent(scene, event)
+        return event.isAccepted()
 
     def keyPressEvent(self, event):
-        """Give the focused scene item first refusal on each key press."""
+        """Give the scene first refusal on each key press."""
         if not self._send_key(event):
             super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event):
-        """Deliver key release to the keyboard grabber or focus item."""
+        """Forward key release through the scene."""
         if not self._send_key(event):
             super().keyReleaseEvent(event)
 
     def inputMethodEvent(self, event):
-        """Forward input-method commits to the focused graphics item."""
+        """Forward input-method commits through the scene."""
         self._send_key(event)
+
+    def inputMethodQuery(self, query):
+        """Map the scene's input-method geometry into viewport coordinates."""
+        scene = self._graphics_scene
+        if scene is None or not self._interactive:
+            return super().inputMethodQuery(query)
+        result = type(scene).inputMethodQuery(scene, query)
+        if isinstance(result, (QRect, QRectF)):
+            return self.viewportTransform().mapRect(QRectF(result))
+        return result if result is not None else super().inputMethodQuery(query)
+
+
+    def event(self, event):
+        """Offer Tab navigation to scene items before QWidget focus navigation."""
+        if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Tab, Qt.Key_Backtab):
+            if self._send_key(event):
+                return True
+        return super().event(event)
+
+    def focusInEvent(self, event):
+        """Activate the scene and dispatch focus entry to its virtual handler."""
+        super().focusInEvent(event)
+        scene = self._graphics_scene
+        if scene is not None:
+            scene._active_views.add(self)
+            self._app.sendEvent(scene, QFocusEvent(QEvent.FocusIn, event.reason()))
+
+    def focusOutEvent(self, event):
+        """Dispatch scene focus exit when the view loses keyboard focus."""
+        super().focusOutEvent(event)
+        scene = self._graphics_scene
+        if scene is not None:
+            scene._active_views.discard(self)
+            self._app.sendEvent(scene, QFocusEvent(QEvent.FocusOut, event.reason()))
 
     def _sync_input_method(self):
         item = self._key_target()

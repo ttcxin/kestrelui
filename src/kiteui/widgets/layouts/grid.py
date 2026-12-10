@@ -66,13 +66,44 @@ class QGridLayout(_AxisSpacedLayout):
         self._minimums = ({}, {})
         self._stretches = ({}, {})
         self._cells = ({}, {})
+        self._origin_corner = Qt.TopLeftCorner
+        self._default_positioning = (0, Qt.Horizontal)
+        self._default_cell = 0
         self._measurement_tracks = None
         super().__init__(parent)
+
+
+    def originCorner(self):
+        """Return the corner from which the grid's row and column numbering starts."""
+        return self._origin_corner
+
+    def setOriginCorner(self, corner):
+        """Flip grid placement to start at the given corner."""
+        corner = Qt.Corner(corner)
+        if corner != self._origin_corner:
+            self._origin_corner = corner
+            self.invalidate()
+
+    def setDefaultPositioning(self, n, orient):
+        """Wrap automatically positioned items after n columns or rows."""
+        self._default_positioning = max(0, int(n)), Qt.Orientation(orient)
+
+    def _next_default_cell(self):
+        count, orientation = self._default_positioning
+        if not count:
+            return self.rowCount(), 0
+        while True:
+            row, col = divmod(self._default_cell, count)
+            self._default_cell += 1
+            if orientation == Qt.Vertical:
+                row, col = col, row
+            if self.itemAtPosition(row, col) is None:
+                return row, col
 
     def addItem(self, item, row=None, column=None, rowSpan=1, columnSpan=1, alignment=0):
         """Place an item at a cell or in a new row when coordinates are omitted."""
         if row is None and column is None:
-            row, column = self.rowCount(), 0
+            row, column = self._next_default_cell()
         if row is None or column is None or row < 0 or column < 0:
             raise ValueError("grid row and column must be nonnegative")
         if isinstance(rowSpan, Qt.AlignmentFlag):
@@ -180,9 +211,10 @@ class QGridLayout(_AxisSpacedLayout):
 
     @staticmethod
     def _extent(positions, start, span):
-        pos, _ = positions[start]
-        end, size = positions[start + span - 1]
-        return pos, end + size - pos
+        first, first_size = positions[start]
+        last, last_size = positions[start + span - 1]
+        origin = min(first, last)
+        return origin, max(first + first_size, last + last_size) - origin
 
     def _placed_items(self):
         counts = self.columnCount(), self.rowCount()
@@ -300,6 +332,10 @@ class QGridLayout(_AxisSpacedLayout):
         items = self._placed_items()
         columns = self._track_positions(self._tracks(items, 0), 0, rect.width(), rect.x())
         rows = self._track_positions(self._tracks(items, 1, columns), 1, rect.height(), rect.y())
+        if self._origin_corner in (Qt.TopRightCorner, Qt.BottomRightCorner):
+            columns = {index: (rect.left() + rect.right() + 1 - x - w, w) for index, (x, w) in columns.items()}
+        if self._origin_corner in (Qt.BottomLeftCorner, Qt.BottomRightCorner):
+            rows = {index: (rect.top() + rect.bottom() + 1 - y - h, h) for index, (y, h) in rows.items()}
         self._cells = columns, rows
         for item, (row, column, rows_spanned, columns_spanned) in items:
             x, width = self._extent(columns, column, columns_spanned)

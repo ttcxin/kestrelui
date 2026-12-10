@@ -18098,60 +18098,6 @@
           "kind": "callable",
           "owner": "QAbstractTextDocumentLayout"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "format": {
           "arities": [
             [
@@ -18161,74 +18107,6 @@
           ],
           "kind": "callable",
           "owner": "QAbstractTextDocumentLayout"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {
@@ -18358,26 +18236,6 @@
     "QBitmap": {
       "extensions": {},
       "missing": {
-        "cacheKey": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
-        },
-        "detach": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
-        },
         "fromData": {
           "arities": [
             [
@@ -18387,16 +18245,6 @@
           ],
           "kind": "callable",
           "owner": "QBitmap"
-        },
-        "hasAlpha": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
         }
       },
       "shared": {}
@@ -18409,100 +18257,6 @@
     "QClipboard": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "ownsClipboard": {
           "arities": [
             [
@@ -18532,34 +18286,6 @@
           ],
           "kind": "callable",
           "owner": "QClipboard"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -18924,258 +18650,12 @@
           "owner": "QDoubleValidator"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QDrag": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QDragEnterEvent": {
@@ -19681,108 +19161,7 @@
           "owner": "QFont"
         }
       },
-      "missing": {
-        "cacheStatistics": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "cleanup": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "initialize": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "isCopyOf": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "lastResortFamily": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "lastResortFont": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "rawMode": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "rawName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "setRawMode": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        },
-        "setRawName": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFont"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QFontDatabase": {
@@ -19940,18 +19319,7 @@
     },
     "QFontInfo": {
       "extensions": {},
-      "missing": {
-        "rawMode": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QFontInfo"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QFontMetrics": {
@@ -20128,200 +19496,7 @@
           "owner": "QGuiApplication"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSavingSession": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QGuiApplication"
-        },
-        "isSessionRestored": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QGuiApplication"
-        },
-        "isSetuidAllowed": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "platformName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QGuiApplication"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "sessionId": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QGuiApplication"
-        },
-        "sessionKey": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QGuiApplication"
-        },
-        "setSetuidAllowed": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QCoreApplication"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QHelpEvent": {
@@ -20527,138 +19702,7 @@
           "owner": "QIcon"
         }
       },
-      "missing": {
-        "cacheKey": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "fallbackSearchPaths": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "fallbackThemeName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "isDetached": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "isMask": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "setFallbackSearchPaths": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "setFallbackThemeName": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "setIsMask": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "setThemeName": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "setThemeSearchPaths": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "swap": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "themeName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        },
-        "themeSearchPaths": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QIcon"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QIconDragEvent": {
@@ -20791,38 +19835,7 @@
     },
     "QImage": {
       "extensions": {},
-      "missing": {
-        "cacheKey": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QImage"
-        },
-        "detach": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QImage"
-        },
-        "isDetached": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QImage"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QImageIOHandler": {
@@ -21511,16 +20524,6 @@
           "kind": "callable",
           "owner": "QInputMethod"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "cursorRectangleChanged": {
           "arities": [
             [
@@ -21530,60 +20533,6 @@
           ],
           "kind": "signal",
           "owner": "QInputMethod"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "inputDirection": {
           "arities": [
@@ -21665,36 +20614,6 @@
           "kind": "callable",
           "owner": "QInputMethod"
         },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "keyboardRectangle": {
           "arities": [
             [
@@ -21735,10 +20654,6 @@
           "kind": "signal",
           "owner": "QInputMethod"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "queryFocusObject": {
           "arities": [
             [
@@ -21748,26 +20663,6 @@
           ],
           "kind": "callable",
           "owner": "QInputMethod"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setInputItemRectangle": {
           "arities": [
@@ -21798,10 +20693,6 @@
           ],
           "kind": "callable",
           "owner": "QInputMethod"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "visibleChanged": {
           "arities": [
@@ -21960,130 +20851,7 @@
     },
     "QIntValidator": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QKeyEvent": {
@@ -22483,130 +21251,7 @@
     },
     "QMovie": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QNativeGestureEvent": {
@@ -22682,100 +21327,6 @@
     "QOffscreenSurface": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "nativeHandle": {
           "arities": [
             [
@@ -22786,30 +21337,6 @@
           "kind": "callable",
           "owner": "QOffscreenSurface"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setNativeHandle": {
           "arities": [
             [
@@ -22819,10 +21346,6 @@
           ],
           "kind": "callable",
           "owner": "QOffscreenSurface"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -22939,100 +21462,6 @@
             "LibGLES": 1
           }
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "nativeHandle": {
           "arities": [
             [
@@ -23063,30 +21492,6 @@
           "kind": "callable",
           "owner": "QOpenGLContext"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setNativeHandle": {
           "arities": [
             [
@@ -23096,10 +21501,6 @@
           ],
           "kind": "callable",
           "owner": "QOpenGLContext"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "supportsThreadedOpenGL": {
           "arities": [
@@ -23116,229 +21517,12 @@
     },
     "QOpenGLContextGroup": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QOpenGLDebugLogger": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "popGroup": {
           "arities": [
             [
@@ -23358,34 +21542,6 @@
           ],
           "kind": "callable",
           "owner": "QOpenGLDebugLogger"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -23568,130 +21724,7 @@
           "owner": "_Resource"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QOpenGLShaderProgram": {
@@ -23728,16 +21761,6 @@
         }
       },
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "defaultInnerTessellationLevels": {
           "arities": [
             [
@@ -23758,50 +21781,6 @@
           "kind": "callable",
           "owner": "QOpenGLShaderProgram"
         },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "hasOpenGLShaderPrograms": {
           "arities": [
             [
@@ -23811,46 +21790,6 @@
           ],
           "kind": "callable",
           "owner": "QOpenGLShaderProgram"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "maxGeometryOutputVertices": {
           "arities": [
@@ -23871,30 +21810,6 @@
           ],
           "kind": "callable",
           "owner": "QOpenGLShaderProgram"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setDefaultInnerTessellationLevels": {
           "arities": [
@@ -23925,10 +21840,6 @@
           ],
           "kind": "callable",
           "owner": "QOpenGLShaderProgram"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -24365,130 +22276,7 @@
     },
     "QOpenGLVertexArrayObject": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {
         "Binder": {
           "extensions": {},
@@ -24545,16 +22333,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "contentOrientation": {
           "arities": [
             [
@@ -24574,50 +22352,6 @@
           ],
           "kind": "signal",
           "owner": "QWindow"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "filePath": {
           "arities": [
@@ -24679,16 +22413,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "isAncestorOf": {
           "arities": [
             [
@@ -24698,16 +22422,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "isTopLevel": {
           "arities": [
@@ -24719,26 +22433,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "mask": {
           "arities": [
             [
@@ -24749,20 +22443,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "reportContentOrientationChange": {
           "arities": [
             [
@@ -24772,16 +22452,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setFilePath": {
           "arities": [
@@ -24862,10 +22532,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "tabletEvent": {
           "arities": [
@@ -24998,16 +22664,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "contentOrientation": {
           "arities": [
             [
@@ -25027,50 +22683,6 @@
           ],
           "kind": "signal",
           "owner": "QWindow"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "filePath": {
           "arities": [
@@ -25132,16 +22744,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "isAncestorOf": {
           "arities": [
             [
@@ -25151,16 +22753,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "isTopLevel": {
           "arities": [
@@ -25172,26 +22764,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "mask": {
           "arities": [
             [
@@ -25202,20 +22774,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "reportContentOrientationChange": {
           "arities": [
             [
@@ -25225,16 +22783,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setFilePath": {
           "arities": [
@@ -25305,10 +22853,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "tabletEvent": {
           "arities": [
@@ -25547,46 +23091,6 @@
         "PixmapFragmentHints": {
           "kind": "class",
           "owner": "QPainter"
-        },
-        "beginNativePainting": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPainter"
-        },
-        "endNativePainting": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPainter"
-        },
-        "layoutDirection": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPainter"
-        },
-        "setLayoutDirection": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPainter"
         }
       },
       "shared": {
@@ -25713,100 +23217,6 @@
           "kind": "callable",
           "owner": "QPdfWriter"
         },
-        "blockSignals": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "childEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "children": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "customEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "deleteLater": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "destroyed": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "signal",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "documentXmpMetadata": {
           "arities": [
             [
@@ -25816,210 +23226,6 @@
           ],
           "kind": "callable",
           "owner": "QPdfWriter"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dynamicPropertyNames": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "event": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "eventFilter": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "findChild": {
-          "arities": [
-            [
-              1,
-              3
-            ],
-            [
-              1,
-              3
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "findChildren": {
-          "arities": [
-            [
-              1,
-              3
-            ],
-            [
-              1,
-              3
-            ],
-            [
-              2,
-              3
-            ],
-            [
-              2,
-              3
-            ],
-            [
-              2,
-              3
-            ],
-            [
-              2,
-              3
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "installEventFilter": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "killTimer": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "metaObject": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "moveToThread": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "objectName": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "objectNameChanged": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "signal",
-          "owner": "QObject"
-        },
-        "parent": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "pdfVersion": {
           "arities": [
@@ -26031,60 +23237,6 @@
           "kind": "callable",
           "owner": "QPdfWriter"
         },
-        "property": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "removeEventFilter": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "sender": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setDocumentXmpMetadata": {
           "arities": [
             [
@@ -26095,26 +23247,6 @@
           "kind": "callable",
           "owner": "QPdfWriter"
         },
-        "setObjectName": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "setParent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setPdfVersion": {
           "arities": [
             [
@@ -26124,70 +23256,6 @@
           ],
           "kind": "callable",
           "owner": "QPdfWriter"
-        },
-        "setProperty": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "signalsBlocked": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "startTimer": {
-          "arities": [
-            [
-              1,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        },
-        "thread": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "timerEvent": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "tr": {
-          "arities": [
-            [
-              1,
-              3
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         }
       },
       "shared": {
@@ -26518,38 +23586,7 @@
     },
     "QPixmap": {
       "extensions": {},
-      "missing": {
-        "cacheKey": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
-        },
-        "detach": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
-        },
-        "hasAlpha": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QPixmap"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QPixmapCache": {
@@ -26881,16 +23918,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "contentOrientation": {
           "arities": [
             [
@@ -26910,50 +23937,6 @@
           ],
           "kind": "signal",
           "owner": "QWindow"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "filePath": {
           "arities": [
@@ -27015,16 +23998,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "isAncestorOf": {
           "arities": [
             [
@@ -27034,16 +24007,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "isTopLevel": {
           "arities": [
@@ -27055,26 +24018,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "mask": {
           "arities": [
             [
@@ -27085,20 +24028,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "reportContentOrientationChange": {
           "arities": [
             [
@@ -27108,16 +24037,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setFilePath": {
           "arities": [
@@ -27189,10 +24108,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        },
         "tabletEvent": {
           "arities": [
             [
@@ -27229,130 +24144,7 @@
           "owner": "QRegExpValidator"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QRegion": {
@@ -27367,130 +24159,7 @@
           "owner": "QRegularExpressionValidator"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QResizeEvent": {
@@ -27692,16 +24361,6 @@
           "kind": "callable",
           "owner": "QScreen"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "depth": {
           "arities": [
             [
@@ -27712,50 +24371,6 @@
           "kind": "callable",
           "owner": "QScreen"
         },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "geometryChanged": {
           "arities": [
             [
@@ -27765,16 +24380,6 @@
           ],
           "kind": "signal",
           "owner": "QScreen"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "isLandscape": {
           "arities": [
@@ -27795,36 +24400,6 @@
           ],
           "kind": "callable",
           "owner": "QScreen"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "manufacturer": {
           "arities": [
@@ -27936,20 +24511,6 @@
           "kind": "signal",
           "owner": "QScreen"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "refreshRateChanged": {
           "arities": [
             [
@@ -27959,16 +24520,6 @@
           ],
           "kind": "signal",
           "owner": "QScreen"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "serialNumber": {
           "arities": [
@@ -27989,10 +24540,6 @@
           ],
           "kind": "callable",
           "owner": "QScreen"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "transformBetween": {
           "arities": [
@@ -28244,16 +24791,6 @@
           "kind": "callable",
           "owner": "QSessionManager"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "discardCommand": {
           "arities": [
             [
@@ -28264,60 +24801,6 @@
           "kind": "callable",
           "owner": "QSessionManager"
         },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "isPhase2": {
           "arities": [
             [
@@ -28327,50 +24810,6 @@
           ],
           "kind": "callable",
           "owner": "QSessionManager"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "release": {
           "arities": [
@@ -28411,16 +24850,6 @@
           ],
           "kind": "callable",
           "owner": "QSessionManager"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "sessionId": {
           "arities": [
@@ -28485,10 +24914,6 @@
           ],
           "kind": "callable",
           "owner": "QSessionManager"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -28651,180 +25076,7 @@
           "owner": "QAbstractItemModel"
         }
       },
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "decodeData": {
-          "arities": [
-            [
-              4,
-              4
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "encodeData": {
-          "arities": [
-            [
-              2,
-              2
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "resetInternalData": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
-        "revert": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        },
-        "submit": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QAbstractItemModel"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QStaticText": {
@@ -28987,100 +25239,6 @@
         }
       },
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "keyboardAutoRepeatRate": {
           "arities": [
             [
@@ -29121,30 +25279,6 @@
           "kind": "signal",
           "owner": "QStyleHints"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setUseHoverEffects": {
           "arities": [
             [
@@ -29174,10 +25308,6 @@
           ],
           "kind": "callable",
           "owner": "QStyleHints"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "touchDoubleTapDistance": {
           "arities": [
@@ -29225,16 +25355,6 @@
     "QSyntaxHighlighter": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "currentBlockUserData": {
           "arities": [
             [
@@ -29245,114 +25365,6 @@
           "kind": "callable",
           "owner": "QSyntaxHighlighter"
         },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setCurrentBlockUserData": {
           "arities": [
             [
@@ -29362,10 +25374,6 @@
           ],
           "kind": "callable",
           "owner": "QSyntaxHighlighter"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -29443,98 +25451,8 @@
     "QTextBlock": {
       "extensions": {},
       "missing": {
-        "blockFormatIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "charFormatIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "clearLayout": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "contains": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
         "iterator": {
           "kind": "class",
-          "owner": "QTextBlock"
-        },
-        "revision": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "setLineCount": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "setRevision": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "textDirection": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlock"
-        },
-        "textFormats": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
           "owner": "QTextBlock"
         }
       },
@@ -29579,154 +25497,6 @@
     "QTextBlockGroup": {
       "extensions": {},
       "missing": {
-        "blockFormatChanged": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "blockInserted": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "blockRemoved": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setFormat": {
           "arities": [
             [
@@ -29736,10 +25506,6 @@
           ],
           "kind": "callable",
           "owner": "QTextObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -29769,206 +25535,12 @@
     },
     "QTextCursor": {
       "extensions": {},
-      "missing": {
-        "isCopyOf": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextCursor"
-        },
-        "setVisualNavigation": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextCursor"
-        },
-        "visualNavigation": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextCursor"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QTextDocument": {
       "extensions": {},
-      "missing": {
-        "availableRedoSteps": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextDocument"
-        },
-        "availableUndoSteps": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextDocument"
-        },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "createObject": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextDocument"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "revision": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextDocument"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QTextDocumentFragment": {
@@ -30080,124 +25652,6 @@
     "QTextFrame": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setFormat": {
           "arities": [
             [
@@ -30207,10 +25661,6 @@
           ],
           "kind": "callable",
           "owner": "QTextObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {
@@ -30310,160 +25760,7 @@
     },
     "QTextList": {
       "extensions": {},
-      "missing": {
-        "blockFormatChanged": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "blockInserted": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "blockRemoved": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QTextBlockGroup"
-        },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QTextListFormat": {
@@ -30498,124 +25795,6 @@
     "QTextObject": {
       "extensions": {},
       "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "setFormat": {
           "arities": [
             [
@@ -30625,10 +25804,6 @@
           ],
           "kind": "callable",
           "owner": "QTextObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         }
       },
       "shared": {}
@@ -30664,130 +25839,7 @@
     },
     "QTextTable": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {
         "iterator": {
           "extensions": {},
@@ -31222,130 +26274,7 @@
     },
     "QValidator": {
       "extensions": {},
-      "missing": {
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
-        }
-      },
+      "missing": {},
       "shared": {}
     },
     "QVector2D": {
@@ -31545,16 +26474,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "connectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "contentOrientation": {
           "arities": [
             [
@@ -31574,50 +26493,6 @@
           ],
           "kind": "signal",
           "owner": "QWindow"
-        },
-        "disconnect": {
-          "arities": [
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "disconnectNotify": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectInfo": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "dumpObjectTree": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "filePath": {
           "arities": [
@@ -31679,16 +26554,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "inherits": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "isAncestorOf": {
           "arities": [
             [
@@ -31698,16 +26563,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "isSignalConnected": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "isTopLevel": {
           "arities": [
@@ -31719,26 +26574,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "isWidgetType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "isWindowType": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "mask": {
           "arities": [
             [
@@ -31749,20 +26584,6 @@
           "kind": "callable",
           "owner": "QWindow"
         },
-        "pyqtConfigure": {
-          "kind": "callable",
-          "owner": "QObject"
-        },
-        "receivers": {
-          "arities": [
-            [
-              1,
-              1
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
-        },
         "reportContentOrientationChange": {
           "arities": [
             [
@@ -31772,16 +26593,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "senderSignalIndex": {
-          "arities": [
-            [
-              0,
-              0
-            ]
-          ],
-          "kind": "callable",
-          "owner": "QObject"
         },
         "setFilePath": {
           "arities": [
@@ -31852,10 +26663,6 @@
           ],
           "kind": "callable",
           "owner": "QWindow"
-        },
-        "staticMetaObject": {
-          "kind": "value",
-          "owner": "QObject"
         },
         "tabletEvent": {
           "arities": [
