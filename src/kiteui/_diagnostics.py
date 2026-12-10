@@ -114,6 +114,6 @@ def report():
         "Platform backend": selected,
         "Primary screen DPR": _screen_dpr(backend, selected),
         "Accessibility bridge": _accessibility_status(app),
-        "Licence audit": "NumPy-bundled libgfortran is OPEN — awaiting owner decision",
+        "Licence audit": "NumPy-bundled libgfortran accepted (owner decision 2026-12-09, Option A)",
     }
     return "\n".join(f"{label}: {value}" for label, value in fields.items())

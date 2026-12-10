@@ -27,7 +27,7 @@ install(qtpy=False)
 | [QtPy](https://pypi.org/project/QtPy/2.4.3/) | 2.4.3 | MIT | QtCore, QtGui and QtWidgets, signal and slot aliases, and the non-native file dialog via `qtpy.compat.getopenfilename` |
 | [qtconsole](https://pypi.org/project/qtconsole/5.7.2/) | 5.7.2 | BSD-3-Clause | `RichJupyterWidget` with displayed expression output, printed text and traceback, keyboard selection from a completion popup, and Up/Down history |
 | [ipykernel](https://pypi.org/project/ipykernel/7.4.0/) | 7.4.0 | BSD-3-Clause | An in-process IPython 9.19.1 kernel (BSD-3-Clause) executes the qtconsole session |
-| [NumPy](https://pypi.org/project/numpy/2.5.5/) | 2.5.5 | BSD-3-Clause and other permissive notices | Bundled libgfortran: **same as main runtime: open decision**. The wheel notice identifies GPL-3.0-or-later with GCC Runtime Library Exception 3.1. See the [existing runtime audit](../THIRD_PARTY_NOTICES.md). |
+| [NumPy](https://pypi.org/project/numpy/2.5.5/) | 2.5.5 | BSD-3-Clause and other permissive notices | The bundled libgfortran is accepted under `GPL-3.0-or-later WITH GCC-exception-3.1`. [Owner decision](LICENSE_OPTIONS.md#decision) · [Runtime audit](../THIRD_PARTY_NOTICES.md) |
 
 The Linux CPython 3.12 environment uses binary wheels in an isolated
 test venv. The additional required distributions resolved to colorama
@@ -86,8 +86,8 @@ rule for wheels added to the isolated test venv. The test environment is
 never distributed or vendored. This permits the MPL-2.0 ZeroMQ bundled in
 pyzmq 27.3.0 (BSD-3-Clause package) and the ISC-licensed pexpect 4.9.0
 and ptyprocess 0.7.0. KiteUI's shipped dependency policy continues to follow
-[DESIGN.md §1](DESIGN.md#1-goals-and-non-goals). The pre-existing NumPy
-wheel decision remains open as noted above.
+[DESIGN.md §1](DESIGN.md#1-goals-and-non-goals). The GCC runtimes supplied by
+the NumPy wheel are covered by the [2026-12-09 owner decision](LICENSE_OPTIONS.md#decision).
   [qtconsole metadata](https://pypi.org/pypi/qtconsole/5.7.2/json),
   [ipykernel metadata](https://pypi.org/pypi/ipykernel/7.4.0/json),
   [pyzmq wheel files](https://pypi.org/project/pyzmq/27.3.0/#files).

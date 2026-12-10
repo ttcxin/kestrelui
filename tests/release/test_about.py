@@ -48,7 +48,7 @@ def cli_report():
     ("Platform backend", "offscreen"),
     ("Primary screen DPR", "offscreen"),
     ("Accessibility bridge", r"disabled \(KITEUI_ACCESSIBILITY=0\)"),
-    ("Licence audit", "NumPy-bundled libgfortran is OPEN — awaiting owner decision"),
+    ("Licence audit", r"NumPy-bundled libgfortran accepted \(owner decision 2026-12-09, Option A\)"),
 ])
 def test_cli_field(cli_report, label, expected):
     assert re.fullmatch(expected, cli_report[label])

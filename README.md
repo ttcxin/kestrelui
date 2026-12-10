@@ -26,11 +26,7 @@ There is no GPL or LGPL code in the toolkit for a stray import to drag in.
 ## Status: 0.1.0 release candidate
 
 The candidate is version `0.1.0rc2`. See the [changelog and known
-limitations](CHANGELOG.md#known-limitations). The licence audit has an open
-release decision. The audited NumPy wheel, a transitive Skia dependency,
-bundles libgfortran under `GPL-3.0-or-later WITH GCC-exception-3.1`. The
-release is blocked on the project owner's decision. [Third-party notices](THIRD_PARTY_NOTICES.md)
-· [Options for the owner's pending decision](docs/LICENSE_OPTIONS.md)
+limitations](CHANGELOG.md#known-limitations).
 
 ## Install
 
@@ -154,8 +150,11 @@ See the [contributor guide](CONTRIBUTING.md) for tests, benchmarks, and gallerie
 
 ## License
 
-KiteUI is licensed under the [MIT License](LICENSE). See the
-[third-party notices](THIRD_PARTY_NOTICES.md) for bundled data and dependencies.
+KiteUI is licensed under the [MIT License](LICENSE). On 2026-12-09 the project
+owner accepted GCC runtime libraries supplied by upstream wheels under
+`GPL-3.0-or-later WITH GCC-exception-3.1`, including parts of libgfortran in
+NumPy's OpenBLAS. [Owner decision](docs/LICENSE_OPTIONS.md#decision) ·
+[Third-party notices](THIRD_PARTY_NOTICES.md)
 
 KiteUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
 trademark of The Qt Company.

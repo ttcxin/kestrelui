@@ -10,7 +10,7 @@ This document is the source of truth for architecture and conventions. Every tas
 
 **Goals**
 - Use PyQt5-style APIs for the parts people actually use: `QObject`, signals and slots, `QTimer`, the event loop, geometry types, `QPainter`, `QWidget`, the layouts, the common widgets, `QMainWindow`, menus, dialogs and the `Qt.*` enums.
-- Keep every dependency permissively licensed (MIT, BSD, zlib, Apache-2.0 or similar), with no GPL or LGPL anywhere in the shipped dependency tree.
+- Keep shipped dependencies permissively licensed (MIT, BSD, zlib, Apache-2.0 or similar). The sole exception is for GCC runtime libraries supplied by upstream binary wheels under `GPL-3.0-or-later WITH GCC-exception-3.1`, including the libgfortran routines in NumPy's OpenBLAS and libgcc_s, libstdc++ and libquadmath where bundled under those terms. The owner approved [Option A on 2026-12-09](LICENSE_OPTIONS.md#decision). Plain GPL, LGPL and AGPL are forbidden in the shipped dependency tree. Any other licence exception requires a new owner decision. Use the permissive option for dual-licensed components (FTL for FreeType). OS-provided libraries are outside the shipped dependency tree.
 - Draw the UI ourselves, so it looks and behaves the same on Windows, macOS and Linux.
 - Do the things people expect of a real toolkit: HiDPI, Chinese/Japanese/Korean input through IME preedit, complex text (CJK, RTL, emoji fallback), keyboard focus and Tab navigation, the clipboard, and repaints limited to the dirty region.
 - Expose widgets and application events to Linux assistive technology through AT-SPI2.
@@ -23,7 +23,7 @@ This document is the source of truth for architecture and conventions. Every tas
 1. **Never copy** source code, comments, docs text, examples, icons or other assets from Qt, PyQt5, PySide or any GPL/LGPL project. Do not open their source files to "check how they did it".
 2. Allowed reference material: public API **names, signatures, enum numeric values and documented behaviour**. These are API facts that make migration possible. Write all implementation code and docstrings in your own words.
 3. The project name and package names must not contain "Qt" or "PyQt". Class names keep the `Q` prefix (`QWidget`), and the enum namespace is `Qt`, because these are API identifiers needed for compatibility.
-4. Before adding a new runtime dependency, check its license and the licenses of every native library inside its wheels. Record it in §4.
+4. Before adding a new runtime dependency, check its license and the licenses of every native library inside its wheels against the shipped-dependency rule in §1. Record it in §4.
 
 ## 3. Package layout and layering
 
