@@ -76,7 +76,12 @@ __all__ += [
 
 from kestrelui._lazy import exports as _exports
 
+# --- p22_qt6 exports ---
+__all__ += ["QPointerEvent", "QSinglePointEvent"]
+
+
 _GROUPS = {
+    '.events': ('QPointerEvent', 'QSinglePointEvent'),
     '.brush': ('QBrush', 'QConicalGradient', 'QGradient', 'QLinearGradient', 'QRadialGradient'),
     '.color': ('QColor', 'qRgb', 'qRgba'),
     '.icon': ('QIcon',),

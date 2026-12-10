@@ -174,6 +174,7 @@ class QAccessible:
 class QAccessibleInterface:
     """Base interface for objects in the accessibility tree."""
 
+    Text = Text
     Name, Description, Value, Help, Accelerator = (Text.Name, Text.Description, Text.Value, Text.Help, Text.Accelerator)
 
     def isValid(self):

@@ -1,4 +1,4 @@
-"""Scan, preview or rewrite PyQt5 imports without executing application code."""
+"""Scan, preview or rewrite Qt binding imports without executing application code."""
 
 import argparse
 import ast
@@ -12,7 +12,7 @@ import sys
 import tempfile
 import tokenize
 
-from ._port_rewrite import _STAR_MODULES, dynamic_import_argument, rewrite
+from ._port_rewrite import _ROOT_TARGETS, _STAR_MODULES, dynamic_import_argument, rewrite
 
 
 _COMPAT_MODULES = frozenset({"QtCore", "QtGui", "QtNetwork", "QtPrintSupport", "QtSql", "QtSvg", "QtWidgets", "sip", "uic"})
@@ -20,7 +20,7 @@ _QT_NAME = re.compile(r"(?:Q[A-Z]\w*|Qt|pyqt\w+|q[A-Z]\w*|QT_VERSION_STR|PYQT_VE
 
 
 def _qt_path(path):
-    return path.partition(".")[0] in {"PyQt5", "qtpy"}
+    return path.partition(".")[0] in _ROOT_TARGETS
 
 
 def _supported(module):
@@ -41,22 +41,48 @@ def _dotted(node):
 
 @cache
 def _public_names(module):
-    return frozenset(importlib.import_module(f"kestrelui.{module}").__all__)
+    return frozenset(importlib.import_module(module).__all__)
 
 
 def _missing(path):
     parts = path.split(".")
+    root = parts[0]
+    if root in {"sip", "shiboken6"}:
+        return _missing(f"kestrelui.{path}")
+    if root in {"PyQt6", "PySide6"} or parts[:2] == ["kestrelui", "qt6"]:
+        from .qt6._views import BINDING_MODULES
+
+        if root == "kestrelui":
+            binding = "PySide6" if parts[2:3] == ["pyside"] else "PyQt6"
+            relevant = parts[3:] if binding == "PySide6" else parts[2:]
+        else:
+            binding, relevant = root, parts[1:]
+        if not relevant:
+            return None
+        module, *names = relevant
+        if module not in BINDING_MODULES[binding]:
+            return None if module in {"__version__", "__version_info__"} else path
+        prefix = _ROOT_TARGETS[binding]
+        if module == "QtCore" and names == ["__version__"]:
+            return None
+        if names and names[0] not in _public_names(f"{prefix}.{module}"):
+            return f"{binding}.{module}.{names[0]}"
+        return None
     if len(parts) < 2:
         return None
     root, module, *names = parts
+    if module == "shiboken6":
+        if names and names[0] not in {"delete", "isValid", "wrapInstance", "getCppPointer"}:
+            return f"shiboken6.{names[0]}"
+        return None
     if not _supported(module):
         if root == "kestrelui" and (module == "__version__"
                                 or importlib.util.find_spec(f"kestrelui.{module}") is not None):
             return None
-        return ".".join(["PyQt5", *parts[1:3]])
-    if names and (names[0] not in _public_names(module)
+        return ".".join([root if root == "PySide2" else "PyQt5", *parts[1:3]])
+    if names and (names[0] not in _public_names(f"kestrelui.{module}")
                   or module == "sip" and names[0] in {"wrapinstance", "unwrapinstance"}):
-        return f"PyQt5.{module}.{names[0]}"
+        return f"{root if root == 'PySide2' else 'PyQt5'}.{module}.{names[0]}"
     return None
 
 
@@ -99,17 +125,21 @@ def _scan(tree, *, rewritten=False):
                     bind(local or "sip", "kestrelui.sip")
                     replacement = "kestrelui.sip"
                     local = local or "sip"
+                elif name == "shiboken6":
+                    replacement = "kestrelui.shiboken6"
+                    bind(local or name, replacement)
+                    local = local or name
                 elif qt_path(name):
                     root, dot, module = name.partition(".")
                     record(name)
-                    replacement = "kestrelui" + dot + module
+                    replacement = _ROOT_TARGETS.get(root, root) + dot + module
                     bind(local or root, name if local else root)
                     if root != "kestrelui" and not dot and not local:
                         local = root
                 names.append(replacement + (f" as {local}" if local else ""))
             roots = dict.fromkeys(a.name.partition(".")[0] for a in node.names
                                   if _qt_path(a.name) and "." in a.name and not a.asname)
-            names.extend(f"kestrelui as {root}" for root in roots)
+            names.extend(f"{_ROOT_TARGETS[root]} as {root}" for root in roots)
             rewrite = "import " + ", ".join(names)
         elif isinstance(node, ast.ImportFrom) and not node.level and qt_path(node.module or ""):
             for alias in node.names:
@@ -121,8 +151,8 @@ def _scan(tree, *, rewritten=False):
                     record(path)
                     bind(alias.asname or alias.name, path)
             names = ", ".join(a.name + (f" as {a.asname}" if a.asname else "") for a in node.names)
-            _, dot, module = node.module.partition(".")
-            rewrite = f"from kestrelui{dot}{module} import {names}"
+            root, dot, module = node.module.partition(".")
+            rewrite = f"from {_ROOT_TARGETS.get(root, root)}{dot}{module} import {names}"
         else:
             if (argument := dynamic_import_argument(node)) is not None and qt_path(argument.value):
                 record(argument.value)

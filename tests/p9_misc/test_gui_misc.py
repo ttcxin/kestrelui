@@ -10,7 +10,7 @@ from kestrelui.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from kestrelui.QtGui import (
     QColor, QColorSpace, QColorTransform, QFont, QGlyphRun, QIcon, QIconDragEvent,
     QIconEngine, QImage, QNativeGestureEvent, QOffscreenSurface, QPaintDevice, QPaintEngine,
-    QPainter, QPicture, QPictureIO, QPixelFormat, QPixmap, QRawFont, QSessionManager,
+    QPainter, QPen, QPicture, QPictureIO, QPixelFormat, QPixmap, QRawFont, QSessionManager,
     QTabletEvent, QTextItem, QTextLayout,
 )
 from kestrelui.QtPrintSupport import QPrinter
@@ -378,3 +378,25 @@ def test_picture_load_failure_preserves_current_recording(tmp_path):
     path.write_bytes(b"KSTRPIC\x01" + b"\x00" * 20)
     assert not copy.load(path)
     assert copy.data() == snapshot
+
+
+@pytest.mark.parametrize("serialized", [False, True])
+def test_cosmetic_picture_lines_remain_thin_at_replay_scale(serialized):
+    picture = QPicture()
+    pen = QPen(QColor("red"))
+    pen.setCosmetic(True)
+    with QPainter(picture) as painter:
+        painter.setPen(pen)
+        painter.drawLine(3, 2, 3, 12)
+        painter.drawLine(7, 2, 7, 12)
+    if serialized:
+        restored = QPicture()
+        restored.setData(picture.data())
+        picture = restored
+    image = QImage(90, 36, QImage.Format_ARGB32_Premultiplied)
+    image.fill(QColor("black"))
+    with QPainter(image) as painter:
+        painter.scale(9, 2)
+        painter.drawPicture(0, 0, picture)
+    red = np.flatnonzero(image._rgba()[12, :, 0] > 127)
+    assert red.tolist() == [27, 63]

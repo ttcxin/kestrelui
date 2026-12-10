@@ -276,3 +276,43 @@ def test_graphics_text_obeys_effective_opacity(app):
                for x in range(round(text.boundingRect().width()*dpr))
                for y in range(round(text.boundingRect().height()*dpr))]
     assert 125 <= min(samples) < 165
+
+
+def test_custom_painted_legend_lays_out_new_label_ink_in_distinct_rows(app):
+    """Layout requests must reach widgets that override paint without chaining."""
+    class Legend(QGraphicsWidget):
+        def paint(self, painter, option, widget=None):
+            painter.fillRect(self.rect(), QBrush(Qt.white))
+
+    class Label(QGraphicsWidget):
+        def __init__(self, text):
+            super().__init__()
+            self.text = text
+            self.setMinimumSize(75, 20)
+
+        def paint(self, painter, option, widget=None):
+            painter.setPen(Qt.black)
+            painter.drawText(self.rect(), Qt.AlignCenter, self.text)
+
+    scene = QGraphicsScene(0, 0, 150, 145)
+    legend = Legend()
+    legend.setPos(10, 12)
+    legend.resize(95, 20)
+    layout = QGraphicsGridLayout(legend)
+    layout.setVerticalSpacing(4)
+    scene.addItem(legend)
+    view = show_view(app, scene, (150, 145))
+
+    labels = [Label(text) for text in ("North", "East", "South", "West")]
+    for row, label in enumerate(labels):
+        layout.addItem(label, row, 0)
+    app.processEvents()
+    assert legend.size().height() >= 92
+    image = view.viewport().grab().toImage()
+    origin = view.mapFromScene(legend.scenePos())
+    rows = [y for y in range(92)
+            if any(_pixel(image, origin.x()+x, origin.y()+y).lightness() < 100 for x in range(5, 90))]
+    starts = [y for y in rows if y - 1 not in rows]
+    assert len(starts) == 4
+    for row, y in enumerate(starts):
+        assert row * 24 <= y < row * 24 + 20

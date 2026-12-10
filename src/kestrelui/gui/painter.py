@@ -181,7 +181,8 @@ class QPainter:
     """Draw with a saved pen, brush, transform, clip and composition state."""
 
     __slots__ = ("_device", "_canvas", "_state", "_stack", "_dpr", "_base_matrix",
-                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache", "_custom_engine", "__weakref__")
+                 "_base_save", "_matrix", "_identity_matrix", "_stroke_cache", "_fill_cache", "_custom_engine",
+                 "_recording_picture", "__weakref__")
 
     RenderHint = RenderHints = _RenderHint
     CompositionMode = _CompositionMode
@@ -195,6 +196,7 @@ class QPainter:
         self._base_matrix = self._matrix = skia.Matrix.I()
         self._base_save = 0
         self._identity_matrix = True
+        self._recording_picture = False
         self._stroke_cache = None
         self._fill_cache = {}
         if device is None or not self.begin(device):
@@ -260,6 +262,7 @@ class QPainter:
             self._matrix = skia.Matrix.Concat(self._base_matrix, skia.Matrix.Scale(self._dpr, self._dpr))
             canvas.setMatrix(self._matrix)
         self._identity_matrix = self._matrix.isIdentity()
+        self._recording_picture = getattr(device, "_records_transformed_strokes", False)
         device._painting = True
         engine = getattr(device, "_engine", None)
         if engine is not None:
@@ -656,12 +659,20 @@ class QPainter:
         if pen._style == Qt.NoPen or pen._brush._style == Qt.NoBrush:
             return None
         paint = self._brush_paint(pen._brush, bounds, pen._paint(), adjustment)
+        if self._recording_picture and paint is not None and self._recorded_hairline(pen):
+            paint.setStrokeWidth(0)
         if cache:
             self._stroke_cache = paint
         return paint
 
+    @staticmethod
+    def _recorded_hairline(pen):
+        # A Skia hairline keeps its device width when the picture is replayed
+        # at an arbitrary scale.
+        return pen.isCosmetic() and pen._width <= 1 and not pen._dashes
+
     def _stroke_offset(self, pen):
-        if self._is_aa():
+        if self._is_aa() or (self._recording_picture and self._recorded_hairline(pen)):
             return 0.
         width = pen._width or 1.
         if not pen.isCosmetic() and not self._identity_matrix:

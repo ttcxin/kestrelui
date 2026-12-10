@@ -1,6 +1,6 @@
 """Compatibility enums with both scoped and flat member access."""
 
-from enum import IntEnum, IntFlag
+from enum import EnumType, IntEnum, IntFlag
 import re
 
 from ._signedflag import _SignedFlag
@@ -21,11 +21,31 @@ class Qt:
         return _RICH_TEXT.search(text) is not None or "&lt;" in text
 
 
+class _IdempotentEnumType(EnumType):
+    def __setattr__(cls, name, value):
+        # QtPy installs these two legacy aliases on the Qt 6 binding.
+        if name in cls.__members__ and cls.__members__[name] is value:
+            return
+        super().__setattr__(name, value)
+
+
+class _AliasIntEnum(IntEnum, metaclass=_IdempotentEnumType):
+    pass
+
+
+class _AliasIntFlag(IntFlag, metaclass=_IdempotentEnumType):
+    pass
+
+
 def _install(name, members, *, flags=False):
     """Publish one enum and expose its members on the namespace."""
     base = IntEnum
     if flags:
         base = _SignedFlag if any(value < 0 for value in members.values()) else IntFlag
+    if name == "ItemDataRole":
+        base = _AliasIntEnum
+    if name == "MouseButton":
+        base = _AliasIntFlag
     enum = base(name, members, module=__name__, qualname=f"Qt.{name}")
     enum.__doc__ = f"Values for {name}."
     setattr(Qt, name, enum)
@@ -183,6 +203,7 @@ _cursor_shapes.update(LastCursor=21, BitmapCursor=24, CustomCursor=25)
 _install("CursorShape", _cursor_shapes)
 _install("TabFocusBehavior", dict(NoTabFocus=0, TabFocusTextControls=1,
                                   TabFocusListControls=2, TabFocusAllControls=255))
+_enum("ColorScheme", "Unknown Light Dark")
 _install("FocusPolicy", dict(NoFocus=0, TabFocus=1, ClickFocus=2, StrongFocus=11, WheelFocus=15))
 _enum("FocusReason", """
       MouseFocusReason TabFocusReason BacktabFocusReason ActiveWindowFocusReason
@@ -456,3 +477,53 @@ _install('WindowFrameSection', {
 })
 Qt.ScreenOrientations = Qt.ScreenOrientation
 Qt.InputMethodHints = Qt.InputMethodHint
+
+
+class QKeyCombination(int):
+    """A Qt key and its modifiers, with the packed integer used by Qt 5."""
+
+    __slots__ = ()
+    _modifier_mask = 0xFE000000
+
+    def __new__(cls, modifiers=Qt.NoModifier, key=Qt.Key_unknown):
+        if isinstance(modifiers, Qt.Key):
+            key, modifiers = modifiers, Qt.NoModifier
+        return super().__new__(cls, int(modifiers) & cls._modifier_mask | int(key))
+
+    @classmethod
+    def fromCombined(cls, combined):
+        """Create a combination from its packed integer value."""
+        return int.__new__(cls, int(combined) & 0xFFFFFFFF)
+
+    def toCombined(self):
+        """Return the packed integer value."""
+        return int(self)
+
+    def key(self):
+        """Return the key with the modifier bits removed."""
+        return Qt.Key(int(self) & ~self._modifier_mask)
+
+    def keyboardModifiers(self):
+        """Return the modifier flags."""
+        return Qt.KeyboardModifier(int(self) & self._modifier_mask)
+
+    def __getnewargs__(self):
+        return self.keyboardModifiers(), self.key()
+
+
+def _key_or(self, other):
+    if isinstance(other, (Qt.KeyboardModifier, Qt.Modifier)):
+        return QKeyCombination(other, self)
+    return IntEnum.__or__(self, other)
+
+
+def _modifier_or(self, other):
+    if isinstance(other, Qt.Key):
+        return QKeyCombination(self, other)
+    return IntFlag.__or__(self, other)
+
+
+Qt.Key.__or__ = Qt.Key.__ror__ = _key_or
+for _modifier in (Qt.Modifier, Qt.KeyboardModifier):
+    _modifier.__or__ = _modifier.__ror__ = _modifier_or
+del _modifier

@@ -13,6 +13,8 @@ See the [migration guide](MIGRATING_FROM_PYQT5.md) for behavioral differences.
 The legacy `Qt` aggregate re-exports the public globals of QtCore, QtGui,
 QtWidgets, QtNetwork, QtPrintSupport, QtSql and QtSvg.
 
+The [Qt6 API coverage](API_COVERAGE_QT6.md) surveys the PyQt6 and PySide6 module views.
+
 ## Method and enum surface
 
 The [surface audit](api_surface/README.md) inventories public names declared or

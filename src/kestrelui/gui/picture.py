@@ -19,6 +19,7 @@ class QPicture(QPaintDevice):
     """A paint device that records drawing operations for later playback."""
 
     _engine_type = 50
+    _records_transformed_strokes = True
 
     def __init__(self, formatVersion=-1):
         super().__init__()

@@ -1,4 +1,4 @@
-"""Launch an unchanged PyQt5-style script with the KestrelUI aliases installed."""
+"""Launch an unchanged Qt-style script with the KestrelUI aliases installed."""
 
 import argparse
 from pathlib import Path
@@ -11,6 +11,8 @@ from . import compat
 def main(argv=None):
     """Run a script as __main__, forwarding its arguments and exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--aliases", default=",".join((*compat.BINDINGS, "qtpy")),
+                        help="comma-separated binding aliases and optional qtpy (default: all)")
     parser.add_argument("script")
     parser.add_argument("args", nargs=argparse.REMAINDER)
     options = parser.parse_args(argv)
@@ -20,7 +22,11 @@ def main(argv=None):
 
     old_argv = sys.argv
     old_path = sys.path[:]
-    compat.install()
+    aliases = {name.strip() for name in options.aliases.split(",") if name.strip()}
+    try:
+        compat.install(aliases - {"qtpy"}, qtpy="qtpy" in aliases)
+    except (ValueError, RuntimeError) as error:
+        parser.error(str(error))
     try:
         # Ordinary Python script execution makes sibling modules importable.
         sys.path.insert(0, str(script.resolve().parent))

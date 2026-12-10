@@ -247,6 +247,7 @@ class QApplication(_GestureRouter, _DragRouter, _WindowRouting, _ShortcutMap, _F
         old_palette = app._palette
         app._palette = replacement if replacement is not None else palette
         app._appearance_changed(old_palette, app._palette, "palette")
+        app._style_hints._notify_color_scheme(old_palette)
         for widget in widgets:
             if not widget._deleted:
                 if widget._polished:

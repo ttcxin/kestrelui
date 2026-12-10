@@ -1,6 +1,7 @@
 """Skia-backed rendering and recording for static SVG documents."""
 
 from copy import deepcopy
+from enum import IntFlag as _IntFlag
 import math
 import os
 import re
@@ -59,6 +60,20 @@ def _rect_values(rect):
 
 def _view_attribute(rect):
     return " ".join(format(value, ".16g") for value in _rect_values(rect))
+
+
+class QtSvg:
+    """Namespace for Qt 6 SVG option flags."""
+
+    class Option(_IntFlag):
+        """Flags identifying additional SVG parsing policies in Qt 6."""
+
+        NoOption = 0
+        Tiny12FeaturesOnly = 1
+        AssumeTrustedSource = 2
+
+    Options = Option
+    locals().update(Option.__members__)
 
 
 class QSvgRenderer(QObject):

@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 from time import monotonic
 from weakref import WeakKeyDictionary, WeakValueDictionary, ref
 
-from kestrelui.core._dispatch import _signal
+from kestrelui.core._dispatch import _signal, _virtual
 from kestrelui.core import AbstractEventDispatcher, QCoreApplication, QEvent, QPoint, Qt, Signal
 from kestrelui.platform import createPlatform
 from kestrelui.platform.base import ClipboardChangedEvent, FileDropEvent, QuitRequestedEvent, ScreensChangedEvent, TouchEvent, WakeUpEvent
@@ -363,16 +363,19 @@ class QGuiApplication(QCoreApplication):
     @staticmethod
     def setPalette(palette):
         """Replace the application palette."""
-        app = QGuiApplication.instance()
-        old = app._palette
-        app._palette_explicit = True
+        QGuiApplication.instance()._set_application_palette(palette, explicit=True)
+
+    def _set_application_palette(self, palette, *, explicit):
+        old = self._palette
+        self._palette_explicit = explicit
         palette = QPalette(palette)
-        style = getattr(app, "_style", None)
-        polished = style.polish(palette) if style is not None else None
-        app._palette = polished if polished is not None else palette
-        if app._palette != old:
-            _signal(app, "paletteChanged").emit(QPalette(app._palette))
-        app._appearance_changed(old, app._palette, "palette")
+        style = getattr(self, "_style", None)
+        polished = _virtual(style, "polish")(palette) if style is not None else None
+        self._palette = polished if polished is not None else palette
+        if self._palette != old:
+            _signal(self, "paletteChanged").emit(QPalette(self._palette))
+        self._appearance_changed(old, self._palette, "palette")
+        self._style_hints._notify_color_scheme(old)
 
     def _appearance_changed(self, old, new, kind):
         pass

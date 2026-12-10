@@ -1,0 +1,12 @@
+<ui version="4.0">
+ <class>LabChecklist</class>
+ <widget class="QWidget" name="LabChecklist">
+  <layout class="QVBoxLayout" name="layout">
+   <item><widget class="QLabel" name="title"><property name="text"><string>Close the lab</string></property></widget></item>
+   <item><widget class="QCheckBox" name="samples"><property name="text"><string>Store samples</string></property><property name="checked"><bool>true</bool></property></widget></item>
+   <item><widget class="QCheckBox" name="instruments"><property name="text"><string>Turn off instruments</string></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

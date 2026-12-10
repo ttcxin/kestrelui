@@ -1,0 +1,12 @@
+<ui version="4.0">
+ <class>Observatory</class>
+ <widget class="QWidget" name="Observatory">
+  <layout class="QVBoxLayout" name="layout">
+   <item><widget class="QLabel" name="title"><property name="text"><string>Before opening the dome</string></property></widget></item>
+   <item><widget class="QCheckBox" name="weather"><property name="text"><string>Check the weather report</string></property><property name="checked"><bool>true</bool></property></widget></item>
+   <item><widget class="QCheckBox" name="mount"><property name="text"><string>Park the telescope mount</string></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

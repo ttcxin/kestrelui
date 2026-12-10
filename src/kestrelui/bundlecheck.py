@@ -19,8 +19,9 @@ from ._pyinstaller import QT_BINDINGS
 
 
 _NATIVE = re.compile(r"\.(?:so(?:\..+)?|dylib|dll|pyd|bundle)$", re.I)
+_QT_NATIVE = re.compile(r"^(?:lib)?Qt[56]", re.I)
 _QT = re.compile(
-    r"^(?:(?:lib)?Qt[56].*|(?:lib)?shiboken[26](?:[._-].*)?|"
+    r"^(?:(?:lib)?shiboken[26](?:[._-].*)?|"
     + "|".join(re.escape(name) + r"(?:[._-].*)?" for name in QT_BINDINGS)
     + r"|pyi_rth_(?:pyqt[56]|pyside[26])(?:\..*)?|Qt[A-Z][a-zA-Z0-9]*\.framework)$", re.I
 )
@@ -221,7 +222,7 @@ def check_bundle(path, *, fail_unknown=False):
             parts = PurePosixPath(name).parts
             native = bool(_NATIVE.search(name))
             for i, part in enumerate(parts):
-                if _QT.fullmatch(part):
+                if _QT.fullmatch(part) or (_QT_NATIVE.match(part) and _NATIVE.search(part)):
                     qt_paths.add("/".join(parts[:i + 1]))
                     if native:
                         qt_paths.add(name)

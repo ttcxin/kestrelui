@@ -63,9 +63,11 @@ class _DragSession:
         self.custom_cursor = False
 
     def _event(self, cls):
-        local = self.target.mapFromGlobal(self.position)
+        local = type(self.target).mapFromGlobal(self.target, self.position)
         event = cls(local, self.drag.supportedActions(), self.drag.mimeData(),
                     self.app.mouseButtons(), self.app.keyboardModifiers())
+        event._scene_pos = type(self.window).mapFromGlobal(self.window, self.position)
+        event._global_pos = QPointF(self.position)
         event._source = self.drag.source()
         event._receiver = self.target
         event._proposed = event._action = self._proposal()
@@ -339,18 +341,20 @@ class _DragRouter:
     def _deliver_external_drop(self, window, point, mime):
         if self._blocking_window(window):
             return
-        global_point = window.mapToGlobal(point)
+        global_point = type(window).mapToGlobal(window, point)
         target = _drop_target(window, global_point)
         if target is None:
             return
-        arguments = (target.mapFromGlobal(global_point), Qt.CopyAction, mime,
+        arguments = (type(target).mapFromGlobal(target, global_point), Qt.CopyAction, mime,
                      Qt.NoButton, Qt.NoModifier)
         event = QDragEnterEvent(*arguments)
+        event._scene_pos, event._global_pos = QPointF(point), QPointF(global_point)
         event._spontaneous = True
         event._receiver = target
         self.sendEvent(target, event)
         if event.isAccepted() and _available(target) and target.acceptDrops():
             drop = QDropEvent(*arguments)
+            drop._scene_pos, drop._global_pos = QPointF(point), QPointF(global_point)
             drop._spontaneous = True
             drop._receiver = target
             self.sendEvent(target, drop)

@@ -11,6 +11,7 @@ class QDropEvent(QEvent):
     def __init__(self, pos, actions, data, buttons, modifiers, type=QEvent.Drop):
         super().__init__(type)
         self._pos = QPointF(pos)
+        self._scene_pos = self._global_pos = self._pos
         self._actions = Qt.DropActions(actions)
         self._mime = data
         self._buttons = Qt.MouseButtons(buttons)
@@ -28,6 +29,16 @@ class QDropEvent(QEvent):
     def posF(self):
         """Return the floating-point widget-local position."""
         return QPointF(self._pos)
+
+    position = posF
+
+    def scenePosition(self):
+        """Return the position in the receiving window, when known."""
+        return QPointF(self._scene_pos)
+
+    def globalPosition(self):
+        """Return the screen position, when known."""
+        return QPointF(self._global_pos)
 
     def mimeData(self):
         """Return the drag's MIME payload."""
@@ -68,6 +79,10 @@ class QDropEvent(QEvent):
     def mouseButtons(self):
         """Return the buttons held at the pointer."""
         return self._buttons
+
+
+    buttons = mouseButtons
+    modifiers = keyboardModifiers
 
 
 class QDragMoveEvent(QDropEvent):

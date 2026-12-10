@@ -8,7 +8,12 @@ import re
 import tokenize
 
 
-_SOURCE_ROOTS = {"PyQt5", "qtpy"}
+_ROOT_TARGETS = {
+    "PyQt5": "kestrelui", "PySide2": "kestrelui", "qtpy": "kestrelui",
+    "PyQt6": "kestrelui.qt6", "PySide6": "kestrelui.qt6.pyside",
+    "sip": "kestrelui.sip", "shiboken6": "kestrelui.shiboken6",
+}
+_SOURCE_ROOTS = _ROOT_TARGETS.keys()
 _STAR_MODULES = ("QtCore", "QtGui", "QtWidgets", "QtPrintSupport", "QtSvg", "QtNetwork", "QtSql")
 
 
@@ -92,30 +97,29 @@ def _rewrite_import(source, node):
         token = source.tokens[source.at(alias)]
         if alias.asname in _SOURCE_ROOTS:
             bound_roots.discard(alias.asname)
-        if alias.name == "sip":
-            source.replace(token, "kestrelui.sip" + (" as sip" if alias.asname is None else ""))
-        elif root in _SOURCE_ROOTS:
+        if root in _SOURCE_ROOTS and not (dot and root in {"sip", "shiboken6"}):
+            target = _ROOT_TARGETS[root]
             if alias.asname is None and not dot:
-                source.replace(token, f"kestrelui as {root}")
+                source.replace(token, f"{target} as {root}")
                 bound_roots.add(root)
             else:
-                source.replace(token, "kestrelui")
+                source.replace(token, target)
                 if alias.asname is None and root not in bound_roots:
                     end = source.end(alias)
-                    source.edit(end, end, f", kestrelui as {root}")
+                    source.edit(end, end, f", {target} as {root}")
                     bound_roots.add(root)
 
 
 def _rewrite_from(source, node):
-    root, _, _ = node.module.partition(".")
-    if root not in _SOURCE_ROOTS:
+    root, dot, _ = node.module.partition(".")
+    if root not in _SOURCE_ROOTS or dot and root in {"sip", "shiboken6"}:
         return
     start = source.at(node)
     end = source.end(node)
     tokens = (token for token in source.tokens[start:bisect_left(source.starts, end)]
               if token.type in (tokenize.NAME, tokenize.OP))
     next(tokens)  # from
-    source.replace(next(tokens), "kestrelui")
+    source.replace(next(tokens), _ROOT_TARGETS[root])
     if node.module == "PyQt5.Qt" and node.names[0].name == "*":
         next(tokens)  # dot
         source.replace(next(tokens), _STAR_MODULES[0])
@@ -127,9 +131,9 @@ def _rewrite_from(source, node):
 
 def _rewrite_dynamic(source, argument):
     root, dot, module = argument.value.partition(".")
-    if root not in _SOURCE_ROOTS and argument.value != "sip":
+    if root not in _SOURCE_ROOTS or dot and root in {"sip", "shiboken6"}:
         return
-    replacement = "kestrelui.sip" if root == "sip" else "kestrelui" + dot + module
+    replacement = _ROOT_TARGETS[root] + dot + module
     start = source.at(argument)
     end = bisect_left(source.starts, source.end(argument))
     strings = [token for token in source.tokens[start:end] if token.type == tokenize.STRING]
@@ -139,7 +143,7 @@ def _rewrite_dynamic(source, argument):
         # Retain the original suffix spelling for ordinary literals, including
         # adjacent literals that split the module name after the package.
         if token == strings[0] and body.startswith(root):
-            replacement_root = "kestrelui.sip" if root == "sip" else "kestrelui"
+            replacement_root = _ROOT_TARGETS[root]
             start = (token.start[0], token.start[1] + len(prefix) + len(quote))
             source.edit(start, (start[0], start[1] + len(root)), replacement_root)
             return

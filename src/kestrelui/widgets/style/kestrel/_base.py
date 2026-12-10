@@ -5,6 +5,7 @@ from kestrelui.core import QEvent, QRectF, Qt
 from kestrelui.gui import QPainterPath, QPalette
 from kestrelui.gui.fontmetrics import _plain_display
 from kestrelui.gui.keysequence import _platform
+from kestrelui.gui.palette import _dark_palette
 from kestrelui.gui.tokens import tokenColor
 
 from ..base import QStyle
@@ -69,10 +70,6 @@ for _hint, _value in (
     (QStyle.SH_ScrollBar_Transient, True),
 ):
     register_style_hint(_hint)(_constant(_value))
-
-
-def _dark_palette(palette):
-    return palette.color(QPalette.Window).lightness() < 128
 
 
 @register_style_hint(QStyle.SH_UnderlineShortcut)
