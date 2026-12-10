@@ -309,6 +309,10 @@ The two nested left axes gained roughly 20 logical pixels of drawing
 height each in the replay. Margins, spacing, typography and the exact
 track sizes still reflect Kite's defaults.
 
+The [README capture](screenshots/pyqtgraph_graphics_layout_2x.png) is a
+1600 × 1200 offscreen KiteUI render of the MIT-licensed pyqtgraph 0.14.0
+`GraphicsLayout.py` example. The gallery ships the rendered PNG.
+
 superqt's default triangle is text painted into a small 1× pixmap.
 Kite preserves that bitmap's logical size and smooths the fallback
 when painting at higher scales. The showcase supplies Kite's vector

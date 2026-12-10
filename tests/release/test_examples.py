@@ -42,6 +42,17 @@ def test_example_runs_for_thirty_frames(program, tmp_path):
     assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
 
 
+def test_opengl_cube_runs_for_thirty_frames_without_gl(tmp_path):
+    env = dict(os.environ, KITEUI_PLATFORM="offscreen", KITEUI_OPENGL="0",
+               KITEUI_ANIMATIONS="0", XDG_CONFIG_HOME=str(tmp_path))
+    result = subprocess.run(
+        [sys.executable, str(EXAMPLES.parent / "opengl_cube.py"), "--frames", "30"],
+        cwd=tmp_path, capture_output=True, text=True, env=env, timeout=15,
+    )
+    assert result.returncode == 0 and "Traceback" not in result.stderr, result.stderr
+    assert "OpenGL unavailable: disabled by KITEUI_OPENGL" in result.stderr
+
+
 def test_add_todo_and_reopen_settings(tmp_path):
     filename = str(tmp_path / "todo.ini")
     example = _example("todo")

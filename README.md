@@ -6,11 +6,12 @@ shapes text with HarfBuzz.
 
 ## Status: 0.1.0 release candidate
 
-The candidate is version `0.1.0rc1`. See the [changelog and known
+The candidate is version `0.1.0rc2`. See the [changelog and known
 limitations](CHANGELOG.md#known-limitations). The licence audit has an open
 release decision. The audited NumPy wheel, a transitive Skia dependency,
 bundles libgfortran under `GPL-3.0-or-later WITH GCC-exception-3.1`. The
 release is blocked on the project owner's decision. [Third-party notices](THIRD_PARTY_NOTICES.md)
+· [Options for the owner's pending decision](docs/LICENSE_OPTIONS.md)
 
 ## Install
 
@@ -71,13 +72,20 @@ The [migration guide](docs/MIGRATING_FROM_PYQT5.md),
 
 | Area | Included | Documentation |
 | --- | --- | --- |
-| Desktop UI | Widgets, layouts, menus, dialogs, docking, MDI, undo, themes and style sheets | [Widget kernel](docs/WIDGETS.md), [style sheets](docs/tutorials/09-style-sheets.md) |
+| Desktop UI | Widgets, layouts, menus, dialogs, docking, MDI, undo, themes and style sheets with improved embedded-editor, slider and dock controls | [Widget kernel](docs/WIDGETS.md), [style sheets](docs/tutorials/09-style-sheets.md) |
 | Data and text | Model/view, editable tables, rich documents, bidirectional text, font fallback, IME and syntax highlighting | [Model/view](docs/tutorials/03-model-view.md), [text APIs](docs/MIGRATING_FROM_PYQT5.md#text-painting-and-modelview) |
 | Graphics and output | Skia painting, Graphics View, SVG, animated images, print preview and vector PDF | [Custom painting](docs/tutorials/04-custom-painting.md), [printing](docs/MIGRATING_FROM_PYQT5.md#printing) |
-| Input and windows | HiDPI, keyboard focus, clipboard, drag and drop, QWindow, touch, gestures and kinetic scrolling | [Architecture](docs/DESIGN.md#6-platform-layer-kiteuiplatform) |
+| Input and windows | HiDPI, keyboard focus, clipboard, drag and drop, QWindow, touch, gestures and kinetic scrolling | [Platform support](docs/PLATFORMS.md) |
 | Application services | Signals, timers, threads, I/O, settings, processes, resources and state machines | [Core APIs](docs/API_COVERAGE.md#qtcore), [signals and slots](docs/tutorials/02-signals-and-slots.md) |
 | Designer forms | Load or compile .ui forms and compile .qrc resources | [Designer tutorial](docs/tutorials/08-designer-files.md) |
 | Accessibility | In-process accessibility tree, custom widget interfaces and a Linux AT-SPI2 bridge | [Accessibility guide](docs/ACCESSIBILITY.md) |
+| Ecosystem | Tested workflows in Matplotlib QtAgg, pyqtgraph, QtPy, QtAwesome, superqt, magicgui and qtconsole, plus QDarkStyle and PyQtDarkTheme | [Ecosystem](docs/ECOSYSTEM.md) |
+| OpenGL | QOpenGLWidget, QOpenGLWindow, contexts and helpers with offscreen framebuffer readback into the raster UI | [OpenGL guide](docs/OPENGL.md) |
+
+In the [PyQt5 comparison](docs/PERFORMANCE.md#compared-with-pyqt5),
+direct and queued signals are within 2× and virtual-list scrolling is faster.
+First-frame startup, widget construction, resize, and table, rich-text and
+graphics workloads remain slower than PyQt5.
 
 ## Screenshots
 
@@ -91,6 +99,10 @@ for runnable source and the full gallery.
 | [Designer app](examples/designer_app/app.py) | ![Designer app in Kite Light](docs/screenshots/designer_app_light_2x.png) | ![Designer app in Kite Dark](docs/screenshots/designer_app_dark_2x.png) |
 | [Rich text editor](examples/rich_text_editor.py) | ![Rich text editor in Kite Light](docs/screenshots/rich_text_editor_light_2x.png) | ![Rich text editor in Kite Dark](docs/screenshots/rich_text_editor_dark_2x.png) |
 | [Diagram editor](examples/diagram_editor.py) | ![Diagram editor in Kite Light](docs/screenshots/diagram_editor_light_2x.png) | ![Diagram editor in Kite Dark](docs/screenshots/diagram_editor_dark_2x.png) |
+
+| [OpenGL cube](examples/opengl_cube.py) | [pyqtgraph GraphicsLayout](docs/ECOSYSTEM.md#graphics-layout-and-high-dpi-captures) |
+| --- | --- |
+| ![Lit cube composited into a KiteUI window](docs/screenshots/examples/opengl_cube.png) | ![pyqtgraph plots rendered by KiteUI](docs/screenshots/pyqtgraph_graphics_layout_2x.png) |
 
 ## Tutorials
 
@@ -125,7 +137,6 @@ See the [contributor guide](CONTRIBUTING.md) for tests, benchmarks, and gallerie
 
 KiteUI is licensed under the [MIT License](LICENSE). See the
 [third-party notices](THIRD_PARTY_NOTICES.md) for bundled data and dependencies.
-The [NumPy runtime licence options memo](docs/LICENSE_OPTIONS.md) records the open dependency decision.
 
 KiteUI is independent of The Qt Company and Riverbank Computing. “Qt” is a
 trademark of The Qt Company.

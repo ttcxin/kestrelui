@@ -36,10 +36,12 @@ DOCUMENTS = {
     "docs/DESIGN.md": "design.html",
     "docs/WIDGETS.md": "widgets.html",
     "docs/API_COVERAGE.md": "api-coverage.html",
+    "docs/api_surface/README.md": "api-surface.html",
     "docs/OPENGL.md": "opengl.html",
     "docs/PLATFORMS.md": "platforms.html",
     "docs/ACCESSIBILITY.md": "accessibility.html",
     "docs/PERFORMANCE.md": "performance.html",
+    "docs/LICENSE_OPTIONS.md": "license-options.html",
     "CONTRIBUTING.md": "contributing.html",
     "CHANGELOG.md": "changelog.html",
     "THIRD_PARTY_NOTICES.md": "third-party-notices.html",
@@ -50,10 +52,12 @@ NAVIGATION = {
         "Tutorials": "tutorials/index.html",
         "Examples": "examples/index.html",
         "Migrating from PyQt5": "migrating-from-pyqt5.html",
+        "Ecosystem": "ecosystem.html",
     },
     "Reference": {
         "API reference": "api/index.html",
         "API coverage": "api-coverage.html",
+        "PyQt5 member audit": "api-surface.html",
         "OpenGL": "opengl.html",
         "Platforms": "platforms.html",
         "Accessibility": "accessibility.html",
@@ -67,8 +71,12 @@ NAVIGATION = {
         "Contributing": "contributing.html",
         "Changelog": "changelog.html",
         "Third-party notices": "third-party-notices.html",
+        "Licence options": "license-options.html",
     },
 }
+
+ECOSYSTEM_EXAMPLES = {"ecosystem", "ecosystem_console", "ecosystem_widgets"}
+PRECAPTURED_EXAMPLES = ECOSYSTEM_EXAMPLES | {"opengl_cube"}
 
 
 def relative(page, target):
@@ -322,7 +330,7 @@ def _capture_environment(sandbox):
 
 
 def _examples(site, examples):
-    """Run every example with a frame budget and emit its screenshot and source page."""
+    """Emit a screenshot and source page for each example in the gallery."""
     gallery_route = "examples/index.html"
     cards = []
     # A separate process isolates QApplication state, example globals and settings.
@@ -345,17 +353,11 @@ def _examples(site, examples):
                 source = stream.read()
             description = ast.get_docstring(ast.parse(source, filename=str(file))) or ""
             route, image = f"examples/{slug}.html", f"examples/{slug}.png"
-            image_file = site.out / image
-            image_file.parent.mkdir(parents=True, exist_ok=True)
-            image_file.unlink(missing_ok=True)
-            capture = subprocess.run(
-                [sys.executable, str(HERE / "capture.py"), str(file), str(image_file),
-                 *(("--theme", "Kite Midnight") if slug == "theme_switcher" else ())],
-                cwd=demo, env=variables, capture_output=True, text=True, encoding="utf-8",
-                errors="replace", timeout=12,
-            )
-            if capture.returncode or not image_file.is_file():
-                raise RuntimeError(f"Capture failed for {file.relative_to(ROOT)}\n{capture.stdout}{capture.stderr}")
+            if slug in PRECAPTURED_EXAMPLES:
+                # Ecosystem wheels and a working GL context are optional on build hosts.
+                site.asset(ROOT / "docs/screenshots" / image, image)
+            else:
+                _capture_example(site, file, slug, demo, variables, image)
             alt = f"{title} running in KiteUI"
             screenshot = lambda page: (
                 f'<img src="{relative(page, image)}" alt="{escape(alt)}" loading="lazy">'
@@ -375,10 +377,26 @@ def _examples(site, examples):
     site.page(gallery_route, "Examples gallery", f'<div class="examples">{"".join(cards)}</div>', wide=True)
 
 
-def example_sources():
-    """Discover examples that can run with the standard KiteUI installation."""
+def _capture_example(site, file, slug, demo, variables, image):
+    image_file = site.out / image
+    image_file.parent.mkdir(parents=True, exist_ok=True)
+    image_file.unlink(missing_ok=True)
+    capture = subprocess.run(
+        [sys.executable, str(HERE / "capture.py"), str(file), str(image_file),
+         *(("--theme", "Kite Midnight") if slug == "theme_switcher" else ())],
+        cwd=demo, env=variables, capture_output=True, text=True, encoding="utf-8",
+        errors="replace", timeout=12,
+    )
+    if capture.returncode or not image_file.is_file():
+        raise RuntimeError(f"Capture failed for {file.relative_to(ROOT)}\n{capture.stdout}{capture.stderr}")
+
+
+def example_sources(*, include_ecosystem=False):
+    """Discover runnable example sources, optionally including extra dependencies."""
     for file in sorted((ROOT / "examples").rglob("*.py")):
-        if file.name == "__init__.py" or (file.parent == ROOT / "examples" and file.stem.startswith("ecosystem")):
+        if file.name == "__init__.py":
+            continue
+        if not include_ecosystem and file.parent == ROOT / "examples" and file.stem in ECOSYSTEM_EXAMPLES:
             continue
         with tokenize.open(file) as stream:
             first_line = stream.readline()
@@ -391,7 +409,7 @@ def build(out):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     tutorials = sorted((ROOT / "docs/tutorials").glob("*.md"))
-    examples = list(example_sources())
+    examples = list(example_sources(include_ecosystem=True))
     routes = {
         **DOCUMENTS,
         "README.md": "index.html",

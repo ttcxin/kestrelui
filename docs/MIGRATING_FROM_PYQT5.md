@@ -12,20 +12,20 @@ descriptors and decorator. `pyqtBoundSignal` is the type of an instance's
 bound signal. Implemented enum members are available as both
 `Qt.AlignLeft` and `Qt.AlignmentFlag.AlignLeft`. Event-loop entry
 points still accept `exec_()`. `PYQT_VERSION_STR` equals
-`kiteui.__version__`, including the `rc1` suffix in `0.1.0rc1`, even
+`kiteui.__version__`, including the `rc2` suffix in `0.1.0rc2`, even
 when the runtime alias is active. The packed `PYQT_VERSION` carries the numeric
 components `0.1.0` in the native namespace before installing the runtime alias.
 Without the [runtime alias](#runtime-alias),
 `QT_VERSION_STR`, `QT_VERSION`, `qVersion()`, and
 `QLibraryInfo.version()` also report the KiteUI version.
 
-## Core behavior
+## What differs
+
+### Core behavior
 
 - `QCoreApplication.libraryPaths()` manages compatibility search directories. KiteUI's Python and platform integrations use their own loaders. Qt binary plugins require the Qt runtime.
 - `QDate.startOfDay()` and `endOfDay()` use the host time-zone database and Python's supported date-time range. `QUrl.toAce()` and `fromAce()` use Python's IDNA codec.
 - On Python 3.12 and later, the runtime alias reports the packed binding feature level 5.15.7 so consumers can select SIP primitive arrays. `sip.array` exposes writable packed doubles for `QPointF`, `QLineF`, `QRectF` and `QPainter.PixmapFragment`. Indexing and slicing return Python value snapshots. Native Qt object pointers remain unavailable.
-- `voidptr.setsize()` validates the size of its bounded backing view. Size changes require constructing another view.
-
 - `QVariant` is an explicit compatibility wrapper. Settings, standard model roles and data streams return native Python or Kite values. Settings persistence supports the existing JSON-compatible value domain. Built-in conversions include tuple results for numeric accessors. `QMetaType.sizeOf` exposes nominal sizes for common types and uses a pointer-sized estimate for other registered values.
 - `QRegularExpression` translates PCRE2 named groups and backreferences, literal spans,
   character escapes, Unicode 16 general categories and scripts, POSIX classes, and
@@ -54,7 +54,8 @@ Without the [runtime alias](#runtime-alias),
 - `from kiteui import sip` gives `isdeleted` and immediate `delete`.
   Deletion must happen on the object's affinity thread.
   `voidptr` exposes contiguous byte storage and an address for consumers
-  such as `QImage`. Keep the source alive when passing a raw integer
+  such as `QImage`. `setsize()` validates the size of its bounded backing
+  view. Size changes require constructing another view. Keep the source alive when passing a raw integer
   address. `wrapinstance` and `unwrapinstance` raise `NotImplementedError`.
 - Signal connections inspect slot arity up front. Slot exceptions go to
   `sys.excepthook` and remaining slots still run. Same-thread blocking
@@ -148,10 +149,21 @@ Without the [runtime alias](#runtime-alias),
 
 - `QCalendar` converts Gregorian, Julian, Milankovic, arithmetic Jalali, and Islamic Civil dates using `dateFromParts` and `partsFromDate`. `QDate(year, month, day, calendar)` converts to the same Gregorian-backed date value. Month and weekday labels use Kite's locale table. Jalali month labels use English transliteration, and Islamic Civil labels support Arabic and English.
 
-## Windows, focus, and widgets
+- `QObject.connectNotify()` and `disconnectNotify()` report explicit Python
+  connection changes. The metadata index belongs to Kite's meta-object.
+  Garbage collection prunes weak connections without running Python callbacks.
+  The default hooks carry no additional policy.
 
-- `QWidget.find()` looks up Kite-managed widget window IDs. `effectiveWinId()` returns zero before a native surface exists. Window roles and icon captions are stored on the widget, and native shell integration varies by platform.
-- `QGuiApplication.setDesktopFileName()` records the launcher identifier. The current backends expose no desktop-session negotiation. The Qt session policy can be queried and stored.
+### Windows, focus, and widgets
+
+- `QWidget.find()` looks up IDs in the live Kite-managed widget registry and
+  returns `None` for other IDs. `effectiveWinId()` returns zero before a native
+  surface exists. Window roles and icon captions are stored on the widget,
+  and native shell integration varies by platform.
+- `QGuiApplication.setDesktopFileName()` records the launcher identifier.
+  `setFallbackSessionManagementEnabled()` stores the session preference for the
+  corresponding getter. SDL and the in-process offscreen backend expose no
+  desktop session protocol.
 - `setHighDpiScaleFactorRoundingPolicy()` records the requested policy. KiteUI retains the scale supplied by the platform backend and defaults to `PassThrough`.
 - `QWidget.setFocusProxy()` accepts a proxy in a separate window and
   retains it across reparenting. A popup keeps its own keyboard routing
@@ -159,8 +171,10 @@ Without the [runtime alias](#runtime-alias),
 - `QProgressDialog.layout()` returns the layout supplied by application
   code. The private default arrangement leaves the label, progress bar, and
   cancel button available as direct children for a custom layout.
-- `QComboBox.model()` exposes the owned single-column model, including edits, removals, and an item interface. Supplying an external combo model remains outside this subset.
 - `QTreeView.resizeColumnToContents()` measures the header and up to 1,000 visible tree rows.
+
+- Application platform names identify Kite backends. Desktop session
+  IDs, window attention and color allocation depend on platform support.
 
 - A top-level widget's `windowHandle()` returns its `QWindow` after native creation. The handle shares geometry, title, and the underlying surface with the widget. Client and frame geometry coincide. Window states and opacity depend on backend support. Native lowering is available offscreen. The resize base and increment are stored sizing hints. SDL receives non-empty window icons.
 - `QWidget.nativeEvent` is unavailable. Use ordinary widget events for
@@ -178,7 +192,7 @@ Without the [runtime alias](#runtime-alias),
 - Kinetic scrolling uses the toolkit animation clock. Grabbing an item view switches its scroll bars to pixel units. Scroll receivers receive clamped origins and separate overshoot distances. Standard scroll areas keep their content clipped at the boundary. Advanced click-through and accelerated-flick settings are stored preferences.
 - `QIconDragEvent`, `QTabletEvent` and `QNativeGestureEvent` can be constructed explicitly. The SDL backend in this release does not generate window-icon drags, tablet events or native gesture events.
 - `QApplication.commitDataRequest` and `saveStateRequest` are available as signals. Native session management and `QSessionManager` instances are unavailable.
-- `QOffscreenSurface` stores requested attributes and stays invalid. `QMacCocoaViewContainer` raises on every platform because the SDL backend cannot embed an NSView.
+- `QMacCocoaViewContainer` raises on every platform because the SDL backend cannot embed an NSView.
 - `QWinEventNotifier` polls a Windows waitable handle in its owning event loop and raises on other platforms.
 - The toolbox dispatches `CE_ToolBoxTab` with `QStyleOptionToolBox`. Kite style hints return a rounded tooltip mask and rectangular rubber-band and window-frame regions.
 
@@ -212,6 +226,10 @@ Without the [runtime alias](#runtime-alias),
   `SH_TabBar_Alignment` for its natural-width placement. Its document mode
   uses all available strip space. A `QToolBox` insets each managed page to its
   header's title and mirrors the inset for right-to-left layouts.
+- The main window applies tab position and shape to Kite's existing dock
+  layout. Extra dock interaction flags can be queried. The SDL frame has no
+  unified macOS title bar and toolbar.
+
 - `QMessageBox.aboutQt` displays About KiteUI. File, color and font choosers
   use Kite widgets. The file dialog displays absolute paths and preserves
   lexical symlink paths. The colour dialog previews its HSV and alpha
@@ -219,6 +237,12 @@ Without the [runtime alias](#runtime-alias),
   font chooser maps installed style names to weight and slant.
   `DontUseNativeDialog` can be set explicitly, and the family filters
   classify fonts using `QFontDatabase`.
+- File dialogs accept local file URLs. Scheme allowlists are stored for API
+  compatibility. Remote schemes need an application-provided chooser.
+  MIME filters use Kite's catalog, and dialog state uses a versioned Kite
+  encoding. `saveFileContent()` opens the desktop chooser and writes with
+  `QSaveFile` after acceptance.
+
 - Reusable `QInputDialog` instances support text, integer and decimal
   modes. Setting a value activates its mode. KiteUI also activates the
   corresponding mode when setting numeric bounds, precision or step size,
@@ -253,16 +277,17 @@ Without the [runtime alias](#runtime-alias),
 - `QDateTimeEdit.setTimeSpec()` switches between local time and UTC. A date-time supplied at construction
   can also establish a fixed offset or IANA zone.
 
-- `QComboBox.view()` gives access to the popup's model and delegate through a
-  list view. Kite's virtualized popup controls row geometry and navigation.
-  Custom delegates paint the rows using the popup's existing metrics.
+- `QComboBox` starts with an editable single-column model and accepts a
+  supplied model. The virtualized list popup uses the chosen root, column
+  and delegate, with its own row geometry and navigation. `view()` exposes
+  the supplied view for delegate and selection-model configuration.
 - `QScreen.grabWindow()` captures a window managed by KiteUI. Desktop-wide
   capture through window ID zero and capture of other applications yield a
   null pixmap. The two DPI axes use the platform's common scale.
 - `QClipboard.setImage()` and `setPixmap()` use the same in-process MIME
   buffer as `setMimeData()`. Native clipboard interchange covers plain text.
 
-## Style sheets
+### Style sheets
 
 Set sheets on `QApplication` or on a widget and its descendants. The nearest
 sheet wins conflicting declarations, then selector specificity and source
@@ -397,7 +422,7 @@ See the [theme switcher](../examples/theme_switcher.py), the
 [Qt 5 syntax](https://doc.qt.io/archives/qt-5.15/stylesheet-syntax.html) and
 [property reference](https://doc.qt.io/archives/qt-5.15/stylesheet-reference.html).
 
-## Text, painting, and model/view
+### Text, painting, and model/view
 
 - Gradient presets provide named stops and endpoints through `QGradient.Preset` and paint through the existing Skia brush.
 - `QImage` supports LSB-first monochrome storage for binary masks. Raster transforms use Skia sampling. Text keys, resolution and offsets are available on the image. Image encoders keep their existing metadata support.
@@ -420,6 +445,10 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 - `QColorSpace` supports RGB matrix profiles understood by Skia. `QImage.setColorSpace` assigns the profile, while `convertToColorSpace` converts pixels if both profiles are valid. `QColorTransform.map` uses the same 8-bit conversion path.
 - `QIcon(QIconEngine)` renders custom icons at logical sizes and device pixel ratios. Engines that override `pixmap()` receive physical sizes when the default `scaledPixmap()` adapts them for high DPI.
+- `QIcon` can resolve explicitly configured theme directories, theme inheritance
+  and fallback paths. Theme lookups use the available codecs. A previously
+  returned icon keeps its loaded artwork when the selected theme changes.
+
 - Kite's vector standard icons rasterize at the destination scale. A
   single-resolution pixmap icon retains its logical size at other screen
   scales. Painting uses smooth interpolation where a denser bitmap is
@@ -444,7 +473,13 @@ See the [theme switcher](../examples/theme_switcher.py), the
   be estimated until a block is measured.
 - Text layout and document hit-test positions use Python code-point offsets.
   `QTextLayout` exposes the composed buffer for line and caret queries while
-  preedit is active. Glyph-run retrieval is currently unavailable.
+  preedit is active.
+- The plain text editor retains the supported HTML subset through its document.
+  Text block positions count Unicode code points. History step counts
+  describe Kite's reversible edit records. Model MIME drag data retains
+  Kite's existing versioned format. The explicit model stream methods
+  use the supported `QDataStream` QVariant subset.
+
 - Markdown uses embedded HTML for frames, spanning cells and styles without
   a native Markdown representation. Reference-style links and full CSS are
   outside the supported markup subset.
@@ -574,7 +609,23 @@ See the [theme switcher](../examples/theme_switcher.py), the
   retain their documented subsets. `QImage.Format_RGBX8888` supports
   opaque RGBA byte order, raster painting and format conversion.
 
-## Settings and files
+### Graphics View
+
+- Scene events from a graphics view pass through the corresponding Python scene
+  handlers. A scene can also receive synthetic input through
+  `QCoreApplication.sendEvent()`. Focus proxies resolve within a scene, and
+  modal panels restrict pointer and focus delivery within that scene.
+- Graphics windows use Kite-drawn frames and item-local resize hit areas.
+  Decoration metrics can differ from other styles. A custom frame can override
+  `paintWindowFrame()` and `windowFrameSectionAt()`.
+- Graphics-widget shortcut registration supports single chords in the active
+  scene. A graphics proxy forwards input through the embedded widget tree.
+  Embedded native surfaces need a platform window and cannot be drawn as items.
+- `boundingRegion()` samples the item's alpha at the requested granularity.
+  Very large samples use transformed bounds. `scroll()` queues a repaint of the
+  affected item area. Scene update coalescing applies to that repaint.
+
+### Settings and files
 
 - Qt 5 compiled Python resource data supports formats 1 and 2 with raw
   or zlib-compressed files and language-neutral entries. `QFile` can
@@ -590,9 +641,13 @@ See the [theme switcher](../examples/theme_switcher.py), the
 
 
 `QDir`, `QFileInfo`, and `QStandardPaths` cover common local filesystem
-operations. `QFileInfo` returns `QDateTime` values, with an invalid value when
-the filesystem does not expose the timestamp. Prefixed local file lookup
-supports paths registered with `QDir.setSearchPaths()`.
+operations. Prefixed local file lookup supports paths registered with
+`QDir.setSearchPaths()`.
+
+- `QFileInfo` and `QFileSystemModel` report timestamps as `QDateTime` values.
+  This includes `lastModified()` on both classes and `QFileInfo.birthTime()`.
+  A timestamp unavailable from the host filesystem yields an invalid value.
+  Call `toPyDateTime()` for a Python datetime.
 
 - `QFileSystemWatcher` polls file metadata and directory listings on a worker
   thread. The default interval is 500 ms and can be set with
@@ -631,15 +686,10 @@ supports paths registered with `QDir.setSearchPaths()`.
 - `QLockFile` uses hostname, PID and file age for stale detection. `QStorageInfo`
   obtains mount points and capacity from the operating system and uses the
   mount path as its display label.
-operations. `QFileInfo.lastModified()` and `QFileSystemModel.lastModified()`
-return `QDateTime`. Call `toPyDateTime()` for a Python datetime. `QFileSystemModel`
-loads descendants on demand, caches synchronous listings, and has no
-filesystem watcher.
-
 - `QFileIconProvider` uses the Kite glyph set for files and locations. File type strings use
   local entry metadata and file extensions.
 
-## Printing
+### Printing
 
 - `QPagedPaintDevice` accepts legacy page-size IDs and millimeter margins. Actual output capabilities depend on the printer backend and the available spool service.
 - `kiteui.QtPrintSupport` uses Kite dialogs on every platform. Save as PDF
@@ -677,7 +727,7 @@ filesystem watcher.
 - `QLibrary.resolve(symbol)` returns a ctypes function-pointer object wrapping the exported address, with ctypes' default integer result and no argument prototype. Use the Kite overload `library.resolve(symbol, restype, argtypes)` for native calls with a declared signature, such as `library.resolve("cos", ctypes.c_double, [ctypes.c_double])`. Explicit unload releases this loader's native handle, so do not call old pointers after that. The operating system controls unloading across handles.
 - `QPluginLoader` imports a Python module from a file path. Its `instance()` invokes and caches that module's `kite_plugin_instance()` result. Static instances are empty and native Qt plugin binaries require a Python replacement.
 
-## Qt Designer files
+### Qt Designer files
 
 Import `uic` from `kiteui`. `uic.loadUi(path_or_file, baseinstance=self)`
 populates an existing window. Omitting `baseinstance` creates the widget.
@@ -732,68 +782,13 @@ python -m kiteui.rcc resources.qrc --binary -o resources.rcc
 The [Field Notes example](../examples/designer_app/app.py) uses a Designer main
 window, a compiled dialog, and packed resources in the same application.
 
-## Member compatibility limits
-
-| Member | Compatibility limits |
-| --- | --- |
-| `QCoreApplication.libraryPaths()` | Reports compatibility search directories. Loading Qt binary plugins requires a Qt runtime. |
-| `QFileInfo.birthTime()` | Returns an invalid `QDateTime` when the host does not expose the creation time. |
-| `QGuiApplication.setDesktopFileName()`, `setFallbackSessionManagementEnabled()` | Store the application preferences. KiteUI's SDL and in-process offscreen backends have no desktop session protocol. |
-| `QWidget.effectiveWinId()`, `find()` | A widget without an existing native surface yields ID zero. Lookups return `None` for IDs outside the live KiteUI widget registry. |
-| `QOpenGLTexture.Feature` and associated texture enums | Constants are available for native GL calls. Texture storage and upload through KiteUI's wrapper remain limited to 2D textures. |
-
-### Graphics View and widget members
-
-- Scene events from a graphics view pass through the corresponding Python scene
-  handlers. A scene can also receive synthetic input through
-  `QCoreApplication.sendEvent()`. Focus proxies resolve within a scene, and
-  modal panels restrict pointer and focus delivery within that scene.
-- Graphics windows use Kite-drawn frames and item-local resize hit areas.
-  Decoration metrics can differ from other styles. A custom frame can override
-  `paintWindowFrame()` and `windowFrameSectionAt()`.
-- Graphics-widget shortcut registration supports single chords in the active
-  scene. A graphics proxy forwards input through the embedded widget tree.
-  Embedded native surfaces need a platform window and cannot be drawn as items.
-- `boundingRegion()` samples the item's alpha at the requested granularity.
-  Very large samples use transformed bounds. `scroll()` queues a repaint of the
-  affected item area. Scene update coalescing applies to that repaint.
-- `QObject.connectNotify()` and `disconnectNotify()` report explicit Python
-  connection changes. The metadata index belongs to Kite's meta-object.
-  Garbage collection prunes weak connections without running Python callbacks.
-  The default hooks carry no additional policy.
-- File dialogs accept local file URLs. Scheme allowlists are stored for API
-  compatibility. Remote schemes need an application-provided chooser.
-  MIME filters use Kite's catalog, and dialog state uses a versioned Kite
-  encoding. `saveFileContent()` opens the desktop chooser and writes with
-  `QSaveFile` after acceptance.
-- `QIcon` can resolve explicitly configured theme directories, theme inheritance
-  and fallback paths. Theme lookups use the available codecs. A previously
-  returned icon keeps its loaded artwork when the selected theme changes.
-- The main window applies tab position and shape to Kite's existing dock
-  layout. Extra dock interaction flags can be queried. The SDL frame has no
-  unified macOS title bar and toolbar.
-- The combo popup uses model rows, the chosen root and column, and the
-  installed view's delegates. The popup continues to use Kite's list
-  presentation. The supplied view remains available for delegate and
-  selection-model configuration.
-- The plain text editor retains the supported HTML subset through its document.
-  Text block positions count Unicode code points. History step counts
-  describe Kite's reversible edit records. Model MIME drag data retains
-  Kite's existing versioned format. The explicit model stream methods
-  use the supported `QDataStream` QVariant subset.
-- Painter native-paint brackets synchronize the current Skia device and
-  restore painter state. Raw GL drawing requires a GL context supplied by
-  the application. Legacy raw X11 names report the unavailable font value.
-- Application platform names identify Kite backends. Desktop session
-  IDs, window attention and color allocation depend on platform support.
-
-## Unsupported modules
+### Unsupported modules
 
 KiteUI does not provide QtNetwork, QtMultimedia, QtWebEngine (including
 QtWebEngineWidgets), QtQml, QtQuick, or the legacy QtOpenGL module.
-QPicture recording and native Qt ABI integrations need separate work.
+Native Qt ABI integrations require a Qt runtime.
 
-## OpenGL
+### OpenGL
 
 - Import `QOpenGLWidget` from `QtWidgets` and context and helper
   classes from `QtGui`. GL renders into a physical-pixel offscreen
@@ -805,11 +800,33 @@ QPicture recording and native Qt ABI integrations need separate work.
   frame time.
 - `QGraphicsView` keeps a valid GL viewport and paints the scene with
   its raster painter. It installs a plain widget when GL is unavailable.
-- Function tables use ctypes pointer arguments. Offscreen surfaces
-  use the drawable owned by their current context. QOpenGLPaintDevice
+- Painter native-paint brackets synchronize the current Skia device and
+  restore painter state. Raw GL drawing requires a GL context supplied by
+  the application. Legacy raw X11 names report the unavailable font value.
+
+- Function tables use ctypes pointer arguments. `QOffscreenSurface`
+  validates the requested format and uses the drawable owned by its current
+  context. QOpenGLPaintDevice
   and QPainter's native GL painting are unavailable. See the
   [OpenGL guide](OPENGL.md) for provider selection and helper limits.
-- `QOpenGLTexture` exposes the Qt texture constants for use with GL calls. Its high-level allocation and upload methods support the existing 2D subset.
+- `QOpenGLTexture.Feature` and the associated texture enums expose the Qt
+  constants for GL calls. The wrapper allocates and uploads 2D textures.
+
+### Accessibility
+
+- Import the `QAccessible` interfaces and events from `kiteui.QtGui` and
+  `QAccessibleWidget` from `kiteui.QtWidgets`. KiteUI exposes these Qt-style
+  extension classes in Python for custom controls and testing.
+- For ordinary controls, use the widget's `accessibleName` and
+  `accessibleDescription` properties. An empty name permits buddy labels and
+  built-in labels or tooltips to supply the name.
+- Text offsets are Python Unicode code-point offsets. Screen rectangles are
+  logical coordinates at all device pixel ratios.
+- Item-view children represent visible cells and headers. Use the table
+  interface for logical dimensions and direct cell access, including offscreen
+  cells. Graphics scenes currently expose only the view.
+- Install `kiteui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
+  have the in-process object model. See [Accessibility](ACCESSIBILITY.md).
 
 ## Porting scanner
 
@@ -889,19 +906,3 @@ from PyQt5.QtWidgets import QApplication, QWidget
   Use `KITEUI_PLATFORM=offscreen` for end-to-end input tests. The
   [compatibility report](COMPAT_REPORT.md) records both routes across the
   original application corpus.
-
-## Accessibility
-
-- Import the `QAccessible` interfaces and events from `kiteui.QtGui` and
-  `QAccessibleWidget` from `kiteui.QtWidgets`. KiteUI exposes these Qt-style
-  extension classes in Python for custom controls and testing.
-- For ordinary controls, use the widget's `accessibleName` and
-  `accessibleDescription` properties. An empty name permits buddy labels and
-  built-in labels or tooltips to supply the name.
-- Text offsets are Python Unicode code-point offsets. Screen rectangles are
-  logical coordinates at all device pixel ratios.
-- Item-view children represent visible cells and headers. Use the table
-  interface for logical dimensions and direct cell access, including offscreen
-  cells. Graphics scenes currently expose only the view.
-- Install `kiteui[a11y]` to enable the Linux AT-SPI2 bridge. Windows and macOS
-  have the in-process object model. See [Accessibility](ACCESSIBILITY.md).

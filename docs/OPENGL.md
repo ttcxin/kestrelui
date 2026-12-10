@@ -76,6 +76,9 @@ env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen \
     python3 examples/opengl_cube.py --frames 30
 ```
 
+Set `KITEUI_OPENGL=0` to run the same example with the raster
+“OpenGL unavailable” message.
+
 ## Compatibility limits
 
 - When context creation fails, `QOpenGLContext.create()` returns false

@@ -86,3 +86,14 @@ def test_sdist_rejects_missing_files(tmp_path):
         pass
     with pytest.raises(ValueError, match="Missing sdist files"):
         check_sdist(filename, PROJECT, README)
+
+
+@pytest.mark.parametrize("artifact,checker", [
+    ("kiteui-0.1.0rc1-py3-none-any.whl", check_wheel),
+    ("kiteui-0.1.0rc2-cp312-cp312-linux_x86_64.whl", check_wheel),
+    ("kiteui-0.1.0rc1.tar.gz", check_sdist),
+    ("kiteui-0.1.0rc2.zip", check_sdist),
+])
+def test_checker_rejects_wrong_release_artifact_name(tmp_path, artifact, checker):
+    with pytest.raises(ValueError, match="Unexpected .* filename"):
+        checker(tmp_path / artifact, PROJECT, README)

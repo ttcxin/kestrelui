@@ -291,7 +291,7 @@ def test_internal_links_and_search_targets(site, pages):
 
 @pytest.mark.parametrize("example", sorted(
     path.relative_to(build.ROOT / "examples").with_suffix("").as_posix()
-    for path in build.example_sources()
+    for path in build.example_sources(include_ecosystem=True)
 ))
 def test_gallery_example_has_capture_and_source(site, pages, example):
     assert f"{example}.html" in pages[site / "examples/index.html"].links
@@ -338,7 +338,9 @@ def test_readme_links_and_screenshots(source):
             pixels = image.toarray().reshape(-1, 4)
             assert (pixels != pixels[0]).any(), link
     if source == "examples/README.md":
-        assert {directory / link for link in page.links if link.endswith(".py")} == set(build.example_sources())
+        assert {directory / link for link in page.links if link.endswith(".py")} == set(
+            build.example_sources(include_ecosystem=True)
+        )
 
 
 @pytest.mark.parametrize("route", [
@@ -348,3 +350,36 @@ def test_readme_links_and_screenshots(source):
 def test_release_guide_is_searchable(site, route):
     index = json.loads((site / "search-index.json").read_text(encoding="utf-8"))
     assert (site / route).is_file() and any(entry["url"] == route for entry in index)
+
+
+@pytest.mark.parametrize("route,anchor", [
+    ("ecosystem.html", "pyqtgraph-opengl-examples"),
+    ("platforms.html", "environment-variables"),
+    ("opengl.html", "providers"),
+    ("license-options.html", "what-the-numpy-wheels-contain"),
+    ("performance.html", "compared-with-pyqt5"),
+    ("api-surface.html", "reproducing-the-audit"),
+])
+def test_rc2_guides_are_in_navigation(site, pages, route, anchor):
+    assert route in pages[site / "index.html"].links
+    assert anchor in pages[site / route].ids
+
+
+@pytest.mark.parametrize("example", [
+    "depth_demo", "dispatch_board", "ecosystem", "ecosystem_console", "ecosystem_widgets",
+    "opengl_cube", "p17_surface", "p17_surface2", "p17_surface3", "platform_readiness",
+    "resize_forms", "stylesheet_polish", "workshop_map",
+])
+def test_rc2_examples_have_checkout_screenshots(example):
+    index = Page(markup.markdown((build.ROOT / "examples/README.md").read_text(encoding="utf-8")))
+    screenshot = f"../docs/screenshots/examples/{example}.png"
+    assert f"{example}.py" in index.links and screenshot in index.links
+    image = skia.Image.open(str(build.ROOT / "examples" / screenshot))
+    pixels = image.toarray().reshape(-1, 4)
+    assert (pixels != pixels[0]).any()
+
+
+@pytest.mark.parametrize("example", sorted(build.PRECAPTURED_EXAMPLES))
+def test_site_uses_committed_optional_capture(site, example):
+    path = f"examples/{example}.png"
+    assert (site / path).read_bytes() == (build.ROOT / "docs/screenshots" / path).read_bytes()

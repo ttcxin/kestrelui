@@ -6,9 +6,9 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | Example | What it demonstrates | Screenshot |
 | --- | --- | --- |
 | [Accessible form](accessible_form.py) | A keyboard-friendly form that also exposes labels and values to AT-SPI. | [View](../docs/screenshots/examples/accessible_form.png) |
-| [Case intake](resize_forms.py) | Resize a nested form and see its fields reflow. | |
-| [Field notebook](p17_surface3.py) | Edit a note in a framed graphics window with embedded controls and a scene shortcut. | |
-| [Dispatch board](dispatch_board.py) | Browse routes, scroll a dispatch table, and inspect the selected stop. | |
+| [Case intake](resize_forms.py) | Resize a nested form and see its fields reflow. | [View](../docs/screenshots/examples/resize_forms.png) |
+| [Field notebook](p17_surface3.py) | Edit a note in a framed graphics window with embedded controls and a scene shortcut. | [View](../docs/screenshots/examples/p17_surface3.png) |
+| [Dispatch board](dispatch_board.py) | Browse routes, scroll a dispatch table, and inspect the selected stop. | [View](../docs/screenshots/examples/dispatch_board.png) |
 | [Code editor](code_editor.py) | Edit Python with incremental highlighting and a line-number gutter. | [View](../docs/screenshots/examples/code_editor.png) |
 | [Compat quickstart](compat_quickstart.py) | Run a PyQt5-style notes window with KiteUI's opt-in import aliases. | [View](../docs/screenshots/examples/compat_quickstart.png) |
 | [Compatibility values](compatibility_values.py) | Show CBOR, resolved text, image profiles, custom icons and directory browsing. | [View](../docs/screenshots/examples/compatibility_values.png) |
@@ -16,9 +16,9 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Core io jobs](core_io_jobs.py) | Run a background job, save its output, and display changes to the saved file. | [View](../docs/screenshots/examples/core_io_jobs.png) |
 | [Core values](core_values.py) | Preview a localized export with a timestamp, file URL and JSON payload. | [View](../docs/screenshots/examples/core_values.png) |
 | [Delegate editor](delegate_editor.py) | Edit dispatch limits with a model-aware delegate and live total. | [View](../docs/screenshots/examples/delegate_editor.png) |
-| [Swatch picker](p17_surface.py) | Paint custom combo rows and copy an RGBX image to the clipboard. | |
-| [Gradient sample](p17_surface2.py) | Paint a named gradient, rotate the raster preview, and edit its caption. | |
-| [Depth demo](depth_demo.py) | Preview nested graphics layouts, stacked pages, and two progress bars in a custom dialog layout. | |
+| [Swatch picker](p17_surface.py) | Paint custom combo rows and copy an RGBX image to the clipboard. | [View](../docs/screenshots/examples/p17_surface.png) |
+| [Gradient sample](p17_surface2.py) | Paint a named gradient, rotate the raster preview, and edit its caption. | [View](../docs/screenshots/examples/p17_surface2.png) |
+| [Depth demo](depth_demo.py) | Preview nested graphics layouts, stacked pages, and two progress bars in a custom dialog layout. | [View](../docs/screenshots/examples/depth_demo.png) |
 | [Designer app](designer_app/app.py) | Field Notes, a runnable Designer form and compiled dialog example. | [Light](../docs/screenshots/designer_app_light_2x.png) · [Dark](../docs/screenshots/designer_app_dark_2x.png) |
 | [Diagnostics](diagnostics.py) | Collect the active application's environment in a copyable bug report. | [View](../docs/screenshots/examples/diagnostics.png) |
 | [Desktop dialogs](desktop_dialogs.py) | Browse local files and choose a sample font and colour with KiteUI. | [View](../docs/screenshots/examples/desktop_dialogs.png) |
@@ -29,7 +29,7 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Large documents](large_documents.py) | Browse a large log beside a virtual list of its source lines. | [View](../docs/screenshots/examples/large_documents.png) |
 | [Mdi editor](mdi_editor.py) | Explore multiple documents and a shared history of document renames. | [View](../docs/screenshots/examples/mdi_editor.png) |
 | [Media viewer](media_viewer.py) | Play a GIF beside an SVG preview and export the current frame. | [View](../docs/screenshots/examples/media_viewer.png) |
-| [OpenGL cube](opengl_cube.py) | Rotate a lit GL cube with a slider and composite it into the raster window. | |
+| [OpenGL cube](opengl_cube.py) | Rotate a lit GL cube with a slider and composite it into the raster window. | [View](../docs/screenshots/examples/opengl_cube.png) |
 | [Platform demo](platform_demo.py) | Run an interactive demonstration of KiteUI's raw platform interface. | [View](../docs/screenshots/examples/platform_demo.png) |
 | [Platform readiness](platform_readiness.py) | Browse a platform folder, inspect its file URL, and save the selection. | [View](../docs/screenshots/examples/platform_readiness.png) |
 | [Polished widgets](polished_widgets.py) | Browse an accordion, edit document drafts, and choose a highlight colour. | [View](../docs/screenshots/examples/polished_widgets.png) |
@@ -48,7 +48,16 @@ set `KITEUI_PLATFORM=offscreen` and pass `--frames 30` to the script.
 | [Theme switcher](theme_switcher.py) | Switch live between two original stylesheet themes and the Kite palettes. | [Light](../docs/screenshots/theme_switcher_light_2x.png) · [Dark](../docs/screenshots/theme_switcher_dark_2x.png) |
 | [Touch and windows](touch_and_windows.py) | Draw a raster clock, navigate an image with touch, and flick a list of waypoints. | [View](../docs/screenshots/examples/touch_and_windows.png) |
 | [Widgets tour](widgets_tour.py) | Try the Kite accordion, shortcut and font inputs, utility overlays, and dialogs. | [Light](../docs/screenshots/widgets_tour_light_2x.png) · [Dark](../docs/screenshots/widgets_tour_dark_2x.png) |
-| [Workshop map](workshop_map.py) | Locate a workstation from a virtual table in a large graphics scene. | |
+| [Workshop map](workshop_map.py) | Locate a workstation from a virtual table in a large graphics scene. | [View](../docs/screenshots/examples/workshop_map.png) |
 
-The [ecosystem showcase](../docs/ECOSYSTEM.md) uses its own test environment
-for Matplotlib, pyqtgraph, QDarkStyle and QtAwesome.
+## Ecosystem examples
+
+Use the [isolated ecosystem environment](../docs/ECOSYSTEM.md#run-and-capture)
+for these examples. Run the widget example from the checkout with
+`python -m examples.ecosystem_widgets superqt --frames 30`.
+
+| Example | What it demonstrates | Screenshot |
+| --- | --- | --- |
+| [Ecosystem showcase](ecosystem.py) | Embed a Matplotlib canvas and a pyqtgraph plot with QDarkStyle and QtAwesome. | [View](../docs/screenshots/examples/ecosystem.png) |
+| [Ecosystem widgets](ecosystem_widgets.py) | Choose a superqt, magicgui or PyQtDarkTheme showcase. | [View](../docs/screenshots/examples/ecosystem_widgets.png) |
+| [Ecosystem console](ecosystem_console.py) | Run expressions in an embedded qtconsole with an in-process IPython kernel. | [View](../docs/screenshots/examples/ecosystem_console.png) |
