@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, replace
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QPointF, Qt
 
 from .color import QColor
@@ -94,3 +95,9 @@ class QTextDocumentLite:
             ):
                 return run.href
         return ""
+
+
+__getattr__, __dir__ = _exports(
+    globals(), {"html.parser": ("HTMLParser",), "._textdoc_markup": ("css_declarations",)},
+    aliases={"re": ("re", None)}, wildcard=True,
+)

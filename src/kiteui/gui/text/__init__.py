@@ -32,6 +32,7 @@ _GROUPS = {
     '.shaping': ('TextSpan',),
 }
 
-_SUBMODULES = ('bidi', 'fonts', 'graphemes', 'layout', 'linebreak', 'shaping', 'words')
+_SUBMODULES = ('_data', '_properties', 'bidi', 'fonts', 'graphemes', 'layout', 'linebreak',
+               'shaping', 'words')
 
 __getattr__, __dir__ = _exports(globals(), _GROUPS, _SUBMODULES)

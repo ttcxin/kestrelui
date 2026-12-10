@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from kiteui._lazy import exports as _exports
 from ._properties import _deferred_lookup
 
 _class = _deferred_lookup("bidi", "BIDI")
@@ -294,3 +295,8 @@ def reorder_visual(levels) -> tuple[int, ...]:
                 order[start:end] = reversed(order[start:end])
                 start = end
     return tuple(order)
+
+
+__getattr__, __dir__ = _exports(
+    globals(), {"._data.bidi": ("BIDI_STARTS", "BIDI_VALUES", "BRACKETS", "MIRRORING")}, wildcard=True,
+)

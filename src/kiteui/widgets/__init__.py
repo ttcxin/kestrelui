@@ -132,6 +132,11 @@ _GROUPS = {
 }
 
 _SUBMODULES = (
+    '_accessible', '_accessible_items', '_accessible_notify', '_accessible_text', '_app_chrome',
+    '_app_docks', '_app_support', '_buttons_properties', '_combo_popup', '_dragdrop', '_focus',
+    '_gesture_router', '_input', '_layoutengine', '_lineedit_keys', '_lineedit_mask', '_paint',
+    '_popup', '_ranges_track', '_shortcut', '_textedit_view', '_view_dragdrop', '_view_rubberband',
+    '_views_items', '_views_properties',
     'abstractbutton', 'abstractitemview', 'abstractscrollarea', 'abstractslider', 'abstractspinbox',
     'action', 'actiongroup', 'application', 'buttongroup', 'calendarwidget', 'checkbox', 'colordialog',
     'columnview', 'combobox', 'commandlinkbutton', 'completer', 'datawidgetmapper', 'datetimeedit',

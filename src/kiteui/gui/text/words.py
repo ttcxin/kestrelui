@@ -1,7 +1,12 @@
 """Default Unicode 16 UAX #29 word boundaries."""
 
+from kiteui._lazy import exports as _exports
 from ._properties import _deferred_lookup
 from .graphemes import _pictographic
+
+__getattr__, __dir__ = _exports(
+    globals(), aliases={"_data": ("._data.segmentation", None)},
+)
 
 _word = _deferred_lookup("segmentation", "WORD")
 _NEWLINE = {"Newline", "CR", "LF"}

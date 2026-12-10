@@ -1,5 +1,13 @@
 """Replaceable desktop integration for opening links."""
 
+from kiteui._lazy import exports as _exports
+
+__getattr__, __dir__ = _exports(
+    globals(), aliases={"QUrl": ("kiteui.core.url", "QUrl"), "webbrowser": ("webbrowser", None)},
+    wildcard=True,
+)
+
+
 class QDesktopServices:
     """Delegate URL navigation to the desktop's registered browser."""
 
@@ -15,12 +23,3 @@ class QDesktopServices:
         import webbrowser
 
         return webbrowser.open(str(url))
-
-
-def __getattr__(name):
-    if name == "webbrowser":
-        import webbrowser
-
-        globals()[name] = webbrowser
-        return webbrowser
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

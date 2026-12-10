@@ -2,7 +2,7 @@
 
 from bisect import bisect_right
 from functools import lru_cache
-from importlib import import_module
+from importlib import import_module as _import_module
 
 
 def _lookup(starts, values):
@@ -26,7 +26,7 @@ def _deferred_lookup(table, property_name):
     def resolve(cp):
         nonlocal lookup
         if lookup is None:
-            data = import_module("._data." + table, __package__)
+            data = _import_module("._data." + table, __package__)
             lookup = _lookup(getattr(data, property_name + "_STARTS"),
                              getattr(data, property_name + "_VALUES"))
         return lookup(cp)

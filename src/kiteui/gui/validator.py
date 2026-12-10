@@ -5,9 +5,14 @@ import re
 from enum import IntEnum, IntFlag
 from re import _compiler, _constants, _parser
 
+from kiteui._lazy import exports as _exports
 from kiteui.core.regularexpression import QRegularExpression, QRegularExpressionMatch
 from kiteui.core import QObject, Signal
 from kiteui.core.regexp import QRegExp
+
+__getattr__, __dir__ = _exports(
+    globals(), {"kiteui.core.locale": ("QLocale",)}, wildcard=True,
+)
 
 
 class QValidator(QObject):

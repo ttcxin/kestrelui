@@ -281,8 +281,12 @@ _DEFERRED_EXPORTS = {
 
 from kiteui._lazy import exports as _exports
 
+_SUBMODULES = tuple(source[1:] for source in _GROUPS) + (
+    '_compat_bytes', '_datetime_format', '_gregorian', '_locale_data', '_locale_enums',
+    '_model_mime', '_model_values', '_posted_call', '_settings_storage', 'bitarray',
+)
 _lookup_export, _dir_export = _exports(
-    globals(), _GROUPS, tuple(source[1:] for source in _GROUPS), aliases=_DEFERRED_EXPORTS,
+    globals(), _GROUPS, _SUBMODULES, aliases=_DEFERRED_EXPORTS,
 )
 
 

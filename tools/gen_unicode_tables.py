@@ -91,7 +91,9 @@ def main():
     if f"Version {VERSION}" not in (ucd / "ReadMe.txt").read_text(encoding="utf-8"):
         parser.error(f"expected Unicode {VERSION} UCD")
     dest.mkdir(parents=True, exist_ok=True)
-    (dest / "__init__.py").write_text(HEADER, encoding="utf-8")
+    initializer = dest / "__init__.py"
+    if not initializer.exists():
+        initializer.write_text(HEADER, encoding="utf-8")
     aliases = {}
     for prop, short, *names in rows(ucd / "PropertyValueAliases.txt"):
         aliases.setdefault(prop, {}).update({name: short for name in (short, *names)})

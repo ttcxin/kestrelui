@@ -165,8 +165,11 @@ _GROUPS = {
 }
 
 _SUBMODULES = (
+    '_apng', '_geometry', '_gldebug', '_glframebuffer', '_glfunctions', '_glpaint',
+    '_glresources', '_glshader', '_gltexture', '_svg_colors', '_textdoc_blocks',
+    '_textdoc_flow', '_textdoc_markup',
     'accessible', 'brush', 'clipboard', 'color', 'colorconstants', 'colorspace', 'cursor',
-    'desktopservices', 'drag', 'events', 'font', 'fontdatabase', 'fontmetrics', 'glyphs',
+    'desktopservices', 'drag', 'events', 'font', 'fontdatabase', 'fontmetrics',
     'guiapplication', 'icon', 'iconengine', 'image', 'imageio', 'inputmethod', 'keysequence', 'matrices',
     'miscevents', 'movie', 'opengl', 'pagedpaint', 'paintdevice', 'paintengine', 'painter', 'palette',
     'path', 'pen', 'picture', 'pixelformat', 'pixmapcache', 'platformcompat', 'polygon', 'printer',

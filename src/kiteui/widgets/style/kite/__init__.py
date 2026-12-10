@@ -2,7 +2,16 @@
 
 from importlib import import_module as _import_module
 
+from kiteui._lazy import exports as _exports
+
 from ..base import QCommonStyle, QStyle
+
+# Style registration formerly loaded these modules with the widgets package.
+__getattr__, __dir__ = _exports(globals(), submodules=(
+    "_buttons", "_combo", "_dialogs", "_dnd", "_extras", "_glyphs", "_graphics",
+    "_groupbox", "_inputs", "_label", "_mainwindow", "_menus", "_motion", "_p7_widgets_b",
+    "_print", "_ranges", "_splitter", "_tabs", "_textedit", "_tooltip", "_views", "_widgets_a",
+))
 
 
 def _registrar(table):
@@ -187,6 +196,7 @@ _handler_modules = {
 }
 _handler_modules = {(table, element): module for (table, module), elements in _handler_modules.items()
                     for element in elements}
+del QStyle
 
 
 def _handler(table, name, key, element):

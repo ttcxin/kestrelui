@@ -9,7 +9,8 @@ from kiteui.gui import QIcon, QPainter
 
 from ._views_properties import view_property
 from .abstractitemview import QAbstractItemView
-from .style import KiteStyle, QStyle, QStyleOptionHeader
+from .style import KiteStyle as _KiteStyle
+from .style import QStyle, QStyleOptionHeader
 from .style.kite._views import HEADER_BASELINE
 
 
@@ -733,7 +734,7 @@ class QHeaderView(QAbstractItemView):
         style = self.style()
         attributes = vars(self)
         reuse_section = (type(self) is QHeaderView and "paintSection" not in attributes
-                         and "initStyleOption" not in attributes and type(style) is KiteStyle
+                         and "initStyleOption" not in attributes and type(style) is _KiteStyle
                          and "drawControl" not in vars(style))
         section_option = QStyleOptionHeader() if reuse_section else None
         with QPainter(viewport) as painter:

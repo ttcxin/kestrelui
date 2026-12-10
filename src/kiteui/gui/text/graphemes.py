@@ -1,6 +1,11 @@
 """Default extended grapheme clusters from Unicode 16 UAX #29."""
 
+from kiteui._lazy import exports as _exports
 from ._properties import _deferred_lookup
+
+__getattr__, __dir__ = _exports(
+    globals(), aliases={"_data": ("._data.segmentation", None)},
+)
 
 _grapheme = _deferred_lookup("segmentation", "GRAPHEME")
 _indic = _deferred_lookup("segmentation", "INDIC")

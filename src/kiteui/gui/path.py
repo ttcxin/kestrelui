@@ -7,6 +7,7 @@ from struct import Struct
 
 import skia
 
+from kiteui._lazy import exports as _exports
 from kiteui.core import QPointF, QRectF, Qt
 
 from ._geometry import _POINTS, _fill_type, _from_rect, _rect, _rounded, _sk_rect, _xy
@@ -800,3 +801,8 @@ class QPainterPathStroker:
         """Set the curve tolerance."""
         if value > 0:
             self._threshold = value
+
+
+__getattr__, __dir__ = _exports(
+    globals(), {"kiteui.core.datastream": ("QDataStream",)}, wildcard=True,
+)

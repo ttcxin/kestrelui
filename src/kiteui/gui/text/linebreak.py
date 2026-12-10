@@ -1,6 +1,11 @@
 """Default Unicode 16 UAX #14 line-break opportunities."""
 
+from kiteui._lazy import exports as _exports
 from ._properties import _deferred_lookup
+
+__getattr__, __dir__ = _exports(
+    globals(), aliases={"_data": ("._data.linebreak", None)},
+)
 
 _line = _deferred_lookup("linebreak", "LINE")
 _wide = _deferred_lookup("linebreak", "EAST_ASIAN")

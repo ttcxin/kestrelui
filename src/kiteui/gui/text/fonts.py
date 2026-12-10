@@ -8,7 +8,12 @@ from threading import RLock
 
 import skia
 
+from kiteui._lazy import exports as _exports
 from ._properties import _deferred_lookup
+
+__getattr__, __dir__ = _exports(
+    globals(), aliases={"_data": ("._data.segmentation", None)},
+)
 
 _WINDOWS = ("Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic")
 _MAC = (".AppleSystemUIFont", ".SF NS Text", "SF Pro Text", "Helvetica Neue",
